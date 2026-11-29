@@ -20,29 +20,25 @@ use Psr\Clock\ClockInterface;
  * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14): everything the
  * organization has attached or placed, by name, each with its type, its location, its status and when
  * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
- * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. While the page is
- * open, public/assets/parts.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
- * puts the new table in place of the old. Each piece's name leads to its page ({@see ShowHardware}), which is
+ * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. Each
+ * piece's status is the one read as the page was loaded, and the browser's reload shows it as it now is. Each piece's name leads to its page ({@see ShowHardware}), which is
  * its form and holds its acts, carrying the list's address, so that page steps through this list
  * ({@see HardwareList}); a row holds no act. A piece is added here, in a modal whose save redraws the list
  * ({@see LIST}).
  *
  * The releases hardware takes (HW-15) are read with the pieces, from `listHardwareReleases`, for the card
  * Releases under the list ({@see RELEASES}) and for Update all at the head of the page ({@see HEAD}), which
- * offers only a release some piece states it runs. The head is redrawn by each read of the list, so Update
- * all follows what the pieces state; the card is not read again, so a file chosen in its form stays, and
- * each press in it redraws the card and the list. A refusal of the read of the releases is drawn in the
+ * offers only a release some piece states it runs. Each press in the card redraws the card, the list and
+ * the head, and an order of an update redraws the list and the head, so Update all follows what the
+ * pieces state. A refusal of the read of the releases is drawn in the
  * card, and leaves the pieces drawn.
  */
 final readonly class ListHardware
 {
-    /** The part of the page that holds the pieces, which reads itself again and which every press on the page redraws. */
+    /** The part of the page that holds the pieces, which every press on the page redraws. */
     public const string LIST = 'hardwareList';
 
-    /** The seconds between two reads of the page while it is open. */
-    public const int READ_AGAIN_SECONDS = 5;
-
-    /** The head of the page, which holds Update all and which every read of the list redraws. */
+    /** The head of the page, which holds Update all and which a press on a release and an order of an update redraw. */
     public const string HEAD = 'hardwareHead';
 
     /** The card of the releases, which each press in it redraws with the list. */
@@ -99,7 +95,6 @@ final readonly class ListHardware
             'updateAllOffered' => ! $releases instanceof Refusal && array_filter($releases, static fn (HardwareRelease $release): bool => $release->inUse) !== [],
             'now' => $this->clock->now(),
             'from' => $this->bars->from($list, ListReader::read($list, [])),
-            'readAgain' => self::READ_AGAIN_SECONDS,
         ])->render());
     }
 }

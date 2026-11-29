@@ -66,13 +66,13 @@ final class KitTabsTest extends TestCase
         $this->assertStringContainsString("classList.add('mh-devbar-on')", (string) file_get_contents(public_path('assets/devBar.js')), 'The development bar still changes the body\'s classes, which the mark does not depend on.');
     }
 
-    public function test_the_reading_tabs_region_holds_a_part_that_reads_itself_again_which_the_overview_does_not_draw(): void
+    public function test_the_reading_tabs_region_says_when_its_page_was_read_and_no_tab_reads_itself_again(): void
     {
         $overview = (string) $this->get('/components/tabs')->assertOk()->getContent();
         $region = InPlace::part((string) $this->get('/components/tabs/reading', InPlace::read(self::TABS))->assertOk()->getContent(), 'tabPanel');
 
-        $this->assertMatchesRegularExpression('#<div id="tabsClock" data-mh-part="" data-mh-read-again="5" data-testid="tabsClock">#', $region, 'The part is drawn in the region, so it starts reading on the tab it is drawn in.');
-        $this->assertStringNotContainsString('data-mh-read-again', $overview, 'Another tab draws no such part, so the reads stop when the tab is left.');
+        $this->assertMatchesRegularExpression('#<div id="tabsClock" data-testid="tabsClock">\s*<p class="mb-0">Read at <span data-testid="tabsReadAt">#', $region, 'The region is drawn from the tab\'s own page.');
+        $this->assertStringNotContainsString('data-mh-read-again', $region.$overview, 'No tab reads itself again.');
     }
 
     public function test_a_nested_strip_and_a_strip_of_pages_alone_are_no_part(): void

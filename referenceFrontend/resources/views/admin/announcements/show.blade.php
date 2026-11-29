@@ -5,9 +5,7 @@
     posted. The side column shows Where it went: Starts, Ends and Website; where it was sent ($broadcast, the
     broadcast that sent it, or $broadcastRefused, the server's words where it could not be read), each channel with
     its figures as the server gives them and each shared place with its state, and a link to the broadcast's
-    page; then each persistent place with where it stands there. While the broadcast is not done, or a
-    persistent place waits for the next run ($readAgain), Where it went reads itself again every
-    ShowAnnouncement::READ_AGAIN_SECONDS seconds. Then the actions of one not ended ($current): Edit, which
+    page; then each persistent place with where it stands there, as it stood when the page was loaded. Then the actions of one not ended ($current): Edit, which
     opens its form in a modal, and Delete, behind a confirm; each drawn disabled where the person may not
     make its call (changeAnnouncement, retireAnnouncement). An ended one draws both disabled, saying it has
     ended, and says when it was retired, or else when it ended. Each press acts in place, redrawing ShowAnnouncement::CHANGE, and a
@@ -28,7 +26,7 @@
     </div>
     <x-split>
         <x-slot:side>
-            <div id="announcementWhere" data-mh-part @if ($readAgain) data-mh-read-again="{{ ShowAnnouncement::READ_AGAIN_SECONDS }}" @endif data-testid="wherePart">
+            <div id="announcementWhere" data-mh-part data-testid="wherePart">
                 <x-card title="Where it went" id="whereTitle" testid="where">
                     <dl class="row mb-0">
                         <dt class="col-6">Starts</dt>

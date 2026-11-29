@@ -11,9 +11,7 @@
     $noteForm); a card redrawn when a sheet closes whose Fewer and More are steps that keep it open (the
     guests, $guestsSheet); a confirm box whose Delete removes a row ($files); a list with the list's bar,
     its tour's "?" button, a built-in view with its gear, Sort after Apply, Joined among its filters, a range of days with its presets, its order and its pages ($bar, $rows, $firstPage, $nextPage, App\Support\Admin\Lists\ListBar::TARGET), whose
-    address follows with only what is set; two parts that read themselves again ($readAt), the first
-    naming a third drawn from its answer, the second holding a button, which keeps the reads going, and a
-    field, which holds them; a refusal drawn beside its press, inside the part;
+    address follows with only what is set; a refusal drawn beside its press, inside the part;
     a press whose answer a person can lose by turning the network off in the browser's tools ($sent); a
     press the sample answers with a fault, with how many times its route was reached ($reached), which
     the script never sends twice; a part whose answer, after its press ($hostile), holds a script ($mark),
@@ -23,9 +21,7 @@
     route of its own, which the script follows ($routed); Start and its Undo ($started,
     ShowInPlaceParts::START), each of which takes its own button away, with an empty part first in their
     set, so the focus goes to the part that held the button and never to an empty part or the page; and
-    Show the code ($codeShown), whose panel is marked data-mh-reveal and stands below the page's header;
-    and Count ($counted), beside a part that reads itself again every second, whose notice is said for
-    every press however a read meets it, since a read never uses up what a press flashed.
+    Show the code ($codeShown), whose panel is marked data-mh-reveal and stands below the page's header.
     $components is the component page in the member's layout.
 --}}
 @php
@@ -132,23 +128,6 @@
             @endif
             <x-admin.pager :first="$firstPage" :previous="$previousPage" :next="$nextPage" label="Pages of the sample list" :target="\App\Support\Admin\Lists\ListBar::TARGET" />
         </x-list-bar.results>
-    </section>
-
-    <section class="mh-kit-part" aria-labelledby="inPlaceAgainTitle" data-testid="inPlaceAgainPart">
-        <h2 class="mh-kit-part__title" id="inPlaceAgainTitle">A part that reads itself again</h2>
-        <p class="mh-kit-part__line">Two parts are read again every {{ $kit::READ_AGAIN_SECONDS }} seconds while they are shown, side by side, and neither drops the other's answer. The first names a third part, which is drawn from the same answer. A read waits while a dialog is open or a field of its part holds the focus, and goes on while a button holds it, which keeps the focus.</p>
-        <div id="inPlaceClock" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-mh-target="inPlaceClockEcho" data-testid="inPlaceClock">
-            <p class="mb-0">Read at <span data-testid="inPlaceReadAt">{{ $readAt }}</span></p>
-        </div>
-        <div id="inPlaceClockEcho" data-mh-part data-testid="inPlaceClockEcho">
-            <p class="mb-0">Drawn with the first at <span data-testid="inPlaceEchoAt">{{ $readAt }}</span></p>
-        </div>
-        <div id="inPlaceFocus" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-testid="inPlaceFocus">
-            <p>Read at <span data-testid="inPlaceFocusAt">{{ $readAt }}</span></p>
-            <x-button testid="inPlaceFocusButton" class="mb-2" type="button" id="inPlaceFocusButton">A button that keeps the reads going</x-button>
-            <label class="form-label" for="inPlaceFocusField">A field that holds the reads</label>
-            <input type="text" class="form-control" id="inPlaceFocusField" data-testid="inPlaceFocusField">
-        </div>
     </section>
 
     <section class="mh-kit-part" aria-labelledby="inPlaceRefusalTitle" data-testid="inPlaceRefusalPart">
@@ -272,21 +251,6 @@
                     <x-button variant="primary" testid="inPlaceCodeShow">Show the code</x-button>
                 </form>
             @endif
-        </div>
-    </section>
-
-    <section class="mh-kit-part" aria-labelledby="inPlaceQuickTitle" data-testid="inPlaceQuickPart">
-        <h2 class="mh-kit-part__title" id="inPlaceQuickTitle">A press beside a part that reads every second</h2>
-        <p class="mh-kit-part__line">The first part reads itself again every second. Each press of Count says its notice, however the press meets a read.</p>
-        <div id="inPlaceTicker" data-mh-part data-mh-read-again="{{ $kit::QUICK_READ_SECONDS }}" data-testid="inPlaceTicker">
-            <p class="mb-0">Read at <span data-testid="inPlaceTickerAt">{{ $readAt }}</span></p>
-        </div>
-        <div id="inPlaceCounted" data-mh-part data-testid="inPlaceCounted">
-            <p>{{ $counted === 1 ? 'Counted once.' : 'Counted '.$counted.' times.' }}</p>
-            <form method="post" action="{{ $send('count') }}" data-mh-target="inPlaceCounted">
-                @csrf
-                <x-button variant="primary" testid="inPlaceCountPress">Count</x-button>
-            </form>
         </div>
     </section>
 </x-layouts.portal>

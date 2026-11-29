@@ -36,10 +36,8 @@ use Illuminate\Http\Response;
  * anything is read.
  *
  * The cards are parts of the page (public/assets/parts.js). Try again on a migration whose deferred
- * steps failed ({@see RetryMigrationSteps}) redraws {@see RETRY_TARGET}. One part reads itself again:
- * while a migration's deferred steps run or wait, the Database card every {@see DATABASE_SECONDS}
- * seconds, redrawing the results and the Server card from the same answer; otherwise the Server card
- * alone, every {@see SERVER_SECONDS} seconds. What Try again left is said as the notice; a refusal of it
+ * steps failed ({@see RetryMigrationSteps}) redraws {@see RETRY_TARGET}. The cards show the status as
+ * read when the page was loaded, and the browser's reload reads it again. What Try again left is said as the notice; a refusal of it
  * is drawn beside the migration's Try again where the list shows that row, and as the notice otherwise.
  */
 final readonly class ShowSystemStatus
@@ -52,15 +50,6 @@ final readonly class ShowSystemStatus
 
     /** The parts Try again redraws: every part that shows what the status and the list answer. */
     public const string RETRY_TARGET = self::DATABASE.' listResults '.self::SERVER;
-
-    /** The parts the Database card redraws with itself when it reads itself again. */
-    public const string DATABASE_READS_WITH = 'listResults '.self::SERVER;
-
-    /** How often the Database card reads itself again while deferred steps run or wait, in seconds. */
-    public const int DATABASE_SECONDS = 10;
-
-    /** How often the Server card reads itself again otherwise, in seconds. */
-    public const int SERVER_SECONDS = 30;
 
     /** The field of Try again's form that names the migration, kept for the page a refusal comes back to. */
     public const string MIGRATION = 'migration';

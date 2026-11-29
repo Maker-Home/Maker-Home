@@ -1,8 +1,7 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
-    server worked out, with a dot that beats once each time a read of the list shows the piece seen since the
-    list was drawn before (its row carries the moment it was last seen, data-mh-heartbeat, public/assets/parts.js), and is still otherwise, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
+    server worked out as the page was loaded, with a dot beside it, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
     by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
     a working key the person may see; its version, the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
     with its title where the reference reader knows the name and when it ends, and a sentence that it
@@ -12,9 +11,9 @@
     carrying the list's address ($from), so that page steps through this list; a row holds no act. Add
     hardware leads, a form that opens in a modal, whose save redraws the list in place with the new piece. A
     piece whose location is out of service says so, with the reason. An area's steward is shown their own
-    area's hardware alone. The card is a part of the page marked to be read again every $readAgain seconds
-    (public/assets/parts.js); with script off a person reads the page again. $more says pieces were left
-    unread. On a phone the table's rows stack.
+    area's hardware alone. The card is a part of the page, which a press redraws in place; the list shows
+    each piece as it was when the page was loaded, and the browser's reload shows it as it now is. $more
+    says pieces were left unread. On a phone the table's rows stack.
 
     Releases (HW-15). A piece's Version says, while an order stands, Update pending with the version and
     when it was ordered, and after an order not taken, that the update was not taken, with the last fault
@@ -22,8 +21,8 @@
     and the fault's text. A text sent by a device is written escaped, on one line and cut short where it is
     long, with the whole line as its title (HardwareWords::faultShown()). Install update on one piece is in
     its page's More. The head of the page is a
-    part (ListHardware::HEAD) that the list names, so each read of the list redraws Install all updates beside Add
-    hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
+    part (ListHardware::HEAD), which a press that changes the releases redraws, Install all updates beside
+    Add hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
     while $updateAllOffered says no piece states it runs any release on file. The card Releases under the
     list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own: Add release
     in its head opens the form that uploads one (admin.hardware.uploadRelease) in a modal, and under it the
@@ -57,7 +56,7 @@
             <x-button variant="primary" :href="route('admin.hardware.new')" modal target="hardwareList" testid="addHardware" operation="addHardware">Add hardware</x-button>
         </x-slot:actions>
     </x-page-header>
-    <div id="hardwareList" data-mh-part data-mh-read-again="{{ $readAgain }}" data-mh-target="hardwareHead">
+    <div id="hardwareList" data-mh-part>
         <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
             @if ($hardware === [])
                 <x-empty testid="noHardware">
@@ -68,13 +67,13 @@
                     @foreach ($hardware as $piece)
                         @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($lastSeen = HardwareWords::lastSeen($piece, $now))
-                        <tr data-testid="hardwareRow" data-mh-heartbeat="{{ $piece->id }}" data-mh-heartbeat-at="{{ $piece->lastSeenAt?->getTimestamp() }}">
+                        <tr data-testid="hardwareRow">
                             <td><a href="{{ route('admin.hardware.show', ['hardwareId' => $piece->id, ...$from]) }}" data-testid="hardwareName">{{ $piece->name }}</a></td>
                             <td>{{ HardwareWords::type($piece->type) }}</td>
                             <td data-testid="hardwareReads">{{ HardwareWords::reads($piece) }}</td>
                             <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
                             <td data-testid="hardwareStatus">
-                                <span @class(['badge', 'me-1', 'mh-heartbeat-mark', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
+                                <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
                                 {{ HardwareWords::status($piece) }}
                                 @php($session = HardwareWords::session($piece, $moments->zone()))
                                 @if ($session !== null)

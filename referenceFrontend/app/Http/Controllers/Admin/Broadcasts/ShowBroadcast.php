@@ -30,8 +30,7 @@ use Illuminate\Http\Response;
  * is sent to and the actions ({@see self::CHANGE}); Preview the actions and the preview under the message
  * ({@see self::PREVIEW}); a test the actions, with its refusal beside its press ({@see self::TEST}); Send's
  * window and Cancel send the head, the actions and the results ({@see self::SEND}). Delete goes on to the
- * list. While the broadcast is sending its results are read again every {@see self::READ_AGAIN_SECONDS}
- * seconds, redrawing the head and the actions with them, until they read sent or canceled. Each test's
+ * list. The results are the ones read as the page was loaded, and the browser's reload reads them again. Each test's
  * form carries an idempotency key of its own ({@see IdempotencyKeys}).
  */
 final readonly class ShowBroadcast
@@ -50,12 +49,6 @@ final readonly class ShowBroadcast
 
     /** The parts a send set or canceled redraws: the head, with the status, the actions and the results. */
     public const string SEND = 'broadcastHead broadcastActions broadcastResults';
-
-    /** The parts the results redraw with themselves while they are read again: the head and the actions. */
-    public const string RESULTS_WITH = 'broadcastHead broadcastActions';
-
-    /** How often the results of a broadcast that is sending are read again, in seconds. */
-    public const int READ_AGAIN_SECONDS = 15;
 
     /** The name a preview is kept under for the page ({@see PreviewBroadcast}). */
     public const string PREVIEW_KEPT = 'broadcastPreview';

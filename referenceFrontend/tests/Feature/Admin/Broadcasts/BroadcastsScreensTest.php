@@ -20,7 +20,7 @@ use Tests\Support\InPlace;
  * the lists and the chat rows, and the lists' field where they cannot be read; Preview and each test,
  * each in place; the window that sends, which says how many each channel reaches from the server's counts
  * and asks when, sends now or at a set time, is sent again after the dialog that confirms it is you, and
- * draws each refusal; Cancel send before and after the start; the results, read again while sending; and
+ * draws each refusal; Cancel send before and after the start; the results while sending, as read; and
  * Delete with its refusal.
  */
 final class BroadcastsScreensTest extends AdminScreenTestCase
@@ -159,7 +159,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="editBroadcast"', false)->assertDontSee('Send a test')->assertDontSee('data-testid="sendBroadcast"', false)->assertDontSee('Delete Spring');
     }
 
-    public function test_a_sending_broadcast_shows_its_results_read_again_with_the_head_and_the_actions_and_offers_to_stop(): void
+    public function test_a_sending_broadcast_shows_its_results_as_read_and_offers_to_stop(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::sending());
@@ -167,29 +167,14 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $results = InPlace::part($page, 'broadcastResults');
-        $this->assertStringContainsString('data-mh-read-again="'.ShowBroadcast::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowBroadcast::RESULTS_WITH.'"', $results);
+        $this->assertStringNotContainsString('data-mh-read-again', $results, 'The results do not read themselves again.');
+        $this->assertStringContainsString('Sending now. Reload the page to see the latest results.', InPlace::part($page, 'broadcastActions'));
         $this->assertMatchesRegularExpression('#Recipients.*Sent.*Delivered.*Bounced.*Complaints.*Unsubscribed.*Failed#s', $results);
         $this->assertMatchesRegularExpression('#Email</td>\s*<td[^>]*>412</td>\s*<td[^>]*>300</td>\s*<td[^>]*>290</td>\s*<td[^>]*>4</td>\s*<td[^>]*>1</td>\s*<td[^>]*>2</td>\s*<td[^>]*>3</td>#', $results);
         $this->assertMatchesRegularExpression('#Text</td>(\s*<td[^>]*>[^<]*</td>){5}\s*<td[^>]*>—</td>#', $results, 'Unsubscribed is for email alone.');
         $this->assertStringContainsString('Waiting: 139', $results);
         $this->assertStringContainsString('Stop this send?', InPlace::part($page, 'broadcastActions'));
         $this->assertStringContainsString('Those not yet sent to are not sent to.', InPlace::part($page, 'broadcastActions'));
-    }
-
-    public function test_the_results_read_again_redraw_the_status_and_stop_once_the_broadcast_is_sent(): void
-    {
-        $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::sending());
-        $this->api->answer('GET', self::API, 200, self::sending(['status' => 'sent', 'finishedAt' => A::MOMENT, 'results' => [self::results('email', 412, delivered: 400), self::results('text', 37, delivered: 30)]]));
-
-        $this->get(self::PAGE, InPlace::read('broadcastResults'))->assertOk();
-        $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read('broadcastResults '.ShowBroadcast::RESULTS_WITH))->assertOk()->getContent(), 'broadcastResults '.ShowBroadcast::RESULTS_WITH);
-
-        $this->assertStringNotContainsString('data-mh-read-again', $parts['broadcastResults']);
-        $this->assertStringNotContainsString('Waiting:', $parts['broadcastResults']);
-        $this->assertStringContainsString('Sent', $parts['broadcastHead']);
-        $this->assertStringNotContainsString('Cancel send', $parts['broadcastActions']);
-        $this->assertStringContainsString('Sent. It finished', $parts['broadcastActions']);
     }
 
     public function test_the_new_broadcast_form_offers_the_lists_in_use_with_their_recipients_and_the_chat_rows(): void

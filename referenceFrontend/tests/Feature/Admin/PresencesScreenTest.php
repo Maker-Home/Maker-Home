@@ -17,8 +17,8 @@ use Tests\Support\InPlace;
  * The admin's Who's here page (docs/design.md HW-10, SEC-67), with the client faked: the entry of the
  * Access group, offered to a person who may read who is in the building and drawn disabled for anyone
  * else; each row's name, a link to the person's page only where the answer gives their id and the caller
- * may read people, plain text otherwise, its area and its last scan; the list marked to be read again
- * every 30 seconds; the links that filter by an area at the top, each redrawing the list in place and as
+ * may read people, plain text otherwise, its area and its last scan; the list drawn with no part that
+ * reads itself again; the links that filter by an area at the top, each redrawing the list in place and as
  * a page; the empty list; and a refused list drawn in the list's place.
  */
 final class PresencesScreenTest extends AdminScreenTestCase
@@ -36,7 +36,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
         $page->assertSee('<a href="'.route('admin.people.show', ['personId' => A::id('personRobin')]).'">Robin T.</a>', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'), 'Sam K. has no id in the answer, so no link.');
         $page->assertSee('<time datetime=', false);
-        $page->assertSee('<div id="'.ListPresences::LIST.'" data-mh-part data-mh-read-again="30">', false);
+        $page->assertSee('<div id="'.ListPresences::LIST.'" data-mh-part>', false)->assertDontSee('data-mh-read-again', false);
         $page->assertDontSee('data-testid="presenceAreas"', false);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/presences')[0]['query']);
     }

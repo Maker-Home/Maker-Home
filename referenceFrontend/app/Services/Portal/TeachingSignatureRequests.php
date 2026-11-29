@@ -270,8 +270,7 @@ final readonly class TeachingSignatureRequests
      * sends, which asks the code's own document again, and the panel's words where they say more than
      * the plain ones ({@see self::words()}); for each person waiting, the form of Show code to sign and the line
      * of their newest link, and where more than one document is left to sign (their line's `toSign`), a
-     * form for each, each with the document's id and a key of its own; and whether the page reads itself
-     * again, while the code is open or a link to a person still waiting is open. Show code to sign, New
+     * form for each, each with the document's id and a key of its own. Show code to sign, New
      * code and Send are pressed only where `permitted`. The page decides nothing of who is checked in: it
      * offers what the server names as left, and the check-in is the server's.
      *
@@ -281,7 +280,7 @@ final readonly class TeachingSignatureRequests
      * @param  \Closure(string, string): string  $requestAt  The address a request for a registration and its check-in is made at.
      * @param  string  $close  The address Close sends to.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, rows: array<string, array{action: string, key: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, key: string}>}>, live: bool, words: ?array{steps?: list<string>, used?: string}}
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, rows: array<string, array{action: string, key: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, key: string}>}>, words: ?array{steps?: list<string>, used?: string}}
      */
     public function of(Request $request, CalendarEvent $event, array $lines, \Closure $requestAt, string $close, bool $permitted): array
     {
@@ -290,10 +289,8 @@ final readonly class TeachingSignatureRequests
         $requests = $waiting === [] && $kept === null ? [] : $this->requests($event->id);
         $panel = $this->panel($event->id, $kept, $requests);
         $sent = self::sentLines($requests ?? [], $this->organization->zone());
-        $openLinks = self::openLinks($requests ?? []);
         $rows = [];
         $newCode = null;
-        $live = ($panel['state'] ?? null) === CodePanelState::Open;
         foreach ($waiting as $line) {
             $checkInId = (string) $line->checkInId;
             $signs = $line->signs();
@@ -305,7 +302,6 @@ final readonly class TeachingSignatureRequests
                 'sent' => $sent[$checkInId] ?? null,
                 'documents' => array_map(fn (array $sign): array => [...$sign, 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $sign['documentId']))], $signs),
             ];
-            $live = $live || in_array($checkInId, $openLinks, true);
             if ($permitted && ($panel['state'] ?? null) === CodePanelState::Open && $kept !== null && $kept['checkInId'] === $checkInId) {
                 $asks = $panel['documentId'] ?? null;
                 $newCode = ['action' => $rows[$checkInId]['action'], 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $asks)), 'fields' => $asks === null ? [] : [self::DOCUMENT => $asks]];
@@ -313,7 +309,7 @@ final readonly class TeachingSignatureRequests
         }
         $words = $panel === null || $kept === null ? null : self::words($panel, self::lineOf($lines, $kept['checkInId']));
 
-        return ['panel' => $panel, 'newCode' => $newCode, 'close' => $close, 'rows' => $rows, 'live' => $live, 'words' => $words];
+        return ['panel' => $panel, 'newCode' => $newCode, 'close' => $close, 'rows' => $rows, 'words' => $words];
     }
 
     /**
@@ -481,24 +477,6 @@ final readonly class TeachingSignatureRequests
         }
 
         return $lines;
-    }
-
-    /**
-     * The check-ins with an emailed link still open.
-     *
-     * @param  list<SignatureRequest>  $requests  The class's requests.
-     * @return list<string>
-     */
-    private static function openLinks(array $requests): array
-    {
-        $open = [];
-        foreach ($requests as $signatureRequest) {
-            if ($signatureRequest->eventCheckInId !== null && $signatureRequest->delivery === SignatureRequestDelivery::Email && $signatureRequest->status === SignatureRequestStatus::Open) {
-                $open[] = $signatureRequest->eventCheckInId;
-            }
-        }
-
-        return $open;
     }
 
     /**

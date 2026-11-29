@@ -19,7 +19,7 @@ use Tests\Support\RequirementAnswers as R;
  * The steps of the agreements a person's onboarding requires, the code and the link (docs/design.md MEM-22, AGR-5,
  * AGR-6, CERT-15, ACC-30), with the client faked: each agreement required a step of its own, titled by it, and no
  * other agreement asked; Show code to sign for that agreement, and the code's panel it draws open,
- * with the steps reading themselves again only while it is shown; the panel signed and ended, and the reads stopped; New code and
+ * with the steps never reading themselves again; the panel signed and ended; New code and
  * Close; the row's line once a link is sent, to the address on record and to one typed; Email the link
  * and Record paper signature with the one agreement their step names, Email the link sent, and refused at its field; a refusal of the code in the row; and each
  * control drawn disabled without the permission. And the code's secret: drawn only as what the script draws
@@ -71,7 +71,6 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->assertSeeInOrderIn($steps, ['data-testid="stepAgreementMore"', '<span class="visually-hidden">More</span>',
             'href="http://localhost'.self::PAGE.'/signatureRequests/email?documentId=liabilityxxxxxxxxxxxxx" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementMore1">Email the link</a>',
             'href="http://localhost'.self::PAGE.'/paperSignatures/new?documentId=liabilityxxxxxxxxxxxxx" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementMore2">Record paper signature</a>']);
-        $this->assertStringNotContainsString('data-mh-read-again', $html, 'Nothing is open, so nothing reads again.');
         $this->assertStringNotContainsString('data-testid="signingCodePanel"', InPlace::part($html, ShowOnboardingPerson::CODE), 'The code\'s part is empty.');
 
         $key = str_repeat('c', 32);
@@ -90,13 +89,13 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#\sid="signingCodePanel"[^>]*\sdata-mh-reveal#', $code);
         $this->assertSeeInOrderIn($code, ['<li>They scan this code with their phone.</li>', '<li>They read it and sign it there.</li>', '<li>For Sam only. The code lasts 10 minutes.</li>', 'New code', 'Close']);
         $this->assertMatchesRegularExpression('#id="signingNewCode" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<input type="hidden" name="documentId" value="liabilityxxxxxxxxxxxxx">#', $code);
-        $this->assertMatchesRegularExpression('#id="'.ShowOnboardingPerson::STEPS.'" data-mh-part=""\s+data-mh-read-again="'.ShowOnboardingPerson::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowOnboardingPerson::CODE.'"#', $parts[ShowOnboardingPerson::STEPS]);
+        $this->assertStringNotContainsString('data-mh-read-again', $parts[ShowOnboardingPerson::STEPS], 'The steps do not read themselves again while the code is shown.');
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
         $this->assertSame(1, substr_count($html, self::SECRET), 'Drawn once, for the code alone.');
         $this->assertStringNotContainsString(self::SECRET, print_r($this->log->entries(), true));
     }
 
-    public function test_the_panel_says_once_that_the_person_signed_or_that_the_code_ran_out_and_the_reads_stop(): void
+    public function test_the_panel_says_once_that_the_person_signed_or_that_the_code_ran_out(): void
     {
         $this->makeCode('first', self::SECRET);
         $this->scriptPage([$this->request('first', 'signed')], true);
@@ -104,14 +103,12 @@ final class OnboardingSigningTest extends PortalTestCase
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Sam signed the Release\.</p>#', InPlace::part($html, ShowOnboardingPerson::CODE));
         $this->assertStringContainsString('data-testid="stepAgreementMark"><svg', $html);
-        $this->assertStringNotContainsString('data-mh-read-again', $html, 'The answer that shows the signature stops the reads.');
         $this->assertStringNotContainsString(self::SECRET, $html);
 
         $this->makeCode('second', self::OTHER_SECRET);
         $this->scriptPage([$this->request('second', 'ended')]);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Ended:</span>\s*The code ran out\. Sam hasn&\#039;t signed\.</p>#', $html);
-        $this->assertStringNotContainsString('data-mh-read-again', $html);
         $this->assertNull(session(OnboardingSignatureRequests::SESSION));
     }
 

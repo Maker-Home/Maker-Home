@@ -9,10 +9,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The stop of a quiet read that can no longer read (docs/design.md SEC-21): a part of a page reading
- * itself again (App\Http\Middleware\StartBrowserSession::isQuietRead()) whose token has run out, whose
- * sign-in has ended, or whose call the API refused for a second factor or a reauthentication. Such a read
- * starts nothing (no renewal of the token, no second factor's dialog, no silent sign-in, no sign-in page):
- * it is answered {@see answer()}, and public/assets/parts.js stops the page's reads and says why.
+ * itself again while it waits for one thing to settle (App\Http\Middleware\StartBrowserSession::isQuietRead())
+ * whose token has run out, whose sign-in has ended, or whose call the API refused for a second factor or
+ * a reauthentication. Such a read starts nothing (no renewal of the token, no second factor's dialog, no
+ * silent sign-in, no sign-in page): it is answered {@see answer()}, and public/assets/parts.js loads the
+ * page whole, which asks what the read could not.
  *
  * The stop is kept on the request, so every later call the request would make is answered without being
  * sent (App\Services\Api\HttpApiTransport) and the answer is the stop whatever the page made of its

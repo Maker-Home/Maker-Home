@@ -9,7 +9,6 @@ use App\Http\Controllers\Kit\SendInPlaceSample;
 use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\ContentSecurityHeaders;
-use App\Http\Middleware\StartBrowserSession;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\Lists\BarField;
 use App\Support\Admin\Lists\ListBar;
@@ -136,7 +135,7 @@ final class KitInPlaceTest extends TestCase
         $response->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY);
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
-        foreach (['inPlaceCount', 'inPlaceRoster', 'inPlaceNote', 'inPlaceGuests', 'inPlaceFiles', 'listBar', 'listResults', 'inPlaceClock', 'inPlaceClockEcho', 'inPlaceFocus', 'inPlaceRefusal', 'inPlaceLost'] as $id) {
+        foreach (['inPlaceCount', 'inPlaceRoster', 'inPlaceNote', 'inPlaceGuests', 'inPlaceFiles', 'listBar', 'listResults', 'inPlaceRefusal', 'inPlaceLost'] as $id) {
             self::part($html, $id);
         }
         $this->assertSame(InPlaceSamples::PEOPLE, substr_count($html, 'data-mh-target="'.ShowInPlaceParts::ROSTER.'"'), 'Each check-in names the list and its count.');
@@ -146,10 +145,7 @@ final class KitInPlaceTest extends TestCase
         $this->assertSame(3, substr_count($html, 'data-mh-target="inPlaceFiles" >'), 'Each file\'s confirm box names the list.');
         $this->assertStringContainsString('data-testid="listForm" data-mh-target="'.ShowInPlaceParts::LIST.'" data-mh-address="'.self::PAGE.'">', $html);
         $this->assertStringContainsString('data-mh-target="'.ShowInPlaceParts::LIST.'">Next page</a>', $html);
-        $this->assertStringContainsString('id="inPlaceClock" data-mh-part data-mh-read-again="'.ShowInPlaceParts::READ_AGAIN_SECONDS.'" data-mh-target="inPlaceClockEcho"', $html, 'The first part that reads itself again names a third.');
-        $this->assertStringContainsString('id="inPlaceFocus" data-mh-part data-mh-read-again="'.ShowInPlaceParts::READ_AGAIN_SECONDS.'"', $html, 'A second reads beside it.');
-        $this->assertStringContainsString('id="inPlaceFocusButton"', self::part($html, 'inPlaceFocus'));
-        $this->assertStringContainsString('id="inPlaceFocusField"', self::part($html, 'inPlaceFocus'));
+        $this->assertStringNotContainsString('data-mh-read-again', $html, 'No part of the page reads itself again.');
     }
 
     public function test_a_check_in_in_place_moves_the_row_to_here_and_the_count_and_sentence_follow(): void
@@ -256,19 +252,6 @@ final class KitInPlaceTest extends TestCase
         $this->pressInPlace('lost', [], 'inPlaceLost')->assertNoContent();
 
         $this->assertStringContainsString('Sent 2 times.', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceLost'));
-    }
-
-    public function test_count_beside_the_part_that_reads_every_second_says_its_notice_after_a_quiet_read(): void
-    {
-        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->assertStringContainsString('id="inPlaceTicker" data-mh-part data-mh-read-again="'.ShowInPlaceParts::QUICK_READ_SECONDS.'"', $html);
-
-        $this->pressInPlace('count', [], 'inPlaceCounted')->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
-        $this->get(self::PAGE, [StartBrowserSession::QUIET_READ_HEADER => 'inPlaceTicker'])->assertOk();
-        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-
-        $this->assertStringContainsString('Counted once.', self::part($html, 'inPlaceCounted'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Counted 1.</div>', $html, 'The press\'s own read says its notice after the part\'s read.');
     }
 
     public function test_the_list_is_searched_filtered_ordered_and_paged_by_its_address_and_its_bar_and_pages_name_both_parts(): void

@@ -21,9 +21,10 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A part of a page reading itself again (the header MH-Read-Again, public/assets/parts.js) is no
- * person's use of the sign-in (docs/design.md SEC-21), on the Hardware page through the whole frontend
- * and its real transport, the API scripted from the contract: each of its calls is marked so, its token
+ * A part of a page reading itself again while it waits for one thing to settle (the header
+ * MH-Read-Again, public/assets/parts.js) is no person's use of the sign-in (docs/design.md SEC-21). The
+ * quiet read is any signed-in page's, whatever part it names, so it is sent here to the Hardware page,
+ * whose calls are few, through the whole frontend and its real transport, the API scripted from the contract: each of its calls is marked so, its token
  * is sent as it is held and never renewed, and a read that can no longer read starts nothing (no
  * renewal, no second factor's dialog, no silent finish of a sign-in) and is answered as stopped, with no
  * later call of the request sent. The token address is not scripted, so any renewal fails the test.
@@ -31,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class QuietReadStopTest extends SystemScreenTestCase
 {
-    /** The page that reads itself again. */
+    /** A signed-in page, read as a wait's read is sent. */
     private const string PAGE = '/admin/hardware';
 
     /** The header a part's read is sent with. */

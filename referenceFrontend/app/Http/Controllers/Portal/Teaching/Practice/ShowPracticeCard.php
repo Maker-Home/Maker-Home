@@ -31,8 +31,7 @@ use Illuminate\Http\Response;
  * Take the tour and Start over. The card draws the guided tour of the card ({@see TeachingCardTour}), to
  * start by itself the first time the person opens it in that browser: Take the tour, and that first time,
  * go first to {@see PracticePresses::tour()}, which sets the class for it, and the card it comes back to
- * starts it at once. The scan panel is shown, with no camera view, and its button sends the practice scan; the
- * code panels are drawn not live, so the card is not read again.
+ * starts it at once. The scan panel is shown, with no camera view, and its button sends the practice scan.
  */
 final readonly class ShowPracticeCard
 {
@@ -96,7 +95,6 @@ final readonly class ShowPracticeCard
                 'close' => $this->route('walkInCode.close'),
                 'panel' => $walkIn['panel'],
                 'paying' => $walkIn['paying'],
-                'live' => false,
             ],
             'time' => $submitted ? null : [
                 'words' => $times,
@@ -155,10 +153,10 @@ final readonly class ShowPracticeCard
 
     /**
      * The code to sign as the real card gives it: its panel, New code for the person waiting, and Close,
-     * each address under the practice class; never live.
+     * each address under the practice class.
      *
      * @param  list<RosterLine>  $lines  The roster.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: string, title: string}, newCode: ?array{action: string, key: string}, close: string, rows: array<string, mixed>, live: bool}
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: string, title: string}, newCode: ?array{action: string, key: string}, close: string, rows: array<string, mixed>}
      */
     private function signing(array $lines): array
     {
@@ -169,7 +167,6 @@ final readonly class ShowPracticeCard
             'newCode' => $waiting ? ['action' => $this->person('signatureRequests', PracticeClass::NOT_SIGNED), 'key' => ''] : null,
             'close' => $this->route('signingCode.close'),
             'rows' => [],
-            'live' => false,
         ];
     }
 

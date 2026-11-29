@@ -10,7 +10,7 @@
     (data-mh-reveal), with the address the code opens held for the script to draw as a QR code, or "Turn
     on scripts to show the code." with script off, and, hidden, "The code could not be drawn. Reload the
     page."; signed; or ended. With no code kept the panel is empty. The page draws it inside a part that
-    reads itself again while a code or a link is open.
+    a press redraws.
 
     Onboarding's page of a person draws it too (App\Services\Portal\OnboardingSignatureRequests), giving
     its own: $target, the parts New code and Close redraw there

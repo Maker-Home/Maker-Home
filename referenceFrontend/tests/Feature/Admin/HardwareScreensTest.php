@@ -30,13 +30,12 @@ use Tests\Support\InPlace;
  * permission to make keys and while the building network is empty; Replace key showing the new key once;
  * Revoke key's box reading the key for its tag; adding a piece, through the dialog that confirms it is
  * you, redrawing the list with the new row, Add hardware sending the types ticked only where they were
- * changed; retiring; starting a demonstration and ending one; the page marked to be read again; the entry of the Access group; and the
+ * changed; retiring; starting a demonstration and ending one; the page drawn with no part that reads itself again; the entry of the Access group; and the
  * Readers page gone. A system admin and an area's steward each see what the server answers them. A
  * viewer is drawn every change disabled, and the page drawn with its view permission alone leaves out no
  * control. Each press but Set up and Replace key, and each modal of the page, acts in place: its answer
  * redraws the list, with its sentence as the notice, and a refused press on a row is said as the notice,
- * with the piece's name, since the list reads itself again. Each row carries the moment its piece was
- * last seen, which the list's script compares at each read to make the dot beside its status beat.
+ * with the piece's name.
  */
 final class HardwareScreensTest extends AdminScreenTestCase
 {
@@ -85,7 +84,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['New reader', 'Not set up', 'None', 'Set up']);
         $page->assertSeeInOrder(['Old door', 'Revoked', 'Last seen 2 hours ago', 'Unknown', 'Default', 'Set up']);
         $page->assertSeeInOrder(['Gone reader', 'Deleted']);
-        $page->assertSee('<div id="hardwareList" data-mh-part data-mh-read-again="5" data-mh-target="hardwareHead">', false)->assertDontSee('readAgain.js', false);
+        $page->assertSee('<div id="hardwareList" data-mh-part>', false)->assertDontSee('data-mh-read-again', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="hardwareList"', false);
         $page->assertDontSee('not built yet');
         $html = (string) $page->getContent();
@@ -101,7 +100,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             $this->assertSame($keyed, str_contains($more, 'data-testid="revokeHardwareKey"'), 'Revoke key is offered for a piece online or offline alone.');
             $this->assertSame($piece['state'] !== 'retired', str_contains($more, 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
         }
-        $this->assertSame(1, substr_count($html, 'class="badge me-1 mh-heartbeat-mark bg-warning"'), 'The offline piece alone has the dot of offline.');
+        $this->assertSame(1, substr_count($html, 'class="badge me-1 bg-warning"'), 'The offline piece alone has the dot of offline.');
         $page->assertDontSee('/admin/readers', false);
     }
 
@@ -505,40 +504,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         }
     }
 
-    public function test_each_row_carries_the_moment_its_piece_was_last_seen_and_a_read_of_the_list_draws_the_later_one(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
-        $earlier = $this->now->modify('-8 seconds');
-        $later = $this->now->modify('-1 second');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['lastSeenAt' => $this->at('-8 seconds')] + $this->piece('front', 'Front door'), $this->piece('mill', 'Mill')]));
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['lastSeenAt' => $this->at('-1 second')] + $this->piece('front', 'Front door'), $this->piece('mill', 'Mill')]));
-
-        $html = (string) $this->get('/admin/hardware')->assertOk()->getContent();
-
-        $this->assertStringContainsString('data-testid="hardwareRow" data-mh-heartbeat="'.A::id('front').'" data-mh-heartbeat-at="'.$earlier->getTimestamp().'"', $html, 'The row carries the moment its piece was last seen, in seconds.');
-        $this->assertStringContainsString('data-testid="hardwareRow" data-mh-heartbeat="'.A::id('mill').'" data-mh-heartbeat-at=""', $html, 'A piece never seen carries no moment.');
-        $this->assertSame(2, substr_count($html, 'class="badge me-1 mh-heartbeat-mark bg-success" aria-hidden="true"'), 'The dot beside each status is the mark, hidden from a screen reader.');
-        $this->assertStringNotContainsString('mh-heartbeat--beat', $html, 'The page is drawn with every mark still.');
-
-        $part = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
-
-        $this->assertStringContainsString('data-mh-heartbeat="'.A::id('front').'" data-mh-heartbeat-at="'.$later->getTimestamp().'"', $part, 'The list read again carries the later moment, for the script to compare.');
-    }
-
-    public function test_the_lists_script_makes_a_row_seen_again_beat_and_leaves_one_seen_at_the_same_moment_still(): void
-    {
-        $parts = (string) file_get_contents(public_path('assets/parts.js'));
-        $styles = (string) file_get_contents(public_path('assets/app.css'));
-
-        $this->assertMatchesRegularExpression('/const seen = heartbeatsIn\(here\);\s*here\.replaceChildren\(.*\);\s*beat\(here, seen\);/', $parts, 'A part redrawn is compared with the moments it was drawn with before.');
-        $this->assertStringContainsString('const seenAgain = (drawnBefore, was, now) => drawnBefore && now !== null && (was === null || now > was);', $parts, 'A later moment beats; the same moment, none now, or a row not drawn before does not.');
-        $this->assertStringContainsString('element.classList.toggle(BEAT, seenAgain(before.has(thing), before.get(thing) ?? null, seenAt(element)));', $parts, 'A row not seen again is left still at each redraw.');
-        $this->assertStringContainsString("const BEAT = 'mh-heartbeat--beat';", $parts);
-        $this->assertDoesNotMatchRegularExpression('/heartbeat[^\n]*(?:localStorage|sessionStorage)|(?:localStorage|sessionStorage)[^\n]*heartbeat/i', $parts, 'Nothing of it is kept in the browser.');
-        $this->assertStringContainsString(".mh-heartbeat--beat .mh-heartbeat-mark {\n    animation: mh-heartbeat 0.7s ease-out 1;\n}", $styles, 'It beats once.');
-        $this->assertMatchesRegularExpression('/@media \(prefers-reduced-motion: reduce\) \{\s*\.mh-heartbeat--beat \.mh-heartbeat-mark \{\s*animation: none;\s*outline: 2px solid currentColor;/', $styles, 'With reduced motion it changes without moving.');
-    }
-
     public function test_each_act_of_a_pieces_page_names_its_head_and_form_and_add_hardware_names_the_list(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
@@ -576,7 +541,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $this->assertLessThan(strpos($page, 'id="'.ListHardware::RELEASES.'"'), strpos($page, 'id="'.ListHardware::LIST.'"'), 'The card stands under the list.');
         $card = InPlace::part($page, ListHardware::RELEASES);
-        $this->assertStringNotContainsString('data-mh-read-again', $card, 'No read redraws the card, so a file chosen stays.');
         $this->assertStringContainsString('href="http://localhost/admin/hardware/releases/new" data-mh-modal="" data-mh-target="'.ListHardware::RELEASE_PARTS.'" data-testid="addRelease">Add release</a>', $card);
         $this->assertStringNotContainsString('data-testid="uploadRelease"', $card, 'No form stands open on the card.');
         $html = (string) $this->get('/admin/hardware/releases/new')->assertOk()->getContent();
@@ -825,7 +789,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee('<fieldset disabled>', false);
     }
 
-    public function test_a_read_of_the_list_redraws_the_version_and_status_columns_and_the_head_with_update_all(): void
+    public function test_the_list_and_the_head_read_in_place_draw_the_version_and_status_columns_and_update_all(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
@@ -836,8 +800,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts($read, ListHardware::LIST.' '.ListHardware::HEAD);
         $this->assertStringContainsString('Update pending', $parts[ListHardware::LIST]);
         $this->assertStringContainsString('Download cut off', $parts[ListHardware::LIST]);
-        $this->assertStringContainsString('href="http://localhost/admin/hardware/updates"', $parts[ListHardware::HEAD], 'Each read redraws Update all as the pieces now stand.');
-        $this->assertStringContainsString('data-mh-read-again="5" data-mh-target="'.ListHardware::HEAD.'"', $parts[ListHardware::LIST], 'The list names the head, so its read redraws both.');
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/updates"', $parts[ListHardware::HEAD], 'Update all is drawn as the pieces now stand.');
     }
 
     /**

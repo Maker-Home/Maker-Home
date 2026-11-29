@@ -27,8 +27,8 @@
     attendance is submitted and the facts (#cardFacts), the code to sign (#cardCodes), the roster
     (#cardRoster) and Submit attendance (#cardSubmit); Submit's confirm redraws them all
     (ShowAttendance::WHOLE), and a meeting chosen redraws them with the choice (#meetingChips), at the
-    meeting's own address. While a code or a link to sign is open ($live), the code reads itself again
-    and redraws the facts, the roster and Submit's count from the same answer (ShowTeachingCard::READ_WITH). A refusal of a press is drawn beside it, in the server's words ($refused,
+    meeting's own address. The code and the roster are drawn as they were when the page was loaded, and
+    the browser's reload shows who has signed since. A refusal of a press is drawn beside it, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Submit's over its button; one that names no place
     of the page as a notice.
 --}}
@@ -70,7 +70,7 @@
         <x-chips id="meetingChips" data-mh-part class="mb-3" label="Meetings" :chips="$meetings" target="meetingChips {{ \App\Http\Controllers\Admin\Events\ShowAttendance::WHOLE }}" data-testid="meetingChoice" />
     @endif
 
-    <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_WITH }}" @endif>
+    <div id="cardCodes" data-mh-part>
         @if ($signing !== null)
             @include('portal.teaching.signingPanel', ['signing' => $signing, 'class' => 'mb-3', 'words' => $signing['words'] ?? null])
         @endif

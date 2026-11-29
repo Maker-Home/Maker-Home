@@ -55,9 +55,8 @@
     all, with the header (#cardHead), whose line says when the meeting is, and the choice (#meetingChips),
     at the meeting's own address. End class, Submit attendance and
     Withdraw are behind the kit's "are you sure", answered in the dialog. A code panel that a press opens
-    is scrolled into view and focused (data-mh-reveal). While a walk-in's code, a person paying or a code
-    or a link to sign is open ($live), the codes read themselves again and redraw the summary, the roster
-    and Submit's count from the same answer (ShowTeachingCard::READ_WITH). A meeting's chip
+    is scrolled into view and focused (data-mh-reveal). The codes, the summary and the roster are drawn as
+    they were when the page was loaded, and the browser's reload shows them as they now are. A meeting's chip
     is a link to another page, and the practice class's Start over is a page of its own.
 
     A refusal of a press is drawn beside it, inside the part it redraws, in the server's words ($refused,
@@ -109,7 +108,6 @@
     $signing ??= null;
     $permitted ??= true;
     $walkInWithheld ??= false;
-    $live ??= false;
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
     $tour ??= true;
     $tablets ??= null;
@@ -228,7 +226,7 @@
                 @endif
             </div>
 
-            <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ ShowTeachingCard::READ_AGAIN_SECONDS }}" data-mh-target="{{ ShowTeachingCard::READ_WITH }}" @endif>
+            <div id="cardCodes" data-mh-part>
                 @if ($refused['walkIn'] !== null)
                     <div data-testid="walkInRefused"><x-refusal :refusal="$refused['walkIn']" /></div>
                 @endif

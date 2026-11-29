@@ -141,12 +141,12 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="codePanelNewCode">New code</button>', $html);
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInClose" data-testid="codePanelClose">Close</button>', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walkInCode" id="walkInClose" data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
         $this->assertLessThan(strpos($html, 'data-testid="codePanel"'), strpos($html, 'id="scanPanel"'), 'Under the scan panel.');
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="codePanel"'));
     }
 
-    public function test_add_a_walk_in_in_place_draws_its_code_revealed_in_the_codes_which_read_themselves_again(): void
+    public function test_add_a_walk_in_in_place_draws_its_code_revealed_in_the_codes(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
@@ -161,7 +161,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<div class="mh-code mh-code--open"[^>]*\sid="walkInCodePanel"[^>]*\sdata-mh-reveal#', $codes, 'The open code is scrolled to and focused.');
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->address('first', self::SECRET)).'"></span>', $codes);
         $this->assertStringContainsString('id="walkInClose" data-mh-target="'.ShowTeachingCard::SCAN.'"', $codes);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html);
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
     }
 
     public function test_the_address_drawn_opens_the_persons_landing_with_the_code_and_its_secret(): void
@@ -193,7 +193,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
         $this->assertMatchesRegularExpression('#<div class="alert alert-warning mb-0" role="status" data-testid="walkInPaying"><svg.*?</svg>\s*A person is paying\.</div>#s', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="walkInPaying"'));
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
     }
 
     public function test_the_box_that_confirms_submit_attendance_says_where_a_walk_in_is_still_paying(): void
@@ -220,7 +220,7 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Wanda Walker is on the roster\. Check them in\.</p>#', $html);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes no longer read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
         $this->assertStringNotContainsString('data-testid="codePanel"', (string) $this->get(self::card())->assertOk()->getContent(), 'Said once.');
     }
 
@@ -247,7 +247,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Ended:</span>\s*The code ran out\. Nobody used it\.</p>#', $html);
         $this->assertStringNotContainsString('data-mh-walk-in-code=', $html);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes no longer read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
     }
 
     public function test_the_line_above_the_roster_counts_everyone_paying(): void
@@ -260,7 +260,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="walkInPaying"><svg.*?</svg>\s*2 people are paying\.</div>#s', $html);
         $this->assertStringNotContainsString('data-testid="codePanel"', $html, 'None of them is this person\'s.');
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'"#', $html, 'The codes read themselves again.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
     }
 
     public function test_no_other_page_carries_the_script_or_the_encoders_address(): void

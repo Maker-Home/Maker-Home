@@ -4,14 +4,15 @@
     where the API refused, with $listRefusal then, drawn in the list's place. Each row is the person's name,
     a link to their page only where the answer gives their id; the area they are in; and their last scan.
     $more says pages were left unread. $chips are the links that filter by an area at the top, All first,
-    drawn only where there are two or more. The filters and the list are one part, marked to be read again
-    every $readAgain seconds, and each filter redraws it in place.
+    drawn only where there are two or more. The filters and the list are one part, which each filter
+    redraws in place; the list shows who was here as the page was loaded, and the browser's reload shows
+    who is here now.
 --}}
 @use('App\Http\Controllers\Admin\Presences\ListPresences')
 @use('App\Support\Hardware\PresenceWords')
 <x-layouts.admin :title="PresenceWords::TITLE">
     <x-page-header :title="PresenceWords::TITLE">{{ PresenceWords::ADMIN_LINE }}</x-page-header>
-    <div id="{{ ListPresences::LIST }}" data-mh-part data-mh-read-again="{{ $readAgain }}">
+    <div id="{{ ListPresences::LIST }}" data-mh-part>
         @if ($chips !== [])
             <x-chips class="mb-3" label="Areas" :chips="$chips" :target="ListPresences::LIST" data-testid="presenceAreas" />
         @endif

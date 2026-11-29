@@ -11,33 +11,34 @@
 // data-mh-notice. The page's layout marks <body> with data-mh-layout, naming the layout the server drew
 // it in (resources/views/components/layouts/page.blade.php), which no script changes.
 //
-// A part that reads itself again may name other parts in data-mh-target, which are redrawn from the same
-// answer. The read waits while a dialog or a box is open, while the focus is in a field of a part it
-// would redraw (something a person types or chooses in; a button or the part itself holding the focus
-// does not hold it), while the tab is hidden and while a press works; after the redraw the focus is put
+// A part reads itself again for two uses alone: a wait for one thing to settle (a charge, a report's
+// run), and a screen of a device left on (a check-in tablet's). A page for a person does not redraw
+// itself while it stands open, and the browser's reload shows it as it now is. A part that reads itself
+// again may name other parts in data-mh-target, which are redrawn from the same answer. The read waits
+// while a dialog or a box is open, while the focus is in a field of a part it would redraw (something
+// a person types or chooses in; a button or the part itself holding the focus does not hold it), while the tab is hidden and while a press works; after the redraw the focus is put
 // back on the same control, by its id, or else, where it is gone, disabled or hidden, on the part. An
 // answer is drawn only where no press redrew its parts while it was out, so two parts reading on one page
 // never drop each other's answers. A read that fails (no answer, an error status, an answer that is not
 // this page) is tried again at the part's pace, the wait doubling with each failure in a row to no longer
-// than five minutes, and back at its pace at the first read answered; a read redirected to another page
-// of the frontend (the sign-in, a set-up) goes there, as a press on a link would, and one redirected
-// elsewhere is a read that failed; an answer of this page that draws no such part stops its reads. A
-// part may declare how long what it shows stays good without a read answered (data-mh-good-for, in
-// seconds): once that long has passed by the browser's own elapsed time, answered or not, the part is
-// drawn with the words of the template beside it that names it (template[data-mh-stale-for]). Such a
-// read is quiet: it is sent with the header MH-Read-Again (beside MH-Target, the marks a request
-// carries), and the frontend answers it without using up what was flashed for the next page and without
-// writing the session (App\Http\Middleware\StartBrowserSession), so a read under way when a press is
-// made never takes the press's done line or refusal from the press's own read. A read is no person's use
-// of the sign-in, so the frontend renews nothing for it and starts nothing: one that can no longer read
-// (the person has been away so long that the token ran out, the sign-in ended, or a role's powers need the
-// second factor again) is answered 204 with the header MH-Read-Stopped (App\Support\QuietReadStop),
-// which is checked before anything else of the answer. A wait meeting it loads the page whole, as at any
-// answer that is not this page; every other part of the page stops reading, and AWAY is said once in a
-// notice that stays. While the page is stopped no part starts reading again, until a press or a list is
-// answered in place, which clears the stop and removes the notice. A part that is a wait for one thing to settle (a charge, a report's
-// run) also names it in data-mh-read-again-for: it is a polite live region, so a screen reader hears what
-// came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
+// than five minutes, so a device left on asks little of a server that is down, and back at its pace at
+// the first read answered; a read redirected to another page of the frontend (a device's set-up) goes
+// there, as a press on a link would, and one redirected elsewhere is a read that failed; an answer of
+// this page that draws no such part stops its reads. A part may declare how long what it shows stays
+// good without a read answered (data-mh-good-for, in seconds): once that long has passed by the browser's
+// own elapsed time, answered or not, the part is drawn with the words of the template beside it that
+// names it (template[data-mh-stale-for]). A read is sent with the header MH-Read-Again naming the parts
+// it redraws (beside MH-Target, the marks a request carries); a device's page may read it to know its
+// own read from a load. On a page that asks for a sign-in the read is quiet: the frontend answers it
+// without using up what was flashed for the next page and without writing the session
+// (App\Http\Middleware\StartBrowserSession), so a read under way when a press is made never takes the
+// press's done line or refusal from the press's own read. A quiet read is no person's use of the
+// sign-in, so the frontend renews nothing for it and starts nothing: one that can no longer read (the
+// token ran out, the sign-in ended, or a role's powers need the second factor again) is answered 204
+// with the header MH-Read-Stopped (App\Support\QuietReadStop), which is checked before anything else of
+// the answer and loads the page whole, as at any answer that is not this page. A part that is a wait
+// for one thing to settle also names it in data-mh-read-again-for: it is a polite live region, so a
+// screen reader hears what came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
 // and then its link is left to be pressed by hand. An answer that no longer draws the part as a wait is
 // drawn at once, so what came of it is never thrown away. An answer that still draws the wait carries
 // nothing that can be lost: it is drawn only where nothing holds the read and the words of some part it
@@ -116,14 +117,6 @@
 // script may read what the page now draws outside the named parts, and may mark a named part of the
 // fetched page before it moves in (public/assets/recordHead.js reads the form it holds).
 //
-// A row or an element of a part that shows when a thing was last seen marks itself data-mh-heartbeat,
-// naming the thing, with the moment it was drawn with in data-mh-heartbeat-at, in seconds, blank where
-// the thing was never seen. When the part is redrawn, an element whose thing the part drew before, with
-// a moment now later than the one it was drawn with then or with none then, is given the class
-// mh-heartbeat--beat, and its mark (.mh-heartbeat-mark, assets/app.css) beats once; one with the same
-// moment, one blank now, and one the part did not draw before are drawn still. Nothing is kept but the
-// moments on the elements themselves. With script off the mark is still.
-//
 // A press is never sent twice by this script. A press whose answer does not arrive within WAIT_MS says
 // that it may have gone through, and the parts are read again; it never says to try again. An answer
 // that came back and is neither a save nor a page this script can draw from (a fault, a refusal of
@@ -187,7 +180,7 @@
     /** The header a form is sent with, which names the parts its answer redraws. */
     const TARGET_HEADER = 'MH-Target';
 
-    /** The header a part's own read of this page is sent with, which the frontend answers without using up what was flashed. */
+    /** The header a part's own read of this page is sent with, naming the parts it redraws; on a page that asks for a sign-in the frontend answers it without using up what was flashed. */
     const READ_HEADER = 'MH-Read-Again';
 
     /** The header of the frontend's answer to a part's own read that can no longer read. */
@@ -214,14 +207,8 @@
     /** What a notice says when an answer holds not every part it was to redraw. */
     const PART_MISSING = 'Part of this page could not be drawn again. Reload the page to see all of it.';
 
-    /** What a notice says when the parts stopped reading themselves again, since the person has been away. */
-    const AWAY = 'This page stopped updating because you have been away. Reload the page to go on.';
-
     /** What is never taken into the page from an answer, since it would run, load or lead elsewhere. */
     const UNSAFE = 'script, meta, base, object, embed, iframe[srcdoc]';
-
-    /** The class an element marked data-mh-heartbeat is given when a redraw shows its thing seen again. */
-    const BEAT = 'mh-heartbeat--beat';
 
     /** How many times a wait for one thing to settle (data-mh-read-again-for) is read again by itself. */
     const MOST_READS = 20;
@@ -285,12 +272,6 @@
 
     /** How many reads in a row of each part that reads itself again failed, by id: none for a part whose last read was answered. */
     const failures = new Map();
-
-    /** Whether the parts that are not waits stopped reading themselves again, at an answer MH-Read-Stopped. */
-    let stopped = false;
-
-    /** The notice that says AWAY while the page is stopped; null while it is not. */
-    let awayNotice = null;
 
     /**
      * Whether an address is the frontend's own.
@@ -557,55 +538,6 @@
     };
 
     /**
-     * The moment an element marked data-mh-heartbeat says its thing was last seen, in seconds, or null
-     * where it says none.
-     *
-     * @param {Element} element The element.
-     * @returns {number|null}
-     */
-    const seenAt = (element) => {
-        const at = (element.getAttribute('data-mh-heartbeat-at') || '').trim();
-        return at !== '' && Number.isFinite(Number(at)) ? Number(at) : null;
-    };
-
-    /**
-     * The moment each thing a part draws was last seen, as the part was drawn (data-mh-heartbeat, with
-     * data-mh-heartbeat-at in seconds), by the thing; null for a thing never seen.
-     *
-     * @param {Element} part The part.
-     * @returns {Map<string, (number|null)>}
-     */
-    const heartbeatsIn = (part) => new Map(Array.from(part.querySelectorAll('[data-mh-heartbeat]'), (element) => [
-        element.getAttribute('data-mh-heartbeat') || '',
-        seenAt(element),
-    ]));
-
-    /**
-     * Whether a thing drawn before has been seen again: it is seen now, and was drawn with no moment or
-     * with an earlier one. A thing not drawn before has nothing to be seen again since.
-     *
-     * @param {boolean} drawnBefore Whether the part drew the thing before.
-     * @param {number|null} was The moment it was drawn with before.
-     * @param {number|null} now The moment it is drawn with now.
-     * @returns {boolean}
-     */
-    const seenAgain = (drawnBefore, was, now) => drawnBefore && now !== null && (was === null || now > was);
-
-    /**
-     * Mark to beat each element of a part just redrawn whose thing has been seen again since the part
-     * was drawn before.
-     *
-     * @param {Element} part The part, redrawn.
-     * @param {Map<string, (number|null)>} before The moments the part was drawn with before (heartbeatsIn).
-     */
-    const beat = (part, before) => {
-        part.querySelectorAll('[data-mh-heartbeat]').forEach((element) => {
-            const thing = element.getAttribute('data-mh-heartbeat') || '';
-            element.classList.toggle(BEAT, seenAgain(before.has(thing), before.get(thing) ?? null, seenAt(element)));
-        });
-    };
-
-    /**
      * The sentence of one element marked as a notice, with whether it is a refusal: an alert, or of the
      * kit's class for danger.
      *
@@ -847,9 +779,7 @@
             if (wasWait || here.hasAttribute('data-mh-read-again-for')) {
                 here.setAttribute('aria-live', 'polite');
             }
-            const seen = heartbeatsIn(here);
             here.replaceChildren(...Array.from(there.childNodes).map((node) => document.adoptNode(node)));
-            beat(here, seen);
             if (!how.quiet) {
                 pressed.set(here.id, (pressed.get(here.id) || 0) + 1);
             }
@@ -857,11 +787,6 @@
         parts.forEach(keepGood);
         const whole = parts.length === ids.length;
         if (!how.quiet) {
-            stopped = false;
-            if (awayNotice !== null) {
-                dismiss(awayNotice);
-                awayNotice = null;
-            }
             noticesIn(page).forEach(say);
             if (!whole) {
                 say({ text: PART_MISSING, error: true });
@@ -1475,7 +1400,7 @@
      * no longer draws the wait is drawn at once; one that still draws it is drawn only where nothing
      * holds the read and the words of some part it redraws differ from that part's here, and is
      * otherwise dropped, since it carries nothing that can be lost. An answer MH-Read-Stopped is checked
-     * first: a wait loads the page whole, and any other part stops the reads of the page.
+     * first, and loads the page whole.
      *
      * @param {string} id The part.
      */
@@ -1501,11 +1426,7 @@
             }
             if (read !== null && read.answer.headers.get(STOPPED_HEADER) === '1') {
                 watched.delete(id);
-                if (wait) {
-                    window.location.assign(window.location.href);
-                } else {
-                    stopReads();
-                }
+                window.location.assign(window.location.href);
                 return;
             }
             if (read !== null && wait && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href))) {
@@ -1548,30 +1469,9 @@
     };
 
     /**
-     * Stop every part of the page that reads itself again and is not a wait, and say why once, in a
-     * notice that stays. A wait goes on, and loads the page whole when it meets the stop.
-     */
-    const stopReads = () => {
-        if (stopped) {
-            return;
-        }
-        stopped = true;
-        for (const [id, timer] of [...watched]) {
-            const part = document.getElementById(id);
-            if (!(part instanceof HTMLElement && part.hasAttribute('data-mh-read-again-for'))) {
-                window.clearTimeout(timer);
-                watched.delete(id);
-            }
-        }
-        say({ text: AWAY, error: true });
-        awayNotice = notices instanceof HTMLElement ? notices.lastElementChild : null;
-    };
-
-    /**
-     * Plan the next read of a part that reads itself again, after the seconds it names; none for a part
-     * that is not a wait while the page is stopped. After a read that failed the wait doubles with each
-     * failure in a row, to no longer than SLOWEST_SECONDS, and the first read answered brings it back to
-     * the part's own seconds.
+     * Plan the next read of a part that reads itself again, after the seconds it names. After a read
+     * that failed the wait doubles with each failure in a row, to no longer than SLOWEST_SECONDS, and the
+     * first read answered brings it back to the part's own seconds.
      *
      * @param {string} id The part.
      * @param {boolean|null} [failed] Whether the read just made failed; null where no read was made, which keeps the count.
@@ -1579,7 +1479,7 @@
     const plan = (id, failed = null) => {
         const part = document.getElementById(id);
         const seconds = part ? Number(part.getAttribute('data-mh-read-again')) : 0;
-        if (!(seconds > 0) || (stopped && !part.hasAttribute('data-mh-read-again-for'))) {
+        if (!(seconds > 0)) {
             window.clearTimeout(watched.get(id));
             watched.delete(id);
             failures.delete(id);
@@ -1644,15 +1544,14 @@
     };
 
     /**
-     * Start reading again each part marked data-mh-read-again that is not read yet; none while the page
-     * is stopped.
+     * Start reading again each part marked data-mh-read-again that is not read yet.
      */
     const watchAgain = () => {
         for (const part of document.querySelectorAll('[data-mh-part][data-mh-read-again][id]')) {
             if (part.hasAttribute('data-mh-read-again-for')) {
                 part.setAttribute('aria-live', 'polite');
             }
-            if (!stopped && !watched.has(part.id)) {
+            if (!watched.has(part.id)) {
                 plan(part.id);
             }
         }

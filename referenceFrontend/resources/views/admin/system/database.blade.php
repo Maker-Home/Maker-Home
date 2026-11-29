@@ -4,15 +4,12 @@
     place). First whether the database is up to date with the code, and where it is not, each migration
     that waits by its name, in the order they would apply; then the newest upgrade's number, where one has
     run; then a line for each set of deferred steps that is not empty, running, failed and waiting, or one
-    line that every deferred step has run; then the free disk on the database host. $reads marks the card
-    to read itself again, with the results and the Server card, while deferred steps run or wait.
+    line that every deferred step has run; then the free disk on the database host.
 --}}
 @php
-    use App\Http\Controllers\Admin\System\ShowSystemStatus;
     use App\Support\Admin\SystemWords;
 @endphp
-<x-card title="Database" id="databaseTitle" part="{{ \App\Http\Controllers\Admin\System\ShowSystemStatus::DATABASE }}" testid="database"
-        data-mh-target="{{ \App\Http\Controllers\Admin\System\ShowSystemStatus::DATABASE_READS_WITH }}" :data-mh-read-again="$reads ? ShowSystemStatus::DATABASE_SECONDS : null">
+<x-card title="Database" id="databaseTitle" part="{{ \App\Http\Controllers\Admin\System\ShowSystemStatus::DATABASE }}" testid="database">
     @if ($database === null)
         <x-refusal :refusal="$statusRefusal" />
     @else

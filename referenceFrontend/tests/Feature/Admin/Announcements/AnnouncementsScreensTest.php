@@ -327,7 +327,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<a href="https://example.org/news" rel="noopener noreferrer">Details</a>', $text);
         $this->assertStringNotContainsString('href="javascript', $text);
         $where = InPlace::part($page, 'announcementWhere');
-        $this->assertStringContainsString('data-mh-read-again="'.ShowAnnouncement::READ_AGAIN_SECONDS.'"', $where);
+        $this->assertStringNotContainsString('data-mh-read-again', $where, 'Where it went does not read itself again.');
         $this->assertMatchesRegularExpression('#Starts.*15 Jan 2030, 09:30.*Ends.*22 Jan 2030, 09:30.*Website.*Everyone.*Email.*300 of 412 sent, 3 failed.*\#general.*Sent.*C0002.*Waiting.*\#general description.*badge bg-success-lt[^>]*>Shown<.*Sending#s', $where);
         $this->assertStringNotContainsString('Homepage', $where);
         $this->assertStringNotContainsString('C0001', $where, 'A place with a name shows its name, not its id.');
@@ -336,7 +336,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('What was sent stays sent.', InPlace::part($page, 'announcementActions'));
     }
 
-    public function test_each_persistent_places_state_is_said_in_words_and_the_page_is_read_again_while_one_waits_for_the_next_run(): void
+    public function test_each_persistent_places_state_is_said_in_words(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::announcement(['persistentPlaces' => [
@@ -355,20 +355,18 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#\#a description.*>Waiting for the start<.*\#b description.*>No room in the place<.*\#c description.*>Waiting: the plugin is off<.*\#d description.*>Waiting<.*\#e description.*>Taken down<.*'
             .'\#f description.*badge bg-danger-lt[^>]*>Failed: The channel is archived\.<.*\#g description.*badge bg-warning-lt[^>]*>Changed by someone; left as it is<#s', $where);
-        $this->assertStringContainsString('data-mh-read-again="'.ShowAnnouncement::READ_AGAIN_SECONDS.'"', $where);
         $this->assertStringContainsString('>'.AnnouncementWords::CHANGED.'<', $changed);
         $this->assertStringNotContainsString('>Waiting<', $changed, 'A place someone changed says so, not that it waits.');
-        $this->assertStringNotContainsString('data-mh-read-again', $changed);
     }
 
-    public function test_where_nothing_was_sent_the_page_reads_no_broadcast_and_is_not_read_again(): void
+    public function test_where_nothing_was_sent_the_page_reads_no_broadcast(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::announcement());
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSee('Signed in only')->assertDontSee('data-mh-read-again', false)->assertDontSee('Open the broadcast');
+        $page->assertSee('Signed in only')->assertDontSee('Open the broadcast');
         $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/broadcasts')));
     }
 

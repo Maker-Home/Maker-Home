@@ -27,9 +27,8 @@ use Illuminate\Http\Request;
  * (`createPersonSignatureRequest`, delivery `code`) and coming back to the person's page; Email the link,
  * a link sent to the address on record or to one typed (delivery `email`); Close, which forgets the code
  * and calls nothing; and what the page draws of them: the kit's code panel of the code this browser made
- * for the person, read from the person's requests (the include `signatureRequests` of `readPerson`), the
- * line that says where the newest open link went, and whether the page reads itself again: only while a
- * code is shown on it.
+ * for the person, read from the person's requests (the include `signatureRequests` of `readPerson`), and the
+ * line that says where the newest open link went.
  *
  * The code's secret, which the server gives once, is kept by the keeper the rosters use
  * ({@see SigningCodeKeeper}), under {@see self::SESSION} by the person, beside the agreement it asks, and
@@ -158,10 +157,8 @@ final readonly class OnboardingSignatureRequests
 
     /**
      * What the person's page draws of the signature requests: the panel of the code kept, with its lines
-     * and the form New code sends; the line of the newest emailed link still open; and whether the page
-     * reads itself again, only while the code is shown open: an emailed link, which may stay open for a
-     * day, reads nothing, since the row already says where it went; `sentAbout` names that link's agreement,
-     * whose step's row says it. New code is drawn only where `permitted`.
+     * and the form New code sends; and the line of the newest emailed link still open, where `sentAbout`
+     * names that link's agreement, whose step's row says it. New code is drawn only where `permitted`.
      *
      * @param  Request  $request  The request, for the key New code carries.
      * @param  string  $personId  The person.
@@ -169,7 +166,7 @@ final readonly class OnboardingSignatureRequests
      * @param  bool  $permitted  Whether the caller may make a request.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, words: ?array{steps: list<string>, used: string, ended: string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, sent: ?string, sentAbout: ?string, live: bool}
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, words: ?array{steps: list<string>, used: string, ended: string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, sent: ?string, sentAbout: ?string}
      */
     public function of(Request $request, string $personId, ?array $requests, bool $permitted, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
@@ -197,7 +194,7 @@ final readonly class OnboardingSignatureRequests
         return [
             'panel' => $panel, 'words' => $words, 'newCode' => $newCode,
             'close' => $this->urls->route('portal.onboarding.signingCode.close', ['personId' => $personId, ...OnboardingFrom::query($request)]),
-            'sent' => $sent, 'sentAbout' => $sentAbout, 'live' => $open,
+            'sent' => $sent, 'sentAbout' => $sentAbout,
         ];
     }
 

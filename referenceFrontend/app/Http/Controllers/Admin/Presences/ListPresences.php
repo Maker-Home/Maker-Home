@@ -23,17 +23,14 @@ use Illuminate\Http\Response;
  * {@see MOST_PAGES} pages, each with their name, their area and their last scan. A name links to the
  * person's page only where the answer gives the person's id. Where the person may see areas and there
  * are two or more at the top that are not retired, links above the table filter by one, All first, each
- * redrawing the list ({@see LIST}) and following in the address (`areaId`). The list reads itself again
- * every {@see READ_AGAIN_SECONDS} seconds. A refused list is drawn in the list's place, in the server's
+ * redrawing the list ({@see LIST}) and following in the address (`areaId`). The list is the one read as
+ * the page was loaded, and the browser's reload reads it again. A refused list is drawn in the list's place, in the server's
  * words, on a page answered with the status that refusal has on every screen.
  */
 final readonly class ListPresences
 {
-    /** The part of the page that holds the filters and the list, which reads itself again and which each filter redraws. */
+    /** The part of the page that holds the filters and the list, which each filter redraws. */
     public const string LIST = 'presenceList';
-
-    /** The seconds between two reads of the list while the page is open. */
-    public const int READ_AGAIN_SECONDS = 30;
 
     /** The most pages of the roster read for one page. */
     public const int MOST_PAGES = 5;
@@ -91,7 +88,6 @@ final readonly class ListPresences
             'more' => $refused === null && $cursor !== null,
             'listRefusal' => $refused,
             'chips' => $refused === null ? $this->chips($areaId) : [],
-            'readAgain' => self::READ_AGAIN_SECONDS,
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 

@@ -94,9 +94,8 @@ use Psr\Clock\ClockInterface;
  * An agreement's step, while it is not signed, has Show code to sign, which makes a code for the person to
  * scan with their own phone for that agreement, and under More, Email the link and Record paper signature
  * for it. The code's panel ({@see self::CODE}) stands between the head and the steps, empty with no code
- * kept ({@see OnboardingSignatureRequests}). While a request of the code is shown on the page, the steps read
- * themselves again every few seconds, with the code's part, so a signature on the person's phone turns the
- * row without a reload; an emailed link alone reads nothing. A credential's step has Assign card, or Assign
+ * kept ({@see OnboardingSignatureRequests}). The steps show what was signed when the page was loaded, and
+ * the browser's reload shows a signature made since on the person's phone. A credential's step has Assign card, or Assign
  * another where one is held, where it accepts an access card, and Scan badge where it accepts a QR badge and is
  * not met ({@see ScanBadge}), its scanner on the first such step shown and enabled alone, since one scan meets each. Grant opens the confirm,
  * drawn disabled, naming the requirements still needed, until every one is met, and drawn disabled where they
@@ -117,8 +116,7 @@ use Psr\Clock\ClockInterface;
  * record (no date of birth and no age saved) and the server refused a code for want of one, the agreement's
  * step first asks "Is {name} 18 or older?", with 18 or older and Under 18, each saving the answer in place
  * ({@see SaveStatedAge}) and then drawing the step as it is for that answer; until then neither the code nor
- * the link is offered. For a person under 18 the line says both parts are needed and which is still to sign,
- * as the steps are read again.
+ * the link is offered. For a person under 18 the line says both parts are needed and which is still to sign.
  */
 final readonly class ShowOnboardingPerson
 {
@@ -139,9 +137,6 @@ final readonly class ShowOnboardingPerson
 
     /** The parts a press of the code redraws: the code's and the steps. */
     public const string CODE_AND_STEPS = 'onboardingCode onboardingSteps';
-
-    /** The seconds between two reads of the steps while a request is open or a code is kept. */
-    public const int READ_AGAIN_SECONDS = 5;
 
     /** The form of each answer to the question of age, as its refusal names it. */
     public const string AGE_FORM = 'onboardingStatedAge';

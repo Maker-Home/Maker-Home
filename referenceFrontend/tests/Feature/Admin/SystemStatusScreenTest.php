@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
  * answering as the contract describes readSystemStatus, listMigrations, readSearchState,
  * readBackupStatus and scheduleJob: the calls it makes on opening, each line of the Database and Server
  * cards in each state, the migrations under the list's bar with their deferred steps, Try again sent as
- * a page and in place, through the reauthentication, the part that reads itself again, and each control
+ * a page and in place, through the reauthentication, no part that reads itself again, and each control
  * a person lacks the permission for drawn disabled.
  */
 final class SystemStatusScreenTest extends SystemScreenTestCase
@@ -111,22 +111,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertStringNotContainsString('Every deferred step has run.', $database);
         $this->assertStringContainsString('The free disk on the database host can\'t be read, so deferred steps will not run. mh db disk-probe prints the statements that let the server read it.', $database);
         $this->assertMatchesRegularExpression('#<section[^>]*id="systemDatabase" data-mh-part[^>]*>#', $database);
-        $this->assertStringContainsString('data-mh-target="listResults systemServer"', self::openingTag($database));
-        $this->assertStringContainsString('data-mh-read-again="10"', self::openingTag($database));
-        $this->assertStringNotContainsString('data-mh-read-again', self::openingTag(InPlace::part($html, ShowSystemStatus::SERVER)), 'One part reads itself again.');
-        $this->assertStringNotContainsString('data-mh-read-again', self::openingTag(InPlace::part($html, ListBar::RESULTS)));
-    }
-
-    public function test_with_no_deferred_step_running_or_waiting_the_server_alone_reads_itself_again(): void
-    {
-        $this->signInHolding(PermissionKey::SystemJobView);
-        $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsFailed' => [self::FAILED]], plugins: false));
-        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-
-        $html = (string) $this->get('/admin/system')->assertOk()->getContent();
-
-        $this->assertStringContainsString('data-mh-read-again="30"', self::openingTag(InPlace::part($html, ShowSystemStatus::SERVER)));
-        $this->assertStringNotContainsString('data-mh-read-again', self::openingTag(InPlace::part($html, ShowSystemStatus::DATABASE)));
+        $this->assertStringNotContainsString('data-mh-read-again', $html, 'No part reads itself again while deferred steps run.');
     }
 
     public function test_the_server_card_says_what_is_wrong_and_links_to_what_failed(): void
@@ -485,15 +470,5 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     private static function text(string $html): string
     {
         return trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES)));
-    }
-
-    /**
-     * The opening tag of a part, whose attributes say how it reads itself again.
-     *
-     * @param  string  $part  The part, whole.
-     */
-    private static function openingTag(string $part): string
-    {
-        return (string) strstr($part, '>', true);
     }
 }

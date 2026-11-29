@@ -428,7 +428,7 @@
 
 <section class="mh-kit-part" aria-labelledby="inPlaceLinkTitle" data-testid="inPlacePartsLink">
     <h2 class="mh-kit-part__title" id="inPlaceLinkTitle">Acting in place</h2>
-    <p class="mh-kit-part__line">Each pattern of a press that acts in place, drawn on a page of its own in the member's layout: a long list, a modal that redraws a card, a sheet with steps, a confirm, a list with its bar and pages, a part that reads itself again, a refusal beside its press and an answer that does not arrive.</p>
+    <p class="mh-kit-part__line">Each pattern of a press that acts in place, drawn on a page of its own in the member's layout: a long list, a modal that redraws a card, a sheet with steps, a confirm, a list with its bar and pages, a refusal beside its press and an answer that does not arrive.</p>
     <x-button :href="route('kit.inPlace')">In-place parts</x-button>
 </section>
 

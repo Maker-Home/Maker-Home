@@ -28,8 +28,8 @@
     acts disabled, and is not counted. The code's part
     (#onboardingCode), between the head and the steps, holds the code to sign (portal.teaching.signingPanel,
     given onboarding's target and words, $signing), empty with no code kept; public/assets/portal/walkIn.js
-    draws its QR code. While a code is shown ($signing['live']), the steps read themselves again every few seconds with the
-    code's part. Then the fields ($steps keyed "field:" and the field's token), in the course's order:
+    draws its QR code. The steps show what was signed when the page was loaded, and the browser's reload
+    shows a signature made since. Then the fields ($steps keyed "field:" and the field's token), in the course's order:
     the private photo, its button opening its form in the modal, with Use this photo before it where the
     step gives it, a press that redraws the head and the steps; and each other field with Confirm, a
     press that sends the value on record and redraws the steps, and Edit, which opens its form in the
@@ -90,7 +90,7 @@
     <div id="onboardingCode" data-mh-part data-testid="onboardingCode">
         @include('portal.teaching.signingPanel', ['signing' => $signing, 'target' => ShowOnboardingPerson::CODE_AND_STEPS, 'words' => $signing['words'], 'class' => 'mb-3'])
     </div>
-    <div id="onboardingSteps" data-mh-part @if ($signing['live']) data-mh-read-again="{{ ShowOnboardingPerson::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE }}"@endif>
+    <div id="onboardingSteps" data-mh-part>
         <x-onboarding id="onboardingStepsTitle" :done="$done" :of="$of">
             @foreach ($steps as $key => $step)
                 @continue(! str_starts_with($key, 'requirement:'))

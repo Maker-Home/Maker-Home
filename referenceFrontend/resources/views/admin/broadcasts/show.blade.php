@@ -13,9 +13,8 @@
 
     Each press acts in place, naming the parts its answer redraws (ShowBroadcast's constants), and each refusal
     stands beside its press inside the actions. Send opens its window in a modal (admin.broadcasts.send); Edit
-    its form (admin.broadcasts.form). Delete is a page of its own, since it goes on to the list. While the broadcast
-    is sending, the results read themselves again every ShowBroadcast::READ_AGAIN_SECONDS seconds, with the
-    head and the actions, and stop once they read sent or canceled.
+    its form (admin.broadcasts.form). Delete is a page of its own, since it goes on to the list. The results
+    are drawn as they were when the page was loaded, and the browser's reload shows them as they now are.
 --}}
 @use('App\ApiClient\BroadcastStatus')
 @use('App\ApiClient\WordingVersion')
@@ -31,7 +30,6 @@
     $heldWords = $held ? BroadcastWords::OF_ANNOUNCEMENT : NoPermission::WORDS;
     $status = $broadcast->status instanceof BroadcastStatus ? $broadcast->status : BroadcastStatus::tryFrom($broadcast->status);
     $started = BroadcastWords::started($broadcast);
-    $sending = $status === BroadcastStatus::Sending;
     $waiting = array_sum(array_map(static fn (\App\ApiClient\BroadcastChannelResults $row): int => $row->waiting, $broadcast->results));
     $count = static fn (?int $figure): string => $figure === null ? '—' : number_format($figure);
 @endphp
@@ -127,7 +125,7 @@
                         @if ($status === BroadcastStatus::Scheduled)
                             <p data-testid="scheduledFor">Scheduled for <x-moment :at="$broadcast->sendAt" />.</p>
                         @else
-                            <p data-testid="sendingNow">Sending now. The results below follow it.</p>
+                            <p data-testid="sendingNow">Sending now. Reload the page to see the latest results.</p>
                         @endif
                         <x-permitted-action operation="cancelBroadcastSend" :when="! $held" label="Cancel send" testid="cancelSend" :words="$heldWords">
                             @if ($status === BroadcastStatus::Scheduled)
@@ -206,7 +204,7 @@
             @endif
         </div>
 
-        <div id="broadcastResults" data-mh-part @if ($sending) data-mh-read-again="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::RESULTS_WITH }}" @endif data-testid="resultsPart">
+        <div id="broadcastResults" data-mh-part data-testid="resultsPart">
             @if ($started)
                 <section class="card mt-3" aria-labelledby="broadcastResultsTitle" data-testid="results">
                     <div class="card-header"><h2 class="card-title" id="broadcastResultsTitle">Results</h2></div>

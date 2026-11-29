@@ -6,16 +6,15 @@
     read only for a person who may make that read, and the plugins from the status's
     `plugins`, which the API leaves out for a person who may not see the plugins. Where the person may not
     see a line, its value is left out and its link drawn disabled with the kit's sentence. A refusal of the
-    search or the backups is said on its line. $reads marks the card to read itself again, alone.
+    search or the backups is said on its line.
 --}}
 @php
-    use App\Http\Controllers\Admin\System\ShowSystemStatus;
     use App\Support\Admin\SystemWords;
 
     $differ = $search === null ? 0 : count(array_filter($search->groups, static fn (\App\ApiClient\SearchGroupState $group): bool => $group->documents !== null && $group->documents !== $group->records));
     $restoreOutcome = $backups?->lastRestoreTest === null ? null : (is_string($backups->lastRestoreTest->outcome) ? $backups->lastRestoreTest->outcome : $backups->lastRestoreTest->outcome->value);
 @endphp
-<x-card title="Server" id="serverTitle" part="{{ \App\Http\Controllers\Admin\System\ShowSystemStatus::SERVER }}" testid="server" :data-mh-read-again="$reads ? ShowSystemStatus::SERVER_SECONDS : null">
+<x-card title="Server" id="serverTitle" part="{{ \App\Http\Controllers\Admin\System\ShowSystemStatus::SERVER }}" testid="server">
     @if ($status === null)
         <x-refusal :refusal="$statusRefusal" />
     @else

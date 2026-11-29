@@ -120,7 +120,7 @@ final readonly class TeachingWalkIns
      * @param  Request  $request  The request, for the key Add a walk-in carries.
      * @param  CalendarEvent  $event  The class.
      * @param  string  $meetingId  The meeting the card shows.
-     * @return array{make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, paying: int, live: bool}
+     * @return array{make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, paying: int}
      */
     public function of(Request $request, CalendarEvent $event, string $meetingId): array
     {
@@ -128,7 +128,6 @@ final readonly class TeachingWalkIns
         $mayMake = $this->mayMake($event);
         $panel = $mayMake ? $this->panel($event->id, $codes) : null;
         $paying = self::payingAmong($codes ?? []);
-        $state = $panel['state'] ?? null;
 
         return [
             'make' => $mayMake ? [
@@ -138,7 +137,6 @@ final readonly class TeachingWalkIns
             'close' => $this->urls->route('portal.teaching.walkInCode.close', ['eventId' => $event->id, 'meetingId' => $meetingId]),
             'panel' => $panel,
             'paying' => $paying,
-            'live' => $state === CodePanelState::Open || $state === CodePanelState::Paying || $paying > 0,
         ];
     }
 

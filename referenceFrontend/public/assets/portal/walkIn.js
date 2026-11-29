@@ -9,10 +9,8 @@
 //
 // Where the encoder cannot be loaded, the sentence the panel holds for that stands in place of the code.
 //
-// The page redraws its parts in place (public/assets/parts.js): after a press, and while a code, a person
-// paying or a link to sign is open, by the part that holds the panels reading itself again. Each time
-// they are redrawn (the event mh:parts), each panel is found again by its id and the code it holds now is
-// drawn. This file reads no page and keeps nothing: the address is in no browser store, no page address
+// The page redraws its parts in place (public/assets/parts.js) after a press. Each time they are redrawn
+// (the event mh:parts), each panel is found again by its id and the code it holds now is drawn. This file reads no page and keeps nothing: the address is in no browser store, no page address
 // and no console line.
 'use strict';
 

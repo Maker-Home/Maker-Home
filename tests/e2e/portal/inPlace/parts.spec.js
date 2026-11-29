@@ -7,9 +7,7 @@
 // open through its steps, is refused at its edge, and its card is drawn again when it closes. A file's
 // confirm box removes its row, and the focus, whose row is gone, goes to the heading of the part. The
 // list's Apply and its next page draw the list in place with the address following, with only what is
-// set in it and in the order the list writes it, and Back draws it as it was. The part that reads itself again changes by itself; two
-// read side by side, the first drawing the third it names, and a button holding the focus keeps the
-// reads going while a field holding it holds them.
+// set in it and in the order the list writes it, and Back draws it as it was.
 // A refusal is drawn beside its press. An answer that does not arrive says it may have gone through and
 // the part is read again. A press the sample answers with a fault is sent once, says so in a notice
 // that stays, and its part is read again. A part whose answer holds a script, an inline handler, a
@@ -18,13 +16,13 @@
 // in place. A press that takes its own button away, whose set begins with a part that draws nothing,
 // puts the focus on the heading of the part that held the button, never on the empty part or the body.
 // A panel an answer reveals stands with its top below the page's fixed header, and holds the focus.
-// Beside a part that reads itself every second, twenty presses in a row each say their notice, since a
-// part's read never uses up what a press flashed. A part's read answered as stopped (the person has been
-// away) stops every read of the page and says so once; a read that fails is tried again, slower each
-// time to at most five minutes, and at its own pace once answered; a read redirected to another page of the frontend goes there, and one redirected to another site is
-// tried again; a part that declares how long it stays good is drawn with its own words once no read is
-// answered for that long; a press answered in place starts the reads again
-// and takes the notice away, and a second stop says it once again; and a wait that meets the stop loads the page whole.
+// One success shows at a time in the shell's place for notices. The page holds no part that reads itself
+// again, as a page for a person never does, so the tests of such a part draw one into it as the page and
+// each read are answered: a part that reads itself every second. A read that fails is tried again,
+// slower each time to at most five minutes, and at its own pace once answered; a read redirected to
+// another page of the frontend goes there, and one redirected to another site is tried again; a part
+// that declares how long it stays good is drawn with its own words once no read is answered for that
+// long; and a wait that meets the stop loads the page whole.
 // With script off each press draws the page whole.
 
 import { NARROWEST, openPage } from '../../helpers/pages.js';
@@ -36,9 +34,6 @@ const PAGE = '/components/inPlace';
 
 /** What the notice says when an answer did not arrive (public/assets/parts.js). */
 const LOST = 'The answer did not arrive, so it may have gone through. Look before you send it again.';
-
-/** What the notice says when the parts stopped reading themselves again (public/assets/parts.js). */
-const AWAY = 'This page stopped updating because you have been away. Reload the page to go on.';
 
 /** The header of a part's own read of the page. */
 const READ_HEADER = 'mh-read-again';
@@ -56,7 +51,7 @@ async function stopReads(page, stops) {
     await page.route(`**${PAGE}`, async (route) => {
         const parts = route.request().headers()[READ_HEADER];
         if (route.request().method() !== 'GET' || parts === undefined) {
-            await route.continue();
+            await route.fallback();
             return;
         }
         reads.push(parts);
@@ -64,9 +59,30 @@ async function stopReads(page, stops) {
             await route.fulfill({ status: 204, headers: { 'MH-Read-Stopped': '1', 'Cache-Control': 'no-store' } });
             return;
         }
-        await route.continue();
+        await route.fallback();
     });
     return reads;
+}
+
+/**
+ * Draw into the page, and into each answer to a read of it, a part that reads itself every second
+ * (#inPlaceTicker), with the attributes given beside its own. It is routed first, so a route added after
+ * it that falls back reaches it.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {string} [attributes] More attributes of the part.
+ * @param {string} [after] Markup drawn after the part, inside the page's main.
+ */
+async function addTicker(page, attributes = '', after = '') {
+    await page.route(`**${PAGE}`, async (route) => {
+        if (route.request().method() !== 'GET') {
+            await route.continue();
+            return;
+        }
+        const response = await route.fetch();
+        const ticker = `<div id="inPlaceTicker" data-mh-part data-mh-read-again="1" ${attributes} data-testid="inPlaceTicker"><p class="mb-0">Read at <span data-testid="inPlaceTickerAt">${Date.now()}</span></p></div>`;
+        await route.fulfill({ response, body: (await response.text()).replace('</main>', `${ticker}${after}</main>`) });
+    });
 }
 
 /**
@@ -240,52 +256,6 @@ test('the address Apply adds holds only what is set, in the order the list\'s ow
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('the part that reads itself again changes by itself, with the page not loaded', async ({ page }) => {
-    await openMarked(page);
-    const readAt = page.getByTestId('inPlaceReadAt');
-    const first = await readAt.textContent();
-
-    await expect(readAt).not.toHaveText(first ?? '', { timeout: 8000 });
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('two parts read side by side each draw their answer, and the first draws the third it names', async ({ page }) => {
-    await openMarked(page);
-    const clock = page.getByTestId('inPlaceReadAt');
-    const echo = page.getByTestId('inPlaceEchoAt');
-    const focus = page.getByTestId('inPlaceFocusAt');
-    const [firstClock, firstEcho, firstFocus] = [await clock.textContent(), await echo.textContent(), await focus.textContent()];
-
-    await expect(clock).not.toHaveText(firstClock ?? '', { timeout: 8000 });
-    await expect(echo).not.toHaveText(firstEcho ?? '', { timeout: 8000 });
-    await expect(focus).not.toHaveText(firstFocus ?? '', { timeout: 8000 });
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('a button holding the focus keeps the reads going and keeps the focus; a field holding it holds the reads', async ({ page }) => {
-    await openMarked(page);
-    const at = page.getByTestId('inPlaceFocusAt');
-    const button = page.getByTestId('inPlaceFocusButton');
-    const field = page.getByTestId('inPlaceFocusField');
-
-    await button.focus();
-    const before = await at.textContent();
-    await expect(at).not.toHaveText(before ?? '', { timeout: 8000 });
-    await expect(button).toBeFocused();
-
-    await field.fill('Half typed');
-    const held = await at.textContent();
-    const clock = page.getByTestId('inPlaceReadAt');
-    for (let read = 0; read < 2; read += 1) {
-        const shown = await clock.textContent();
-        await expect(clock, 'the part beside it reads on, so the time passes').not.toHaveText(shown ?? '', { timeout: 8000 });
-    }
-    await expect(at).toHaveText(held ?? '');
-    await expect(field).toBeFocused();
-    await expect(field).toHaveValue('Half typed');
-    expect(await notLoaded(page)).toBe(true);
-});
-
 test('a refusal is drawn beside its press, inside its part', async ({ page }) => {
     await openMarked(page);
     const part = page.getByTestId('inPlaceRefusal');
@@ -408,72 +378,14 @@ test('a revealed panel stands below the page\'s fixed header and holds the focus
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('with a part reading itself every second, twenty presses in a row each say their notice', async ({ page }) => {
+test('one success shows at a time in the shell\'s place for notices, a status', async ({ page }) => {
     await openMarked(page);
-    const ticker = page.getByTestId('inPlaceTickerAt');
-    const first = await ticker.textContent();
-    await expect(ticker).not.toHaveText(first ?? '', { timeout: 4000 });
-    const part = page.getByTestId('inPlaceCounted');
-
-    for (let pressed = 1; pressed <= 20; pressed += 1) {
-        await part.getByTestId('inPlaceCountPress').click();
-        await expect(notice(page, `Counted ${pressed}.`)).toBeVisible();
-        await expect(part).toContainText(pressed === 1 ? 'Counted once.' : `Counted ${pressed} times.`);
-    }
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('one success shows at a time in the shell\'s place for notices, a status that keeps the focus where it was', async ({ page }) => {
-    await openMarked(page);
-    const part = page.getByTestId('inPlaceCounted');
-    await part.getByTestId('inPlaceCountPress').click();
-    await expect(notice(page, 'Counted 1.')).toBeVisible();
-    await part.getByTestId('inPlaceCountPress').click();
-    await expect(notice(page, 'Counted 2.')).toBeVisible();
+    await page.getByTestId('inPlaceCodeShow').click();
+    await expect(notice(page, 'The code is shown.')).toBeVisible();
+    await page.getByTestId('inPlaceCodeClose').click();
+    await expect(notice(page, 'The code is closed.')).toBeVisible();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveCount(1);
     await expect(page.getByTestId('notices')).toHaveAttribute('role', 'status');
-    await expect(page.getByTestId('inPlaceCountPress')).toBeFocused();
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('after a read answered as stopped no part reads again, and the page says so once', async ({ page }) => {
-    let stopping = false;
-    const reads = await stopReads(page, () => stopping);
-    await page.clock.install();
-    await openMarked(page);
-
-    stopping = true;
-    await expect(notice(page, AWAY)).toBeVisible();
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-    const made = reads.length;
-    await page.clock.runFor(30_000);
-
-    expect(reads.length, 'no part reads in the thirty seconds after the stop').toBe(made);
-    await expect(notice(page, AWAY)).toHaveCount(1);
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('a press answered in place after the stop starts the reads again and takes the notice away, and a second stop says it once', async ({ page }) => {
-    let stopping = false;
-    const reads = await stopReads(page, () => stopping);
-    await page.clock.install();
-    await openMarked(page);
-    stopping = true;
-    await expect(notice(page, AWAY)).toBeVisible();
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-    await page.clock.runFor(10_000);
-    const stoppedAt = reads.length;
-    stopping = false;
-
-    await page.getByTestId('inPlaceCounted').getByTestId('inPlaceCountPress').click();
-    await expect(notice(page, 'Counted 1.')).toBeVisible();
-    await expect(notice(page, AWAY), 'the notice goes when the stop clears').toHaveCount(0);
-    await page.clock.resume();
-
-    await expect.poll(() => reads.length, { timeout: 8000 }).toBeGreaterThan(stoppedAt);
-    stopping = true;
-    await expect(notice(page, AWAY)).toBeVisible({ timeout: 8000 });
-    await expect(notice(page, AWAY), 'a second stop says it once').toHaveCount(1);
     expect(await notLoaded(page)).toBe(true);
 });
 
@@ -487,6 +399,7 @@ test('a press answered in place after the stop starts the reads again and takes 
  */
 async function answerTickerReads(page, answer) {
     const reads = [];
+    await addTicker(page);
     await page.route(`**${PAGE}`, async (route) => {
         if (route.request().method() !== 'GET' || route.request().headers()[READ_HEADER] !== 'inPlaceTicker') {
             await route.fallback();
@@ -495,7 +408,7 @@ async function answerTickerReads(page, answer) {
         reads.push(reads.length);
         const given = answer();
         if (given === null) {
-            await route.continue();
+            await route.fallback();
             return;
         }
         await route.fulfill({ status: given.status, headers: { 'Content-Type': 'text/html', ...(given.headers || {}) }, body: '<!doctype html><title>Down</title>' });
@@ -534,20 +447,13 @@ test('a read answered by a redirect to another page goes there, as a press on a 
 });
 
 test('a part that declares how long it stays good is drawn with its own words once no read is answered for that long', async ({ page }) => {
+    await addTicker(page, 'data-mh-good-for="3"', '<template data-mh-stale-for="inPlaceTicker"><p data-testid="inPlaceTickerStale">Not updated for a while.</p></template>');
     await page.route(`**${PAGE}`, async (route) => {
-        if (route.request().method() !== 'GET') {
-            await route.fallback();
-            return;
-        }
-        if (route.request().headers()[READ_HEADER] !== undefined) {
+        if (route.request().method() === 'GET' && route.request().headers()[READ_HEADER] !== undefined) {
             await route.abort('internetdisconnected');
             return;
         }
-        const response = await route.fetch();
-        const body = (await response.text())
-            .replace('id="inPlaceTicker" data-mh-part', 'id="inPlaceTicker" data-mh-part data-mh-good-for="3"')
-            .replace('</main>', '<template data-mh-stale-for="inPlaceTicker"><p data-testid="inPlaceTickerStale">Not updated for a while.</p></template></main>');
-        await route.fulfill({ response, body });
+        await route.fallback();
     });
     await page.clock.install();
     await openMarked(page);
@@ -574,6 +480,7 @@ test('a read redirected to another site is not followed, and is tried again as a
 
 test('a wait that meets the stop loads the page whole', async ({ page }) => {
     let stopped = false;
+    await addTicker(page, 'data-mh-read-again-for="aSampleWait"');
     await stopReads(page, (parts) => {
         if (stopped || parts !== 'inPlaceTicker') {
             return false;
@@ -581,20 +488,10 @@ test('a wait that meets the stop loads the page whole', async ({ page }) => {
         stopped = true;
         return true;
     });
-    await page.route(`**${PAGE}`, async (route) => {
-        if (route.request().method() !== 'GET' || route.request().headers()[READ_HEADER] !== undefined) {
-            await route.fallback();
-            return;
-        }
-        const response = await route.fetch();
-        const body = (await response.text()).replace('id="inPlaceTicker" data-mh-part', 'id="inPlaceTicker" data-mh-part data-mh-read-again-for="aSampleWait"');
-        await route.fulfill({ response, body });
-    });
     await openMarked(page);
 
     await expect.poll(() => notLoaded(page), { timeout: 8000 }).toBe(false);
     expect(stopped).toBe(true);
-    await expect(notice(page, AWAY)).toHaveCount(0);
 });
 
 test.describe('with script off', () => {

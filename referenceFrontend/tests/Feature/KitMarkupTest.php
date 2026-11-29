@@ -125,7 +125,6 @@ final class KitMarkupTest extends TestCase
             'events/completion.blade.php',
             'events/linkRow.blade.php',
             'hardware/tablet/class.blade.php',
-            'kit/inPlace.blade.php',
             'portal/classes/times.blade.php',
             'portal/membership/people.blade.php',
             'portal/notifications/edit.blade.php',

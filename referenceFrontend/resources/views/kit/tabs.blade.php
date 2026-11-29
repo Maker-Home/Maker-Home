@@ -1,8 +1,8 @@
 {{--
     The kit's strip of tabs that switch in place (App\Http\Controllers\Kit\ShowTabParts), in the member's
     layout: the same head on every tab, the strip (<x-tabs>), and the region its tabs switch
-    (<x-tab-panel>). Overview says what a press on a tab does; Reading, flagged, holds a part that reads
-    itself again while its tab is shown ($readAt); a tab the person may not open is drawn disabled with the
+    (<x-tab-panel>). Overview says what a press on a tab does; Reading, flagged, says when its page was
+    read ($readAt); a tab the person may not open is drawn disabled with the
     kit's sentence; Components leads out of the strip, to the component page ($components), and so is a
     page. $reading says which tab is shown.
 --}}
@@ -17,9 +17,9 @@
     <x-tab-panel>
         @if ($reading)
             <section class="mh-kit-part" aria-labelledby="tabsReadingTitle" data-testid="tabsReading">
-                <h2 class="mh-kit-part__title" id="tabsReadingTitle">A part that reads itself again</h2>
-                <p class="mh-kit-part__line">This part is read again every {{ $kit::READ_AGAIN_SECONDS }} seconds while its tab is shown, and stops when another tab is.</p>
-                <div id="tabsClock" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-testid="tabsClock">
+                <h2 class="mh-kit-part__title" id="tabsReadingTitle">Reading</h2>
+                <p class="mh-kit-part__line">This tab's page is read each time the tab is pressed.</p>
+                <div id="tabsClock" data-testid="tabsClock">
                     <p class="mb-0">Read at <span data-testid="tabsReadAt">{{ $readAt }}</span></p>
                 </div>
             </section>

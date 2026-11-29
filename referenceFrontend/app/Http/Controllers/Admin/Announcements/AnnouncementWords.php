@@ -140,16 +140,6 @@ final class AnnouncementWords
     }
 
     /**
-     * Whether a persistent place waits for the job's next run, so the page reads it again.
-     *
-     * @param  AnnouncementPersistentPlace  $place  The place.
-     */
-    public static function waitsForNextRun(AnnouncementPersistentPlace $place): bool
-    {
-        return $place->state === PersistentPlaceState::Waiting && $place->waitingFor === PersistentPlaceWait::NextRun && ! $place->changedInBetween;
-    }
-
-    /**
      * Who posted it: the person by name, or an integration key.
      *
      * @param  Announcement  $announcement  The announcement.

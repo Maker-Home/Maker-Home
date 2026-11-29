@@ -23,8 +23,7 @@ use Tests\Support\PricingLevelAnswers;
  * went to an address typed; making a code and the kit's code panel open, signed and ended, New code and
  * Close; Email the link on the person's sheet with the address on record and the guardian's line, Send's
  * body, the sentence after it, and a refusal back at the field or at the top of the sheet; both drawn
- * disabled without the permission and left out once attendance is submitted; and whether the card reads
- * itself again with a code, with a link, and with neither. And the code's secret: drawn only as what the
+ * disabled without the permission and left out once attendance is submitted. And the code's secret: drawn only as what the
  * script draws the QR code from, in no log line, and gone from the session after Close.
  */
 final class TeachingSignatureRequestsTest extends PortalTestCase
@@ -98,20 +97,6 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting to sign: Liability agreement</span>#s', $lines[3], 'An adult\'s line names no one.');
     }
 
-    public function test_the_card_reads_itself_again_while_a_link_is_open_and_not_with_neither_a_code_nor_a_link(): void
-    {
-        $this->signInTeaching();
-        $this->scriptClass();
-        $this->scriptRequests([$this->request('link', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowTeachingCard::READ_WITH.'"#', $html, 'The codes read themselves again, with the parts that show the same people.');
-        $this->assertStringContainsString('<div id="cardRoster" data-mh-part>', $html, 'The roster has no read of its own.');
-        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
-
-        $this->scriptRequests([$this->request('link', 'ended', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
-        $this->assertDoesNotMatchRegularExpression('#data-mh-read-again#', (string) $this->get(self::card())->assertOk()->getContent(), 'Nothing reads itself again.');
-    }
-
     public function test_show_code_to_sign_makes_a_code_with_the_forms_key_and_the_panel_draws_it_open_under_the_walk_in(): void
     {
         $this->signInTeaching();
@@ -136,7 +121,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         ]);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s+data-mh-read-again="'.ShowTeachingCard::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowTeachingCard::READ_WITH.'"#', $html, 'The codes read themselves again, with the parts that show the same people.');
+        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
         $this->assertStringContainsString('<div id="cardRoster" data-mh-part>', $html, 'The roster has no read of its own.');
         $this->assertLessThan(strpos($html, 'id="signingPanel"'), strpos($html, 'id="walkInPaying"'), 'Under the walk-in.');
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'));

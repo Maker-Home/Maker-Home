@@ -57,9 +57,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * While the event is not canceled and its attendance not submitted, a person waiting to sign has
  * Show code to sign on their row, under the line of where their newest link went, and Email the link on
  * their sheet, each drawn disabled where the admin may not take the attendance; the code panel of the code
- * this browser made last stands above the roster, public/assets/portal/walkIn.js draws it, and the panel
- * reads itself again while it is open or a link is, redrawing the facts, the roster and Submit's count from
- * the same answer ({@see TeachingSignatureRequests}, {@see ShowTeachingCard::READ_WITH}). Reading the event's signature
+ * this browser made last stands above the roster and public/assets/portal/walkIn.js draws it
+ * ({@see TeachingSignatureRequests}). Reading the event's signature
  * requests costs the page one call, made only where someone waits or a code is kept.
  *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
@@ -171,7 +170,6 @@ final readonly class ShowAttendance
             'classTime' => $classTime,
             'early' => $early,
             'refused' => ShowTeachingCard::refusals($faults, $early !== null),
-            'live' => $signing['live'] ?? false,
             'rosterLine' => $this->rosterLine($event),
         ])->render());
     }

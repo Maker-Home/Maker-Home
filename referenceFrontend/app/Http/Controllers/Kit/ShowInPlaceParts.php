@@ -32,15 +32,14 @@ use Illuminate\Http\Request;
  * moves to its group and keeps its place on the screen, with the count beside the list redrawn with it;
  * a modal whose save redraws a card; a sheet whose Fewer and More are steps that keep it open, and whose
  * card is redrawn when it closes; a confirm box whose Delete removes a row; a list with the list's bar,
- * a range of days with its presets among its filters, its order and its pages, whose address follows; a part that reads itself again; a refusal drawn beside
+ * a range of days with its presets among its filters, its order and its pages, whose address follows; a refusal drawn beside
  * the press; a press whose answer can be lost on its way back; a press answered with a fault, with how
  * many times its route was reached; a part whose answer holds a script, an inline handler, an address
  * of javascript: and a refresh, none of which may run; and three forms with a target that the script
  * must leave alone or send where their button says: one with a password, one marked for a passkey, and
  * one whose second button names a route of its own; a press that takes its own button away, whose set
  * of parts begins with one that draws nothing, so the focus goes to the part that held the button; and
- * a press that opens a panel to look at, which is scrolled to below the page's header; and a press
- * beside a part that reads itself again every second, whose notice the part's read never takes. Every form sends to the kit's own
+ * a press that opens a panel to look at, which is scrolled to below the page's header. Every form sends to the kit's own
  * address (SendInPlaceSample), which keeps what the samples hold in the session (InPlaceSamples) and
  * comes back here, so with script off each press draws this page whole. It calls no API. It is served
  * where the component page is, and nowhere else (routes/web/kit.php).
@@ -95,12 +94,6 @@ final readonly class ShowInPlaceParts
     /** The order from the last name to the first; the first to the last is the list's own. */
     public const string BACKWARDS = 'nameDesc';
 
-    /** The seconds between two reads of the part that reads itself again. */
-    public const int READ_AGAIN_SECONDS = 5;
-
-    /** How often the part beside Count reads itself again, in seconds. */
-    public const int QUICK_READ_SECONDS = 1;
-
     /** The words of each value of the filter of who is here, the list's own first. */
     private const array STATUSES = ['' => 'Any', 'here' => 'Here', 'away' => 'Not here'];
 
@@ -152,12 +145,10 @@ final readonly class ShowInPlaceParts
             'routed' => $this->samples->routed(),
             'started' => $this->samples->started(),
             'codeShown' => $this->samples->codeShown(),
-            'counted' => $this->samples->counted(),
             'hostile' => $this->feedback->kept(SendInPlaceSample::HOSTILE) !== null,
             'refreshed' => FormInput::query($request, self::REFRESHED) !== null,
             'mark' => $this->urls->route('kit.inPlace.mark', [], false),
             'refreshTo' => $this->urls->route('kit.inPlace', [self::REFRESHED => '1'], false),
-            'readAt' => $this->clock->today()->format('g:i:s a'),
             'send' => fn (string $press): string => $this->urls->route('kit.inPlace.send', ['press' => $press], false),
             'noteForm' => $this->urls->route('kit.inPlace.note', [], false),
             'guestsSheet' => $this->urls->route('kit.inPlace.guests', [], false),
