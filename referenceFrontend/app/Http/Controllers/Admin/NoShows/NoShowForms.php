@@ -9,6 +9,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\PersonSections;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -103,7 +104,9 @@ final readonly class NoShowForms
 
     /**
      * Where a form goes back to: the appeal's page it names, else the block's page it names, else the
-     * Registrations section of the page of the person it names, else the block's page given.
+     * Registrations section of the page of the person it names, else the block's page given. An appeal's or a
+     * block's page is the page as it was opened, as the press's Referer gives it, its way back and its
+     * stepping kept ({@see self::asOpened()}).
      *
      * @param  Request  $request  The form's request.
      * @param  ?string  $registrationBlockId  The block the form acts on, where it does; null for a no-show's form.
@@ -115,11 +118,24 @@ final readonly class NoShowForms
         $person = FormInput::text($request, self::FROM_PERSON);
 
         return match (true) {
-            preg_match(self::ID, $appeal) === 1 => $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $appeal]),
-            preg_match(self::ID, $block) === 1 => $this->urls->route('admin.noShows.show', ['registrationBlockId' => $block]),
+            preg_match(self::ID, $appeal) === 1 => self::asOpened($request, $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $appeal])),
+            preg_match(self::ID, $block) === 1 => self::asOpened($request, $this->urls->route('admin.noShows.show', ['registrationBlockId' => $block])),
             preg_match(self::ID, $person) === 1 => $this->urls->route('admin.people.show', ['personId' => $person]).'#'.PersonSections::REGISTRATIONS,
-            $registrationBlockId !== null => $this->urls->route('admin.noShows.show', ['registrationBlockId' => $registrationBlockId]),
+            $registrationBlockId !== null => self::asOpened($request, $this->urls->route('admin.noShows.show', ['registrationBlockId' => $registrationBlockId])),
             default => $this->urls->route(BlockList::ROUTE),
         };
+    }
+
+    /**
+     * A record's page a press made on it comes back to: as the press's Referer gives it, with its query, so the
+     * page it was opened from and the list it steps through are kept, where the press was made on that page;
+     * the page's own address otherwise.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $page  The record's page, whole, as its route draws it.
+     */
+    public static function asOpened(Request $request, string $page): string
+    {
+        return RefererPage::at($request, $page) ?? $page;
     }
 }

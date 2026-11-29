@@ -6,10 +6,14 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
-use App\Http\Controllers\Admin\NoShows\ShowAppeal;
 use App\Http\Controllers\Admin\NoShows\ShowBlock;
 use App\Http\Middleware\AnswerModal;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
+use App\Support\SignIn\TokenGrant;
+use Dom\HTMLDocument;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
@@ -34,6 +38,9 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
     /** An older block of the same person. */
     private const string OLDER = 'BlockBlockBlockBlock02';
+
+    /** An appeal of the no-show. */
+    private const string APPEAL_ID = 'AppealAppealAppealAp01';
 
     /** The no-show that called for the block. */
     private const string NO_SHOW = 'RegistrationRegistra01';
@@ -185,7 +192,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $page->assertSeeInOrder(['Sample Blocked', 'Laser basics, '.(new \DateTimeImmutable(self::day('-3 days')))->format('l, F j'), '>3<', 'Active', self::shownDay(self::at('+30 days')), 'Sample Board',
             'Welding basics', 'Declined'], false);
         $page->assertSee('href="http://localhost/admin/people/'.self::PERSON.'"', false);
-        $page->assertSee('href="http://localhost/admin/noShows/'.self::BLOCK.'" data-testid="blockLink"', false);
+        $page->assertSee('href="http://localhost/admin/noShows/'.self::BLOCK.'?from=%2Fadmin%2FnoShows" data-testid="blockLink"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="blockRow"'));
     }
 
@@ -499,15 +506,15 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->get($form)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee('Sample Blocked can&#039;t register for classes until Friday, December 18. End their block first, then register them.', false);
     }
 
-    public function test_without_the_permission_to_decide_each_act_is_drawn_disabled_the_blocks_own_in_the_pages_words(): void
+    public function test_without_the_permission_to_decide_each_act_is_drawn_disabled_with_the_kits_words(): void
     {
         $this->holding(PermissionKey::EventsRegistrationBlockView);
         $this->scriptBlock(self::block());
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        foreach (['approveBlock' => 'Approve 30-day block', 'declineBlock' => 'Decline'] as $testid => $label) {
-            $page->assertSee('title="'.ShowAppeal::NO_PERMISSION.'" data-testid="'.$testid.'">'.$label.'<span class="visually-hidden">, '.ShowAppeal::NO_PERMISSION.'</span>', false);
+        foreach (['approveBlock', 'declineBlock'] as $testid) {
+            InPlace::assertDisabledIn(InPlace::part((string) $page->getContent(), 'blockHead'), $testid);
         }
         foreach (['excuseNoShow' => 'Excuse', 'clearExcuse' => 'Clear excuse'] as $testid => $label) {
             $page->assertSee('title="'.NoPermission::WORDS.'" data-testid="'.$testid.'">'.$label.'<span', false);
@@ -558,14 +565,15 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowBlock::WHOLE);
         $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
             ->assertRedirect($from);
-        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent(), 'blockHead');
+        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent(), 'blockActs');
 
-        $this->assertSame(2, substr_count($head, 'data-mh-target="'.ShowBlock::WHOLE.'"'), 'Approve and Decline name the head, the facts and the history.');
+        $this->assertSame(2, substr_count($head, 'data-mh-target="'.ShowBlock::WHOLE.'"'), 'Approve and Decline name the head, the notice under it, the facts and the history.');
         $this->assertStringContainsString('data-testid="endBlock"', $parts['blockHead']);
         $this->assertStringContainsString('Active', $parts['blockFacts']);
         $this->assertStringContainsString('data-testid="blockHistoryRow"', $parts[NoShowHistory::PART]);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Block approved', $html);
-        $this->assertStringContainsString('This block was already decided.', $refused, 'The refusal is drawn under the head, beside the press.');
+        $this->assertStringContainsString('This block was already decided.', $refused, 'The refusal is drawn under the head, as the page\'s notice.');
+        $this->assertStringContainsString('data-mh-notice', $refused);
         $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.'/approve'), 'Approved once.');
         $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.'/decline'), 'Declined once.');
     }
@@ -623,8 +631,222 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
 
-        InPlace::assertDisabledIn(InPlace::part($html, 'blockHead'), 'endBlock', ShowAppeal::NO_PERMISSION);
+        InPlace::assertDisabledIn(InPlace::part($html, 'blockHead'), 'endBlock');
         InPlace::assertDisabledIn(InPlace::part($html, NoShowHistory::PART), 'excuseNoShow');
+    }
+
+    public function test_a_block_opened_from_its_list_steps_through_it_with_the_filter_the_list_holds(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->fallback('GET', self::API_BLOCK, 200, self::block());
+        $this->api->fallback('GET', self::API_NO_SHOWS, 200, A::list([self::noShow()], 'noShowsPageTwo'));
+        $this->api->fallback('GET', '/api/v1/registrationBlocks', 200, A::list([self::block(), self::older()]));
+        $this->api->answer('GET', self::API_BLOCK.'/neighbors', 200, self::neighbors('Sample Earlier, Laser basics', 'Sample Later, Welding basics'));
+        $list = '/admin/noShows?status=pending';
+        $kept = ListAddress::FIELD.'='.rawurlencode($list);
+
+        $this->get($list)->assertOk();
+        $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
+        $direct = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $listed = array_values(array_filter(array_column($this->api->callsTo('GET', '/api/v1/registrationBlocks'), 'query'), static fn (array $query): bool => ! isset($query['personId'])));
+        $this->assertSame([['status' => 'pending']], array_column($this->api->callsTo('GET', self::API_BLOCK.'/neighbors'), 'query'), 'The neighbors are read once, with the filter, and not for a page opened directly.');
+        $this->assertSame($listed[0]['status'], $this->api->callsTo('GET', self::API_BLOCK.'/neighbors')[0]['query']['status'], 'The list and the neighbors take the filter from one place.');
+        $head = InPlace::part($html, 'blockHead');
+        $this->assertStringContainsString('href="'.e($list).'" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/noShows/'.A::id('before')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/noShows/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('Previous result: Sample Earlier, Laser basics', $head);
+        $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
+        $this->assertStringContainsString(e(ListAddress::FIELD.'='.rawurlencode($list)), InPlace::part($html, NoShowHistory::PART), 'The no-shows\' pager keeps the place the page was opened from.');
+        $alone = InPlace::part($direct, 'blockHead');
+        $this->assertStringContainsString('href="http://localhost/admin/noShows" title="Back to No-shows" data-testid="back"', $alone);
+        $this->assertStringNotContainsString('data-testid="place"', $alone);
+    }
+
+    public function test_a_refused_read_of_the_neighbors_costs_the_stepping_alone(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block());
+        $this->api->answer('GET', self::API_BLOCK.'/neighbors', 503, self::refused('unavailable', 'Try again in a moment.'));
+
+        $html = (string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/noShows'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="/admin/noShows" title="Back to No-shows" data-testid="back"', InPlace::part($html, 'blockHead'));
+        $this->assertStringContainsString('data-testid="blockFacts"', $html);
+        $this->assertStringContainsString('data-testid="noShowRow"', InPlace::part($html, NoShowHistory::PART));
+    }
+
+    public function test_a_block_opened_from_another_page_carries_that_pages_address_and_goes_back_there(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block());
+        $person = '/admin/people/'.self::PERSON;
+
+        $this->withHeader('referer', 'http://localhost'.$person)->get(self::PAGE)
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($person));
+        $html = (string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($person))->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.e($person).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', InPlace::part($html, 'blockHead'));
+        $this->assertSame([], $this->api->callsTo('GET', self::API_BLOCK.'/neighbors'), 'An address that is no list of blocks asks no neighbors.');
+    }
+
+    public function test_a_block_stands_under_the_head_with_its_main_act_where_save_would_and_decline_in_more(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block());
+        $waiting = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blockHead');
+        $this->api->forgetAnswers();
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block('active'));
+        $holding = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blockHead');
+        $this->api->forgetAnswers();
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::older());
+        $decided = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blockHead');
+
+        foreach ([$waiting, $holding, $decided] as $head) {
+            $this->assertStringNotContainsString('data-testid="save"', $head, 'A block has no field of its own, so no Save.');
+            $this->assertStringContainsString('<h1 class="page-title">Block: Sample Blocked</h1>', $head);
+            $this->assertStringContainsString('href="#blockSection"', $head);
+            $this->assertStringContainsString('href="#blockHistorySection"', $head);
+        }
+        [$row, $more] = self::rowAndMore($waiting);
+        $this->assertStringContainsString('data-testid="approveBlock"', $row, 'Approve stands where Save would.');
+        $this->assertStringNotContainsString('data-testid="declineBlock"', $row);
+        $this->assertStringContainsString('data-testid="declineBlock"', $more, 'Decline stands in More.');
+        $this->assertMatchesRegularExpression('#bg-warning-lt" data-testid="blockStatus">\s*Waiting#', $waiting);
+        [$row] = self::rowAndMore($holding);
+        $this->assertStringContainsString('data-testid="endBlock"', $row, 'End block stands where Save would.');
+        $this->assertStringNotContainsString('data-testid="more"', $holding);
+        $this->assertStringNotContainsString('data-testid="approveBlock"', $decided);
+        $this->assertStringNotContainsString('data-testid="endBlock"', $decided);
+        $this->assertStringNotContainsString('data-testid="more"', $decided);
+    }
+
+    public function test_each_press_of_a_block_comes_back_to_the_page_as_it_was_opened(): void
+    {
+        $this->holding(...self::EVERY);
+        $opened = 'http://localhost'.self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/noShows?status=pending');
+        $this->api->fallback('POST', self::API_BLOCK.'/approve', 200, self::block('active'));
+        $this->api->fallback('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
+        $this->api->fallback('POST', self::API_BLOCK.'/end', 200, self::block('ended'));
+        $this->api->fallback('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::registration());
+        $this->api->fallback('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/clearNoShowExcuse', 200, self::registration());
+        $tag = ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'registrationBlockId' => self::BLOCK];
+
+        $presses = [
+            ['POST', self::PAGE.'/approval', [...$tag, 'idempotencyKey' => str_repeat('a', 32)]],
+            ['POST', self::PAGE.'/decline', [...$tag, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Called ahead.']],
+            ['PUT', self::PAGE.'/end', [...$tag, 'reason' => 'Talked it over.']],
+            ['PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Their car broke down.']],
+            ['DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $tag],
+        ];
+        foreach ($presses as [$method, $path, $body]) {
+            $answer = $this->from($opened)->{strtolower($method)}($path, $body);
+            $this->assertSame($opened, $answer->headers->get('Location'), "{$method} {$path} comes back to the page as it was opened.");
+        }
+
+        $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', self::API_BLOCK.'/approve')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('d', 32), $this->api->callsTo('POST', self::API_BLOCK.'/decline')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(['reason' => 'Called ahead.'], $this->api->callsTo('POST', self::API_BLOCK.'/decline')[0]['body']);
+        $this->assertSame(['reason' => 'Talked it over.'], $this->api->callsTo('POST', self::API_BLOCK.'/end')[0]['body']);
+        foreach (['/approve', '/decline', '/end'] as $act) {
+            $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.$act), "{$act} is sent once.");
+            $this->assertSame('"r0a0b0c0d0e0f00112233445566778899"', $this->api->callsTo('POST', self::API_BLOCK.$act)[0]['headers']['If-Match'], "{$act} carries the block's tag.");
+        }
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/clearNoShowExcuse'));
+    }
+
+    public function test_a_press_the_person_may_not_make_is_refused_before_anything_is_sent_and_drawn_for_them(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationBlockView);
+        $this->api->fallback('GET', self::API_BLOCK, 200, self::block());
+        $this->api->fallback('GET', self::API_NO_SHOWS, 200, A::list([self::noShow(), self::excusedNoShow()]));
+        $this->api->fallback('GET', '/api/v1/registrationBlocks', 200, A::list([self::block(), self::older()]));
+        $page = 'http://localhost'.self::PAGE;
+        $tag = ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'registrationBlockId' => self::BLOCK];
+
+        $drawn = [];
+        foreach ([
+            'approve' => ['POST', self::PAGE.'/approval', [...$tag, 'idempotencyKey' => str_repeat('a', 32)], 'blockActs'],
+            'decline' => ['POST', self::PAGE.'/decline', [...$tag, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.'], 'blockActs'],
+            'end' => ['PUT', self::PAGE.'/end', [...$tag, 'reason' => 'Talked.'], 'blockActs'],
+            'excuse' => ['PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Car.'], NoShowHistory::PART],
+            'clear' => ['DELETE', '/admin/noShows/registrations/'.self::OLDER_NO_SHOW.'/excuse', $tag, NoShowHistory::PART],
+        ] as $press => [$method, $path, $body, $part]) {
+            $this->from($page)->{strtolower($method)}($path, $body)->assertRedirect($page);
+            $drawn[$press] = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), $part);
+        }
+
+        foreach ($drawn as $press => $html) {
+            $this->assertStringContainsString(NoPermission::WORDS, $html, "{$press}: its refusal is drawn for the person.");
+        }
+        $this->assertStringContainsString('data-mh-notice', $drawn['approve'] ?? '', 'A head act\'s refusal is the page\'s notice.');
+        foreach (['/approve', '/decline', '/end'] as $act) {
+            $this->assertSame([], $this->api->callsTo('POST', self::API_BLOCK.$act), "Nothing is sent to {$act}.");
+        }
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::OLDER_NO_SHOW.'/clearNoShowExcuse'));
+    }
+
+    public function test_where_the_token_cannot_be_read_each_press_is_sent_for_the_server_to_answer(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->fallback('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Try again in a moment.'));
+        $this->api->answer('POST', self::API_BLOCK.'/approve', 200, self::block('active'));
+        $this->api->answer('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
+        $this->api->answer('POST', self::API_BLOCK.'/end', 200, self::block('ended'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::registration());
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/clearNoShowExcuse', 200, self::registration());
+        $this->api->answer('POST', '/api/v1/noShowAppeals/'.self::APPEAL_ID.'/decline', 409, self::refused('appealClosed', 'You can\'t decline this appeal, because it was already decided or withdrawn.'));
+        $tag = ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'registrationBlockId' => self::BLOCK];
+
+        $this->post(self::PAGE.'/approval', [...$tag, 'idempotencyKey' => str_repeat('a', 32)]);
+        $this->post(self::PAGE.'/decline', [...$tag, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.']);
+        $this->put(self::PAGE.'/end', [...$tag, 'reason' => 'Talked.']);
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Car.']);
+        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $tag);
+        $this->post('/admin/noShows/appeals/'.self::APPEAL_ID.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.']);
+
+        foreach ([self::API_BLOCK.'/approve', self::API_BLOCK.'/decline', self::API_BLOCK.'/end', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/clearNoShowExcuse', '/api/v1/noShowAppeals/'.self::APPEAL_ID.'/decline'] as $sent) {
+            $this->assertCount(1, $this->api->callsTo('POST', $sent), "{$sent}: nothing is known of the person's permissions, so the server decides.");
+        }
+    }
+
+    /**
+     * The head's row outside More, and More's own lines.
+     *
+     * @param  string  $head  The head as drawn.
+     * @return array{0: string, 1: string}
+     */
+    private static function rowAndMore(string $head): array
+    {
+        $document = HTMLDocument::createFromString('<!doctype html><body>'.$head, LIBXML_NOERROR);
+        $more = $document->querySelector('[data-testid="more"]');
+        $moreHtml = $more === null ? '' : $document->saveHtml($more);
+        $more?->remove();
+        $actions = $document->querySelector('.mh-record-head__actions');
+
+        return [$actions === null ? '' : $document->saveHtml($actions), $moreHtml];
+    }
+
+    /**
+     * A block's neighbors in the list, as the API answers them.
+     *
+     * @param  string  $before  The name of the block before.
+     * @param  string  $after  The name of the block after.
+     * @return array<string, mixed>
+     */
+    private static function neighbors(string $before, string $after): array
+    {
+        return [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => $before],
+            'next' => ['id' => A::id('after'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => $after],
+            'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
+        ];
     }
 
     /**

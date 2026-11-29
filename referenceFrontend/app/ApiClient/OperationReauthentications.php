@@ -401,6 +401,7 @@ final class OperationReauthentications
         'approveRegistrationBlock' => Reauthentication::None,
         'declineRegistrationBlock' => Reauthentication::None,
         'endRegistrationBlock' => Reauthentication::None,
+        'readRegistrationBlockNeighbors' => Reauthentication::None,
         'listClosures' => Reauthentication::None,
         'declareClosure' => Reauthentication::Recent,
         'readClosure' => Reauthentication::None,

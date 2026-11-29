@@ -46,6 +46,12 @@ final class NoShowWords
         'active' => Tone::Danger,
     ];
 
+    /** @var array<string, Tone> Each appeal's status's tone, by its value. */
+    private const array APPEAL_TONES = [
+        'pending' => Tone::Warning,
+        'granted' => Tone::Success,
+    ];
+
     /** The tone of a status with no colour of its own. */
     private const Tone PLAIN_TONE = Tone::Neutral;
 
@@ -103,6 +109,18 @@ final class NoShowWords
         $value = $status instanceof RegistrationBlockStatus ? $status->value : $status;
 
         return self::TONES[$value] ?? self::PLAIN_TONE;
+    }
+
+    /**
+     * The tone of an appeal's status (EVT-22).
+     *
+     * @param  NoShowAppealStatus|string  $status  The status, or the text of one this client does not know.
+     */
+    public static function appealTone(NoShowAppealStatus|string $status): Tone
+    {
+        $value = $status instanceof NoShowAppealStatus ? $status->value : $status;
+
+        return self::APPEAL_TONES[$value] ?? self::PLAIN_TONE;
     }
 
     /**

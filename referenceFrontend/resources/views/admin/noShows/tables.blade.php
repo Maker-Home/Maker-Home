@@ -19,14 +19,19 @@
     (NoShowHistory::PART), with the refusal of a row's form at its top, which each row's press redraws in
     place (public/assets/parts.js), and so does the no-shows' pager, with every other part of the page
     that $pagedParts names where given, keeping the query fields $pagerFilters names where given (the
-    cursors of the page's other lists) and no other.
+    cursors of the page's other lists) and no other. $headExcuse, where given, is the registration of a no-show
+    whose Excuse is the page's own main act (an appeal's), whose refusal the page draws under its head and the
+    history does not draw again.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowHistory')
 @use('App\Support\Admin\NoShowWords')
 @use('App\Support\Api\ShownRefusal')
 <div id="noShowHistory" data-mh-part>
-    @include('admin.noShows.refused', ['forms' => $endOnRows ? 'excuseNoShow-|clearNoShowExcuse-|endBlock-' : 'excuseNoShow-|clearNoShowExcuse-'])
+    @php
+        $excuseForms = isset($headExcuse) ? 'excuseNoShow-(?!'.preg_quote($headExcuse, '/').'$)' : 'excuseNoShow-';
+    @endphp
+    @include('admin.noShows.refused', ['forms' => $endOnRows ? $excuseForms.'|clearNoShowExcuse-|endBlock-' : $excuseForms.'|clearNoShowExcuse-'])
     <h3 class="h4 mt-3 mb-2">No-shows</h3>
     @if ($noShows instanceof ShownRefusal)
         <x-refusal :refusal="$noShows" />

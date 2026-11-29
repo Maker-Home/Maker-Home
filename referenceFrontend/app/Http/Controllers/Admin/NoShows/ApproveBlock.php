@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\NoShows;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -25,11 +26,13 @@ final readonly class ApproveBlock
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  NoShowForms  $forms  Where the form goes back to.
+     * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
         private NoShowForms $forms,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -41,6 +44,9 @@ final readonly class ApproveBlock
     public function __invoke(Request $request, string $registrationBlockId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, $registrationBlockId);
+        if ($this->access->knownNotPermitted('approveRegistrationBlock')) {
+            return $this->outcome->notPermitted($request, NoShowForms::APPROVE, $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'approveRegistrationBlock', NoShowForms::APPROVE, $backTo);

@@ -406,6 +406,7 @@ final class OperationPermissions
         'approveRegistrationBlock' => ['permission' => PermissionKey::EventsRegistrationBlockApprove, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'declineRegistrationBlock' => ['permission' => PermissionKey::EventsRegistrationBlockDecline, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'endRegistrationBlock' => ['permission' => PermissionKey::EventsRegistrationBlockEnd, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readRegistrationBlockNeighbors' => ['permission' => PermissionKey::EventsRegistrationBlockView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listClosures' => ['permission' => PermissionKey::EventsClosureView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'declareClosure' => ['permission' => PermissionKey::EventsClosureCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesBroadcastSend]],
         'readClosure' => ['permission' => PermissionKey::EventsClosureView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

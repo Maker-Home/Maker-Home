@@ -196,10 +196,11 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             'invoiceId' => $this->app->make(LedgerFixture::class)->invoice()->public_id,
             'paymentId' => $this->app->make(LedgerFixture::class)->pay($this->app->make(LedgerFixture::class)->invoice())->public_id,
             // A charge, an order to give money back, a dispute or a case of a failed payment needs a payment
-            // plugin's charge carried out or a case opened. An id that names none is refused to a key without a
-            // class of every payer exactly as a real one is, naming the same permission, so a refusal cannot
-            // tell whether the record exists (R129).
-            'chargeId', 'refundOrderId', 'disputeId', 'recoveryCaseId' => $this->ids->next()->value,
+            // plugin's charge carried out or a case opened, and a block from registering needs classes missed. An
+            // id that names none is refused to a key without a class of every payer, or every person's name,
+            // exactly as a real one is, naming the same permission, so a refusal cannot tell whether the record
+            // exists (R129).
+            'chargeId', 'refundOrderId', 'disputeId', 'recoveryCaseId', 'registrationBlockId' => $this->ids->next()->value,
             'itemId' => $this->app->make(ItemFixture::class)->item()->public_id,
             'courseId' => $this->app->make(CourseFixture::class)->forMembers()->public_id,
             'eventId' => $this->app->make(EventFixture::class)->event('An event a test gives', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A bench a test gives'), now()->addDays(3)->toDateTimeImmutable(), publish: false)->public_id,

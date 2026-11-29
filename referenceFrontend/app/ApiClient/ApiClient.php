@@ -10053,6 +10053,34 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a block from registering stands in the list of blocks.
+     *
+     * `GET /api/v1/registrationBlocks/{registrationBlockId}/neighbors`, permission events.registrationBlock.view.
+     *
+     * @param  string  $registrationBlockId  The registration block's id.
+     * @param  string|null  $status  Only blocks that stand in one of these ways now, by their values with a comma between, as `pending,active`. Left out for every block.
+     * @param  string|null  $personId  Only the blocks of this person.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readRegistrationBlockNeighbors(string $registrationBlockId, ?string $status = null, ?string $personId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/registrationBlocks/{registrationBlockId}/neighbors', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the closures, newest first.
      *
      * `GET /api/v1/closures`, permission events.closure.view.

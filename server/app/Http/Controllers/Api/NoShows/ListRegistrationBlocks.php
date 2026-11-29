@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\NoShows;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\NoShows\ListRegistrationBlocksRequest;
 use App\Http\Resources\NoShows\RegistrationBlock;
 use App\Services\NoShows\RegistrationBlockAnswers;
@@ -18,7 +17,8 @@ use App\Support\Refusal;
  * List the blocks from registering that missed classes called for (docs/design.md EVT-21), the newest made
  * first: every one, or those of some statuses, or one person's. A block is its person's record: one whose
  * person the caller may not name is on no page, and is left out before the page is cut, so neither a count
- * nor an empty page tells of it (SEC-10, R129).
+ * nor an empty page tells of it (SEC-10, R129). The list is read from the one query a block's place in it is
+ * read from too ({@see RegistrationBlockRecords::page()}).
  */
 final readonly class ListRegistrationBlocks
 {
@@ -26,13 +26,11 @@ final readonly class ListRegistrationBlocks
      * @param  RegistrationBlockRecords  $records  The blocks.
      * @param  RegistrationBlockAnswers  $answers  The answer for each.
      * @param  RegistrationBlockTerms  $terms  The moment the statuses are read at.
-     * @param  PersonRecords  $people  The person asked for.
      */
     public function __construct(
         private RegistrationBlockRecords $records,
         private RegistrationBlockAnswers $answers,
         private RegistrationBlockTerms $terms,
-        private PersonRecords $people,
     ) {}
 
     /**
@@ -43,17 +41,7 @@ final readonly class ListRegistrationBlocks
      */
     public function __invoke(ListRegistrationBlocksRequest $request): Page|Refusal
     {
-        $caller = Caller::of($request);
-        $personKey = null;
-        $personId = $request->personId();
-        if ($personId !== null) {
-            $person = $this->people->find($personId);
-            if ($person === null) {
-                return Page::empty($request->page());
-            }
-            $personKey = $person->id;
-        }
-        $page = $this->records->page($request->statuses(), $personKey, $this->terms->now(), $request->page(), $caller);
+        $page = $this->records->page($request->statuses(), $request->personId(), $this->terms->now(), $request->page(), Caller::of($request));
         if ($page instanceof Refusal) {
             return $page;
         }

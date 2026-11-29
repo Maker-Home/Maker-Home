@@ -3,7 +3,7 @@
 /*
  * The operations of the no-shows tag (docs/design.md EVT-21, QUE-3): the blocks from registering that
  * missed classes call for, listed and read by an admin who sees events, as a person's history of no-shows
- * is, and approved, declined or ended early by an admin who decides them; and a no-show excused, or its
+ * is, with a block's place in the list (ADM-1), and approved, declined or ended early by an admin who decides them; and a no-show excused, or its
  * excuse cleared, by the same admin; and a no-show appealed by its person, their guardian or the link its
  * notice carries, the appeal read and declined by those admins (EVT-22).
  * Loaded under /api/v1 in the api group.
@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\NoShows\ListPersonNoShows;
 use App\Http\Controllers\Api\NoShows\ListRegistrationBlocks;
 use App\Http\Controllers\Api\NoShows\ReadNoShowAppeal;
 use App\Http\Controllers\Api\NoShows\ReadRegistrationBlock;
+use App\Http\Controllers\Api\NoShows\ReadRegistrationBlockNeighbors;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -47,6 +48,15 @@ Route::get('/registrationBlocks', [ListRegistrationBlocks::class, '__invoke'])->
 ]);
 Route::get('/registrationBlocks/{registrationBlockId}', [ReadRegistrationBlock::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A block's place in the list of blocks, read as the list is, under its permission and its filters: a block whose
+// person the caller may not name is never a neighbor, and the block the path names is refused as reading it is,
+// as an id that names nothing is (ADM-1, R129).
+Route::get('/registrationBlocks/{registrationBlockId}/neighbors', [ReadRegistrationBlockNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'registrationBlock', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
