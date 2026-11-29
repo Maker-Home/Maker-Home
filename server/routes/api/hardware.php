@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Hardware\InstallHardwareRelease;
 use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ListHardwareReleases;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
+use App\Http\Controllers\Api\Hardware\ReadHardwareNeighbors;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseProgram;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseStatement;
 use App\Http\Controllers\Api\Hardware\RemoveHardwareRelease;
@@ -64,6 +65,12 @@ Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
 ]);
 Route::get('/hardware/{hardwareId}', [ReadHardware::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/hardware/{hardwareId}/neighbors', [ReadHardwareNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'hardware'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

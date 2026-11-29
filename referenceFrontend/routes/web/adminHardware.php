@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The admin screen of the hardware (docs/design.md D38, R586, R519, R576, HW-4): the Hardware page; adding
- * a piece; setting it up, which makes its key and shows it once; replacing its key and revoking it; its one Edit
- * (its name, where it is, what it reads and what it shows); putting it in a demonstration and taking it
- * out; retiring it; and its releases, uploaded and deleted, and the update of one piece or of all (HW-15). App\Providers\AdminHardwareServiceProvider adds the menu entry.
+ * The admin screen of the hardware (docs/design.md D38, R586, R519, R576, HW-4, ADM-16): the Hardware page;
+ * adding a piece; a piece's page, which is its form (its name, where it is, what it reads and what it shows),
+ * saved by its Save; from that page, setting it up, which makes its key and shows it once; replacing its key
+ * and revoking it; putting it in a demonstration and taking it out; retiring it; and its releases, uploaded and deleted, and the update of one piece or of all (HW-15). App\Providers\AdminHardwareServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);
@@ -19,7 +19,7 @@ use App\Http\Controllers\Admin\Hardware\RetireHardware;
 use App\Http\Controllers\Admin\Hardware\RevokeHardwareKey;
 use App\Http\Controllers\Admin\Hardware\SetUpHardwareKey;
 use App\Http\Controllers\Admin\Hardware\ShowAddHardware;
-use App\Http\Controllers\Admin\Hardware\ShowChangeHardware;
+use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Http\Controllers\Admin\Hardware\ShowRevokeHardwareKey;
 use App\Http\Controllers\Admin\Hardware\ShowStartDemonstration;
 use App\Http\Controllers\Admin\Hardware\ShowUpdateAllHardware;
@@ -43,12 +43,12 @@ Route::prefix('admin/hardware')->middleware(RequireSignIn::ALIAS)->name('admin.h
     Route::delete('/releases/{hardwareReleaseId}', DeleteHardwareRelease::class)->where('hardwareReleaseId', $id)->name('deleteRelease');
     Route::get('/updates', ShowUpdateAllHardware::class)->name('updateAll');
     Route::post('/updates', UpdateAllHardware::class)->name('orderAll');
+    Route::get('/{hardwareId}', ShowHardware::class)->where('hardwareId', $id)->name('show');
     Route::delete('/{hardwareId}', RetireHardware::class)->where('hardwareId', $id)->name('retire');
     Route::post('/{hardwareId}/key', SetUpHardwareKey::class)->where('hardwareId', $id)->name('setUp');
     Route::post('/{hardwareId}/keys/{integrationKeyId}/replacements', ReplaceHardwareKey::class)->where(['hardwareId' => $id, 'integrationKeyId' => $id])->name('replaceKey');
     Route::get('/{hardwareId}/keys/{integrationKeyId}/revoke', ShowRevokeHardwareKey::class)->where(['hardwareId' => $id, 'integrationKeyId' => $id])->name('revokeKey');
     Route::delete('/{hardwareId}/keys/{integrationKeyId}', RevokeHardwareKey::class)->where(['hardwareId' => $id, 'integrationKeyId' => $id])->name('revokeKeyNow');
-    Route::get('/{hardwareId}/edit', ShowChangeHardware::class)->where('hardwareId', $id)->name('edit');
     Route::patch('/{hardwareId}', ChangeHardware::class)->where('hardwareId', $id)->name('change');
     Route::get('/{hardwareId}/demonstration', ShowStartDemonstration::class)->where('hardwareId', $id)->name('demonstration');
     Route::put('/{hardwareId}/demonstration', StartDemonstration::class)->where('hardwareId', $id)->name('demonstrate');

@@ -15,11 +15,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/hardware/{hardwareId}/release`: Update, on a piece's row of the Hardware page (docs/design.md
+ * `GET /admin/hardware/{hardwareId}/release`: Install update, in a piece's More (docs/design.md
  * HW-15): "Update" and the piece's name, one choice, Version, of the releases of its type with the highest
  * version chosen, each lower than the version the piece states marked as going back from it, then Cancel
  * and Update. It says the version the piece states as this read gave it, and carries it to the order,
- * which the server refuses where the piece states another by then. The Hardware page opens it in a
+ * which the server refuses where the piece states another by then. The piece's page opens it in a
  * modal. A refused read of the releases is drawn in the form.
  */
 final readonly class ShowUpdateHardware

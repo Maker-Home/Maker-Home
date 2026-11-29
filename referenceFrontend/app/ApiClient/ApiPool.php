@@ -4553,6 +4553,38 @@ final class ApiPool
     }
 
     /**
+     * Read where a piece of hardware stands in the list of hardware.
+     *
+     * `GET /api/v1/hardware/{hardwareId}/neighbors`, permission access.hardware.view.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  HardwareType|null  $type  Only hardware of this type.
+     * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
+     * @param  string|null  $areaId  Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, or its tool's area.
+     * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readHardwareNeighbors(string $hardwareId, ?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null): PendingCall
+    {
+        $query = [];
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($locationId !== null) {
+            $query['locationId'] = $locationId;
+        }
+
+        return $this->waiting[] = new PendingCall('readHardwareNeighbors', strtr('/api/v1/hardware/{hardwareId}/neighbors', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the releases hardware takes from the server.
      *
      * `GET /api/v1/hardwareReleases`, permission access.hardwareRelease.view.

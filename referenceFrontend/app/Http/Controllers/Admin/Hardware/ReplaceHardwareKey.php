@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -20,14 +21,14 @@ use Illuminate\Http\Response;
  * keeps its networks. It asks a reauthentication, so the person may first confirm it is them. The new
  * value is a secret shown once, so the answer is the one-time key page, headed "Set up" and the piece's
  * name and "again", as a whole page of its own, and the form takes no idempotency key. A refusal goes back
- * to the Hardware page, said as its notice with the piece's name in front ({@see ListHardware::rowRefusal()}).
+ * to the piece's page, said as its notice ({@see ShowHardware::ACT_FORM}).
  */
 final readonly class ReplaceHardwareKey
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Back to the Hardware page with the refusal, or on to the dialog that confirms it is you.
-     * @param  UrlGenerator  $urls  The Hardware page.
+     * @param  FormOutcome  $outcome  Back to the piece's page with the refusal, or on to the dialog that confirms it is you.
+     * @param  UrlGenerator  $urls  The piece's page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -48,10 +49,10 @@ final readonly class ReplaceHardwareKey
     {
         $made = $this->api->replaceIntegrationKey($integrationKeyId);
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'replaceIntegrationKey', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['integrationKeyId' => $integrationKeyId]);
+            return $this->outcome->refused($request, $made, 'replaceIntegrationKey', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), ['integrationKeyId' => $integrationKeyId]);
         }
         $name = $made->integrationKey->hardware->name ?? $made->integrationKey->name;
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => true])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)])])->render(), 201);
     }
 }

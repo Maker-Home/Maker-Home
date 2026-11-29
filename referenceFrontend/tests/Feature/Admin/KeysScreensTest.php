@@ -531,9 +531,9 @@ final class KeysScreensTest extends AdminScreenTestCase
         $list = $this->get('/admin/keys')->assertOk();
 
         $page->assertSee('data-testid="keyNetworks">Building network, 198.51.100.0/24</dd>', false);
-        $page->assertSee('<p data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware">Front door</a></p>', false);
+        $page->assertSee('<p data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware/'.A::id('front').'">Front door</a></p>', false);
         $page->assertSee('data-testid="changeKey"', false)->assertSee('data-testid="replaceKey"', false)->assertSee('data-testid="revokeKey"', false)->assertDontSee('is not changed here');
-        $list->assertSee('<div class="form-hint" data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware">Front door</a></div>', false);
+        $list->assertSee('<div class="form-hint" data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware/'.A::id('front').'">Front door</a></div>', false);
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="keyForHardware"'), 'A key tied to nothing says nothing of hardware.');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, ['name' => 'Front door key'] + $tied);
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door key', 'heartbeatIntervalSeconds' => '60', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '198.51.100.0/24', 'buildingNetwork' => '1', 'ranges' => '198.51.100.0/24'])

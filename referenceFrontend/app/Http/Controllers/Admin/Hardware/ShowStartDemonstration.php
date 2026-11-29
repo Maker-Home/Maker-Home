@@ -16,17 +16,17 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/hardware/{hardwareId}/demonstration`: the form that puts a reader in a demonstration
- * (docs/design.md R576, D240), a form's own page that the Hardware page opens in a modal. It offers the
+ * (docs/design.md R576, D240), a form's own page that a piece's page opens in a modal. It offers the
  * reference reader's demonstrations ({@see ReaderDemonstrations}) and a field for another name, and an
  * end that may be left empty. Retired hardware is not changed: the browser is sent to the
- * Hardware page.
+ * piece's page.
  */
 final readonly class ShowStartDemonstration
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  UrlGenerator  $urls  The Hardware page.
+     * @param  UrlGenerator  $urls  The piece's page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -37,7 +37,7 @@ final readonly class ShowStartDemonstration
     ) {}
 
     /**
-     * The form, or the Hardware page for hardware that is retired.
+     * The form, or the piece's page for hardware that is retired.
      *
      * @param  string  $hardwareId  The reader's id.
      */
@@ -48,7 +48,7 @@ final readonly class ShowStartDemonstration
             return $this->answers->refusedPage($hardware, 'readHardware', 'Start a demonstration');
         }
         if ($hardware->state === HardwareState::Retired) {
-            return new RedirectResponse($this->urls->route('admin.hardware.index'), 303);
+            return new RedirectResponse($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId]), 303);
         }
 
         return new Response($this->views->make('admin.hardware.demonstration', ['hardware' => $hardware, 'suggested' => ReaderDemonstrations::SUGGESTED])->render());

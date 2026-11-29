@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,9 @@ final readonly class RetireHardware
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  On to the Hardware page once it is done.
-     * @param  UrlGenerator  $urls  The Hardware page.
-     * @param  FormOutcome  $outcome  Back to the Hardware page with a refusal beside the piece's row, or on to the dialog.
+     * @param  AdminAnswers  $answers  On to the piece's page once it is done.
+     * @param  UrlGenerator  $urls  The piece's page.
+     * @param  FormOutcome  $outcome  Back to the piece's page with the refusal said as its notice, or on to the dialog.
      */
     public function __construct(
         private ApiClient $api,
@@ -43,13 +44,13 @@ final readonly class RetireHardware
     {
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'retireHardware', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'));
+            return $this->outcome->untagged($request, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]));
         }
         $retired = $this->api->retireHardware($hardwareId, $etag);
         if ($retired instanceof Refusal) {
-            return $this->outcome->refused($request, $retired, 'retireHardware', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $retired, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), ['hardwareId' => $hardwareId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.hardware.index'), $retired->name.' was deleted. It works no more.');
+        return $this->answers->done($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $retired->name.' was deleted. It works no more.');
     }
 }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Hardware\ChangeHardware;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
+use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
@@ -15,9 +15,9 @@ use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
-use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -78,7 +78,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen', 'Demonstration']);
         $page->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words')->assertDontSee('Heartbeat')->assertDontSee('Where')
             ->assertDontSee('Overdue')->assertDontSee('Cut off')->assertDontSee('heard')->assertDontSee('Change what it shows')->assertDontSee('set-up code');
-        $page->assertSeeInOrder(['Front door', 'Reader', 'Badge, Class pass', 'None', 'Online', 'Last seen 8 seconds ago', 'Front door reader', 'Building network', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Replace key', 'Revoke key', 'Edit']);
+        $page->assertSeeInOrder(['Front door', 'Reader', 'Badge, Class pass', 'None', 'Online', 'Last seen 8 seconds ago', 'Front door reader', 'Building network', 'makerhome-reader 1.4.0', 'welcome', 'None']);
         $page->assertSee('href="http://localhost/admin/keys/'.A::id('frontKey').'" data-testid="hardwareKeyName"', false);
         $page->assertSeeInOrder(['Laser 1', 'Offline', 'Last seen 6 minutes ago', 'Set up', 'Unknown', 'In a demonstration', 'Laser cutter, until', 'It lets nobody in until the demonstration ends.']);
         $page->assertSeeInOrder(['Mill', 'Online', 'Never seen', 'Unknown']);
@@ -89,11 +89,18 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="hardwareList"', false);
         $page->assertDontSee('not built yet');
         $html = (string) $page->getContent();
-        $this->assertSame(5, substr_count($html, 'data-testid="editHardware"'), 'Edit is offered for every piece that is not retired.');
-        $this->assertSame(2, substr_count($html, 'data-testid="setUpHardware"'), 'Set up is offered for the piece not set up and the piece revoked alone.');
-        $this->assertSame(3, substr_count($html, 'data-testid="replaceHardwareKey"'), 'Replace key is offered for pieces online or offline alone.');
-        $this->assertSame(3, substr_count($html, 'data-testid="revokeHardwareKey"'), 'Revoke key is offered for pieces online or offline alone.');
-        $this->assertSame(5, substr_count($html, 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
+        $this->assertSame(6, substr_count($html, 'data-testid="hardwareName"'), 'Each piece\'s name leads to its page.');
+        foreach (['editHardware', 'setUpHardware', 'replaceHardwareKey', 'revokeHardwareKey', 'retireHardware', 'startDemonstration', 'updateHardware'] as $act) {
+            $this->assertStringNotContainsString('data-testid="'.$act.'"', $html, 'A row holds no act: '.$act.' is on the piece\'s page.');
+        }
+        foreach ($this->pieces() as $piece) {
+            $more = InPlace::part((string) $this->piecePage($piece)->getContent(), ShowHardware::HEAD);
+            $keyed = in_array($piece['state'], ['online', 'offline'], true);
+            $this->assertSame(in_array($piece['state'], ['notSetUp', 'revoked'], true), str_contains($more, 'data-testid="setUpHardware"'), 'Set up is offered for a piece not set up or revoked alone.');
+            $this->assertSame($keyed, str_contains($more, 'data-testid="replaceHardwareKey"'), 'Replace key is offered for a piece online or offline alone.');
+            $this->assertSame($keyed, str_contains($more, 'data-testid="revokeHardwareKey"'), 'Revoke key is offered for a piece online or offline alone.');
+            $this->assertSame($piece['state'] !== 'retired', str_contains($more, 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
+        }
         $this->assertSame(1, substr_count($html, 'class="badge me-1 mh-heartbeat-mark bg-warning"'), 'The offline piece alone has the dot of offline.');
         $page->assertDontSee('/admin/readers', false);
     }
@@ -107,12 +114,15 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Front door')->assertDontSee('Laser 1');
-        foreach (['addHardware', 'editHardware', 'retireHardware', 'startDemonstration'] as $testid) {
-            PlaceScreensTest::assertDrawnDisabled($page, $testid);
+        PlaceScreensTest::assertDrawnDisabled($page, 'addHardware');
+        $page->assertDontSee('href="http://localhost/admin/hardware/new"', false);
+        $piece = $this->piecePage($this->pieces()[0]);
+        foreach (['save', 'retireHardware', 'startDemonstration'] as $testid) {
+            PlaceScreensTest::assertDrawnDisabled($piece, $testid);
         }
-        self::assertDisabledWith($page, 'replaceHardwareKey', ListHardware::MANAGE_KEYS_NOT_HELD);
-        self::assertDisabledWith($page, 'revokeHardwareKey', ListHardware::MANAGE_KEYS_NOT_HELD);
-        $page->assertDontSee('href="http://localhost/admin/hardware/new"', false)->assertDontSee('data-testid="setUpHardware"', false);
+        self::assertDisabledWith($piece, 'replaceHardwareKey', ShowHardware::MANAGE_KEYS_NOT_HELD);
+        self::assertDisabledWith($piece, 'revokeHardwareKey', ShowHardware::MANAGE_KEYS_NOT_HELD);
+        $piece->assertDontSee('data-testid="setUpHardware"', false);
     }
 
     public function test_a_piece_whose_door_is_kept_unlocked_says_until_when_and_a_locked_one_says_nothing(): void
@@ -130,12 +140,20 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="hardwareUnlocked"'), 'A piece whose unlockedUntil is null says nothing of it.');
     }
 
-    public function test_the_hardware_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    public function test_the_hardware_page_and_each_pieces_page_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/hardware', [PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView], function (): void {
             $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-            $this->api->fallback('GET', '/api/v1/settings/'.ListHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
+            $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
         });
+        foreach ($this->pieces() as $piece) {
+            $this->assertControlsDisabledNotLeftOut('/admin/hardware/'.$piece['id'], [PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView], function () use ($piece): void {
+                $this->api->answer('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
+                $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
+            }, ['discard', 'discardItem']);
+        }
     }
 
     public function test_an_admin_who_may_not_see_hardware_is_not_offered_the_page_and_is_shown_the_refusal(): void
@@ -191,7 +209,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'Laser 2', 'notSetUp')]));
         $list = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
         $this->assertStringContainsString('Laser 2', $list);
-        $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.A::id('new').'/key" data-mh-page#', $list, 'The new row offers Set up.');
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.A::id('new').'?', $list, 'The new row leads to its page, which offers Set up.');
     }
 
     public function test_add_hardware_saved_in_its_modal_closes_into_the_list_redrawn(): void
@@ -205,7 +223,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
 
         $page->assertSee('data-mh-notice data-testid="done">Laser 2 was added. Set it up to give it its key.</div>', false);
-        $this->assertStringContainsString('data-testid="setUpHardware"', InPlace::part((string) $page->getContent(), ListHardware::LIST));
+        $this->assertStringContainsString('data-testid="hardwareName"', InPlace::part((string) $page->getContent(), ListHardware::LIST));
     }
 
     public function test_add_hardware_left_with_its_starting_ticks_sends_no_types_so_the_server_starts_its_own(): void
@@ -233,7 +251,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $id = A::id('old');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('old', 'Old door', 'revoked'));
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, $this->made('old', 'Old door'), '/admin/hardware', 'POST', '/admin/hardware/'.$id.'/key', [], 'makeIntegrationKey', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, $this->made('old', 'Old door'), '/admin/hardware/'.$id, 'POST', '/admin/hardware/'.$id.'/key', [], 'makeIntegrationKey', []);
 
         $answer->assertStatus(201)->assertSee('<title>Set up Old door', false)->assertSee('>Set up Old door</h1>', false);
         $answer->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false)->assertSee('Server address');
@@ -242,7 +260,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(1, preg_match('#data-mh-wifi data-testid="wifi">(.*?)Back to the hardware#s', (string) $answer->getContent(), $wifi));
         $this->assertStringNotContainsString('name=', $wifi[1] ?? '', 'The Wi-Fi fields belong to no form, so nothing typed is sent.');
         $this->assertStringNotContainsString('<form', $wifi[1] ?? '');
-        $answer->assertSee('href="http://localhost/admin/hardware">Back to the hardware', false);
+        $answer->assertSee('href="http://localhost/admin/hardware/'.$id.'">Back to the hardware', false);
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
         $this->assertSame([
             'name' => 'Old door', 'permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 30, 'hardwareId' => $id, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
@@ -255,45 +273,41 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString(base64_encode(self::IMAGE), $kept);
     }
 
-    public function test_set_up_taken_by_another_key_is_said_as_the_notice_with_the_pieces_name(): void
+    public function test_set_up_taken_by_another_key_is_said_as_the_pieces_pages_notice(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $id = A::id('new');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('new', 'New reader', 'notSetUp'));
         $this->api->answer('POST', '/api/v1/integrationKeys', 409, A::refusal('takenByAnother', 'This hardware already holds a working key. Replace or revoke that key instead.', ['hardwareId' => 'This hardware already holds a working key. Replace or revoke that key instead.']));
 
-        $this->from('/admin/hardware')->post('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-        $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+        $this->from('/admin/hardware/'.$id)->post('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware/'.$id);
+        $page = (string) $this->piecePage($this->piece('new', 'New reader', 'notSetUp'))->getContent();
 
-        $this->assertMatchesRegularExpression('#data-code="takenByAnother" data-mh-notice\s*>.*?New reader: This hardware already holds a working key\. Replace or revoke that key instead\.#s', $page);
-        $this->assertStringNotContainsString('already holds a working key', InPlace::part($page, ListHardware::LIST), 'Nothing of it is drawn in the list, which reads itself again.');
+        $this->assertMatchesRegularExpression('#data-code="takenByAnother" data-mh-notice\s*>.*?This hardware already holds a working key\. Replace or revoke that key instead\.#s', $page);
+        $this->assertStringNotContainsString('already holds a working key', InPlace::part($page, ShowHardware::FORM_PART), 'Nothing of it is drawn in the form.');
         $this->assertStringNotContainsString('mhk_', $page);
     }
 
     public function test_set_up_is_drawn_disabled_while_the_building_network_is_empty(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.setting.view']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'New reader', 'notSetUp')]));
-        $this->api->answer('GET', '/api/v1/settings/'.ListHardware::BUILDING_NETWORK, 200, self::buildingNetwork([]));
+        $this->api->answer('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, self::buildingNetwork([]));
 
-        $page = $this->get('/admin/hardware')->assertOk();
+        $page = $this->piecePage($this->piece('new', 'New reader', 'notSetUp'));
 
-        self::assertDisabledWith($page, 'setUpHardware', ListHardware::NO_BUILDING_NETWORK);
+        self::assertDisabledWith($page, 'setUpHardware', ShowHardware::NO_BUILDING_NETWORK);
 
         $this->api->forgetAnswers();
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'New reader', 'notSetUp')]));
-        $this->api->answer('GET', '/api/v1/settings/'.ListHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
-        $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.A::id('new').'/key" data-mh-page#', (string) $this->get('/admin/hardware')->assertOk()->getContent(), 'Set up is offered once the building network is set.');
+        $this->api->fallback('GET', '/api/v1/hardwareReleases', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.A::id('new').'/key" data-mh-page#', (string) $this->piecePage($this->piece('new', 'New reader', 'notSetUp'))->getContent(), 'Set up is offered once the building network is set.');
     }
 
     public function test_set_up_is_drawn_disabled_without_the_permission_to_make_keys_and_the_setting_is_not_read_without_the_permission_to_read_it(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'New reader', 'notSetUp')]));
-
-        self::assertDisabledWith($this->get('/admin/hardware')->assertOk(), 'setUpHardware', ListHardware::MAKE_KEYS_NOT_HELD);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/'.ListHardware::BUILDING_NETWORK));
+        self::assertDisabledWith($this->piecePage($this->piece('new', 'New reader', 'notSetUp')), 'setUpHardware', ShowHardware::MAKE_KEYS_NOT_HELD);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK));
     }
 
     public function test_replace_key_shows_the_new_key_once_headed_set_up_again(): void
@@ -306,11 +320,11 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $answer->assertStatus(201)->assertSee('>Set up Front door again</h1>', false)->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false);
         $answer->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false);
         $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replace')[0]['headers']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.A::id('front').'/keys/'.A::id('frontKey').'/replacements" data-mh-page(="")?>#', (string) $this->get('/admin/hardware')->getContent(), 'Replace key shows its key once, on a page, and names no part.');
+        $answer->assertSee('href="http://localhost/admin/hardware/'.A::id('front').'">Back to the hardware', false);
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.A::id('front').'/keys/'.A::id('frontKey').'/replacements" data-mh-page#', (string) $this->piecePage($this->pieces()[0])->getContent(), 'Replace key shows its key once, on a page, and names no part.');
     }
 
-    public function test_revoke_keys_box_reads_the_key_for_its_tag_and_its_save_redraws_the_row_revoked(): void
+    public function test_revoke_keys_box_reads_the_key_for_its_tag_and_its_save_redraws_the_pieces_page_revoked(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $front = A::id('front');
@@ -323,16 +337,16 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $box->assertSee('<input type="hidden" name="etag" value="'.e('"r00000000000000000000000000000abc"').'">', false)->assertSee('name="_method" value="DELETE"', false);
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$key, 200, ['hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.access.check', 'access.toolSession.end'], revokedAt: A::MOMENT));
 
-        $this->call('DELETE', '/admin/hardware/'.$front.'/keys/'.$key, ['etag' => '"r00000000000000000000000000000abc"'], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('front', 'Front door', 'revoked')]));
-        $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
+        $this->call('DELETE', '/admin/hardware/'.$front.'/keys/'.$key, ['etag' => '"r00000000000000000000000000000abc"'], [], [], InPlace::fromModal('http://localhost/admin/hardware/'.$front))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware/'.$front);
+        $this->api->answer('GET', '/api/v1/hardware/'.$front, 200, $this->piece('front', 'Front door', 'revoked'));
+        $page = $this->get('/admin/hardware/'.$front, InPlace::read(ShowHardware::DETAILS))->assertOk();
 
         $this->assertSame('"r00000000000000000000000000000abc"', $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$key)[0]['headers']['If-Match'] ?? null);
         $page->assertSee('data-mh-notice data-testid="done">Front door&#039;s key is revoked. It stopped working at once. Set it up again to bring it back.</div>', false);
-        $list = InPlace::part((string) $page->getContent(), ListHardware::LIST);
-        $this->assertStringContainsString('data-testid="setUpHardware"', $list, 'A piece revoked is offered Set up again.');
-        $this->assertStringNotContainsString('data-testid="revokeHardwareKey"', $list);
+        $head = InPlace::part((string) $page->getContent(), ShowHardware::HEAD);
+        $this->assertStringContainsString('data-testid="setUpHardware"', $head, 'A piece revoked is offered Set up again.');
+        $this->assertStringNotContainsString('data-testid="revokeHardwareKey"', $head);
     }
 
     public function test_revoke_key_sent_with_a_stale_tag_draws_the_box_again_with_the_refusal(): void
@@ -361,7 +375,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $id = A::id('front');
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
-        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door was deleted. It works no more.');
+        $this->from('/admin/hardware/'.$id)->delete('/admin/hardware/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/hardware/'.$id)->assertSessionHas(AdminFeedback::DONE, 'Front door was deleted. It works no more.');
     }
 
     public function test_the_screen_column_says_a_wall_displays_layout_in_words_and_none_for_an_empty_one(): void
@@ -391,10 +405,10 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware/'.$id.'/startDemonstration', 200, $done, '/admin/hardware/'.$id.'/demonstration', 'PUT', '/admin/hardware/'.$id.'/demonstration', ['choice' => 'laserFree', 'otherName' => '', 'endsAt' => '', 'etag' => self::TAG], 'startHardwareDemonstration', ['hardwareId' => $id]);
 
-        $answer->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is showing the demonstration Laser cutter. It lets nobody in until the demonstration ends.');
+        $answer->assertRedirect('/admin/hardware/'.$id)->assertSessionHas(AdminFeedback::DONE, 'Front door is showing the demonstration Laser cutter. It lets nobody in until the demonstration ends.');
         $this->assertSame(['name' => 'laserFree'], $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/startDemonstration')[1]['body']);
         $this->api->answer('POST', '/api/v1/hardware/'.$id.'/endDemonstration', 200, $this->piece('front', 'Front door'));
-        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/demonstration', ['etag' => self::TAG])->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is back in use. Its next scan is checked as usual.');
+        $this->from('/admin/hardware/'.$id)->delete('/admin/hardware/'.$id.'/demonstration', ['etag' => self::TAG])->assertRedirect('/admin/hardware/'.$id)->assertSessionHas(AdminFeedback::DONE, 'Front door is back in use. Its next scan is checked as usual.');
         $this->assertSame([], array_slice($this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 1));
     }
 
@@ -420,12 +434,10 @@ final class HardwareScreensTest extends AdminScreenTestCase
     public function test_replace_key_and_revoke_key_are_drawn_disabled_without_the_permission_to_manage_keys(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->pieces()[0]]));
+        $page = $this->piecePage($this->pieces()[0]);
 
-        $page = $this->get('/admin/hardware')->assertOk();
-
-        self::assertDisabledWith($page, 'replaceHardwareKey', ListHardware::MANAGE_KEYS_NOT_HELD);
-        self::assertDisabledWith($page, 'revokeHardwareKey', ListHardware::MANAGE_KEYS_NOT_HELD);
+        self::assertDisabledWith($page, 'replaceHardwareKey', ShowHardware::MANAGE_KEYS_NOT_HELD);
+        self::assertDisabledWith($page, 'revokeHardwareKey', ShowHardware::MANAGE_KEYS_NOT_HELD);
     }
 
     public function test_delete_in_place_through_the_dialog_is_carried_out_once_and_a_refusal_after_it_is_said_as_the_notice(): void
@@ -434,60 +446,62 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
-        $page = $this->retireThroughTheDialog('front', 200, $this->piece('front', 'Front door', 'retired'));
+        $page = $this->retireThroughTheDialog($this->piece('front', 'Front door'), 200, $this->piece('front', 'Front door', 'retired'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Front door was deleted. It works no more.</div>', $page);
 
-        $page = $this->retireThroughTheDialog('laser', 404, A::refusal('notFound', 'This hardware is in use. Try again when it is idle.'));
-        $this->assertMatchesRegularExpression('#data-mh-notice\s*>.*?Laser 1: This hardware is in use\. Try again when it is idle\.#s', $page, 'A refusal after the dialog is said as the notice.');
-        $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($page, ListHardware::LIST));
+        $page = $this->retireThroughTheDialog($this->piece('laser', 'Laser 1'), 404, A::refusal('notFound', 'This hardware is in use. Try again when it is idle.'));
+        $this->assertMatchesRegularExpression('#data-mh-notice\s*>.*?This hardware is in use\. Try again when it is idle\.#s', $page, 'A refusal after the dialog is said as the notice.');
+        $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($page, ShowHardware::FORM_PART));
     }
 
-    public function test_delete_in_place_redraws_the_list_without_the_pieces_controls_and_says_so(): void
+    public function test_delete_in_place_redraws_the_pieces_page_without_its_acts_and_says_so(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $id = A::id('front');
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
-        $list = $this->pressInPlace('DELETE', '/admin/hardware/'.$id, [$this->piece('front', 'Front door', 'retired')], 'Front door was deleted. It works no more.');
+        $page = $this->pressInPlace('DELETE', '/admin/hardware/'.$id, $this->piece('front', 'Front door', 'retired'), 'Front door was deleted. It works no more.');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id));
-
-        $this->assertStringNotContainsString('data-testid="retireHardware"', $list, 'A piece deleted offers nothing more.');
+        $this->assertSame(self::TAG, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringNotContainsString('data-testid="retireHardware"', $page, 'A piece deleted offers nothing more.');
+        $this->assertStringNotContainsString('data-testid="save"', InPlace::part($page, ShowHardware::HEAD), 'Nor a Save.');
     }
 
-    public function test_ending_a_demonstration_in_place_redraws_the_list_with_no_demonstration_and_says_so(): void
+    public function test_ending_a_demonstration_in_place_redraws_the_pieces_page_with_no_demonstration_and_says_so(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $id = A::id('laser');
         $this->api->answer('POST', '/api/v1/hardware/'.$id.'/endDemonstration', 200, $this->piece('laser', 'Laser 1'));
 
-        $list = $this->pressInPlace('DELETE', '/admin/hardware/'.$id.'/demonstration', [$this->piece('laser', 'Laser 1')], 'Laser 1 is back in use. Its next scan is checked as usual.');
+        $page = $this->pressInPlace('DELETE', '/admin/hardware/'.$id.'/demonstration', $this->piece('laser', 'Laser 1'), 'Laser 1 is back in use. Its next scan is checked as usual.');
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/endDemonstration'));
-
-        $this->assertStringNotContainsString('data-testid="hardwareInDemonstration"', $list);
-        $this->assertStringNotContainsString('data-testid="endDemonstration"', $list);
+        $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/endDemonstration')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringNotContainsString('data-testid="hardwareInDemonstration"', $page);
+        $this->assertStringNotContainsString('data-testid="endDemonstration"', $page);
     }
 
-    public function test_a_refused_press_on_a_row_is_said_as_the_notice_with_the_pieces_name_and_not_drawn_in_the_list_that_reads_itself_again(): void
+    public function test_a_refused_act_is_said_as_the_pieces_pages_notice_and_not_drawn_in_its_form(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $front = A::id('front');
         $laser = A::id('laser');
         $presses = [
-            ['DELETE', '/api/v1/hardware/'.$front, '/admin/hardware/'.$front, 'Front door'],
-            ['POST', '/api/v1/hardware/'.$laser.'/endDemonstration', '/admin/hardware/'.$laser.'/demonstration', 'Laser 1'],
+            ['DELETE', '/api/v1/hardware/'.$front, '/admin/hardware/'.$front, $this->piece('front', 'Front door')],
+            ['POST', '/api/v1/hardware/'.$laser.'/endDemonstration', '/admin/hardware/'.$laser.'/demonstration', $this->pieces()[1]],
         ];
-        foreach ($presses as [$method, $api, $path, $name]) {
+        foreach ($presses as [$method, $api, $path, $piece]) {
             $this->api->answer($method, $api, 404, A::refusal('notFound', 'This hardware is in use. Try again when it is idle.'));
+            $page = 'http://localhost/admin/hardware/'.$piece['id'];
 
-            $this->call('DELETE', $path, ['etag' => self::TAG], [], [], InPlace::pressed(ListHardware::LIST, 'http://localhost/admin/hardware'))->assertRedirect('/admin/hardware');
-            $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-            $page = (string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent();
+            $this->call('DELETE', $path, ['etag' => self::TAG], [], [], InPlace::pressed(ShowHardware::DETAILS, $page))->assertRedirect($page);
+            $this->api->answer('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
+            $html = (string) $this->get($page, InPlace::read(ShowHardware::DETAILS))->assertOk()->getContent();
 
-            $this->assertMatchesRegularExpression('#role="alert" data-testid="refusal" data-code="notFound" data-mh-notice\s*>.*?'.preg_quote($name.': This hardware is in use. Try again when it is idle.', '#').'#s', $page, 'It is said as the notice, naming the piece.');
-            $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($page, ListHardware::LIST), 'Nothing of it is drawn in the list, which reads itself again.');
-            $this->assertSame(1, substr_count($page, 'This hardware is in use.'));
+            $this->assertMatchesRegularExpression('#role="alert" data-testid="refusal" data-code="notFound" data-mh-notice\s*>.*?This hardware is in use\. Try again when it is idle\.#s', $html, 'It is said as the notice.');
+            $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($html, ShowHardware::FORM_PART), 'Nothing of it is drawn in the form.');
+            $this->assertSame(1, substr_count($html, 'This hardware is in use.'));
         }
     }
 
@@ -525,29 +539,20 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/@media \(prefers-reduced-motion: reduce\) \{\s*\.mh-heartbeat--beat \.mh-heartbeat-mark \{\s*animation: none;\s*outline: 2px solid currentColor;/', $styles, 'With reduced motion it changes without moving.');
     }
 
-    public function test_each_modal_of_the_hardware_page_names_the_list_and_its_save_redraws_it_in_place(): void
+    public function test_each_act_of_a_pieces_page_names_its_head_and_form_and_add_hardware_names_the_list(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-        $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
-        foreach (['editHardware' => '/edit', 'startDemonstration' => '/demonstration'] as $testid => $form) {
-            $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.$form.'" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="'.$testid.'"', $page);
-        }
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.$id.'" data-mh-target="'.ListHardware::LIST.'"\s*>#', $page, 'Delete keeps its "are you sure", and names the list.');
-        $this->assertStringContainsString('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="'.ListHardware::LIST.'" data-testid="addHardware"', $page, 'Add hardware redraws the list.');
-        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.'/keys/'.A::id('frontKey').'/revoke" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="revokeHardwareKey"', $page, 'Revoke key opens its box and redraws the list.');
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.A::id('new').'/key" data-mh-page(="")?>#', $page, 'Set up shows its key once, on a page, and names no part.');
+        $list = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="'.ListHardware::LIST.'" data-testid="addHardware"', $list, 'Add hardware redraws the list.');
 
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'));
-        $this->call('PATCH', '/admin/hardware/'.$id, ['name' => 'Front door', ChangeHardware::DRAWN_NAME => 'Front door', 'layout' => 'welcome', ChangeHardware::DRAWN_SCREEN => ChangeHardware::screenDrawn('', []), 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door')]));
+        $head = InPlace::part((string) $this->piecePage($this->pieces()[0])->getContent(), ShowHardware::HEAD);
 
-        $after = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
-
-        $this->assertStringContainsString('data-testid="hardwareScreen" data-label="Screen">welcome</td>', InPlace::part((string) $after->getContent(), ListHardware::LIST));
-        $after->assertSee('data-mh-notice data-testid="done">Front door was changed.</div>', false);
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.'/demonstration" data-mh-modal="" data-mh-target="'.ShowHardware::DETAILS.'"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.'/keys/'.A::id('frontKey').'/revoke" data-mh-modal="" data-mh-target="'.ShowHardware::DETAILS.'"', $head, 'Revoke key opens its box and redraws the page.');
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.$id.'" data-mh-target="'.ShowHardware::DETAILS.'"#', $head, 'Delete keeps its "are you sure", and names the head and the form.');
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/hardware/'.A::id('new').'/key" data-mh-page#', (string) $this->piecePage($this->piece('new', 'New reader', 'notSetUp'))->getContent(), 'Set up shows its key once, on a page, and names no part.');
     }
 
     public function test_the_reads_column_says_each_type_the_server_answers_in_words_in_its_order(): void
@@ -559,23 +564,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('data-testid="hardwareReads" data-label="Reads">Badge, Class pass, Access card</td>', $list);
         $this->assertStringContainsString('data-testid="hardwareReads" data-label="Reads">Access card</td>', $list);
-    }
-
-    public function test_a_viewer_is_drawn_each_change_disabled_inside_the_list(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-
-        $list = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
-
-        $part = HTMLDocument::createFromString($list, LIBXML_NOERROR);
-        foreach (['editHardware', 'retireHardware'] as $testid) {
-            $control = $part->querySelector('[data-testid="'.$testid.'"]');
-            $this->assertNotNull($control, $testid.' is drawn in the list.');
-            $this->assertSame('BUTTON', $control->tagName);
-            $this->assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
-            $this->assertSame(NoPermission::WORDS, $control->getAttribute('title'));
-        }
     }
 
     public function test_the_releases_card_stands_under_the_list_with_add_release_in_its_head_and_each_release_with_delete(): void
@@ -615,14 +603,18 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('No releases yet.', InPlace::part((string) $page->getContent(), ListHardware::RELEASES));
         self::assertDisabledWith($page, 'updateAll', ListHardware::UPDATE_ONE_FIRST);
-        self::assertDisabledWith($page, 'updateHardware', ListHardware::UPLOAD_FIRST);
+        self::assertDisabledWith($this->piecePage($this->pieces()[0]), 'updateHardware', ShowHardware::UPLOAD_FIRST);
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0')]));
 
         $uploaded = (string) $this->get('/admin/hardware')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.A::id('front').'/release" data-mh-modal="" data-mh-target="'.ListHardware::ORDER_PARTS.'" data-testid="updateHardware"', $uploaded, 'Update opens its form once a release of its type is on file.');
-        $this->assertSame(3, substr_count($uploaded, 'data-testid="updateHardware"'), 'Update is offered for each reader that holds a working key.');
         InPlace::assertDisabledIn(InPlace::part($uploaded, ListHardware::HEAD), 'updateAll', ListHardware::UPDATE_ONE_FIRST);
+        foreach ($this->pieces() as $piece) {
+            $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0')]));
+            $more = InPlace::part((string) $this->piecePage($piece)->getContent(), ShowHardware::HEAD);
+            $this->assertSame(in_array($piece['state'], ['online', 'offline'], true), str_contains($more, 'href="http://localhost/admin/hardware/'.$piece['id'].'/release" data-mh-modal="" data-mh-target="'.ShowHardware::DETAILS.'" data-testid="updateHardware"'),
+                'Install update opens its form, once a release of its type is on file, for a reader that holds a working key alone.');
+        }
     }
 
     public function test_upload_sends_the_program_as_the_body_at_its_type_and_version_and_redraws_the_card_in_place(): void
@@ -697,8 +689,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee('<input type="hidden" name="softwareVersion" value="0.5.0">', false)->assertSee('>Install</button>', false)->assertSee('Cancel');
         $this->api->answer('POST', '/api/v1/hardware/'.$id.'/installRelease', 200, ['release' => ['version' => '0.6.0', 'orderedAt' => $this->at('-0 seconds')]] + $this->stating('front', 'Front door', '0.5.0'));
 
-        $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+        $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware/'.$id))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware/'.$id);
 
         $sent = $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/installRelease');
         $this->assertSame(['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0'], $sent[0]['body']);
@@ -823,9 +815,10 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/hardware')->assertOk();
 
-        foreach (['deleteRelease', 'updateHardware', 'updateAll'] as $testid) {
+        foreach (['deleteRelease', 'updateAll'] as $testid) {
             self::assertDisabledWith($page, $testid, ListHardware::MANAGE_NOT_HELD);
         }
+        self::assertDisabledWith($this->piecePage($this->pieces()[0]), 'updateHardware', ListHardware::MANAGE_NOT_HELD);
         self::assertDisabledWith($page, 'addRelease', NoPermission::WORDS);
         $form = $this->get('/admin/hardware/releases/new')->assertOk();
         self::assertDisabledWith($form, 'modalSave', ListHardware::MANAGE_NOT_HELD);
@@ -848,64 +841,74 @@ final class HardwareScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * Delete a piece in place where the server first asks the person to confirm it is them: the press
-     * sent as the script sends it, the page the script then goes to, which draws the dialog, and the
-     * dialog answered. Holds that the press was sent once before the dialog and once after it, as made,
-     * and never again.
+     * Delete a piece in place from its page, through the dialog that confirms it is you: the press is
+     * refused for a reauthentication, the page draws the dialog, and its answer sends the press again.
      *
-     * @param  string  $word  The word the piece's id is made from.
-     * @param  int  $status  The status the press is answered with after the dialog.
-     * @param  array<string, mixed>  $answer  That answer's body.
-     * @return string The Hardware page drawn after the dialog's answer.
+     * @param  array<string, mixed>  $piece  The piece as readHardware answers it.
+     * @param  int  $status  The status the second send answers with.
+     * @param  ?array<string, mixed>  $answer  What it answers.
+     * @return string The piece's page after it.
      */
-    private function retireThroughTheDialog(string $word, int $status, array $answer): string
+    private function retireThroughTheDialog(array $piece, int $status, ?array $answer): string
     {
-        $id = A::id($word);
+        $id = (string) $piece['id'];
+        $page = '/admin/hardware/'.$id;
         $api = '/api/v1/hardware/'.$id;
         $this->api->answer('DELETE', $api, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('DELETE', $api, $status, $answer);
 
-        $this->call('DELETE', '/admin/hardware/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed(ListHardware::LIST, 'http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/hardware');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-        $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->assertSee('data-mh-confirm', false);
+        $this->call('DELETE', $page, ['etag' => self::TAG], [], [], InPlace::pressed(ShowHardware::DETAILS, 'http://localhost'.$page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', $api, 200, $piece);
+        $this->from('http://localhost'.$page)->get($page, InPlace::read(ShowHardware::DETAILS))->assertOk()->assertSee('data-mh-confirm', false);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog, 'The page the script goes to draws the dialog, kept for that load.');
         $state = $dialog['state'];
         $this->assertIsString($state);
 
-        $this->from('http://localhost/admin/hardware')->call('DELETE', '/admin/hardware/'.$id, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
-            ->assertRedirect('/admin/hardware');
+        $this->from('http://localhost'.$page)->call('DELETE', $page, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect($page);
 
         $sent = $this->api->callsTo('DELETE', $api);
         $this->assertCount(2, $sent, 'The press is sent once before the dialog and once after it, and never again.');
         $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'After the dialog the press is sent as it was made.');
         $this->assertNull(session(Reauthentications::SESSION_KEY.'.'.$state), 'A waiting press is sent once.');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
 
-        return (string) $this->get('/admin/hardware')->assertOk()->getContent();
+        return (string) $this->piecePage($status === 200 && $answer !== null ? $answer : $piece)->getContent();
     }
 
     /**
-     * Send a press of the Hardware page as the script sends it, which is answered with the page itself,
-     * then read the page as the script reads it: the list redrawn from the pieces given, and the done line
-     * marked as the notice.
+     * Make a press of a piece's page in place, and read the page again as the script does.
      *
-     * @param  string  $method  The form's method.
-     * @param  string  $path  The form's address.
-     * @param  list<array<string, mixed>>  $pieces  The pieces the list answers after the press.
-     * @param  string  $done  The sentence that says what was done.
-     * @return string The list, as the page draws it.
+     * @param  string  $method  The press's method.
+     * @param  string  $path  Where it is sent.
+     * @param  array<string, mixed>  $piece  The piece as the page reads it after the press.
+     * @param  string  $done  The sentence the page says.
+     * @return string The page read again.
      */
-    private function pressInPlace(string $method, string $path, array $pieces, string $done): string
+    private function pressInPlace(string $method, string $path, array $piece, string $done): string
     {
-        $this->call($method, $path, ['etag' => self::TAG], [], [], InPlace::pressed(ListHardware::LIST, 'http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($pieces));
-        $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
-        $page->assertSee('data-mh-notice data-testid="done">'.$done.'</div>', false);
+        $page = 'http://localhost/admin/hardware/'.$piece['id'];
+        $this->call($method, $path, ['etag' => self::TAG], [], [], InPlace::pressed(ShowHardware::DETAILS, $page))->assertNoContent();
+        $this->api->answer('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
+        $read = $this->get($page, InPlace::read(ShowHardware::DETAILS))->assertOk();
+        $read->assertSee('data-mh-notice data-testid="done">'.$done.'</div>', false);
 
-        return InPlace::part((string) $page->getContent(), ListHardware::LIST);
+        return (string) $read->getContent();
+    }
+
+    /**
+     * A piece's page, the piece as readHardware answers it.
+     *
+     * @param  array<string, mixed>  $piece  The piece.
+     * @return TestResponse<Response>
+     */
+    private function piecePage(array $piece): TestResponse
+    {
+        $this->api->answer('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
+
+        // Read as from the page itself, so a page opened earlier in the test is not taken for where it was opened from.
+        return $this->from('http://localhost/admin/hardware/'.$piece['id'])->get('/admin/hardware/'.$piece['id'])->assertOk();
     }
 
     /**
@@ -992,7 +995,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private static function buildingNetwork(array $ranges): array
     {
-        return ['key' => ListHardware::BUILDING_NETWORK, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d5"', 'secret' => false, 'isSet' => $ranges !== [], 'type' => 'structured', 'keyed' => false, 'value' => $ranges, 'updatedAt' => null, 'default' => []];
+        return ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d5"', 'secret' => false, 'isSet' => $ranges !== [], 'type' => 'structured', 'keyed' => false, 'value' => $ranges, 'updatedAt' => null, 'default' => []];
     }
 
     /**

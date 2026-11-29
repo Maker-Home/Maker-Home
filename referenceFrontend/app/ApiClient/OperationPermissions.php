@@ -453,6 +453,7 @@ final class OperationPermissions
         'installHardwareRelease' => ['permission' => PermissionKey::AccessHardwareInstallRelease, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setHardwareLocation' => ['permission' => PermissionKey::AccessHardwareEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'clearHardwareLocation' => ['permission' => PermissionKey::AccessHardwareEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readHardwareNeighbors' => ['permission' => PermissionKey::AccessHardwareView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setHardwareScreen' => ['permission' => PermissionKey::AccessHardwareEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'startHardwareDemonstration' => ['permission' => PermissionKey::AccessHardwareStartDemonstration, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listHardwareReleases' => ['permission' => PermissionKey::AccessHardwareReleaseView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

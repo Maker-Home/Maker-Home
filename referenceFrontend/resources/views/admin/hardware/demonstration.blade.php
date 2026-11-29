@@ -1,6 +1,6 @@
 {{--
     The form that puts a reader in a demonstration (App\Http\Controllers\Admin\Hardware\ShowStartDemonstration).
-    It carries the piece's version tag as it was read (App\Support\Admin\RecordTags). It is a form's own page (<x-modal-page>): the Hardware page opens it in a modal, and it is a page of its
+    It carries the piece's version tag as it was read (App\Support\Admin\RecordTags). It is a form's own page (<x-modal-page>): a piece's page opens it in a modal, keeping where that page was opened from in its addresses, and it is a page of its
     own with script off. Which demonstration is a choice of the reference reader's ($suggested, each name
     with its title) or another, whose name is typed; formFits.js shows that field only while another is
     chosen, and with script off it always shows. When it ends may be left empty, and the server then ends
@@ -17,8 +17,8 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page title="Start a demonstration" id="startDemonstration" testid="demonstrationForm" save="Start the demonstration" method="put"
-                  :back="route('admin.hardware.index')"
-                  :action="route('admin.hardware.demonstrate', ['hardwareId' => $hardware->id])"
+                  :back="route('admin.hardware.show', ['hardwareId' => $hardware->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+                  :action="route('admin.hardware.demonstrate', ['hardwareId' => $hardware->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\StartDemonstration::FORM, $hardware->etag)">
         <x-slot:line>{{ $hardware->name }} plays the demonstration by itself and lets nobody in until it ends. You may be asked to confirm it is you.</x-slot:line>
         <x-choices class="mb-3" name="choice" id="demonstrationChoice" label="Which demonstration" required stacked :hide-label="false" :value="$chosen"

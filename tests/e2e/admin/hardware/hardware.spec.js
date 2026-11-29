@@ -1,10 +1,11 @@
-// The Hardware page, driven as an admin does (docs/design.md D38, R586, R576, HW-4): adding a reader in a
-// modal over the page, which closes for the reauthentication and redraws the list with the new row and its
-// Set up; Set up, an "are you sure" box, whose answer shows the key once on a whole page, as text, with the
-// server's address, and as a QR code; the row then naming its key with its networks, and Revoke key's box
-// redrawing the row revoked with Set up again; Edit, the name and the screen saved in the modal and the list
-// redrawn in place, a mark set on the window surviving it; a viewer drawn every change disabled; the page
-// at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its own.
+// The Hardware page and a piece's page, driven as an admin does (docs/design.md D38, R586, R576, HW-4, ADM-16):
+// adding a reader in a modal over the page, which closes for the reauthentication and redraws the list with the
+// new row, whose name leads to the piece's page; Set up in its More, an "are you sure" box, whose answer shows
+// the key once on a whole page, as text, with the server's address, and as a QR code; the page then naming its
+// key with its networks, and Revoke key's box redrawing the page revoked with Set up again; the name and the
+// screen saved by the page's Save in place, a mark set on the window surviving it; a viewer drawn every change
+// disabled; the page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its
+// own.
 //
 // The specs share one database, so each names what it adds with a word of its own.
 
@@ -47,12 +48,16 @@ test('a reader is added in a modal, which closes for the reauthentication, and t
     await expect(row.getByTestId('hardwareStatus')).toContainText('Not set up');
     await expect(row.getByTestId('hardwareLocation')).toHaveText('None');
     await expect(row.getByTestId('hardwareKey')).toHaveText('None');
-    await expect(row.getByTestId('setUpHardware')).toBeDisabled();
-    await expect(row.getByTestId('setUpHardware')).toHaveAttribute('title', "Your roles don't let you make API keys");
-    await expect(row.getByTestId('revokeHardwareKey')).toHaveCount(0);
+    await expect(row.getByTestId('setUpHardware')).toHaveCount(0);
+    await row.getByTestId('hardwareName').click();
+    const head = page.getByTestId('recordHead');
+    await head.getByTestId('more').click();
+    await expect(head.getByTestId('setUpHardware')).toBeDisabled();
+    await expect(head.getByTestId('setUpHardware')).toHaveAttribute('title', "Your roles don't let you make API keys");
+    await expect(head.getByTestId('revokeHardwareKey')).toHaveCount(0);
 });
 
-test('Set up shows the key once with the server\'s address and its QR code, and Revoke key redraws the row revoked', async ({ page, request }) => {
+test('Set up on a piece\'s page shows the key once with the server\'s address and its QR code, and Revoke key redraws the page revoked', async ({ page, request }) => {
     await runFixture(request, 'accessBench', 'bench');
     const admin = await signInAsAdmin(page, request, AS_SYSTEM_ADMIN);
     const name = ownWord('Ac reader ');
@@ -64,8 +69,11 @@ test('Set up shows the key once with the server\'s address and its QR code, and 
     await answerReauthentication(page, admin);
     const row = page.getByTestId('hardwareRow').filter({ hasText: name });
     await expect(row).toHaveCount(1);
+    await row.getByTestId('hardwareName').click();
+    const head = page.getByTestId('recordHead');
 
-    await row.getByTestId('setUpHardware').getByText('Set up').first().click();
+    await head.getByTestId('more').click();
+    await head.getByTestId('setUpHardware').getByText('Set up').first().click();
     await expect(page.getByRole('dialog')).toContainText(`Set up ${name}?`);
     await expect(page.getByRole('dialog')).toContainText('Its key is shown once, as text and as a QR code.');
     await page.getByRole('dialog').getByRole('button', { name: 'Set up' }).click();
@@ -83,12 +91,14 @@ test('Set up shows the key once with the server\'s address and its QR code, and 
     await expect(page.getByText('It is shown this once and never again.')).toBeVisible();
     await page.getByRole('link', { name: 'Back to the hardware' }).click();
 
-    await expect(row.getByTestId('hardwareKeyName')).toHaveText(name);
-    await expect(row.getByTestId('hardwareKeyNetworks')).toHaveText('Building network');
-    await expect(row.getByTestId('setUpHardware')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    await expect(page.getByTestId('hardwareKeyName')).toHaveText(name);
+    await expect(page.getByTestId('hardwareKeyNetworks')).toHaveText('Building network');
+    await expect(head.getByTestId('setUpHardware')).toHaveCount(0);
     expect(await page.content()).not.toContain(key);
 
-    await row.getByTestId('revokeHardwareKey').click();
+    await head.getByTestId('more').click();
+    await head.getByTestId('revokeHardwareKey').click();
     await expect(modal).toBeVisible();
     await expect(modal).toContainText(`Revoke ${name}'s key?`);
     await expect(modal).toContainText('It stops working at once.');
@@ -96,16 +106,16 @@ test('Set up shows the key once with the server\'s address and its QR code, and 
     if (await page.getByTestId('confirmDialog').isVisible()) {
         await answerReauthentication(page, admin);
     }
-    await expect(row.getByTestId('hardwareStatus')).toContainText('Revoked');
-    await expect(row.getByTestId('setUpHardware')).toBeVisible();
-    await expect(row.getByTestId('revokeHardwareKey')).toHaveCount(0);
+    await expect(page.getByTestId('hardwareStatus')).toContainText('Revoked');
+    await head.getByTestId('more').click();
+    await expect(head.getByTestId('setUpHardware')).toBeVisible();
+    await expect(head.getByTestId('revokeHardwareKey')).toHaveCount(0);
 });
 
-test('Edit saves the name and the screen in the modal and redraws the list in place, with no page load', async ({ page, request }) => {
+test('a piece\'s page saves the name and the screen by its Save, in place, with no page load', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_KEEPER);
     const name = ownWord('Ab reader ');
     const renamed = `${name} by the door`;
-    const modal = page.getByTestId('modalDialog');
 
     await openAdminPage(page, '/admin/hardware/new');
     await page.getByLabel('Name').fill(name);
@@ -113,21 +123,19 @@ test('Edit saves the name and the screen in the modal and redraws the list in pl
     await answerReauthentication(page, admin);
     const row = page.getByTestId('hardwareRow').filter({ hasText: name });
     await expect(row).toHaveCount(1);
+    await row.getByTestId('hardwareName').click();
+    await expect(page).toHaveURL(/\/admin\/hardware\/[A-Za-z0-9]+/);
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
 
-    await row.getByTestId('editHardware').click();
-    await expect(modal).toBeVisible();
-    await modal.getByLabel('Name', { exact: true }).fill(renamed);
-    await modal.getByLabel('Screen').fill('welcome');
-    await modal.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(modal).toBeHidden();
-    const renamedRow = page.getByTestId('hardwareRow').filter({ hasText: renamed });
-    await expect(renamedRow.getByTestId('hardwareScreen')).toHaveText('welcome');
-    await expect(renamedRow.getByTestId('hardwareLocation')).toHaveText('None');
+    const form = page.getByTestId('hardwareEditForm');
+    await form.getByLabel('Name', { exact: true }).fill(renamed);
+    await form.getByLabel('Screen').fill('welcome');
+    await page.getByTestId('recordHead').getByTestId('save').click();
     await expect(page.locator('[data-mh-notices]')).toContainText(`${renamed} was changed.`);
-    await expect(page).toHaveURL(/\/admin\/hardware$/);
+    await expect(page.getByRole('heading', { name: renamed, level: 1 })).toBeVisible();
+    await expect(form.getByLabel('Screen')).toHaveValue('welcome');
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
 
@@ -136,12 +144,11 @@ test('a viewer is drawn every change disabled, and at 360 pixels nothing scrolls
 
     await openAdminPage(page, '/admin/hardware');
     await expect(page.getByTestId('addHardware')).toBeDisabled();
-    for (const control of await page.getByTestId('retireHardware').all()) {
-        await expect(control).toBeDisabled();
-    }
-    for (const control of await page.getByTestId('setUpHardware').all()) {
-        await expect(control).toBeDisabled();
-    }
+    await page.getByTestId('hardwareName').first().click();
+    const head = page.getByTestId('recordHead');
+    await expect(head.getByTestId('save')).toBeDisabled();
+    await head.getByTestId('more').click();
+    await expect(head.getByTestId('retireHardware')).toBeDisabled();
 
     await page.setViewportSize({ width: NARROWEST, height: 740 });
     await openAdminPage(page, '/admin/hardware');

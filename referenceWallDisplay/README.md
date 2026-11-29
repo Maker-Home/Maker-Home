@@ -46,7 +46,7 @@ sudo makerhome-wall-display -setUp
 
 At "Key:", type the key, or the key with the server's address after it, as the Hardware page shows it. It isn't shown as you type, and it's never taken from the command line. The display checks the key with the server, saves it where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds.
 
-A display whose key still works won't take another; one whose key was revoked or replaced on the Hardware page will. To move it to another server, or set it up from scratch:
+A display whose key still works won't take another; one whose key was revoked or replaced on its page in Hardware will. To move it to another server, or set it up from scratch:
 
 ```sh
 sudo makerhome-wall-display-reset
@@ -56,7 +56,7 @@ It clears the key and the server the key named, and nothing else.
 
 ## What it shows
 
-The Hardware page's Edit screen picks one:
+The display's page, reached from the Hardware page, picks one:
 
 - **Who's here**: the count and everyone's name, in columns. If the program hasn't had a good read for five minutes, the names go and it says when it last updated.
 - **Upcoming events**: the next two weeks, one line per meeting, with "Members" beside events for members.

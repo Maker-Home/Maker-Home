@@ -448,6 +448,7 @@ final class OperationReauthentications
         'installHardwareRelease' => Reauthentication::Recent,
         'setHardwareLocation' => Reauthentication::Recent,
         'clearHardwareLocation' => Reauthentication::Recent,
+        'readHardwareNeighbors' => Reauthentication::None,
         'setHardwareScreen' => Reauthentication::None,
         'startHardwareDemonstration' => Reauthentication::Recent,
         'listHardwareReleases' => Reauthentication::None,

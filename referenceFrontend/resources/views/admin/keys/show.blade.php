@@ -17,7 +17,7 @@
     given and can use now. Then its recent unusual activity. Where the key
     is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
     act on the server. A key tied to a piece of hardware says "Key of" the hardware's name, with a link to
-    the Hardware page, and is changed, replaced and revoked here as any key. What it is lists the networks
+    the piece's page, and is changed, replaced and revoked here as any key. What it is lists the networks
     it may be used from (App\Support\Admin\KeyNetworks).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -65,7 +65,7 @@
         </x-page-header>
     </div>
     @if ($key->hardware !== null)
-        <p data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.index') }}">{{ $key->hardware->name }}</a></p>
+        <p data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.show', ['hardwareId' => $key->hardware->id]) }}">{{ $key->hardware->name }}</a></p>
     @endif
     @if ($ownKey)
         <x-alert tone="warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site immediately.</x-alert>

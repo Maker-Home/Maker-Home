@@ -16,6 +16,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\LocationChoice;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
@@ -24,8 +25,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/hardware/{hardwareId}`: save a piece of hardware's one Edit (docs/design.md HW-5, ACC-24,
- * R519, INT-14), sending each group only where what was typed differs from what the form was drawn with
+ * `PATCH /admin/hardware/{hardwareId}`: the Save of a piece of hardware's page, which is its form
+ * ({@see ShowHardware}; docs/design.md HW-5, ACC-24, R519, INT-14), sending each group only where what was typed differs from what the form was drawn with
  * (the hidden fields {@see DRAWN_NAME}, {@see DRAWN_LOCATION}, {@see DRAWN_READS}, {@see DRAWN_SCREEN}, always
  * the piece's as it stood); a form sent with nothing changed calls nothing. Its calls go in this one order,
  * each with the version tag the call before it answered ({@see SeveralCallSave}):
@@ -47,17 +48,18 @@ use Illuminate\Http\Request;
  * nothing of it arrives, and what is posted anyway is not read. A refusal with nothing saved yet comes
  * back to the form in the server's words, with what was typed, or, for a reauthentication, as its dialog;
  * one after an earlier call saved comes back with the refusal at its field and the line that the other
- * changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). The form is a
- * page of its own ({@see ShowChangeHardware}) that the Hardware page opens in a modal, whose save redraws
- * the list in place.
+ * changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). Each answer leads
+ * back to the piece's page, keeping where it was opened from, and acts in place, redrawing its head and its
+ * form.
  *
- * The rest of a piece's presses stay out of Edit, each for its reason: its key, Set up, Replace key and
- * Revoke key, is another record, and its value is shown once; Update is an order the piece carries out
- * later; a demonstration takes a reader out of use until it ends; Delete is an act that ends the piece.
+ * The rest of a piece's presses stay out of the form, in the page's More, each for its reason: its key, Set
+ * up, Replace key and Revoke key, is another record, and its value is shown once; Update is an order the
+ * piece carries out later; a demonstration takes a reader out of use until it ends; Delete is an act that
+ * ends the piece.
  */
 final readonly class ChangeHardware
 {
-    /** The form's name on its page. */
+    /** The form's name on the piece's page. */
     public const string FORM = 'changeHardware';
 
     /** The field of the ticks of Reads, one value for each type ticked; Add hardware sends it too. */
@@ -80,7 +82,7 @@ final readonly class ChangeHardware
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The Hardware page and the form's.
+     * @param  UrlGenerator  $urls  The piece's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, and see the places it goes to.
@@ -101,7 +103,7 @@ final readonly class ChangeHardware
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $form = $this->urls->route('admin.hardware.edit', ['hardwareId' => $hardwareId]);
+        $form = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeHardware', self::FORM, $form);
@@ -139,7 +141,7 @@ final readonly class ChangeHardware
         }
         $shownName = $name !== null && is_string($name->name) ? $name->name : FormInput::text($request, self::DRAWN_NAME);
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $save->saved() ? $shownName.' was changed.' : 'Nothing was changed.');
+        return $this->outcome->done($request, $form, $save->saved() ? $shownName.' was changed.' : 'Nothing was changed.');
     }
 
     /**

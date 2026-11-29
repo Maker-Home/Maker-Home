@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/hardware/{hardwareId}/keys/{integrationKeyId}/revoke`: the box that revokes a set-up
- * piece's key (docs/design.md HW-4, API-22), a form's own page that the Hardware page opens in a modal. It
+ * piece's key (docs/design.md HW-4, API-22), a form's own page that a piece's page opens in a modal. It
  * reads the key (`readIntegrationKey`) for its version tag, which the form sends back, and asks "Revoke"
  * the piece's key, saying it stops working at once.
  */

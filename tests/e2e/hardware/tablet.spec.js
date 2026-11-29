@@ -38,9 +38,11 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
     expect(registered.length, 'The person registered has a name').toBeGreaterThan(2);
 
     await openAdminPage(page, '/admin/hardware');
-    const row = page.getByTestId('hardwareRow').filter({ hasText: TABLET_NAME });
-    const press = (await row.getByTestId('setUpHardware').count()) > 0 ? 'Set up' : 'Replace key';
-    await row.getByTestId(press === 'Set up' ? 'setUpHardware' : 'replaceHardwareKey').getByText(press).first().click();
+    await page.getByTestId('hardwareRow').filter({ hasText: TABLET_NAME }).getByTestId('hardwareName').click();
+    const head = page.getByTestId('recordHead');
+    await head.getByTestId('more').click();
+    const press = (await head.getByTestId('setUpHardware').count()) > 0 ? 'Set up' : 'Replace key';
+    await head.getByTestId(press === 'Set up' ? 'setUpHardware' : 'replaceHardwareKey').getByText(press).first().click();
     await page.getByRole('dialog').getByRole('button', { name: press }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('shownOnce')).toBeVisible();

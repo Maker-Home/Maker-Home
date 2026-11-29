@@ -5,7 +5,7 @@
     the refusal of their read. A release lower than the version it states is marked as going back from
     it. It carries the piece's version tag as it was read (App\Support\Admin\RecordTags) and the version it
     showed, which the server holds the order to. Ordering asks a recent reauthentication. It is a form's own
-    page (<x-modal-page>): the Hardware page opens it in a modal.
+    page (<x-modal-page>): a piece's page opens it in a modal.
 --}}
 @use('App\Http\Controllers\Admin\Hardware\UpdateHardware')
 @use('App\Support\Admin\ReleaseVersions')
@@ -16,7 +16,7 @@
 @endphp
 <x-layouts.admin title="Install update" width="reading">
     <x-modal-page :title="'Install update on '.$piece->name" id="update" testid="updateHardwareForm" save="Install" method="put"
-                  :back="route('admin.hardware.index')" :action="route('admin.hardware.order', ['hardwareId' => $piece->id])"
+                  :back="route('admin.hardware.show', ['hardwareId' => $piece->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route('admin.hardware.order', ['hardwareId' => $piece->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), UpdateHardware::FORM, $piece->etag)">
         <x-slot:line>{{ $stated === null ? 'It has not said which version it runs.' : 'It runs '.$stated.' now.' }} You may be asked to confirm it is you.</x-slot:line>
         @if ($stated !== null)

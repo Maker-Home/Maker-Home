@@ -11,6 +11,7 @@ use App\ApiClient\StartHardwareDemonstrationRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\ReaderDemonstrations;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
@@ -25,8 +26,8 @@ use Illuminate\Http\Request;
  * time, or none, and the server then sets its own. The server asks the person to confirm it is them, and
  * the dialog follows.
  *
- * The form is a page of its own ({@see ShowStartDemonstration}), which the Hardware page opens in a
- * modal. A refusal goes back to that page; a demonstration started goes on to the Hardware page, which
+ * The form is a page of its own ({@see ShowStartDemonstration}), which a piece's page opens in a
+ * modal. A refusal goes back to that page; a demonstration started goes on to the piece's page, which
  * says so.
  */
 final readonly class StartDemonstration
@@ -41,7 +42,7 @@ final readonly class StartDemonstration
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, on to the hardware, or on to the dialog that confirms it is you.
      * @param  OrganizationTime  $time  Reads the end typed.
-     * @param  UrlGenerator  $urls  The Hardware page and the form's.
+     * @param  UrlGenerator  $urls  The piece's page and the form's.
      */
     public function __construct(
         private ApiClient $api,
@@ -76,6 +77,6 @@ final readonly class StartDemonstration
             return $this->outcome->refused($request, $set, 'startHardwareDemonstration', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $set->name.' is showing the demonstration '.ReaderDemonstrations::titleOf($name).'. It lets nobody in until the demonstration ends.');
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $set->name.' is showing the demonstration '.ReaderDemonstrations::titleOf($name).'. It lets nobody in until the demonstration ends.');
     }
 }

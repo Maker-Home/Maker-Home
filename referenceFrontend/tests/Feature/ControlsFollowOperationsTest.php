@@ -81,10 +81,10 @@ final class ControlsFollowOperationsTest extends TestCase
     private const array UNROUTED = [
         'admin/events/attendance.blade.php#submitBox' => 'The confirm sends to the route the page gives as $submit[\'action\'], SubmitAttendance; the control reads the server\'s maySubmitAttendance.',
         'admin/events/show.blade.php#setEventPicture' => 'Drawn disabled alone: a canceled event takes no picture.',
-        'admin/hardware/index.blade.php#replaceHardwareKey' => 'Drawn disabled alone where the person may not see the piece\'s key; otherwise followed through admin.hardware.replaceKey.',
-        'admin/hardware/index.blade.php#revokeHardwareKey' => 'As replaceHardwareKey, through admin.hardware.revokeKey.',
         'admin/money/paymentSettings/index.blade.php#priority' => 'A field of the form of the payment settings, which sends to the setting\'s save, setSetting.',
         'admin/events/classTime.blade.php#editClassTime' => 'The link is the row\'s own address, the form of a correction of the time entry.',
+        'admin/hardware/show.blade.php#replaceHardwareKey' => 'Drawn disabled alone where the person may not see the piece\'s key; otherwise followed through admin.hardware.replaceKey.',
+        'admin/hardware/show.blade.php#revokeHardwareKey' => 'As replaceHardwareKey, through admin.hardware.revokeKey.',
         'hardware/tablet/card.blade.php#pointTablet' => 'Drawn disabled alone: a tablet is pointed from its own screen.',
     ];
 

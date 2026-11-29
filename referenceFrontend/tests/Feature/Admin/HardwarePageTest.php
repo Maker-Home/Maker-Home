@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Hardware\ChangeHardware;
-use App\Http\Controllers\Admin\Hardware\ListHardware;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Controllers\Admin\Hardware\HardwareList;
+use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\HardwareWords;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Dom\Element;
@@ -18,16 +20,17 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A piece of hardware's one Edit on the Hardware page (docs/design.md HW-5, ACC-24, R519, INT-14), with the
- * client faked: the groups Name, Location (the areas as their tree with each area's tools beneath it),
- * Reads and Screen, drawn from the piece; each group sent only where it changed, Location and Reads first,
+ * A piece of hardware's page, which is its form (docs/design.md HW-5, ACC-24, R519, INT-14, ADM-1, D317), with
+ * the client faked: under the record head, with Save and the acts in More, stepping through the Hardware page
+ * when opened from it, whose rows lead to it and hold no act; the groups Name, Location (the areas as their
+ * tree with each area's tools beneath it), Reads and Screen, drawn from the piece; each group sent only where it changed, Location and Reads first,
  * since each asks the reauthentication, and that asked only where its group changed and before anything is
  * saved; the calls in their order, each with the tag the one before answered; a later call refused after an
  * earlier one saved; every group disabled and never sent without the permission to manage hardware, and
- * Location without the permissions to see tools and areas; and the old forms of Move, Reads and Edit screen
- * gone.
+ * Location without the permissions to see tools and areas; and the old Edit and the forms of Move, Reads and
+ * Edit screen gone.
  */
-final class HardwareEditScreensTest extends AdminScreenTestCase
+final class HardwarePageTest extends AdminScreenTestCase
 {
     /** The piece's tag as the form is drawn with it. */
     private const string TAG = '"r20fcd0d208b55b94bdcadd531e3c3dc7"';
@@ -56,12 +59,19 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
 
-        $page = $this->get(self::edit())->assertOk();
+        $page = $this->get(self::page())->assertOk();
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSee('action="http://localhost/admin/hardware/'.A::id('front').'"', false)->assertSee('name="_method" value="PATCH"', false)->assertSee('data-mh-modal-width', false);
-        $page->assertSeeInOrder(['Edit Front door', 'Name', 'Location', 'Reads', 'Screen', 'Lines'], false);
+        $page->assertSee('action="http://localhost/admin/hardware/'.A::id('front').'"', false)->assertSee('name="_method" value="PATCH"', false)->assertDontSee('data-mh-modal-width', false);
+        $page->assertSeeInOrder(['data-testid="recordHead"', 'Front door', 'data-testid="sectionDetails"', 'Name', 'Location', 'Reads', 'Screen', 'Lines', 'About it'], false);
+        $head = InPlace::part($html, ShowHardware::HEAD);
+        $this->assertStringContainsString('form="'.ShowHardware::FORM_ID.'"', $head, 'Save stands in the head and sends the page\'s form.');
+        $this->assertStringContainsString('href="http://localhost/admin/hardware" title="Back to Hardware" data-testid="back"', $head, 'Opened directly, Back alone leads to the Hardware page.');
+        foreach (['startDemonstration', 'retireHardware'] as $act) {
+            $this->assertStringContainsString('data-testid="'.$act.'"', $head, $act.' stands in More.');
+        }
+        $this->assertStringNotContainsString('>Edit<', $html, 'There is no Edit.');
         $this->assertSame('Front door', self::element($html, '#hardwareEditName')->getAttribute('value'));
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent, " \u{00A0}"), $option->hasAttribute('selected')],
             iterator_to_array(self::element($html, '#hardwareEditLocation')->querySelectorAll('option')));
@@ -83,7 +93,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'upcomingEvents', 'values' => new \stdClass]] + self::piece();
         $this->scriptForm($wall);
-        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
         $select = self::element($html, '#screenLayout');
         $this->assertSame('SELECT', $select->tagName);
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
@@ -91,39 +101,65 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="lineName0"', $html);
         $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass]] + $wall);
 
-        $this->patch(self::page(), ['layout' => 'whosHere'] + self::fieldsOf($html))->assertRedirect('/admin/hardware');
+        $this->patch(self::page(), ['layout' => 'whosHere'] + self::fieldsOf($html))->assertRedirect(self::page());
 
         $this->assertSame(['PUT /api/v1/hardware/'.A::id('front').'/screen'], $this->changes());
         $this->assertSame(['layout' => 'whosHere', 'values' => []], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/screen')[0]['body']);
     }
 
-    public function test_the_hardware_page_offers_one_edit_in_a_modal_that_redraws_the_list_and_the_old_presses_and_routes_are_gone(): void
+    public function test_the_lists_row_leads_to_the_page_carrying_the_lists_address_and_holds_no_act_and_the_old_edit_is_gone(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
 
         $page = $this->get('/admin/hardware')->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/hardware/'.A::id('front').'/edit" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="editHardware">Edit</a>', false);
-        foreach (['moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
+        $list = app(ListRegistry::class)->named(HardwareList::ROUTE);
+        $this->assertSame(['listHardware', HardwareList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
+        $page->assertSee('<a href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
+        foreach (['editHardware', 'setUpHardware', 'startDemonstration', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
             $page->assertDontSee('data-testid="'.$gone.'"', false);
         }
+        foreach (['/edit', '/location', '/credentialTypes', '/screen'] as $path) {
+            $this->get(self::page().$path)->assertNotFound();
+        }
         foreach (['/location', '/credentialTypes', '/screen'] as $path) {
-            $this->get('/admin/hardware/'.A::id('front').$path)->assertNotFound();
-            $this->assertContains($this->put('/admin/hardware/'.A::id('front').$path, ['etag' => self::TAG])->getStatusCode(), [404, 405], 'No form is taken at '.$path.'.');
+            $this->assertContains($this->put(self::page().$path, ['etag' => self::TAG])->getStatusCode(), [404, 405], 'No form is taken at '.$path.'.');
         }
         $this->assertSame([], $this->changes());
     }
 
-    public function test_only_the_name_changed_sends_change_hardware_alone_with_no_reauthentication_and_redraws_the_list_in_place(): void
+    public function test_a_piece_opened_from_the_list_steps_through_it_with_the_neighbors_read_once_the_piece_is_given(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front').'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('annex'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Annex reader'],
+            'next' => ['id' => A::id('mill'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Mill'],
+            'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/hardware');
+
+        $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
+
+        $head = InPlace::part($html, ShowHardware::HEAD);
+        $this->assertStringContainsString('href="/admin/hardware" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/hardware/'.A::id('annex')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/hardware/'.A::id('mill')).'?'.$kept.'" rel="next"', $head);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/hardware/'.A::id('front').'/neighbors')[0]['query'], 'The list draws no filter, so none is sent.');
+        $this->assertStringContainsString('action="'.self::page().'?'.$kept.'"', $html, 'The form keeps where the page was opened from.');
+        $this->assertStringContainsString(self::page().'/demonstration?'.$kept, $head, 'So does each act in More.');
+    }
+
+    public function test_only_the_name_changed_sends_change_hardware_alone_with_no_reauthentication_and_comes_back_to_the_page(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
 
-        $this->call('PATCH', self::page(), ['name' => 'Front gate'] + $fields, [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+        $this->call('PATCH', self::page(), ['name' => 'Front gate'] + $fields, [], [], InPlace::pressed(ShowHardware::DETAILS, self::page()))->assertNoContent();
 
         $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes(), 'Nothing but the name is sent, and no reauthentication is begun.');
         $sent = $this->api->callsTo('PATCH', '/api/v1/hardware/'.A::id('front'))[0];
@@ -136,9 +172,9 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
 
-        $this->patch(self::page(), ['credentialTypes' => ['classPass', 'badge']] + $fields)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::page(), ['credentialTypes' => ['classPass', 'badge']] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
 
         $this->assertSame([], $this->changes(), 'The same types in another order are no change.');
     }
@@ -147,7 +183,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece());
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
@@ -157,7 +193,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->patch(self::page(), [
             'name' => 'Laser reader', 'location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard'],
             'layout' => 'welcome', 'lineName0' => 'heading', 'lineText0' => 'Scan here', 'lineName1' => 'note', 'lineText1' => 'Lasers only',
-        ] + $fields)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Laser reader was changed.');
+        ] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Laser reader was changed.');
 
         $this->assertSame(['PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/credentialTypes', 'PATCH /api/v1/hardware/'.$id, 'PUT /api/v1/hardware/'.$id.'/screen'], $this->changes());
         $calls = [
@@ -179,12 +215,12 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_TWO, 'name' => 'Old door'] + self::piece());
 
-        $this->sendThroughReauthentication('DELETE', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE, 'location' => null] + self::piece(), self::edit(), 'PATCH', '/admin/hardware/'.$id,
-            ['name' => 'Old door', 'location' => ''] + $fields, 'clearHardwareLocation', ['hardwareId' => $id])->assertRedirect('/admin/hardware');
+        $this->sendThroughReauthentication('DELETE', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE, 'location' => null] + self::piece(), self::page(), 'PATCH', '/admin/hardware/'.$id,
+            ['name' => 'Old door', 'location' => ''] + $fields, 'clearHardwareLocation', ['hardwareId' => $id])->assertRedirect(self::page());
 
         $this->assertSame(['DELETE /api/v1/hardware/'.$id.'/location', 'DELETE /api/v1/hardware/'.$id.'/location', 'PATCH /api/v1/hardware/'.$id], $this->changes(), 'The name is sent only once the person confirmed it is them.');
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)[0]['headers']['If-Match'] ?? null);
@@ -194,11 +230,11 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
 
-        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['credentialTypes' => ['badge', 'accessCard']] + self::piece(), self::edit(), 'PATCH', '/admin/hardware/'.$id,
-            ['credentialTypes' => ['accessCard', 'badge']] + $fields, 'setHardwareCredentialTypes', ['hardwareId' => $id])->assertRedirect('/admin/hardware');
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['credentialTypes' => ['badge', 'accessCard']] + self::piece(), self::page(), 'PATCH', '/admin/hardware/'.$id,
+            ['credentialTypes' => ['accessCard', 'badge']] + $fields, 'setHardwareCredentialTypes', ['hardwareId' => $id])->assertRedirect(self::page());
 
         $this->assertSame(['credentialTypes' => ['badge', 'accessCard']], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes')[1]['body'], 'Sent whole, in the order of the list.');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location'));
@@ -212,14 +248,14 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $moved = ['etag' => self::TAG_ONE, 'location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter']] + self::piece();
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, self::piece());
         $this->scriptForm($moved);
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved);
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['name' => 'Laser door'] + $moved);
 
-        $this->patch(self::page(), ['name' => 'A name far too long', 'location' => 'tool:'.A::id('laser')] + $fields)->assertRedirect(self::edit());
+        $this->patch(self::page(), ['name' => 'A name far too long', 'location' => 'tool:'.A::id('laser')] + $fields)->assertRedirect(self::page());
 
-        $page = $this->get(self::edit())->assertOk();
+        $page = $this->get(self::page())->assertOk();
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="A name far too long"', $words], false);
         $page->assertSee('class="form-control is-invalid" id="hardwareEditName"', false);
@@ -238,11 +274,11 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answerWithAValueAdded('GET', '/api/v1/hardware/'.A::id('front'), 200, ['credentialTypes' => ['badge', 'palmScan']] + self::piece());
         $this->scriptTreeOfPlaces();
-        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
         $fields = self::fieldsOf($html);
         $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
 
-        $this->patch(self::page(), ['name' => 'Front gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect('/admin/hardware');
+        $this->patch(self::page(), ['name' => 'Front gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::page());
 
         $reads = self::element($html, 'fieldset[data-testid="hardwareReadsGroup"]');
         $this->assertTrue($reads->hasAttribute('disabled'));
@@ -254,10 +290,10 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::inTheYard());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Yard gate'] + self::inTheYard());
 
-        $this->patch(self::page(), ['name' => 'Yard gate'] + $fields)->assertRedirect('/admin/hardware');
+        $this->patch(self::page(), ['name' => 'Yard gate'] + $fields)->assertRedirect(self::page());
 
         $this->assertSame('area:'.A::id('yard'), $fields['location']);
         $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes());
@@ -268,13 +304,13 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $id = A::id('front');
         $this->scriptForm(self::inTheYard());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->scriptForm(self::inTheYard());
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 400, A::refusal('malformed', 'Choose where it is.', ['id' => 'Choose where it is.', 'etag' => '"rdf45f40e4ea356fa8aff56debc09d225"']));
 
-        $this->patch(self::page(), ['location' => ''] + $fields)->assertRedirect(self::edit());
+        $this->patch(self::page(), ['location' => ''] + $fields)->assertRedirect(self::page());
 
-        $again = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $again = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->assertSame('', $again['location'], 'None, as chosen, is drawn chosen, never the place it is now.');
     }
 
@@ -284,14 +320,14 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $id = A::id('front');
         $words = 'Give a shorter name.';
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->scriptForm(['etag' => self::TAG_THREE, 'credentialTypes' => ['accessCard']] + self::piece());
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
 
-        $this->patch(self::page(), ['name' => 'A name far too long'] + $fields)->assertRedirect(self::edit());
-        $again = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
-        $this->patch(self::page(), ['name' => 'Gate'] + $again)->assertRedirect(self::edit());
+        $this->patch(self::page(), ['name' => 'A name far too long'] + $fields)->assertRedirect(self::page());
+        $again = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
+        $this->patch(self::page(), ['name' => 'Gate'] + $again)->assertRedirect(self::page());
 
         $this->assertSame(self::TAG, $again['etag'], 'The form goes on carrying the tag it was sent with.');
         $this->assertSame(['PATCH /api/v1/hardware/'.$id, 'PATCH /api/v1/hardware/'.$id], $this->changes());
@@ -303,12 +339,12 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
 
-        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece(), self::edit(), 'PATCH', '/admin/hardware/'.$id,
-            ['location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard']] + $fields, 'setHardwareLocation', ['hardwareId' => $id])->assertRedirect('/admin/hardware');
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece(), self::page(), 'PATCH', '/admin/hardware/'.$id,
+            ['location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard']] + $fields, 'setHardwareLocation', ['hardwareId' => $id])->assertRedirect(self::page());
 
         $this->assertSame(['PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/credentialTypes'], $this->changes(),
             'Reads waits for the dialog and goes once, after the location.');
@@ -319,28 +355,31 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
-        $this->from(self::edit())->patch(self::page(), ['name' => 'Gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::edit());
+        $this->from(self::page())->patch(self::page(), ['name' => 'Gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::page());
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
-        $this->get('/confirm/cancel?state='.urlencode($dialog['state']))->assertRedirect(self::edit());
+        $this->get('/confirm/cancel?state='.urlencode($dialog['state']))->assertRedirect(self::page());
 
         $this->assertSame(['PUT /api/v1/hardware/'.$id.'/credentialTypes'], $this->changes(), 'Nothing is sent but the call refused, and the name never.');
         $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'Nothing waits.');
     }
 
-    public function test_without_the_permission_to_manage_hardware_edit_and_every_group_are_drawn_disabled_and_nothing_is_sent(): void
+    public function test_without_the_permission_to_manage_hardware_save_every_group_and_the_acts_are_drawn_disabled_and_nothing_is_sent(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.tool.view', 'access.area.view']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
-        PlaceScreensTest::assertDrawnDisabled($this->get('/admin/hardware')->assertOk(), 'editHardware');
         $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
 
-        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($html, ShowHardware::HEAD), 'save');
+        foreach (['startDemonstration', 'retireHardware'] as $act) {
+            InPlace::assertDisabledIn(InPlace::part($html, ShowHardware::HEAD), $act);
+        }
 
         foreach (['hardwareNameGroup', 'hardwareLocationGroup', 'hardwareReadsGroup', 'hardwareScreenGroup'] as $group) {
             $fieldset = self::element($html, '[data-testid="'.$group.'"]');
@@ -350,7 +389,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->assertSame('Wood shop', trim((string) self::element($html, '[data-testid="hardwareEditLocationWords"]')->textContent), 'The place is said in words, and the lists are not read.');
 
         $this->patch(self::page(), ['name' => 'Front gate', 'location' => '', 'credentialTypes' => ['accessCard'], 'layout' => 'other'] + self::fieldsOf($html))
-            ->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+            ->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
         $this->assertSame([], $this->changes(), 'What is posted anyway is not read.');
     }
 
@@ -358,12 +397,12 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
-        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->assertTrue(self::element($html, '[data-testid="hardwareLocationGroup"]')->hasAttribute('disabled'));
         $this->assertFalse(self::element($html, '[data-testid="hardwareNameGroup"]')->hasAttribute('disabled'));
         $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['name' => 'Front gate'] + self::piece());
 
-        $this->patch(self::page(), ['name' => 'Front gate', 'location' => ''] + self::fieldsOf($html))->assertRedirect('/admin/hardware');
+        $this->patch(self::page(), ['name' => 'Front gate', 'location' => ''] + self::fieldsOf($html))->assertRedirect(self::page());
 
         $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes());
     }
@@ -416,15 +455,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The piece's Edit.
-     */
-    private static function edit(): string
-    {
-        return 'http://localhost/admin/hardware/'.A::id('front').'/edit';
-    }
-
-    /**
-     * The address the Edit is sent to.
+     * The address the page's form is sent to: the page itself.
      */
     private static function page(): string
     {

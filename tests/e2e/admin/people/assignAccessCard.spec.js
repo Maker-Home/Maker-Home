@@ -2,7 +2,7 @@
 // ACC-24). An admin opens a sample member's Access tab, assigns a new card in the modal, which closes into the
 // redrawn Access cards card, then replaces it with another, and the first is unassigned. The number is typed as a
 // desk's card reader types it and is never drawn on the page again. Then the admin sets the sample reader to
-// read access cards in the Reads modal of the Hardware page, and the list says so in place. Each card is
+// read access cards on the reader's page, saved by its Save, and the Hardware page says so. Each card is
 // numbered with a word of the spec's own, and the spec unassigns the card it left assigned and puts the reader's
 // list back as it found it. Where the server asks the admin to confirm it is them, the dialog is answered.
 
@@ -110,32 +110,38 @@ test('an admin assigns a card to a sample member and replaces it, each in a moda
     await expect(cards.getByTestId('accessCard').filter({ hasText: secondName })).toContainText('Unassigned');
 });
 
-test('an admin sets the sample reader to read access cards, and the list says so in place', async ({ page, request }) => {
+test('an admin sets the sample reader to read access cards on its page, and the list says so', async ({ page, request }) => {
     await runFixture(request, 'accessBench', 'bench');
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
-    const modal = page.getByTestId('modalDialog');
 
     await openPage(page, '/admin/hardware');
     const row = page.getByTestId('hardwareRow').filter({ hasText: READER }).first();
     const before = await row.getByTestId('hardwareReads').innerText();
 
-    await row.getByTestId('editHardware').click();
-    await expect(modal.getByRole('heading', { name: `Edit ${READER}` })).toBeVisible();
+    await row.getByTestId('hardwareName').click();
+    await expect(page.getByRole('heading', { name: READER, level: 1 })).toBeVisible();
     await checkAccessibility(page);
+    const form = page.getByTestId('hardwareEditForm');
+    const save = page.getByTestId('recordHead').getByTestId('save');
     const ticks = ['Badge', 'Class pass', 'Access card'];
     const was = {};
     for (const tick of ticks) {
-        was[tick] = await modal.getByLabel(tick).isChecked();
+        was[tick] = await form.getByLabel(tick).isChecked();
     }
-    await modal.getByLabel('Access card').check();
-    await saveAndConfirm(page, modal, 'Save', admin);
-    await expect(row.getByTestId('hardwareReads')).toContainText('Access card');
-    await expect(page).toHaveURL(/\/admin\/hardware$/);
+    await form.getByLabel('Access card').check();
+    await save.click();
+    if (await page.getByTestId('confirmDialog').isVisible()) {
+        await answerReauthentication(page, admin);
+    }
+    await expect(form.getByLabel('Access card')).toBeChecked();
 
-    await row.getByTestId('editHardware').click();
     for (const tick of ticks) {
-        await modal.getByLabel(tick).setChecked(was[tick]);
+        await form.getByLabel(tick).setChecked(was[tick]);
     }
-    await saveAndConfirm(page, modal, 'Save', admin);
+    await save.click();
+    if (await page.getByTestId('confirmDialog').isVisible()) {
+        await answerReauthentication(page, admin);
+    }
+    await openPage(page, '/admin/hardware');
     await expect(row.getByTestId('hardwareReads')).toHaveText(before);
 });

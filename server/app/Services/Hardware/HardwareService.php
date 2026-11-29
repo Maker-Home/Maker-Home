@@ -20,9 +20,6 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\Places\PlaceAnswers;
 use App\Support\ActedBy;
-use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Hardware\Demonstration;
 use App\Support\Hardware\HardwareFacts;
@@ -33,7 +30,6 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
@@ -78,7 +74,6 @@ final readonly class HardwareService
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each act. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
-     * @param  CursorPager  $pager  Pages the list.
      * @param  IntegrationKeyService  $keys  Revokes the keys of a piece retired.
      * @param  KeyHealth  $health  When each key last called, and what it said of itself.
      * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
@@ -89,7 +84,6 @@ final readonly class HardwareService
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
-        private CursorPager $pager,
         private IntegrationKeyService $keys,
         private KeyHealth $health,
         private SettingsReader $settings,
@@ -381,17 +375,17 @@ final readonly class HardwareService
     }
 
     /**
-     * One page of the hardware, by name.
+     * The query of the list of hardware, by name and then by row key, so the order is total: the list's page
+     * and a piece's place in it both read it ({@see HardwareList}).
      *
-     * @param  PageRequest  $page  The page asked for.
      * @param  ?HardwareType  $type  Only hardware of this type; null for every type.
-     * @param  list<HardwareState>  $states  Only hardware that stands in one of these; none for every state.
+     * @param  list<HardwareState>  $states  Only hardware that stands in one of these now; none for every state.
      * @param  ?list<int>  $within  Only hardware that belongs to one of these areas, by row key; null for all.
      * @param  ?list<int>  $inAreas  Only hardware that belongs to one of these areas, by row key, an area and every area inside it; null for any.
      * @param  Tool|Area|null  $location  Only hardware located here; null for any.
-     * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Builder<Hardware>
      */
-    public function page(PageRequest $page, ?HardwareType $type, array $states, ?array $within = null, ?array $inAreas = null, Tool|Area|null $location = null): Page|Refusal
+    public function listQuery(?HardwareType $type, array $states, ?array $within = null, ?array $inAreas = null, Tool|Area|null $location = null): Builder
     {
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
         $query = Hardware::query();
@@ -415,11 +409,8 @@ final readonly class HardwareService
                 }
             });
         }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('name')->orderBy('id');
 
-        /** @var Page<Hardware>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $query->orderBy('name')->orderBy('id');
     }
 
     /**

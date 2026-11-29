@@ -88,7 +88,7 @@ final readonly class MakeIntegrationKey
             return $this->outcome->refused($request, $made, 'makeIntegrationKey', self::FORM, $backTo, []);
         }
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was created', 'fromHardware' => false])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was created', 'fromHardware' => null])->render(), 201);
     }
 
     /**

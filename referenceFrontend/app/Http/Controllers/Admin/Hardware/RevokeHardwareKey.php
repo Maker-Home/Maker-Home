@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ use Illuminate\Http\Request;
  * `DELETE /admin/hardware/{hardwareId}/keys/{integrationKeyId}`: revoke a set-up piece's key, so the piece
  * stops working at once (`revokeIntegrationKey`, docs/design.md HW-4, API-22), with the key's version tag
  * the box was drawn with ({@see ShowRevokeHardwareKey}). It asks a recent reauthentication, so the person
- * may first confirm it is them. Done, the Hardware page's list is redrawn in place with the piece revoked
+ * may first confirm it is them. Done, the piece's page is redrawn in place with the piece revoked
  * and its Set up; a refusal goes back to the box, which the modal draws again with it.
  */
 final readonly class RevokeHardwareKey
@@ -26,7 +27,7 @@ final readonly class RevokeHardwareKey
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The Hardware page and the box.
+     * @param  UrlGenerator  $urls  The piece's page and the box.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
@@ -55,6 +56,6 @@ final readonly class RevokeHardwareKey
         }
         $name = $revoked->hardware->name ?? $revoked->name;
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $name.'\'s key is revoked. It stopped working at once. Set it up again to bring it back.');
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $name.'\'s key is revoked. It stopped working at once. Set it up again to bring it back.');
     }
 }

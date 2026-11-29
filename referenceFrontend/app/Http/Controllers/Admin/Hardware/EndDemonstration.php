@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,9 @@ final readonly class EndDemonstration
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  On to the Hardware page once it is done.
-     * @param  UrlGenerator  $urls  The Hardware page.
-     * @param  FormOutcome  $outcome  Back to the Hardware page with a refusal beside the piece's row, or on to the dialog.
+     * @param  AdminAnswers  $answers  On to the piece's page once it is done.
+     * @param  UrlGenerator  $urls  The piece's page.
+     * @param  FormOutcome  $outcome  Back to the piece's page with the refusal said as its notice, or on to the dialog.
      */
     public function __construct(
         private ApiClient $api,
@@ -43,13 +44,13 @@ final readonly class EndDemonstration
     {
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'endHardwareDemonstration', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'));
+            return $this->outcome->untagged($request, 'endHardwareDemonstration', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]));
         }
         $cleared = $this->api->endHardwareDemonstration($hardwareId, $etag);
         if ($cleared instanceof Refusal) {
-            return $this->outcome->refused($request, $cleared, 'endHardwareDemonstration', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $cleared, 'endHardwareDemonstration', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), ['hardwareId' => $hardwareId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.hardware.index'), $cleared->name.' is back in use. Its next scan is checked as usual.');
+        return $this->answers->done($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]), $cleared->name.' is back in use. Its next scan is checked as usual.');
     }
 }

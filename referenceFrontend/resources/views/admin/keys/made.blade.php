@@ -6,14 +6,15 @@
     a device's scanner at arm's length. They are shown on this page and on no other, and nothing keeps
     them. This is always a whole page, the answer to the press that sent the form, never stored
     (App\Http\Middleware\MarkCacheControl), and never a modal's page: it holds no part a modal could take,
-    so it cannot be opened again. $fromHardware leads back to the Hardware page; otherwise to the key.
+    so it cannot be opened again. $fromHardware, the address of the piece of hardware's page where the key is
+    a piece's, leads back there; null leads to the key.
 
-    For a piece of hardware ($fromHardware) it also offers the Wi-Fi network's name, security and password
+    For a piece of hardware it also offers the Wi-Fi network's name, security and password
     (HW-4), typed into fields that belong to no form: public/assets/wifiCode.js draws the QR code again with
     the network in it as they are typed. They are sent nowhere and kept nowhere.
 --}}
 <x-layouts.admin :title="$heading" width="reading">
-    @if ($fromHardware)
+    @if ($fromHardware !== null)
         <x-slot:scripts>
             <script src="/assets/wifiCode.js?v={{ (int) filemtime(public_path('assets/wifiCode.js')) }}" defer></script>
         </x-slot:scripts>
@@ -31,7 +32,7 @@
             </div>
             <label class="form-label" for="serverAddress">Server address</label>
             <input type="text" class="form-control font-monospace" id="serverAddress" value="{{ $made->serverAddress }}" readonly autocomplete="off" spellcheck="false" data-testid="serverAddress">
-            @if ($fromHardware)
+            @if ($fromHardware !== null)
                 <div class="mt-4" data-mh-wifi data-testid="wifi">
                     <h3 class="h4">Wi-Fi</h3>
                     <p class="form-hint">For a device with no keyboard. Type the network and the code above is drawn again with it, so one scan sets the key, the server and the network. Leave it blank and the device keeps the network it has. It is not sent to the server or kept.</p>
@@ -55,8 +56,8 @@
             @endif
         </div>
         <div class="card-footer">
-            @if ($fromHardware)
-                <x-button variant="primary" :href="route('admin.hardware.index')">Back to the hardware</x-button>
+            @if ($fromHardware !== null)
+                <x-button variant="primary" :href="$fromHardware">Back to the hardware</x-button>
             @else
                 <x-button variant="primary" :href="route('admin.keys.show', ['integrationKeyId' => $made->integrationKey->id])">Go to the key</x-button>
             @endif
