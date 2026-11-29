@@ -15,6 +15,7 @@ use App\ApiClient\WordingVersion;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\NotificationVersions;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -22,12 +23,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Previews one version of a notification (docs/design.md NTF-1, D201), by `previewNotification`: the
- * wording form's button for a version sends that version's wording as it stands in the form, saved or
- * not, and the form's own page ({@see ShowNotificationForm}) is drawn again with the wording typed and what
- * would be sent under it. Nothing is sent and nothing is stored. The form is marked sent back, so it keeps
- * the version tag it was sent with and, opened in a modal, is drawn again there
- * (App\Http\Middleware\AnswerModal).
+ * `POST /admin/notifications/{notificationKey}/previews`: Preview in More on a notification's page
+ * ({@see ShowNotification}), which previews one version (docs/design.md NTF-1, D201) by `previewNotification`:
+ * its button sends the page's form to this address, so the version's wording goes as it stands in the form,
+ * saved or not, and the page is drawn again with the wording typed and what would be sent in a section after
+ * the form. Nothing is sent and nothing is stored, so it is a press that only shows (data-mh-shows-only) and
+ * acts in place, redrawing the head and the preview ({@see ShowNotification::PREVIEW_PARTS}). The form is marked
+ * sent back, so it keeps the version tag it was sent with. A refusal is drawn at the form, with what was typed.
  */
 final readonly class PreviewNotification
 {
@@ -52,7 +54,7 @@ final readonly class PreviewNotification
      */
     public function __invoke(Request $request, string $notificationKey): RedirectResponse
     {
-        $page = $this->urls->route('admin.notifications.edit', ['notificationKey' => $notificationKey]);
+        $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::kept($request)]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'previewVersion') ?? '');
         if ($version === null) {
             return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the version to preview.'), $page);
@@ -66,7 +68,7 @@ final readonly class PreviewNotification
         ));
         $kept = ChangeNotification::typed($wording);
         if (! $answer instanceof NotificationPreview) {
-            return $this->answers->settle($answer, 'previewNotification', $page, '', null, $kept);
+            return $this->answers->settle($answer, 'previewNotification', $page, '', null, $kept, ChangeNotification::FORM);
         }
         $this->outcome->keep(ShowNotification::PREVIEW, [
             'version' => NotificationVersions::name($answer->version),
@@ -74,6 +76,6 @@ final readonly class PreviewNotification
             'body' => $answer->body,
         ]);
 
-        return $this->outcome->shownAgain($request, ChangeNotification::FORM, $page.'#preview', $kept);
+        return $this->outcome->shownAgain($request, ChangeNotification::FORM, $page.'#notificationPreviewSection', $kept);
     }
 }

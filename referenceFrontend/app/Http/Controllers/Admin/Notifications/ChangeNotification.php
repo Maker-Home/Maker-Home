@@ -18,8 +18,8 @@ use App\ApiClient\WordingVersion;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\NotificationVersions;
-use App\Support\Admin\ReauthenticationFor;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -27,33 +27,37 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Sends a notification's changed wording and shared places (docs/design.md NTF-1, SLK-5, SLK-9, D201), by
- * `changeNotification`, which asks for a recent reauthentication. The form carries the long version (a
- * subject and a body) and the short version (a body), each where the notification has it, and the shared
- * places, with each as the page drew it (`drawn[...]`). Only what the person changed from that is sent:
- * each version whose subject or body differs, alone, and the shared places when they differ; never what
- * another admin changed since the page was drawn. What the form drew no value for is compared with the
- * notification as it stands, and shared places the form did not show are not sent. With nothing changed
- * nothing is sent. The form's fields of a version are named as the API names them (`longVersion[body]`),
- * so a field the API refuses is marked as it is named; a shared place is named by its place in the list
- * sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it came from (`places.2.place`)
- * before the page marks it, and what was typed is put back into the form. What is sent goes with the
- * notification's version tag the form was drawn with ({@see RecordTags}), so a notification changed since
- * is refused in the server's words and nothing is saved, the form's own page ({@see ShowNotificationForm})
- * drawn again with what was typed; saved, back to the notification's page, which says so. A press of
- * "+ Add channel" or a row's Remove sent with script off saves nothing and draws the form again with one
- * row more or one row less ({@see FormOutcome::rowsChanged()}).
+ * `POST /admin/notifications/{notificationKey}`: the Save of a notification's page, which is its form
+ * ({@see ShowNotification}; docs/design.md NTF-1, SLK-5, SLK-9, D201), by `changeNotification`, which asks for a
+ * recent reauthentication. The form carries the long version (a subject and a body) and the short version (a
+ * body), each where the notification has it, and the shared places, with each as the page drew it
+ * (`drawn[...]`). Only what the person changed from that is sent: each version whose subject or body differs,
+ * alone, and the shared places when they differ; never what another admin changed since the page was drawn.
+ * What the form drew no value for is compared with the notification as it stands, and shared places the form
+ * did not show are not sent. With nothing changed nothing is sent. The form's fields of a version are named as
+ * the API names them (`longVersion[body]`), so a field the API refuses is marked as it is named; a shared place
+ * is named by its place in the list sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it
+ * came from (`places.2.place`) before the page marks it. What is sent goes with the notification's version tag
+ * the form was drawn with ({@see RecordTags}). A refusal comes back to the page in the server's words, with
+ * what was typed and the tag it was sent with, or, for a reauthentication, as its dialog drawn over the page,
+ * whose one answer sends the form again whole and whose Cancel puts what was typed back; saved, the page says
+ * so. A press of "+ Add channel" or a row's Remove sent with script off saves nothing and draws the page again
+ * with one row more or one row less ({@see FormOutcome::rowsChanged()}). Each answer leads back to the page,
+ * keeping where it was opened from, as the query carries it or, after the dialog, as the form carries it
+ * ({@see OpenedFrom::keptOrSent()}), and acts in place, redrawing its head and its form
+ * ({@see ShowNotification::DETAILS}). The route is a POST, not a PATCH, so a Preview pressed in More sends the
+ * same form to its own address with no method of the form's own.
  */
 final readonly class ChangeNotification
 {
-    /** The form's name on its page, as a press of Add or Remove sends it back. */
+    /** The form's name on its page, as its refusal and a press of Add or Remove send it back. */
     public const string FORM = 'notificationText';
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call.
-     * @param  UrlGenerator  $urls  The pages' addresses.
-     * @param  FormOutcome  $outcome  The form sent back to add or remove a row.
+     * @param  IntegrationScreenAnswers  $answers  A refused read of the notification.
+     * @param  UrlGenerator  $urls  The notification's page.
+     * @param  FormOutcome  $outcome  Back to the page, or on to the dialog that confirms it is you.
      */
     public function __construct(
         private ApiClient $api,
@@ -77,9 +81,8 @@ final readonly class ChangeNotification
         if (! $notification instanceof Notification) {
             return $this->answers->unreadable($notification, 'readNotification', 'Notification');
         }
-        $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
-        $form = $this->urls->route('admin.notifications.edit', ['notificationKey' => $notificationKey]);
-        $rows = $this->outcome->rowsChanged($request, self::FORM, $form);
+        $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::keptOrSent($request)]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $page);
         if ($rows !== null) {
             return $rows;
         }
@@ -98,20 +101,15 @@ final readonly class ChangeNotification
             return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
         $etag = RecordTags::sent($request);
-        $typed = [...self::typed($wording), 'places' => self::placeRows($sentPlaces), RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changeNotification', $form, $typed);
+            return $this->outcome->untagged($request, 'changeNotification', self::FORM, $page);
         }
         $answer = $this->api->changeNotification($notificationKey, $body, $etag);
+        if ($answer instanceof Refusal) {
+            return $this->outcome->refused($request, self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))), 'changeNotification', self::FORM, $page, ['notificationKey' => $notificationKey]);
+        }
 
-        return $this->answers->settle(
-            $answer instanceof Refusal ? self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))) : $answer,
-            'changeNotification',
-            $answer instanceof Refusal ? $form : $page,
-            'The notification was saved.',
-            new ReauthenticationFor(['notificationKey' => $notificationKey], $request),
-            $typed,
-        );
+        return $this->outcome->done($request, $page, 'The notification was saved.');
     }
 
     /**

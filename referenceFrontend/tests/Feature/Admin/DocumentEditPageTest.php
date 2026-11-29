@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Routing\Router;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\DefaultButton;
 
 /**
  * The page that writes a document's text, and the document's one Edit (docs/design.md CNT-1, CNT-7, AGR-1,
@@ -129,6 +130,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
             $this->assertStringContainsString('<div class="form-hint" id="document-body-hint" data-testid="previewTells">Written in Markdown. Preview shows the document as members will read it.</div>', $html);
             $this->assertStringContainsString('<script src="/assets/documentEditor.js?v=', $html);
             $this->assertNothingInline($html);
+            $this->assertSame('saveOnEnter', DefaultButton::of($html, DocumentForm::FORM_ID)?->getAttribute('data-testid'), 'Enter in a field of the form presses Save\'s twin, not Preview.');
         }
         $this->assertStringContainsString("data-testid=\"documentBody\">\n</textarea>", $new, 'A new document starts empty.');
         $this->assertStringContainsString("data-testid=\"documentBody\">\n".e("<b>typed</b>\n\nA line  \nbroken.\n").'</textarea>', $edit, 'The text area holds the text as it stands, escaped, its two spaces kept.');

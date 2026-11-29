@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -15,11 +16,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/settings/{settingKey}/unset`: put a setting back to its default (clearSetting,
- * docs/design.md OPS-16, R133), which asks for a reauthentication each time (SEC-59). Its stored value is
- * removed, and the setting then reads its declared default, a secret only where its declaration makes it
- * one. It is offered behind a confirm on a setting that is set, and goes with the setting's version tag the
- * confirm was drawn with ({@see RecordTags}).
+ * `DELETE /admin/settings/{settingKey}`: Reset to default in More on a setting's page ({@see ShowSetting}), which
+ * puts the setting back to its default (clearSetting, docs/design.md OPS-16, R133) and asks for a
+ * reauthentication each time (SEC-59). Its stored value is removed, and the setting then reads its declared
+ * default, a secret only where its declaration makes it one. It is offered behind a confirm on a setting that is
+ * set, and goes with the setting's version tag the confirm was drawn with ({@see RecordTags}). It leads back to
+ * the setting's page, keeping where it was opened from, as the query carries it or, after the dialog that
+ * confirms it is you, as the confirm's form carries it ({@see OpenedFrom::keptOrSent()}), and a refusal is the
+ * page's notice.
  */
 final readonly class ClearSetting
 {
@@ -44,7 +48,7 @@ final readonly class ClearSetting
      */
     public function __invoke(Request $request, string $settingKey): RedirectResponse
     {
-        $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey]);
+        $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey, ...OpenedFrom::keptOrSent($request)]);
 
         $etag = RecordTags::sent($request);
         $outcome = $etag === null ? $this->refusals->untagged('clearSetting') : $this->unsetValue(['settingKey' => $settingKey], $etag);

@@ -1,22 +1,43 @@
 {{--
-    One notification (App\Http\Controllers\Admin\Notifications\ShowNotification): what it is, its long and
-    its short version read-only, each with the channels that carry it, its shared places, and a test of
-    each version sent to the person alone. It is a detail page: what the notification is, and the test,
-    stand in the side column, which comes first on a phone; the text is the main column. The notification
-    and its trigger are named in words, as the catalogue names them; its key is shown once, under what it
-    is, as the name it is found by. A shared place names its chat service by the plugin's name where the
-    person may list them ($transports), and as a chat service otherwise.
+    One notification, a page that is its form (App\Http\Controllers\Admin\Notifications\ShowNotification, NTF-1,
+    SLK-5, D201, ADM-1, D317). Under its head (<x-record-head>, the part #notificationHead), which stays in view:
+    the way back and stepping ($steps), the notification named in words, as the catalogue names it; the links to
+    its sections; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
+    where the person may not change notifications; and More. More holds, under the words that they use the text
+    in the form, a Preview of each version, a button that sends the page's form to the previews (its form and
+    formaction attributes) and only shows (data-mh-shows-only), redrawing the head and the preview
+    (ShowNotification::PREVIEW_PARTS); then, under the words that they use the saved text, a test of each
+    version, each a small form with its own idempotency key ($testKeys), sent to the person alone, redrawing the
+    head (ShowNotification::TEST). Each is drawn disabled with the kit's sentence where the person may not make
+    its call (previewNotification, sendNotificationTest), and a test's refusal is the page's notice. Every address
+    of the page that comes back to it keeps where it was opened from ($kept).
 
-    Edit in the page's head opens the one form that changes the text and the places
-    (admin.notifications.edit, with its previews) in a modal; its save redraws the text's card
-    (ShowNotification::WORDING). A test acts in place and redraws its card (ShowNotification::TEST), with a
-    refusal of it drawn there ($testRefusal). Edit and each test are drawn disabled where the person may
-    not make its call (changeNotification or previewNotification, sendNotificationTest).
+    The part #notificationDetails holds the form (#notificationForm, POST to the page's own address, acting in
+    place), with $etag, its refusal and the place it was opened from as a hidden field, so it survives the dialog
+    that confirms it is you. Its first section, Text, holds the long and the short version, each where the
+    notification has it, with the channels that carry it; its second, Chat channels, where the notification is
+    told to a channel or has some, the places saved, or one empty row where there are none, with Remove on each
+    and "+ Add channel" under them (<x-repeater>, admin.notifications.placeRow). Each field carries the value the
+    page drew it with (`drawn[...]`), so only what the person changes is sent. Where the person may neither change
+    nor preview the text ($textOpen) the fields are drawn inside a disabled fieldset, with the kit's words.
+    After the form stands the section What it is, as text: what triggers it, who is told, by what, when, whether
+    people can turn it off, and its key, shown once as the name it is found by; then the part #notificationPreview,
+    the section Preview once a Preview was pressed ($preview), what would be sent, which scrolls into view. After a
+    refusal, or a press of Add, Remove or Preview with script off, what was typed is put back with the tag it was
+    sent with ($sentBack), and each field the API names is marked.
 --}}
+@use('App\ApiClient\WordingVersion')
+@use('App\Http\Controllers\Admin\Notifications\ChangeNotification')
+@use('App\Http\Controllers\Admin\Notifications\SendNotificationTest')
+@use('App\Http\Controllers\Admin\Notifications\ShowNotification')
+@use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\IntegrationWords')
+@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\NotificationVersions')
+@use('App\Support\Kit\NoPermission')
 @php
-    use App\ApiClient\WordingVersion;
-    use App\Support\Admin\IntegrationWords;
-    use App\Support\Admin\NotificationVersions;
+    $form = ChangeNotification::FORM;
+    $refusal = $faults->refusalFor($form);
     // Each version the notification has: its wording as saved, the subject only in the long one.
     $versions = [];
     if ($notification->longVersion !== null) {
@@ -26,15 +47,6 @@
         $versions[] = ['version' => WordingVersion::Short, 'subject' => null, 'body' => $notification->shortVersion->body, 'channels' => $notification->shortVersion->channels];
     }
     $places = $notification->sharedPlaces;
-    $placeName = static function (string $pluginId) use ($transports): string {
-        foreach ($transports ?? [] as $transport) {
-            if ($transport->id === $pluginId) {
-                return $transport->name;
-            }
-        }
-
-        return 'A chat service';
-    };
     // Dotted parts in words, each but the first in small letters, as the catalogue writes them.
     $spoken = static fn (string $key, string $between): string => ucfirst(implode($between, array_map(
         static fn (string $part): string => mb_strtolower(\App\Support\Admin\Words::of($part)),
@@ -42,91 +54,150 @@
     )));
     $title = $spoken($notification->key, ': ');
     $trigger = $notification->hook === null ? '—' : $spoken(is_string($notification->hook) ? $notification->hook : $notification->hook->value, ' ');
+    $sections = ['notificationTextSection' => 'Text'];
+    if ($showPlaces) {
+        $sections['notificationPlacesSection'] = 'Chat channels';
+    }
+    $sections['notificationAboutSection'] = 'What it is';
+    if ($preview !== null) {
+        $sections['notificationPreviewSection'] = 'Preview';
+    }
 @endphp
 <x-layouts.admin :title="$title">
-    <x-page-header :title="$title" :back="route('admin.notifications')" back-label="Notifications">
-        <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.notifications.edit', ['notificationKey' => $notification->key])" modal :target="\App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING" operation="changeNotification|previewNotification" testid="editText">Edit</x-button>
-        </x-slot:actions>
-    </x-page-header>
-
-
-    <x-split>
-        <x-slot:side>
-            <section class="card" aria-labelledby="definitionTitle">
-                <div class="card-header"><h2 class="card-title" id="definitionTitle">What it is</h2></div>
-                <div class="card-body">
-                    <dl class="row mb-0" data-testid="definition">
-                        <dt class="col-sm-5">Sent when</dt>
-                        <dd class="col-sm-7">{{ $trigger }}</dd>
-                        <dt class="col-sm-5">Recipients</dt>
-                        <dd class="col-sm-7">{{ IntegrationWords::audience($notification->audience) }}</dd>
-                        <dt class="col-sm-5">Sent by</dt>
-                        <dd class="col-sm-7">{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</dd>
-                        <dt class="col-sm-5">When it is sent</dt>
-                        <dd class="col-sm-7">{{ IntegrationWords::timing($notification->timing) }}</dd>
-                        <dt class="col-sm-5">People can turn it off</dt>
-                        <dd class="col-sm-7">{{ $notification->canBeTurnedOff ? 'Yes' : 'No' }}</dd>
-                        <dt class="col-sm-5">Key</dt>
-                        <dd class="col-sm-7"><code>{{ $notification->key }}</code></dd>
-                    </dl>
-                </div>
-            </section>
-
-            @if ($versions !== [])
-                <section class="card mt-3" id="notificationTest" data-mh-part aria-labelledby="testTitle">
-                    <div class="card-header"><h2 class="card-title" id="testTitle">Send yourself a test</h2></div>
-                    <div class="card-body">
-                        @if ($testRefusal !== null)
-                            <x-refusal :refusal="$testRefusal" />
+    <x-slot:scripts>
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-record-head :title="$title" :steps="$steps" part="notificationHead" :form="ShowNotification::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
+                   :discard="route('admin.notifications.show', ['notificationKey' => $notification->key, ...$kept])" :redraw="ShowNotification::DETAILS" :changed="$faults->form === $form || $sentBack">
+        @if ($versions !== [])
+            <x-slot:actions>
+                <x-dropdown.header data-testid="typedText">Preview uses the text in the form</x-dropdown.header>
+                @foreach ($versions as $shown)
+                    <x-dropdown.item :form="ShowNotification::FORM_ID" :formaction="route('admin.notifications.preview', ['notificationKey' => $notification->key, ...$kept])" name="previewVersion" :value="$shown['version']->value"
+                                     :target="ShowNotification::PREVIEW_PARTS" data-mh-shows-only operation="previewNotification" :testid="'preview-'.$shown['version']->value">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</x-dropdown.item>
+                @endforeach
+                <x-dropdown.divider />
+                <x-dropdown.header data-testid="savedText">A test uses the saved text</x-dropdown.header>
+                @foreach ($versions as $shown)
+                    @php
+                        $label = 'Send a test of the '.mb_strtolower(NotificationVersions::name($shown['version']));
+                    @endphp
+                    <x-permitted-action item operation="sendNotificationTest" :label="$label" :testid="'sendTest-'.$shown['version']->value">
+                        <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::TEST }}">
+                            @csrf
+                            <input type="hidden" name="version" value="{{ $shown['version']->value }}">
+                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $testKeys[$shown['version']->value] }}">
+                            <x-dropdown.item :testid="'sendTest-'.$shown['version']->value" title="Only you get it. It is marked as a test.">{{ $label }}</x-dropdown.item>
+                        </form>
+                    </x-permitted-action>
+                @endforeach
+            </x-slot:actions>
+        @endif
+    </x-record-head>
+    <div class="mh-record">
+        @foreach (WordingVersion::cases() as $version)
+            @include('admin.shared.formRefusal', ['form' => SendNotificationTest::formOf($version), 'asNotice' => true])
+        @endforeach
+        <div id="notificationDetails" data-mh-part>
+            <form id="{{ ShowNotification::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key, ...$kept]) }}"
+                  data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::DETAILS }}" data-testid="notificationForm">
+                @csrf
+                <x-record-tag :etag="$etag" />
+                @isset($kept[ListAddress::FIELD])
+                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @endisset
+                @if ($refusal !== null)
+                    <div class="mh-record__refusal" data-testid="notificationRefused"><x-refusal :refusal="$refusal" /></div>
+                @endif
+                <fieldset @disabled(! $textOpen) class="mh-record__fields" data-testid="notificationFields">
+                    <x-record-section id="notificationTextSection" title="Text" card testid="sectionText">
+                        @if (! $textOpen)
+                            <div class="form-hint mb-3" data-testid="notificationNoPermission">{{ NoPermission::WORDS }}</div>
+                        @else
+                            <p class="form-hint" data-testid="notificationReauthentication">Saving may ask you to confirm it is you.</p>
                         @endif
-                        <p class="text-secondary">Only you get it. It uses the saved text and is marked as a test.</p>
-                        <div class="btn-list">
-                            @foreach ($versions as $shown)
-                                <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::TEST }}" data-testid="testForm">
-                                    @csrf
-                                    <input type="hidden" name="version" value="{{ $shown['version']->value }}">
-                                    <input type="hidden" name="idempotencyKey" value="{{ $testKeys[$shown['version']->value] }}">
-                                    <x-permitted-action operation="sendNotificationTest" :label="'Send a test of the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'sendTest-'.$shown['version']->value">
-                                        <x-button :testid="'sendTest-'.($shown['version']->value)">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</x-button>
-                                    </x-permitted-action>
-                                </form>
+                        @foreach ($versions as $shown)
+                            @php
+                                $field = NotificationVersions::field($shown['version']);
+                                $hasSubject = $shown['version'] === WordingVersion::Long;
+                                $subjectField = $field.'.subject';
+                                $bodyField = $field.'.body';
+                                $subjectAtFault = $refusal !== null && $refusal->concerns($subjectField);
+                                $bodyAtFault = $refusal !== null && ($refusal->concerns($bodyField) || $refusal->concerns($field));
+                                $bodyMessage = $refusal?->fields[$bodyField] ?? $refusal?->fields[$field] ?? null;
+                            @endphp
+                            <fieldset @class(['mb-4' => ! $loop->last]) data-testid="version">
+                                <legend class="h4">{{ NotificationVersions::name($shown['version']) }}</legend>
+                                <p class="form-hint" id="carriedBy{{ $loop->index }}">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
+                                @if ($hasSubject)
+                                    <input type="hidden" name="drawn[{{ $field }}][subject]" value="{{ $shown['subject'] ?? '' }}">
+                                @endif
+                                <input type="hidden" name="drawn[{{ $field }}][body]" value="{{ $shown['body'] }}">
+                                @if ($hasSubject)
+                                    <x-field :field="$subjectField" :id="'subject'.$loop->index" label="Subject" :value="old($subjectField, $shown['subject'] ?? '')" :error="$subjectAtFault ? $refusal->fields[$subjectField] : null" />
+                                @endif
+                                <x-field :field="$bodyField" :id="'body'.$loop->index" label="Message" type="textarea" rows="6" :value="old($bodyField, $shown['body'])" :aria-describedby="'carriedBy'.$loop->index" :error="$bodyAtFault ? $bodyMessage : null" />
+                            </fieldset>
+                        @endforeach
+                    </x-record-section>
+                    @if ($showPlaces)
+                        <x-record-section id="notificationPlacesSection" title="Chat channels" card testid="sharedPlaces">
+                            <p class="form-hint">A message with personal details cannot go to a channel.</p>
+                            <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
+                            @foreach ($places as $drawnRow => $drawnPlace)
+                                <input type="hidden" name="drawn[places][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
+                                <input type="hidden" name="drawn[places][{{ $drawnRow }}][place]" value="{{ $drawnPlace->place }}">
                             @endforeach
-                        </div>
-                    </div>
-                </section>
-            @endif
-        </x-slot:side>
-
-        <x-card title="Text" id="wordingTitle" part="notificationWording" testid="wordingRead">
-            @foreach ($versions as $shown)
-                <section class="mb-4" data-testid="version">
-                    <h3 class="h4">{{ NotificationVersions::name($shown['version']) }}</h3>
-                    <p class="text-secondary">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
-                    <dl class="mb-0">
-                        @if ($shown['version'] === WordingVersion::Long)
-                            <dt>Subject</dt>
-                            <dd data-testid="subject">{{ $shown['subject'] ?? '' }}</dd>
-                        @endif
-                        <dt>Message</dt>
-                        <dd class="mb-0"><pre class="mb-0" tabindex="0" data-testid="body">{{ $shown['body'] }}</pre></dd>
-                    </dl>
-                </section>
-            @endforeach
-            @if ($showPlaces)
-                <section data-testid="sharedPlaces">
-                    <h3 class="h4">Chat channels it is sent to</h3>
-                    @if ($places === [])
-                        <p class="text-secondary mb-0">None.</p>
-                    @else
-                        <ul class="mb-0 ps-3">
-                            @foreach ($places as $savedPlace)
-                                <li data-testid="sharedPlace">{{ $placeName($savedPlace->pluginId) }}: {{ $savedPlace->place }}</li>
-                            @endforeach
-                        </ul>
+                            @php
+                                // The places saved, or the rows the form sent back.
+                                $sentRows = old('places');
+                                $placeRows = [];
+                                if (is_array($sentRows)) {
+                                    foreach ($sentRows as $at => $sentRow) {
+                                        $sentRow = is_array($sentRow) ? $sentRow : [];
+                                        $placeRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'place' => is_string($sentRow['place'] ?? null) ? $sentRow['place'] : ''];
+                                    }
+                                } else {
+                                    foreach ($places as $savedPlace) {
+                                        $placeRows[] = ['pluginId' => $savedPlace->pluginId, 'place' => $savedPlace->place];
+                                    }
+                                }
+                            @endphp
+                            <x-repeater name="places" thing="channel" :rows="$placeRows" :blank="['pluginId' => '', 'place' => '']" row="admin.notifications.placeRow"
+                                        :with="['transports' => $transports, 'refusal' => $refusal]" />
+                        </x-record-section>
                     @endif
-                </section>
+                </fieldset>
+            </form>
+        </div>
+
+        <x-record-section id="notificationAboutSection" title="What it is" card testid="definitionSection">
+            <dl class="row mb-0" data-testid="definition">
+                <dt class="col-sm-5">Sent when</dt>
+                <dd class="col-sm-7">{{ $trigger }}</dd>
+                <dt class="col-sm-5">Recipients</dt>
+                <dd class="col-sm-7">{{ IntegrationWords::audience($notification->audience) }}</dd>
+                <dt class="col-sm-5">Sent by</dt>
+                <dd class="col-sm-7">{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</dd>
+                <dt class="col-sm-5">When it is sent</dt>
+                <dd class="col-sm-7">{{ IntegrationWords::timing($notification->timing) }}</dd>
+                <dt class="col-sm-5">People can turn it off</dt>
+                <dd class="col-sm-7">{{ $notification->canBeTurnedOff ? 'Yes' : 'No' }}</dd>
+                <dt class="col-sm-5">Key</dt>
+                <dd class="col-sm-7 mb-0"><code>{{ $notification->key }}</code></dd>
+            </dl>
+        </x-record-section>
+
+        <div id="notificationPreview" data-mh-part>
+            @if ($preview !== null)
+                <x-record-section id="notificationPreviewSection" title="Preview" card testid="preview" data-mh-reveal>
+                    <p class="text-secondary" data-testid="previewOf">Preview of the {{ mb_strtolower($preview['version'] ?? '') }}, as it would be sent from the text in the form. Nothing was sent and nothing was saved.</p>
+                    @if (($preview['subject'] ?? null) !== null)
+                        <p><strong>{{ $preview['subject'] }}</strong></p>
+                    @endif
+                    <pre class="mb-0" tabindex="0">{{ $preview['body'] ?? '' }}</pre>
+                </x-record-section>
             @endif
-        </x-card>
-    </x-split>
+        </div>
+    </div>
 </x-layouts.admin>

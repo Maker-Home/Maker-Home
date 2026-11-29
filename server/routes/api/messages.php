@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Messages\ListPersonNotificationPreferences;
 use App\Http\Controllers\Api\Messages\ListSharedPlaces;
 use App\Http\Controllers\Api\Messages\PreviewNotification;
 use App\Http\Controllers\Api\Messages\ReadNotification;
+use App\Http\Controllers\Api\Messages\ReadNotificationNeighbors;
 use App\Http\Controllers\Api\Messages\ReadPersonTextConsent;
 use App\Http\Controllers\Api\Messages\SendNotificationTest;
 use App\Http\Controllers\Api\Messages\TieChatAccount;
@@ -57,6 +58,12 @@ Route::get('/notifications', [ListNotifications::class, '__invoke'])->middleware
 ]);
 Route::get('/notifications/{notificationKey}', [ReadNotification::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/notifications/{notificationKey}/neighbors', [ReadNotificationNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'notification'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

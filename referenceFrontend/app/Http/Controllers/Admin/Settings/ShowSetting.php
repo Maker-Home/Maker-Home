@@ -11,71 +11,123 @@ use App\ApiClient\SettingType;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\OrganizationTime;
-use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/settings/{settingKey}`: one system setting (readSetting, docs/design.md OPS-16, SEC-4) and
- * the forms that change it, each shaped by the type the setting is declared with and never by the value
- * it holds now, so a secret whole number is still sent as a number. A structured setting is replaced
- * whole as JSON (setSetting), which is how a list is changed, and an object is also changed in place,
- * part by part (changeSetting). A setting that is set can be put back to its default (clearSetting,
- * R133), behind a confirm. Each asks for a reauthentication each time, which the API says when the form is
- * sent. A secret's value is never shown: only whether it is set. The setting's declared default is shown
- * beside its value and again in the confirm that puts it back (R133), and the page leads to the setting's
- * entries in the audit trail, found by its key (AUD-7). A person who may read settings and not change them
- * is drawn every control disabled, with the kit's sentence (docs/codingStandards.md, Pages).
+ * `GET /admin/settings/{settingKey}`: one system setting's page, which is its form (readSetting,
+ * docs/design.md OPS-16, SEC-4, ADM-1, D317), under its head. Opened from the list of settings, whose address
+ * its link carries ({@see SettingList}), it steps through that list (readSettingNeighbors); opened from another
+ * page of the admin screens, Back alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads
+ * to Settings.
  *
- * Each form acts in place (public/assets/parts.js): saving the value, saving entries, saving it as a
- * secret and Reset to default each redraw the head, with Reset where the setting is changed, the card
- * that changes it, with its refusal beside its form, and its details ({@see self::PARTS}).
+ * Its one section holds the form the head's Save sends ({@see ChangeSetting}), shaped by the type the setting
+ * is declared with and never by the value it holds now, so a secret whole number is still sent as a number. It
+ * has two groups: the whole value, which replaces it (setSetting), and, for a structured setting that holds
+ * named values, the entries to change, part by part (changeSetting). A setting kept by key draws the entries
+ * alone. Save sends the whole value first, then the entries, each only where something was typed for it. A
+ * secret's value is never shown: only whether it is set, and its field is always drawn empty. The setting's
+ * declared default is shown beside its value, and again in the confirm that puts it back (R133), and what it
+ * is stands under the form as text: when it last changed, the type of its value and its key.
+ *
+ * More holds History, the setting's entries in the audit trail, found by its key (AUD-7); Make secret, for text
+ * that is not secret, behind a confirm with a form of its own, which saves the value typed into it as a secret
+ * ({@see MakeSettingSecret}); and Reset to
+ * default where the setting is set and not kept by key (clearSetting, R133), behind a confirm, which acts in
+ * place and redraws the head and the form ({@see self::DETAILS}). Each change asks for a reauthentication each
+ * time, which the API says when it is sent. A person who may read settings and not change them is drawn Save,
+ * Make secret, Reset to default and the fields of each group disabled, with the kit's words
+ * (docs/codingStandards.md, Pages).
  */
 final readonly class ShowSetting
 {
-    /** The parts a change of the setting redraws: the head, the card with its value and its forms, and its details. */
-    public const string PARTS = 'settingHead settingChange settingDetails';
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'settingForm';
+
+    /** The head of the page, a part of it. */
+    public const string HEAD = 'settingHead';
+
+    /** The part that holds the form. */
+    public const string FORM_PART = 'settingValue';
+
+    /**
+     * The parts Save, Discard, Make secret and Reset to default redraw (public/assets/parts.js): the head, with
+     * Reset where the setting is set, and the part that holds the form, drawn again from the setting as it
+     * stands with its new version tag; where it holds changes not saved, the page asks first.
+     */
+    public const string DETAILS = self::HEAD.' '.self::FORM_PART;
+
+    /** What Back says where the page was not opened from the list. */
+    public const string BACK_TO = 'Settings';
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  OrganizationTime  $time  The organization's time zone.
-     * @param  AdminFeedback  $feedback  What the page before left.
-     * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
+     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  What the person may do.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list of settings, which Back leads to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private OrganizationTime $time,
+        private AdminAnswers $answers,
         private AdminFeedback $feedback,
-        private RefusalsForPeople $refusals,
         private CurrentPerson $access,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with where the page was opened from and what the last sending of the form left.
      * @param  string  $settingKey  The setting's key, from the path.
      */
-    public function __invoke(string $settingKey): Response
+    public function __invoke(Request $request, string $settingKey): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $setting = $this->api->readSetting($settingKey);
-        $refused = $setting instanceof Refusal ? $this->refusals->forPerson($setting, 'readSetting') : null;
+        if ($setting instanceof Refusal) {
+            return $this->answers->refusedPage($setting, 'readSetting', self::BACK_TO);
+        }
+        $type = self::typeOf($setting);
+        $wholeValue = ! $setting->keyed;
+        $entries = $setting->keyed || ($type === SettingType::Structured && $setting->value instanceof \stdClass);
+        $maySet = $this->access->mayCall('setSetting');
+        $mayChange = $this->access->mayCall('changeSetting');
 
         return new Response($this->views->make('admin.settings.show', [
-            'settingKey' => $settingKey,
-            'setting' => $setting instanceof Setting ? $setting : null,
-            'type' => $setting instanceof Setting ? self::typeOf($setting) : SettingType::Text,
-            'current' => $setting instanceof Setting ? self::currentText($setting) : '',
-            'readRefusal' => $refused,
-            'zone' => $this->time->zone(),
-            'done' => $this->feedback->notice(),
-            'refusal' => $this->feedback->refusal(),
-            'maySet' => $this->access->mayCall('setSetting'),
-            'mayChange' => $this->access->mayCall('changeSetting'),
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+            'settingKey' => $setting->key,
+            'setting' => $setting,
+            'type' => $type,
+            'current' => self::currentText($setting),
+            'wholeValue' => $wholeValue,
+            'entries' => $entries,
+            'setOpen' => $maySet,
+            'patchOpen' => $mayChange,
+            'saveWhyOff' => ($wholeValue && $maySet) || ($entries && $mayChange) ? null : NoPermission::WORDS,
+            'faults' => FormFaults::fromSession($request->session()),
+            'etag' => RecordTags::forForm($request, ChangeSetting::FORM, $setting->etag),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            // The neighbors are read once the setting is given, and only where the list of settings opened it.
+            'steps' => $this->stepping->steps($request, SettingList::ROUTE, SettingList::OPERATION, $setting->key, 'admin.settings.show', 'settingKey')
+                ?? OpenedFrom::backAlone($request, $this->urls->route(SettingList::ROUTE), self::BACK_TO),
+            'kept' => OpenedFrom::kept($request),
+        ])->render());
     }
 
     /**

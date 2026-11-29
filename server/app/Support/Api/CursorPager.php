@@ -279,6 +279,40 @@ final readonly class CursorPager
     }
 
     /**
+     * Where one item stands in a list held whole (docs/design.md ADM-1, R526), as {@see slice()} pages it: the
+     * item before it, the item after it, its place from 1 and the list's length. The list is the whole list as
+     * this caller is given it, after every filter and every cut, in its order, so an item the caller is not
+     * given is never a neighbor and is not counted. An item whose key the list does not hold has no place and
+     * nothing on either side, and the total is still the list's length. Nothing is kept: the place is worked
+     * out from the list given.
+     *
+     * @template TItem
+     *
+     * @param  list<TItem>  $whole  The whole list as this caller is given it, in order.
+     * @param  string  $key  The key of the item to place.
+     * @param  \Closure(TItem): string  $keyOf  An item's key: a string no other item of the list has.
+     * @return Neighbors<TItem>
+     */
+    public function heldNeighbors(array $whole, string $key, \Closure $keyOf): Neighbors
+    {
+        $at = null;
+        foreach ($whole as $index => $item) {
+            if ($keyOf($item) === $key) {
+                $at = $index;
+
+                break;
+            }
+        }
+        if ($at === null) {
+            /** @var Neighbors<TItem> */
+            return new Neighbors(null, null, null, count($whole), false, false);
+        }
+
+        /** @var Neighbors<TItem> */
+        return new Neighbors($whole[$at - 1] ?? null, $whole[$at + 1] ?? null, $at + 1, count($whole), false, true);
+    }
+
+    /**
      * The cursor of a list held whole that goes on after one item: for a list whose first page was not
      * cut by {@see slice()}, as each group of a search of every group is.
      *

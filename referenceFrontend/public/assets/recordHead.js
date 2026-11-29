@@ -21,7 +21,8 @@
 // (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
 // scrolled to, and the link of each section that holds a fault shows its dot with words that say so.
 // Discard is a link to the page itself that parts.js reads in place, so every field is drawn again as the
-// record stands.
+// record stands. Save's twin for the keyboard (data-mh-record-enter, marked as Save is) is switched with
+// Save, and Enter in a field of the form, which presses it, presses Save, or nothing while Save is off.
 //
 // While a section is changed, leaving the page asks first: the browser's own question as the page is
 // left, and the same question before a press that parts.js would answer by redrawing the part that holds
@@ -452,6 +453,24 @@
             return;
         }
         askFirst(event, event.target instanceof Element ? event.target : null);
+    }, true);
+    // Enter in a field of the form presses the form's first submit button, the head's twin of Save for the
+    // keyboard (data-mh-record-enter), which hands the press to Save itself, so it is Save's in every way:
+    // its pair, its address, its parts and the place the focus comes back to. Where the twin is disabled,
+    // as Save is, Enter sends nothing: a form whose first submit button is disabled is not submitted by
+    // Enter.
+    document.addEventListener('click', (event) => {
+        const twin = event.target instanceof Element ? event.target.closest('[data-mh-record-enter]') : null;
+        if (twin === null) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const head = headOf();
+        const save = head === null ? null : document.getElementById(`${head.id}Save`);
+        if (form !== null && save instanceof HTMLButtonElement && !save.disabled && save.form === form) {
+            form.requestSubmit(save);
+        }
     }, true);
     document.addEventListener('click', (event) => {
         if (event.target instanceof Element && event.target.closest('[data-mh-record-discard-item][aria-disabled="true"]')) {

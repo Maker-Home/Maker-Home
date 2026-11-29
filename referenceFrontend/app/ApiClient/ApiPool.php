@@ -5018,6 +5018,20 @@ final class ApiPool
     }
 
     /**
+     * Read where a notification stands in the catalogue of notifications.
+     *
+     * `GET /api/v1/notifications/{notificationKey}/neighbors`, permission messages.notification.view.
+     *
+     * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readNotificationNeighbors(string $notificationKey): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readNotificationNeighbors', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the messages to a person.
      *
      * `GET /api/v1/people/{personId}/messages`, permission messages.message.view.
@@ -6816,6 +6830,20 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readSetting', strtr('/api/v1/settings/{settingKey}', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], [],
             static fn (Response $response): Setting => Setting::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where a setting stands in the list of settings.
+     *
+     * `GET /api/v1/settings/{settingKey}/neighbors`, permission system.setting.view.
+     *
+     * @param  string  $settingKey  The setting's key.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readSettingNeighbors(string $settingKey): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readSettingNeighbors', strtr('/api/v1/settings/{settingKey}/neighbors', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

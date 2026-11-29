@@ -12336,6 +12336,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a notification stands in the catalogue of notifications.
+     *
+     * `GET /api/v1/notifications/{notificationKey}/neighbors`, permission messages.notification.view.
+     *
+     * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readNotificationNeighbors(string $notificationKey): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with wording of that version not yet saved, filled in with its made-up values.
      *
      * `POST /api/v1/notifications/{notificationKey}/preview`, permission messages.notification.edit.
@@ -16276,6 +16295,25 @@ final readonly class ApiClient
         }
 
         return Setting::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a setting stands in the list of settings.
+     *
+     * `GET /api/v1/settings/{settingKey}/neighbors`, permission system.setting.view.
+     *
+     * @param  string  $settingKey  The setting's key.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSettingNeighbors(string $settingKey): ListNeighbors|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/settings/{settingKey}/neighbors', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -68,15 +68,16 @@ test('a key saved on its page redraws its form in place', async ({ page, request
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('a test of a notification the API refuses draws the refusal in the test\'s card, in place', async ({ page, request }) => {
+test('a test of a notification the API refuses draws the refusal as the page\'s notice, in place', async ({ page, request }) => {
     await signInAsAdmin(page, request, { fixture: 'integrationScreens', method: 'admin' });
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
     await mark(page);
 
     // The stage has no message transport in use, so the API refuses the test.
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByRole('button', { name: /^Send a test of the / }).first().click();
 
-    await expect(page.locator('#notificationTest').getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');
+    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');
     expect(await notLoaded(page)).toBe(true);
 });

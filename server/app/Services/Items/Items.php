@@ -307,8 +307,8 @@ final readonly class Items
 
     /**
      * An item's place in the items a course or an event lists, as {@see self::listedPage()} gives them, from the
-     * same items kept: the items on either side, its place and the total. One the list does not keep has no
-     * place there, and nothing on either side.
+     * same items kept, found by the pager's function for a list held whole: the items on either side, its place
+     * and the total. One the list does not keep has no place there, and nothing on either side.
      *
      * @param  list<Item>  $listed  The items listed, in order.
      * @param  Item  $item  The item.
@@ -319,15 +319,7 @@ final readonly class Items
      */
     public function listedNeighbors(array $listed, Item $item, bool $offeredOnly, ?bool $donation): Neighbors
     {
-        $kept = self::listedKept($listed, $offeredOnly, $donation);
-        $at = array_search($item->id, array_map(static fn (Item $one): int => $one->id, $kept), true);
-        if (! is_int($at)) {
-            /** @var Neighbors<Item> */
-            return new Neighbors(null, null, null, count($kept), false, false);
-        }
-
-        /** @var Neighbors<Item> */
-        return new Neighbors($kept[$at - 1] ?? null, $kept[$at + 1] ?? null, $at + 1, count($kept), false, true);
+        return $this->pager->heldNeighbors(self::listedKept($listed, $offeredOnly, $donation), $item->public_id, static fn (Item $one): string => $one->public_id);
     }
 
     /**

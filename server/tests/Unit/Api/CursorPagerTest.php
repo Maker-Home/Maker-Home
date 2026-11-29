@@ -127,4 +127,46 @@ final class CursorPagerTest extends TestCase
 
         $this->assertInstanceOf(Refusal::class, $pager->slice($letters, new PageRequest($second->previousCursor, 2), $key, boundTo: 'other letters'), 'A cursor back is bound as a cursor forward is.');
     }
+
+    public function test_an_item_of_a_list_held_whole_is_placed_between_the_items_beside_it_with_none_beyond_either_end(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $key = static fn (array $item): string => $item['key'];
+        $letters = [['key' => 'a'], ['key' => 'b'], ['key' => 'c']];
+
+        $first = $pager->heldNeighbors($letters, 'a', $key);
+        $middle = $pager->heldNeighbors($letters, 'b', $key);
+        $last = $pager->heldNeighbors($letters, 'c', $key);
+
+        $this->assertSame([null, ['key' => 'b'], 1, 3, false, true], [$first->previous, $first->next, $first->place, $first->totalSize, $first->totalSizeIsMore, $first->inList]);
+        $this->assertSame([['key' => 'a'], ['key' => 'c'], 2, 3, true], [$middle->previous, $middle->next, $middle->place, $middle->totalSize, $middle->inList]);
+        $this->assertSame([['key' => 'b'], null, 3, 3, true], [$last->previous, $last->next, $last->place, $last->totalSize, $last->inList]);
+    }
+
+    public function test_the_one_item_of_a_list_has_nothing_beside_it_and_a_key_the_list_does_not_hold_has_no_place(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $key = static fn (string $item): string => $item;
+
+        $alone = $pager->heldNeighbors(['a'], 'a', $key);
+        $unknown = $pager->heldNeighbors(['a', 'b'], 'z', $key);
+        $empty = $pager->heldNeighbors([], 'a', $key);
+
+        $this->assertSame([null, null, 1, 1, true], [$alone->previous, $alone->next, $alone->place, $alone->totalSize, $alone->inList]);
+        $this->assertSame([null, null, null, 2, false, false], [$unknown->previous, $unknown->next, $unknown->place, $unknown->totalSize, $unknown->totalSizeIsMore, $unknown->inList]);
+        $this->assertSame([null, 0, false], [$empty->place, $empty->totalSize, $empty->inList]);
+    }
+
+    public function test_an_item_of_a_filtered_list_held_whole_steps_over_the_items_the_filter_took_out_and_one_taken_out_has_no_place(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $key = static fn (string $item): string => $item;
+        $kept = array_values(array_filter(['a', 'b', 'c', 'd', 'e'], static fn (string $item): bool => $item !== 'b' && $item !== 'd'));
+
+        $placed = $pager->heldNeighbors($kept, 'c', $key);
+        $takenOut = $pager->heldNeighbors($kept, 'b', $key);
+
+        $this->assertSame(['a', 'e', 2, 3], [$placed->previous, $placed->next, $placed->place, $placed->totalSize], 'The items taken out are never beside it, and are not counted.');
+        $this->assertSame([null, null, null, 3, false], [$takenOut->previous, $takenOut->next, $takenOut->place, $takenOut->totalSize, $takenOut->inList]);
+    }
 }

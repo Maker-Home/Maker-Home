@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Settings\ClearSetting;
 use App\Http\Controllers\Api\Settings\ListSettings;
 use App\Http\Controllers\Api\Settings\ReadPaymentSettings;
 use App\Http\Controllers\Api\Settings\ReadSetting;
+use App\Http\Controllers\Api\Settings\ReadSettingNeighbors;
 use App\Http\Controllers\Api\Settings\RemoveOrganizationLogo;
 use App\Http\Controllers\Api\Settings\SetOrganizationLogo;
 use App\Http\Controllers\Api\Settings\SetSetting;
@@ -38,6 +39,12 @@ Route::get('/settings', [ListSettings::class, '__invoke'])->middleware([
 ]);
 Route::get('/settings/{settingKey}', [ReadSetting::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/settings/{settingKey}/neighbors', [ReadSettingNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'setting'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

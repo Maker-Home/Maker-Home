@@ -2,7 +2,7 @@
     The system's settings (App\Http\Controllers\Admin\Settings\ListSettings), under the organization's
     name, time zone and currency. Each setting is read by its name in words, with its line under it where
     it has one (App\Support\Admin\SettingWords), and its value with its unit, and the name opens the
-    setting's own page, where its key is kept under Technical details. On a phone each row is a block.
+    setting's own page with the list's address ($from), so the page steps through the list. On a phone each row is a block.
 
     The card The organization ends with its logo, drawn small from its public address, or a line that
     the header shows the name, and the form that uploads one (App\Http\Controllers\Admin\Settings\SetOrganizationLogo):
@@ -77,7 +77,7 @@
                 @foreach ($settings as $setting)
                     <tr data-testid="setting" data-key="{{ $setting->key }}">
                         <td>
-                            <a href="{{ route('admin.settings.show', ['settingKey' => $setting->key]) }}">@include('admin.settings.name', ['settingKey' => $setting->key])</a>
+                            <a href="{{ route('admin.settings.show', ['settingKey' => $setting->key, ...$from]) }}">@include('admin.settings.name', ['settingKey' => $setting->key])</a>
                             @if (\App\Support\Admin\SettingWords::hint($setting->key) !== null)
                                 <div class="small text-secondary" data-testid="settingHint">{{ \App\Support\Admin\SettingWords::hint($setting->key) }}</div>
                             @endif

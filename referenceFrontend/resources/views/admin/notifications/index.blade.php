@@ -1,7 +1,8 @@
 {{--
     The catalogue of notifications (App\Http\Controllers\Admin\Notifications\ShowNotifications), a page at
     a time, as a table that stacks on a phone. A notification and the event that triggers it are named in
-    words, as the notification's own page names them, and never by their keys.
+    words, as the notification's own page names them, and never by their keys. Each opens the
+    notification's page with the list's address ($from), so the page steps through the list.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -27,7 +28,7 @@
             <x-table label="Notifications" :headings="['Notification', 'Sent when', 'Recipients', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
                 @foreach ($notifications as $notification)
                     <tr data-testid="notification">
-                        <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key]) }}">{{ $title($notification->key) }}</a></td>
+                        <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key, ...$from]) }}">{{ $title($notification->key) }}</a></td>
                         <td>{{ $trigger($notification->hook) }}</td>
                         <td>{{ IntegrationWords::audience($notification->audience) }}</td>
                         <td>{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</td>

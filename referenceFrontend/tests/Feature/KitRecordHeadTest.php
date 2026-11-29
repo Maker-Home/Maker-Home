@@ -9,6 +9,7 @@ use App\Enums\Tone;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\DefaultButton;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -59,6 +60,25 @@ final class KitRecordHeadTest extends TestCase
 
         $this->assertMatchesRegularExpression('#data-mh-part data-mh-record-head\s+data-mh-record-form="codeForm"#', $html);
         $this->assertStringContainsString('data-testid="save">Save</button>', $html);
+    }
+
+    public function test_save_has_a_twin_for_the_keyboard_before_more_that_sends_the_form_as_save_does_and_is_switched_with_it(): void
+    {
+        $head = '<x-record-head title="Spring" form="codeForm" discard="/codes/spring" :save-why-off="$off"><x-slot:actions><x-button :form="$form" formaction="/codes/spring/previews" name="preview" value="1" shows-only testid="preview">Preview</x-button></x-slot:actions></x-record-head>';
+        $open = (string) $this->blade($head, ['off' => null, 'form' => 'codeForm']);
+        $off = (string) $this->blade($head, ['off' => NoPermission::WORDS, 'form' => 'codeForm']);
+        $twin = '<button type="submit" class="btn btn-outline-primary visually-hidden" form="codeForm" tabindex="-1" aria-hidden="true" data-mh-record-save data-mh-record-enter data-testid="saveOnEnter">Save</button>';
+
+        $this->assertStringContainsString($twin, $open, 'The twin sends the form as Save does, its own pair and address none, not seen, out of the tab order and hidden from a screen reader.');
+        $this->assertLessThan(strpos($open, 'data-testid="more"'), strpos($open, $twin), 'It stands before More.');
+        $this->assertSame('saveOnEnter', DefaultButton::of($open, 'codeForm')?->getAttribute('data-testid'), 'Enter presses the twin and not a button of More that sends the form.');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary visually-hidden" form="codeForm" tabindex="-1" aria-hidden="true" disabled data-mh-record-enter data-testid="saveOnEnter">Save</button>', $off, 'Where Save is drawn disabled, so is the twin, unmarked for the script as Save is.');
+        $this->assertSame('saveOnEnter', DefaultButton::of($off, 'codeForm')?->getAttribute('data-testid'), 'A disabled default button: Enter sends nothing.');
+        $this->assertStringContainsString('data-testid="saveOnEnter">Create</button>', (string) $this->blade('<x-record-head title="New code" form="codeForm" save="Create" />'), 'It carries Save\'s word.');
+        $this->assertStringNotContainsString('saveOnEnter', (string) $this->blade('<x-record-head title="Spring"><x-slot:act><x-button small variant="primary" href="/pay" testid="pay">Pay</x-button></x-slot:act></x-record-head>'), 'A head with no Save draws no twin.');
+        $script = (string) file_get_contents(public_path('assets/recordHead.js'));
+        $this->assertStringContainsString("for (const save of head.querySelectorAll('[data-mh-record-save]')) {", $script, 'The one line that switches Save switches its twin.');
+        $this->assertStringContainsString('form.requestSubmit(save);', $script, 'Its press is handed to Save itself.');
     }
 
     public function test_a_new_records_head_says_its_own_word_has_no_more_and_no_discard_and_its_button_can_be_pressed_from_the_start(): void

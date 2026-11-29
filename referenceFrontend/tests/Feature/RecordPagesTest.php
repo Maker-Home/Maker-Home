@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * A form opens in a modal only where it has five fields or fewer, and every record that has a page of
  * its own is edited on that page, under the record head, stepping through its list (docs/codingStandards.md,
- * Pages). Every view and every route is walked, comments removed, and five rules are held:
+ * Pages). Every view and every route is walked, comments removed, and six rules are held:
  * - A. A modal holds five fields or fewer. Every view, not a component's nor the kit's, that writes
  *   `<x-modal-page>` or marks an element `data-mh-modal-body` by hand is counted, and one of more than
  *   five fields fails. The failure prints every form's count.
@@ -42,6 +42,12 @@ use Tests\TestCase;
  *   `<x-record-section>` and a strip of tabs, `<x-tabs>` or an element of the class mh-tabs, includes
  *   followed; an `<x-tabs>` given `parameters`, tabs of one record; and a strip of tabs that holds a link
  *   to a `#` of a page.
+ * - F. Enter in a field of a record's form presses Save's twin. The head draws the twin before More
+ *   (<x-record-head>), so no button that sends the form may stand before it: in every view that writes
+ *   `<x-record-head>` naming a form, not a component's, it fails where what stands before the head, or in
+ *   its `line`, includes followed, writes that form or a button that sends it by its form attribute
+ *   (`<button>`, `<x-button>` or `<x-dropdown.item>` not of the type button or reset, an `<input>` of the
+ *   type submit or image, or an `<x-confirm-action>` given that form). It has no list of what is not moved.
  *
  * How a form's fields are counted (Tests\Support\FormFieldCount):
  * 1. The views read are the form's view and every view it includes, each read once, at its first place,
@@ -88,10 +94,8 @@ final class RecordPagesTest extends TestCase
      */
     private const array HEAD_NOT_MOVED = [
         'admin/imports/show.blade.php',
-        'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
-        'admin/settings/show.blade.php',
     ];
 
     /**
@@ -100,7 +104,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FIELDS_NOT_MOVED = [
-        'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
     ];
 
@@ -111,10 +114,8 @@ final class RecordPagesTest extends TestCase
      */
     private const array STEPS_NOT_MOVED = [
         'admin/imports/show.blade.php',
-        'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
-        'admin/settings/show.blade.php',
     ];
 
     /**
@@ -336,6 +337,33 @@ final class RecordPagesTest extends TestCase
         }
 
         $this->assertListKept($faults, self::TABS_NOT_MOVED, 'TABS_NOT_MOVED', 'Each of these draws tabs on a record\'s page: make what would be its tabs the page\'s sections');
+    }
+
+    public function test_no_button_that_sends_a_records_form_stands_before_saves_twin(): void
+    {
+        $views = ViewMarkup::views(resource_path('views'));
+        $heads = [];
+        $faults = [];
+        foreach (array_keys($views) as $path) {
+            $found = str_starts_with($path, 'components/') ? null : $this->sentBeforeTheTwin($path, $views);
+            if ($found !== null) {
+                $heads[] = $path;
+                array_push($faults, ...array_map(static fn (string $fault): string => "{$path}: {$fault}.", $found));
+            }
+        }
+        $sample = [
+            'page.blade.php' => '<x-button form="codeForm" name="preview" value="1">Preview</x-button><x-button type="button" form="codeForm">Open</x-button>'
+                .'<x-record-head title="Spring" form="codeForm"><x-slot:line><button form="codeForm">Go</button></x-slot:line>'
+                .'<x-slot:actions><x-dropdown.item form="codeForm" formaction="/codes/previews">Preview</x-dropdown.item></x-slot:actions></x-record-head>',
+            'formFirst.blade.php' => '<form id="{{ \'codeForm\' }}"></form><x-record-head title="Spring" :form="\'codeForm\'" />',
+            'kept.blade.php' => '<x-confirm-action id="a" label="A" title="A?" confirm="A" form="otherForm" /><x-record-head title="Spring" form="codeForm"><x-slot:actions><x-button form="codeForm">Preview</x-button></x-slot:actions></x-record-head><form id="codeForm"><x-button>Go</x-button></form>',
+        ];
+
+        $this->assertSame(['<x-button> sends codeForm before the head', '<button> sends codeForm before the head'], $this->sentBeforeTheTwin('page.blade.php', $sample), 'A button that sends the form before the head or in its line is found; one that does not send it, and one in More, are not.');
+        $this->assertSame(['the form codeForm stands before the head'], $this->sentBeforeTheTwin('formFirst.blade.php', $sample));
+        $this->assertSame([], $this->sentBeforeTheTwin('kept.blade.php', $sample), 'A button of another form, and buttons after the twin, keep the rule.');
+        $this->assertNotSame([], $heads, 'The walk finds the record heads that name a form.');
+        $this->assertSame([], $faults, "A button that sends a record's form stands before Save's twin, so Enter in a field would press it:\n".implode("\n", $faults));
     }
 
     public function test_the_count_follows_its_rule_and_finds_the_forms_that_open_in_a_modal(): void
@@ -714,6 +742,74 @@ final class RecordPagesTest extends TestCase
                     if ($tags[$next]['name'] === 'a' && $href !== null && str_contains($href['value'], '#')) {
                         $faults[] = 'a tab that jumps within a page';
                     }
+                }
+            }
+        }
+
+        return $faults;
+    }
+
+    /**
+     * What sends the form a view's record head names before Save's twin, which the head draws before More:
+     * that form, or a button that sends it by its form attribute, written before the head or in its `line`,
+     * includes followed. Null where the view writes no `<x-record-head>` naming a form whose id can be read.
+     *
+     * @param  string  $path  The view.
+     * @param  array<string, string>  $views  Every view, by path, its comments removed.
+     * @return ?list<string>
+     */
+    private function sentBeforeTheTwin(string $path, array $views): ?array
+    {
+        $blade = $views[$path];
+        $imports = ViewMarkup::imports($blade);
+        $tags = ViewMarkup::tags($blade);
+        $at = null;
+        foreach ($tags as $index => $tag) {
+            if ($tag['name'] === 'x-record-head' && ! $tag['closing']) {
+                $at = $index;
+                break;
+            }
+        }
+        $form = $at === null ? null : ViewMarkup::attribute($tags[$at]['attributes'], 'form');
+        $formId = $form === null ? null : $this->value($form['value'], $form['bound'], $imports);
+        if ($at === null || $formId === null) {
+            return null;
+        }
+        $before = substr($blade, 0, $tags[$at]['start']);
+        $inLine = 0;
+        for ($next = $at + 1; ! $tags[$at]['selfClosing'] && $next < count($tags) && ! ($tags[$next]['closing'] && $tags[$next]['name'] === 'x-record-head'); $next++) {
+            if ($tags[$next]['name'] === 'x-slot:line') {
+                if ($tags[$next]['closing'] && $inLine > 0) {
+                    $before .= substr($blade, $inLine, $tags[$next]['start'] - $inLine);
+                    $inLine = 0;
+                } elseif (! $tags[$next]['closing']) {
+                    $inLine = $tags[$next]['end'];
+                }
+            }
+        }
+        $texts = [$before];
+        preg_match_all(self::INCLUDES, $before, $included);
+        foreach ($included[1] as $name) {
+            array_push($texts, ...array_values($this->withIncludes(str_replace('.', '/', $name).'.blade.php', $views)));
+        }
+        $faults = [];
+        foreach ($texts as $text) {
+            $textImports = $imports + ViewMarkup::imports($text);
+            foreach (ViewMarkup::tags($text) as $tag) {
+                if ($tag['closing']) {
+                    continue;
+                }
+                $named = ViewMarkup::attribute($tag['attributes'], $tag['name'] === 'form' ? 'id' : 'form');
+                $echo = $named !== null && preg_match('/^\{\{\s*(.*?)\s*\}\}$/', $named['value'], $inner) === 1;
+                if ($named === null || $this->value($echo ? $inner[1] : $named['value'], $echo || $named['bound'], $textImports) !== $formId) {
+                    continue;
+                }
+                $type = strtolower(ViewMarkup::attribute($tag['attributes'], 'type')['value'] ?? '');
+                if ($tag['name'] === 'form') {
+                    $faults[] = "the form {$formId} stands before the head";
+                } elseif ((in_array($tag['name'], ['button', 'x-button', 'x-dropdown.item'], true) && ! in_array($type, ['button', 'reset'], true))
+                    || ($tag['name'] === 'input' && in_array($type, ['submit', 'image'], true)) || $tag['name'] === 'x-confirm-action') {
+                    $faults[] = "<{$tag['name']}> sends {$formId} before the head";
                 }
             }
         }

@@ -11,6 +11,7 @@ use App\Enums\SettingType;
 use App\Http\Middleware\LimitRequestTime;
 use App\Models\Settings\Setting;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -107,8 +108,7 @@ final readonly class SettingsStore
      */
     public function page(PageRequest $page): Page|Refusal
     {
-        $declarations = $this->declarations->all();
-        ksort($declarations, SORT_STRING);
+        $declarations = $this->listed();
         $sliced = $this->pager->slice(array_map(strval(...), array_keys($declarations)), $page, static fn (string $name): string => $name, boundTo: 'settings');
         if ($sliced instanceof Refusal) {
             return $sliced;
@@ -116,6 +116,33 @@ final readonly class SettingsStore
         $rows = Setting::query()->whereIn('name', $sliced->items)->get()->keyBy('name');
 
         return $sliced->withItems(array_map(fn (string $name): SettingView => $this->viewOf($declarations[$name], $rows->get($name)), $sliced->items));
+    }
+
+    /**
+     * Where a setting stands in the list of every declared setting, in the list's own name order, as
+     * {@see self::page()} pages it: the settings on either side, its place and the total, worked out from the same
+     * list by the pager's function for a list held whole. Nothing is read from the table: a neighbor is named
+     * by its name alone.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     * @return Neighbors<SettingDeclaration>
+     */
+    public function neighbors(SettingDeclaration $declaration): Neighbors
+    {
+        return $this->pager->heldNeighbors(array_values($this->listed()), $declaration->name, static fn (SettingDeclaration $one): string => $one->name);
+    }
+
+    /**
+     * Every declared setting, in the list's order: by name.
+     *
+     * @return array<string, SettingDeclaration> By name.
+     */
+    private function listed(): array
+    {
+        $declarations = $this->declarations->all();
+        ksort($declarations, SORT_STRING);
+
+        return $declarations;
     }
 
     /**

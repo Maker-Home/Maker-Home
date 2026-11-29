@@ -31,7 +31,7 @@ final class KitRecordSavesTest extends TestCase
 
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="runForm" id="recordHeadSave" data-mh-record-save(="")? data-mh-shown-when="range:thisOne" data-testid="save">Save</button>#', $html, 'The head\'s own Save is shown for its choice.');
         $this->assertMatchesRegularExpression('#<div class="mh-record-head__saves" data-testid="recordSaves">\s*<button type="submit" class="btn btn-primary btn-sm" name="range" value="following" form="runForm" data-mh-record-save(="")? data-mh-shown-when="range:following" data-testid="saveFollowing">Save 3 classes</button>\s*<button type="submit" class="btn btn-primary btn-sm" name="range" value="all" form="runForm" data-mh-record-save(="")? data-mh-shown-when="range:all" data-testid="saveAll">Save 8 classes</button>\s*</div>#', $html);
-        $this->assertSame(3, substr_count($html, 'data-mh-record-save'), 'Every Save is marked for the head\'s script.');
+        $this->assertSame(4, substr_count($html, 'data-mh-record-save'), 'Every Save is marked for the head\'s script, the twin for the keyboard among them.');
     }
 
     public function test_where_the_person_may_change_nothing_every_save_is_drawn_disabled_with_the_heads_words(): void

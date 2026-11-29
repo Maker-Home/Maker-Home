@@ -12,7 +12,10 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
-use App\Support\Admin\QueryText;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -24,7 +27,8 @@ use Illuminate\Http\Response;
  * docs/design.md OPS-9, OPS-16), under what the organization calls itself and how it counts time and
  * money (readOrganization), with its logo and the form that sets or removes it (OPS-9,
  * {@see SetOrganizationLogo}), drawn disabled for a person who may not change the settings. A secret
- * shows only whether it is set. Each setting opens its own page, where it is changed.
+ * shows only whether it is set. Each setting opens its own page, where it is changed, with the list's address
+ * ({@see SettingList}), so the page steps through the list.
  */
 final readonly class ListSettings
 {
@@ -37,6 +41,8 @@ final readonly class ListSettings
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Session  $session  What the logo's form left.
+     * @param  ListRegistry  $lists  The list's declaration.
+     * @param  ListBars  $bars  The list's address, which each row's link carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -47,6 +53,8 @@ final readonly class ListSettings
         private Factory $views,
         private CurrentPerson $access,
         private Session $session,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
@@ -56,7 +64,9 @@ final readonly class ListSettings
      */
     public function __invoke(Request $request): Response
     {
-        $cursor = QueryText::of($request, 'cursor');
+        $declared = $this->lists->named(SettingList::ROUTE, SettingList::OPERATION);
+        $query = ListReader::read($declared, $request->query->all());
+        $cursor = $query->get(ListDeclaration::CURSOR);
         $list = $this->api->listSettings($cursor, returnTotalSize: true);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSettings') : null;
         $faults = FormFaults::fromSession($this->session);
@@ -68,6 +78,7 @@ final readonly class ListSettings
             'previous' => $list instanceof Refusal || $list->previousCursor === null ? null : $this->urls->route('admin.settings', ['cursor' => $list->previousCursor]),
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.settings', ['cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.settings'),
+            'from' => $this->bars->from($declared, $query),
             'organization' => $this->time->organization(),
             'zone' => $this->time->zone(),
             'mayUploadLogo' => $this->access->mayCall('setOrganizationLogo'),

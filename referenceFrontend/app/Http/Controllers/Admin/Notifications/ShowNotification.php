@@ -16,38 +16,63 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\RecordTags;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * One notification of the catalogue (docs/design.md NTF-1, SLK-5, D201), by `readNotification`: what
- * triggers it, who is told, its channels and timing, and its long and its short version, each where the
- * notification has it, with the channels that carry it said in words. A channel carries one version as a
- * fact of the channel, so the page never asks which. The page draws the text and the shared places it is
- * posted to read-only, with Edit, which opens the form that changes them ({@see ShowNotificationForm}),
- * and a test of each version sent to the person alone: each disabled where the API says the person may
- * not make its call. Each version's test form carries an idempotency key of its own ({@see IdempotencyKeys}): a
- * new one each time the page is drawn, but after a test of that version whose outcome is not known,
- * where it is the one that was sent, so a test sent twice is sent once (API-4). A shared place's
- * transport is named from the message transports, by `listPlugins`, where the person may list plugins
- * ({@see self::transports()}).
+ * `GET /admin/notifications/{notificationKey}`: one notification of the catalogue, a page that is its form
+ * (docs/design.md NTF-1, SLK-5, D201, ADM-1, D317), by `readNotification`, under its head. Opened from the
+ * catalogue, whose address its link carries ({@see NotificationList}), it steps through it
+ * (readNotificationNeighbors); opened from another page of the admin screens, Back alone leads there
+ * ({@see OpenedFrom}); opened any other way, Back alone leads to Notifications.
  *
- * Each press acts in place (public/assets/parts.js): a test redraws the test's card ({@see self::TEST}),
- * with a refusal of it there; the form's save redraws the text's card ({@see self::WORDING}).
+ * Its first sections hold the form the head's Save sends ({@see ChangeNotification}): its long and its short
+ * version, each where the notification has it, with the channels that carry it said in words, and its chat
+ * channels where it is told to one or has some. A channel carries one version as a fact of the channel, so the
+ * page never asks which. After the form stands what it is, as text: what triggers it, who is told, its channels
+ * and timing, whether people can turn it off, and its key. A shared place's transport is chosen or named from
+ * the message transports, by `listPlugins`, where the person may list plugins ({@see self::transports()}).
+ *
+ * More holds Preview of each version, which sends the version's text as it stands in the form, saved or not,
+ * and draws what would be sent in a section after the form ({@see PreviewNotification}), and a test of each
+ * version, sent to the person alone with the saved text ({@see SendNotificationTest}). Each test carries an
+ * idempotency key of its own ({@see IdempotencyKeys}): a new one each time the head is drawn, but after a test of
+ * that version whose outcome is not known, the one that was sent, so a test sent twice is sent once (API-4).
+ * Save, each Preview and each test are drawn disabled with the kit's words where the API says the person may not
+ * make its call, and the fields where they may neither change nor preview the text.
  */
 final readonly class ShowNotification
 {
-    /** The name a preview is kept under for the form's page ({@see PreviewNotification}). */
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'notificationForm';
+
+    /** The head of the page, a part of it. */
+    public const string HEAD = 'notificationHead';
+
+    /** The part that holds the form. */
+    public const string FORM_PART = 'notificationDetails';
+
+    /** The parts Save and Discard redraw: the head and the part that holds the form. */
+    public const string DETAILS = self::HEAD.' '.self::FORM_PART;
+
+    /** The parts a Preview redraws: the head, whose links name the preview's section, and the preview. */
+    public const string PREVIEW_PARTS = self::HEAD.' notificationPreview';
+
+    /** The part a test redraws: the head, whose More draws each test with its key. */
+    public const string TEST = self::HEAD;
+
+    /** The name a preview is kept under for the page ({@see PreviewNotification}). */
     public const string PREVIEW = 'notificationPreview';
 
-    /** The part a test redraws: the card that sends it. */
-    public const string TEST = 'notificationTest';
-
-    /** The part the form's save redraws: the text's card. */
-    public const string WORDING = 'notificationWording';
+    /** What Back says where the page was not opened from the list. */
+    public const string BACK_TO = 'Notifications';
 
     /** The most message transports offered: more than any installation has. */
     private const int MOST_TRANSPORTS = 200;
@@ -56,9 +81,11 @@ final readonly class ShowNotification
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
-     * @param  AdminFeedback  $feedback  What the last form's call said.
-     * @param  CurrentPerson  $permissions  Which forms to offer.
+     * @param  AdminFeedback  $feedback  The last preview.
+     * @param  CurrentPerson  $permissions  Which controls work.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The catalogue, which Back leads to.
      */
     public function __construct(
         private ApiClient $api,
@@ -67,35 +94,48 @@ final readonly class ShowNotification
         private AdminFeedback $feedback,
         private CurrentPerson $permissions,
         private IdempotencyKeys $keys,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with what the last test's sending left.
+     * @param  Request  $request  The request, with where the page was opened from and what the last press left.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
-    public function __invoke(Request $request, string $notificationKey): View|Response|RedirectResponse
+    public function __invoke(Request $request, string $notificationKey): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $notification = $this->api->readNotification($notificationKey);
         if (! $notification instanceof Notification) {
-            return $this->answers->unreadable($notification, 'readNotification', 'Notification');
+            return $this->answers->unreadable($notification, 'readNotification', self::BACK_TO);
         }
-
         $showPlaces = self::showsPlaces($notification);
-        $faults = FormFaults::fromSession($request->session());
+        $mayChange = $this->permissions->mayCall('changeNotification');
 
-        return $this->views->make('admin.notifications.show', [
+        return new Response($this->views->make('admin.notifications.show', [
             'notification' => $notification,
             'showPlaces' => $showPlaces,
             'transports' => $showPlaces ? self::transports($this->api, $this->permissions) : null,
+            'textOpen' => $mayChange || $this->permissions->mayCall('previewNotification'),
+            'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
+            'faults' => FormFaults::fromSession($request->session()),
+            'sentBack' => $request->session()->get(AdminFeedback::SENT_BACK) === ChangeNotification::FORM,
+            'etag' => RecordTags::forForm($request, ChangeNotification::FORM, $notification->etag),
+            'preview' => $this->feedback->kept(self::PREVIEW),
             'testKeys' => array_combine(
                 array_map(static fn (WordingVersion $version): string => $version->value, WordingVersion::cases()),
                 array_map(fn (WordingVersion $version): string => $this->keys->forForm($request, SendNotificationTest::formOf($version)), WordingVersion::cases()),
             ),
-            'testRefusal' => $faults->refusalFor(SendNotificationTest::formOf(WordingVersion::Long)) ?? $faults->refusalFor(SendNotificationTest::formOf(WordingVersion::Short)),
-            'notice' => $this->feedback->notice(),
-        ]);
+            // The neighbors are read once the notification is given, and only where the catalogue opened it.
+            'steps' => $this->stepping->steps($request, NotificationList::ROUTE, NotificationList::OPERATION, $notification->key, 'admin.notifications.show', 'notificationKey')
+                ?? OpenedFrom::backAlone($request, $this->urls->route(NotificationList::ROUTE), self::BACK_TO),
+            'kept' => OpenedFrom::kept($request),
+        ])->render());
     }
 
     /**

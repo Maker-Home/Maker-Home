@@ -42,8 +42,11 @@ use App\Enums\Notifications\WordingVersion;
  */
 final readonly class NotificationEntry
 {
+    /** The shape a key keeps, a regular expression without its delimiters, as a checked key is made from it (App\Support\RecordKey). */
+    public const string KEY_SHAPE = '^[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)*$';
+
     /** The pattern a key keeps, as the contract's `notificationKey` has it. */
-    public const string KEY_PATTERN = '/^[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)*$/';
+    public const string KEY_PATTERN = '/'.self::KEY_SHAPE.'/';
 
     /** The most characters a key has. */
     public const int KEY_MAX_LENGTH = 80;

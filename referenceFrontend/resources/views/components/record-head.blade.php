@@ -33,6 +33,15 @@
     and not the part that holds the form keeps that mark on the head it draws (public/assets/recordHead.js). `save` is Save's word: Save on
     a record's page, Create on a new record's page, and the act's own verb on an act's page.
 
+    Enter in a field of the form does what Save does, and nothing else. A browser sends a form on Enter by
+    its default button, the first submit button tied to it in the page's order, seen or not, and sends
+    nothing where that button is disabled. The head is drawn before the form and More before Save, so a
+    button of More that sends the form (a Preview) would be that button. So a head that names a form draws,
+    before More, Save's twin for the keyboard (data-mh-record-enter): a button that sends the form as Save
+    does, not seen, out of the tab order and hidden from a screen reader, drawn disabled where Save is and,
+    marked data-mh-record-save where Save is, switched on and off with it by its script. Its script hands
+    its press to Save itself. No button that sends the form stands before it.
+
     A record whose one form is saved in several ways, as an event of a run saves this event, this and the
     following ones, or all of them, gives `saves`, a list of the Saves beside the head's own, each with the
     `name` and `value` its button sends, its `words`, the choice of the form it is shown for (`shownWhen`, as
@@ -99,6 +108,9 @@
                 @if ($discards)
                     <x-button small :href="$discard" :target="$redraw" class="mh-record-head__discard" data-mh-record-discard hidden testid="discard">Discard</x-button>
                 @endif
+            @endif
+            @if ($form !== null)
+                <x-button :form="$form" class="visually-hidden" tabindex="-1" aria-hidden="true" :data-mh-record-save="$saveWhyOff === null" :disabled="$saveWhyOff !== null" data-mh-record-enter testid="saveOnEnter">{{ $save }}</x-button>
             @endif
             @if ($acts || $discards)
                 <x-dropdown label="More" small align="end" testid="more" :class="$acts ? '' : 'mh-record-head__more--narrow'">

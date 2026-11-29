@@ -91,6 +91,7 @@ test('a setting is put back to its default behind its confirm and through the re
     const wasSet = (await page.getByTestId('settingInUse').textContent()).includes('Changed from the default');
     await setThrough(page, admin, String(Number(before) + 1));
 
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('unsetConfirm').locator('summary').click();
     const confirm = page.getByRole('dialog', { name: `Reset ${NAME} to its default?` });
     await expect(confirm).toContainText('The current value is removed and the setting uses its default.');
@@ -108,14 +109,16 @@ test('a setting is put back to its default behind its confirm and through the re
 test('saving a value hidden asks first, and going back keeps it visible', async ({ page, request }) => {
     await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${TEXT}` });
 
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('secretConfirm').locator('summary').click();
-    const confirm = page.getByRole('dialog', { name: `Save ${TEXT_NAME} as a hidden value?` });
+    const confirm = page.getByRole('dialog', { name: `Make ${TEXT_NAME} a secret?` });
     await expect(confirm).toContainText('never shown again');
-    await expect(confirm).toContainText('Only resetting the setting to its default makes it visible again.');
+    await expect(confirm).toContainText('You can\'t undo this.');
+    await expect(confirm.getByLabel('Value')).toBeVisible();
     await confirm.getByRole('link', { name: 'Go back' }).click();
 
     await expect(confirm).toBeHidden();
-    await expect(page.getByTestId('settingNow')).not.toContainText('Hidden value');
+    await expect(page.getByTestId('settingNow')).not.toContainText('Secret, set');
 });
 
 test('a whole number is offered no hidden value', async ({ page, request }) => {
@@ -133,6 +136,7 @@ test('a setting shows its default beside its value and in the confirm, and its h
     const changed = String(Number(before) + 2);
     await setThrough(page, admin, changed);
 
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('unsetConfirm').locator('summary').click();
     const confirm = page.getByRole('dialog', { name: `Reset ${NAME} to its default?` });
     await expect(confirm.getByTestId('unsetValues')).toContainText(changed);
@@ -149,6 +153,7 @@ test('a setting shows its default beside its value and in the confirm, and its h
     if (wasSet) {
         await setThrough(page, admin, before);
     } else {
+        await page.getByTestId('more').locator(':scope > summary').click();
         await page.getByTestId('unsetConfirm').locator('summary').click();
         await page.getByRole('dialog', { name: `Reset ${NAME} to its default?` }).getByRole('button', { name: 'Reset to default' }).click();
         await answerReauthentication(page, admin);
@@ -163,25 +168,27 @@ test('a value saved hidden is never shown, its field left empty keeps it, and re
     const hiddenValue = `hidden-${Date.now().toString(36)}@example.org`;
 
     await page.getByLabel('New value').fill(hiddenValue);
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('secretConfirm').locator('summary').click();
-    await page.getByRole('dialog', { name: `Save ${TEXT_NAME} as a hidden value?` }).getByRole('button', { name: 'Save as a hidden value' }).click();
+    await page.getByRole('dialog', { name: `Make ${TEXT_NAME} a secret?` }).getByRole('button', { name: 'Make secret' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${TEXT} is saved.`);
-    await expect(page.getByTestId('settingNow')).toContainText('Hidden value, set');
+    await expect(page.getByTestId('settingNow')).toContainText('Secret, set');
     await expect(page.locator('body')).not.toContainText(hiddenValue);
     await expect(page.getByLabel('New value')).toHaveValue('');
 
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByTestId('refusal')).toContainText('Nothing was changed. The hidden value is the same as before.');
+    await expect(page.getByTestId('refusal')).toContainText('Nothing was changed. The secret is the same as before.');
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-    await expect(page.getByTestId('settingNow')).toContainText('Hidden value, set');
+    await expect(page.getByTestId('settingNow')).toContainText('Secret, set');
 
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('unsetConfirm').locator('summary').click();
     await page.getByRole('dialog', { name: `Reset ${TEXT_NAME} to its default?` }).getByRole('button', { name: 'Reset to default' }).click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`The setting ${TEXT} is back to its default.`);
-    await expect(page.getByTestId('settingNow')).not.toContainText('Hidden value');
+    await expect(page.getByTestId('settingNow')).not.toContainText('Secret, set');
     if (wasSet) {
         await page.getByLabel('New value').fill(before);
         await page.getByRole('button', { name: 'Save' }).click();

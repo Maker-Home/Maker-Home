@@ -20,6 +20,7 @@ test('the catalogue opens and a notification previews wording that is not saved'
     const unsaved = `${saved} A line that is only previewed.`;
 
     await body.fill(unsaved);
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByRole('button', { name: /^Preview the / }).first().click();
 
     await expect(page.getByTestId('preview')).toContainText('A line that is only previewed.');
@@ -38,7 +39,7 @@ test('wording saved through the reauthentication is read back, and put back as i
     const changed = `${saved} A line a spec saved ${Date.now().toString(36)}.`;
 
     await body.fill(changed);
-    await page.getByRole('button', { name: 'Save the text' }).click();
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');
@@ -46,7 +47,7 @@ test('wording saved through the reauthentication is read back, and put back as i
     await expect(body).toHaveValue(changed);
 
     await body.fill(saved);
-    await page.getByRole('button', { name: 'Save the text' }).click();
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('confirmDialog').or(page.getByTestId('notice'))).toBeVisible();
     if (await page.getByTestId('confirmDialog').isVisible()) {
         await answerReauthentication(page, admin);
@@ -62,6 +63,7 @@ test('a test asked for where no plugin sends it is refused in the API\'s words',
     await page.getByTestId('notification').first().getByRole('link').click();
 
     // The stage has no message transport in use, so the API refuses the test; a sent test is not seeded.
+    await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByRole('button', { name: /^Send a test of the / }).first().click();
 
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');

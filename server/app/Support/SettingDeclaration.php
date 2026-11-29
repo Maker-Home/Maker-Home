@@ -14,6 +14,9 @@ use App\Enums\SettingType;
  */
 final readonly class SettingDeclaration
 {
+    /** The shape every setting's name has, lowerCamelCase, a regular expression without its delimiters: the key a path names a setting by. */
+    public const string NAME_PATTERN = '^[a-z][A-Za-z0-9]*$';
+
     /**
      * @param  string  $name  A lowerCamelCase name, unique across the system.
      * @param  SettingType  $type  Which getter reads it.
@@ -32,7 +35,7 @@ final readonly class SettingDeclaration
         public bool $secret = false,
         public bool $keyed = false,
     ) {
-        if (preg_match('/^[a-z][A-Za-z0-9]*$/', $name) !== 1) {
+        if (preg_match('/'.self::NAME_PATTERN.'/', $name) !== 1) {
             throw new \InvalidArgumentException("A setting's name is lowerCamelCase.");
         }
         $fits = match ($type) {
