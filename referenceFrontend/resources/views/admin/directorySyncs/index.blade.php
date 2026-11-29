@@ -4,10 +4,10 @@
     row names the part of the directory it follows (DirectorySyncWords, by the set's key, with $sets, what
     listPeopleSets gave, for a key the frontend does not know; empty where it was refused), its channel as
     "{chat service}: {channel}" with Private where it is, whether it removes people, when it last synced and
-    its status, and Stop syncing, a confirm that redraws the list in place. Add a directory sync opens the
-    form in a modal; it is drawn disabled, saying why, where $services (the chat services that sync
+    its status, and Stop syncing, a confirm that redraws the list in place. Add a directory sync leads to
+    its page; it is drawn disabled, saying why, where $services (the chat services that sync
     channels) is empty. Add and Stop syncing are drawn disabled where the person may not make their call
-    (createDirectorySync, $mayAdd; removeDirectorySync). The list is the part ListDirectorySyncs::PART: the pager, a save and a stop redraw
+    (createDirectorySync, $mayAdd; removeDirectorySync). The list is the part ListDirectorySyncs::PART: the pager and a stop redraw
     it, a stop's refusal drawn at its top. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync')
@@ -19,7 +19,7 @@
         {{ DirectorySyncWords::LINE }}
         <x-slot:actions>
             <x-permitted-action operation="createDirectorySync" :when="$services !== []" :label="DirectorySyncWords::ADD" testid="addDirectorySync" :words="$mayAdd ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
-                <x-button variant="primary" :href="route('admin.directorySyncs.new')" modal :target="\App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART" testid="addDirectorySync">{{ DirectorySyncWords::ADD }}</x-button>
+                <x-button variant="primary" :href="route('admin.directorySyncs.new')" testid="addDirectorySync">{{ DirectorySyncWords::ADD }}</x-button>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>

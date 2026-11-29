@@ -507,6 +507,7 @@ final class OperationReauthentications
         'readMailingList' => Reauthentication::None,
         'changeMailingList' => Reauthentication::None,
         'listMailingListMembers' => Reauthentication::None,
+        'readMailingListNeighbors' => Reauthentication::None,
         'requestListSubscription' => Reauthentication::None,
         'listPersonSubscriptions' => Reauthentication::None,
         'changePersonSubscription' => Reauthentication::None,

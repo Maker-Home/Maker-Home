@@ -7,10 +7,14 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\MailingLists\ShowMailingList;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
@@ -19,25 +23,33 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The mailing list pages (docs/design.md MSG-3, MSG-4, MIG-25), with the client faked: the Mailing lists
- * page with each list's type, recipients and status; the form that makes a computed list of a set, with
- * the record a set names chosen from the plans, roles, certifications or events, or a subscribed list
- * open to the public, a refused read drawn disabled, and the idempotency key it draws and sends again
- * after a sending whose outcome is not known; the form that changes one; a list's page with its details
- * and its recipients, paged in place, or a sentence for a person who may not see them; taking a list
- * over from the import and retiring it, each confirmed and redrawn in place; and each control a person
- * who may not manage lists is shown disabled.
+ * The mailing list pages (docs/design.md MSG-3, MSG-4, MIG-25, ADM-1, D317), with the client faked: the Mailing
+ * lists page with each list's type, recipients and status, each row leading to its page with the list's
+ * address; New mailing list, a page that is its form, which makes a computed list of a set, with the record a
+ * set names chosen from the plans, roles, certifications or events, or a subscribed list open to the public,
+ * a refused read drawn disabled, and the idempotency key it draws and sends again after a sending whose
+ * outcome is not known; a list's page, which is its form under the record head, stepping through the list,
+ * saved by Save with its version tag, a form sent as drawn calling nothing, with its recipients paged in
+ * place after the form, or a sentence for a person who may not see them; taking a list over from the import
+ * and deleting it from More, each confirmed and redrawn in place, keeping where the page was opened from;
+ * and each control a person who may not manage lists is shown disabled.
  */
 final class MailingListsScreensTest extends AdminScreenTestCase
 {
     /** The version tag a form sends back, as the record's read answers it. */
-    private const string TAG = '"r0000000000000000000000000000a5a5"';
+    private const string TAG = '"raa20a4fd88512d404a622f9eba6368d4"';
 
     /** A key a form sent. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
     /** Where the lists are read. */
     private const string LISTS = '/api/v1/mailingLists';
+
+    /** Where the list of mailing lists opened a page from, as its query keeps it. */
+    private const string FROM = '/admin/mailingLists?cursor=second';
+
+    /** Every permission of the mailing lists. */
+    private const array ALL = ['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit', 'messages.mailingListMember.view'];
 
     #[\Override]
     protected function setUp(): void
@@ -46,9 +58,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->app->instance(ClockInterface::class, new FixedClock(CarbonImmutable::parse('2030-01-15T12:00:00Z')));
     }
 
-    public function test_the_list_names_each_lists_type_recipients_and_status_and_offers_new(): void
+    public function test_the_list_names_each_lists_type_recipients_and_status_and_each_row_leads_to_its_page_with_the_lists_address(): void
     {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit']);
+        $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::LISTS, 200, A::list([
             self::list('news', 'Newsletter', 'subscribed', size: 40),
             self::list('members', 'All members', 'computed', ['set' => 'goodStanding', 'record' => null], size: 120),
@@ -56,15 +68,16 @@ final class MailingListsScreensTest extends AdminScreenTestCase
             self::list('imported', 'Imported announcements', 'subscribed', inCharge: 'source'),
         ], 'nextPage'));
 
-        $page = $this->get('/admin/mailingLists');
+        $page = $this->get('/admin/mailingLists?cursor=second');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Mailing lists');
         $page->assertSeeInOrder(['Name', 'Type', 'Recipients', 'Status']);
         $page->assertSeeInOrder(['Newsletter', 'Subscribed', '40', 'In use', 'All members', 'Computed', '120', 'In use', 'Old announcements', 'Retired', 'Imported announcements', 'Managed by the import']);
-        $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('news').'"', false);
-        $page->assertSee('href="http://localhost/admin/mailingLists/new" data-mh-modal data-mh-target="mailingListsList"', false);
+        $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('news').'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM).'"', false);
+        $page->assertSee('href="http://localhost/admin/mailingLists/new" data-testid="newMailingList"', false);
         $page->assertSee('data-mh-target="mailingListsList"', false)->assertSee('cursor=nextPage', false);
+        $this->assertSame('second', $this->api->callsTo('GET', self::LISTS)[0]['query']['cursor'] ?? null);
         InPlace::part((string) $page->getContent(), 'mailingListsList');
     }
 
@@ -81,16 +94,21 @@ final class MailingListsScreensTest extends AdminScreenTestCase
             $this->assertControlsDisabledNotLeftOut('/admin/mailingLists/'.A::id($word), [PermissionKey::MessagesMailingListView], function () use ($word, $charge): void {
                 $this->api->answer('GET', self::LISTS.'/'.A::id($word), 200, self::list($word, 'A list', 'subscribed', inCharge: $charge));
                 $this->api->answer('GET', self::LISTS.'/'.A::id($word).'/members', 200, A::list([]));
-            });
+            }, ['discard', 'discardItem']);
         }
         $this->signInHolding(['messages.mailingList.view']);
         $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $page = $this->get('/admin/mailingLists/'.A::id('news'));
-        foreach (['editMailingList', 'retireMailingList'] as $testid) {
-            self::assertControlDisabled($page, $testid);
-        }
+        $page = (string) $this->get('/admin/mailingLists/'.A::id('news'))->assertOk()->getContent();
+        $head = InPlace::part($page, 'mailingListHead');
+        InPlace::assertDisabledIn($head, 'save');
+        InPlace::assertDisabledIn($head, 'retireMailingList');
+        $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="mailingListFields">\s*<div class="form-hint mb-3" data-testid="mailingListNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#', $page);
         $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported', 'subscribed', inCharge: 'source'));
-        self::assertControlDisabled($this->get('/admin/mailingLists/'.A::id('imported')), 'takeOverMailingList');
+        InPlace::assertDisabledIn(InPlace::part((string) $this->get('/admin/mailingLists/'.A::id('imported'))->getContent(), 'mailingListHead'), 'takeOverMailingList');
+        $this->scriptChoices();
+        $new = (string) $this->get('/admin/mailingLists/new')->assertOk()->getContent();
+        InPlace::assertDisabledIn(InPlace::part($new, 'mailingListNewHead'), 'save');
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', $new, 'New mailing list draws its fields disabled.');
     }
 
     public function test_a_person_whose_role_does_not_view_the_lists_is_refused_the_list_and_the_api_is_not_asked(): void
@@ -119,7 +137,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::LISTS));
     }
 
-    public function test_the_new_form_offers_each_set_in_its_words_and_the_records_of_each_type(): void
+    public function test_new_mailing_list_is_a_page_under_the_head_that_offers_each_set_in_its_words_and_the_records_of_each_type(): void
     {
         $this->signInHolding(['messages.mailingList.create', 'messages.mailingList.edit']);
         $this->scriptChoices();
@@ -127,14 +145,21 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/mailingLists/new');
 
         self::assertAdminPage($form);
+        $html = (string) $form->getContent();
+        $head = InPlace::part($html, 'mailingListNewHead');
+        $this->assertStringContainsString('href="http://localhost/admin/mailingLists" title="Back to Mailing lists" data-testid="back"', $head);
+        $this->assertMatchesRegularExpression('#form="mailingListNewForm"[^>]*>\s*Create\s*<#', $head);
+        $this->assertStringNotContainsString('data-testid="discard"', $head, 'A new record\'s page has no Discard.');
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'It is a page, no modal.');
+        $this->assertMatchesRegularExpression('#<form id="mailingListNewForm"[^>]*action="http://localhost/admin/mailingLists"[^>]*data-mh-page#', $html);
         $form->assertSeeInOrder(['New mailing list', 'Name', 'Description', 'Type', 'Computed', 'Subscribed', 'People', 'Members in good standing', 'The holders of one certification', 'Instructors']);
         $form->assertSee('name="type" value="computed" required checked', false);
-        $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser cutter', 'Event', 'Intro to welding, 20 Jan 2030', 'Course', 'Lathe basics', 'Open to the public', 'Create mailing list']);
+        $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser cutter', 'Event', 'Intro to welding, 20 Jan 2030', 'Course', 'Lathe basics', 'Open to the public']);
         $form->assertDontSee('Old saw')->assertDontSee('Old forge');
         $form->assertSee('The people who completed one course')->assertSee('data-mh-shown-when="set:completedCourse"', false);
         $form->assertSee('data-mh-shown-when="set:certificationHolders"', false)->assertSee('data-mh-shown-when="type:subscribed"', false);
         $this->assertSame(['from' => '2029-12-16', 'until' => '2030-03-18', 'limit' => '200'], array_intersect_key($this->api->callsTo('GET', '/api/v1/events')[0]['query'], ['from' => 1, 'until' => 1, 'limit' => 1]));
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $form->getContent());
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', $html);
     }
 
     public function test_a_computed_list_is_made_of_a_set_with_the_record_of_its_type_or_with_none_and_goes_to_its_page(): void
@@ -189,7 +214,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="planId"', $form);
     }
 
-    public function test_a_refusal_goes_back_to_the_form_in_the_apis_words_and_an_unsure_one_keeps_its_key(): void
+    public function test_a_refusal_goes_back_to_the_new_page_in_the_apis_words_with_what_was_typed_and_an_unsure_one_keeps_its_key(): void
     {
         $this->signInHolding(['messages.mailingList.create', 'messages.mailingList.edit']);
         $this->scriptChoices();
@@ -200,56 +225,14 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($this->post('/admin/mailingLists', $fields), '/admin/mailingLists/new', 'That certification is not on record.');
         $this->post('/admin/mailingLists', $fields)->assertRedirect('/admin/mailingLists/new');
 
-        $this->get('/admin/mailingLists/new')->assertSee('value="'.self::KEY.'"', false)->assertSee('The member system is busy. Try again in a moment.');
+        $again = $this->get('/admin/mailingLists/new')->assertOk();
+        $again->assertSee('value="'.self::KEY.'"', false)->assertSee('The member system is busy. Try again in a moment.')->assertSee('value="Laser people"', false);
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part((string) $again->getContent(), 'mailingListNewHead'));
     }
 
-    public function test_an_edit_goes_with_the_tag_it_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_list_as_it_stands(): void
+    public function test_the_page_is_its_form_under_the_head_with_its_recipients_after_it_paged_in_place_and_delete_in_more(): void
     {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit']);
-        $drawn = '"raa20a4fd88512d404a622f9eba6368d4"';
-        $edit = url('/admin/mailingLists/'.A::id('news').'/edit');
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::list('news', 'News and notes', 'subscribed'));
-
-        $this->get($edit)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
-        $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['etag' => $drawn, 'name' => 'The newsletter'], [], [], InPlace::fromModal(url('/admin/mailingLists/'.A::id('news'))))->assertRedirect($edit);
-
-        $this->assertSame($drawn, $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['headers']['If-Match'] ?? null);
-        $form = $this->get($edit)->assertOk();
-        $form->assertSeeInOrder(['Edit News and notes', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
-        $form->assertSee('value="The newsletter"', false)->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
-    }
-
-    public function test_editing_a_list_starts_from_what_it_says_and_redraws_its_details_in_place(): void
-    {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit']);
-        $page = url('/admin/mailingLists/'.A::id('news'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: 'News.'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
-
-        $form = $this->get('/admin/mailingLists/'.A::id('news').'/edit');
-
-        self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Edit Newsletter', 'The type and the people are fixed once the list is made.', 'Name', 'Description', 'News.', 'Open to the public', 'Save']);
-        $form->assertSee('value="Newsletter"', false)->assertSee('name="openToPublic" value="1" checked', false)->assertDontSee('name="type"', false)->assertDontSee(IdempotencyKeys::FIELD);
-        $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['etag' => self::TAG, 'name' => 'The newsletter', 'description' => 'News.'], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->assertOk()->getContent();
-
-        $this->assertSame(['name' => 'The newsletter', 'description' => 'News.', 'openToPublic' => false], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['body']);
-        $this->assertStringContainsString('The newsletter', InPlace::parts($html, ShowMailingList::PARTS)['mailingListHead']);
-        InPlace::part($html, 'mailingListDetails');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The newsletter was changed.</div>', $html);
-    }
-
-    public function test_a_list_page_shows_its_details_and_its_recipients_with_their_people_paged_in_place(): void
-    {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingListMember.view', 'messages.mailingList.create', 'messages.mailingList.edit', 'members.person.view']);
+        $this->signInHolding([...self::ALL, 'members.person.view']);
         $id = A::id('laser');
         $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser cutter']], size: 2, description: 'Who may use the laser.'));
         $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
@@ -261,17 +244,187 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('GET', self::LISTS.'/'.$id.'/members', 200, A::list([]));
 
-        $page = $this->get('/admin/mailingLists/'.$id.'?cursor=here');
+        $page = $this->get('/admin/mailingLists/'.$id.'?cursor=here&'.ListAddress::FIELD.'='.rawurlencode('/admin/people'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Laser people', 'Edit', 'Delete', 'Details', 'Description', 'Who may use the laser.', 'Type', 'Computed', 'People', 'The holders of one certification: Laser cutter', 'Created', 'Status', 'In use']);
-        $page->assertSeeInOrder(['Recipients', '2 recipients', 'Email address', 'Person', 'alex@example.org', 'Alex Sample', 'sub@example.org', '—']);
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'"', false)->assertDontSee('Take over from the import');
+        $html = (string) $page->getContent();
+        $head = InPlace::part($html, 'mailingListHead');
+        $this->assertMatchesRegularExpression('#Laser people.*data-testid="mailingListStatus">In use<#s', $head);
+        $this->assertMatchesRegularExpression('#href="\#mailingListSection"[^>]*>Mailing list<.*href="\#recipientsSection"[^>]*>Recipients<#s', $head, 'The head links to both sections.');
+        $this->assertStringContainsString('form="mailingListForm"', $head);
+        $this->assertStringContainsString('Delete Laser people?', $head, 'Delete is in More.');
+        $this->assertStringContainsString('Nothing more is sent to it. It stays in the list as retired.', $head);
+        $this->assertStringNotContainsString('Take over', $head);
+        $this->assertStringNotContainsString('editMailingList', $html, 'The fields are open: there is no Edit.');
+        $form = InPlace::part($html, 'mailingListDetails');
+        $this->assertMatchesRegularExpression('#<form id="mailingListForm"[^>]*action="http://localhost/admin/mailingLists/'.$id.'\?'.preg_quote(ListAddress::FIELD.'='.rawurlencode('/admin/people'), '#').'"[^>]*data-mh-target="'.ShowMailingList::PARTS.'"#', $form);
+        $this->assertStringContainsString('<input type="hidden" name="_method" value="PATCH">', $form);
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form);
+        $this->assertStringContainsString('value="Laser people"', $form);
+        $this->assertMatchesRegularExpression('#name="description"[^>]*>Who may use the laser\.</textarea>#', $form);
+        $this->assertStringNotContainsString('name="openToPublic"', $form, 'A computed list asks nobody to join.');
+        $this->assertStringNotContainsString('name="type"', $form, 'The type is fixed once the list is made.');
+        $this->assertMatchesRegularExpression('#Type</dt>\s*<dd[^>]*>Computed</dd>\s*<dt class="col-5">People</dt>\s*<dd[^>]*>The holders of one certification: Laser cutter</dd>#', $form);
+        $this->assertStringContainsString('The type and the people are fixed once the list is made.', $form);
+        $this->assertSame(1, substr_count($html, 'In use'), 'Its status is drawn once, in the head.');
+        $page->assertSeeInOrder(['Recipients', 'Everyone on the list now', '2 recipients', 'Email address', 'Person', 'alex@example.org', 'Alex Sample', 'sub@example.org', '—']);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'"', false);
+        $this->assertStringNotContainsString('data-mh-read-again', $html);
         $this->assertSame('here', $this->api->callsTo('GET', self::LISTS.'/'.$id.'/members')[0]['query']['cursor'] ?? null);
-        $recipients = InPlace::part((string) $page->getContent(), ShowMailingList::RECIPIENTS);
-        $this->assertStringContainsString('cursor=nextAddress" rel="next" data-testid="nextPage" data-mh-target="mailingListRecipients"', $recipients);
+        $recipients = InPlace::part($html, ShowMailingList::RECIPIENTS);
+        $this->assertStringContainsString('?'.ListAddress::FIELD.'='.rawurlencode('/admin/people').'&amp;cursor=nextAddress" rel="next" data-testid="nextPage" data-mh-target="mailingListRecipients"', $recipients, 'The recipients\' pages keep where the page was opened from.');
 
         $this->get('/admin/mailingLists/'.$id)->assertSee('The holders of one certification: the record is no longer on record');
+    }
+
+    public function test_save_sends_the_name_the_description_and_the_tick_with_the_version_tag_and_redraws_the_page_in_place_keeping_where_it_was_opened_from(): void
+    {
+        $this->signInHolding(self::ALL);
+        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $page = url('/admin/mailingLists/'.A::id('news')).'?'.$kept;
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: 'News.'));
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
+        $this->scriptNeighbors('news');
+
+        $this->call('PATCH', '/admin/mailingLists/'.A::id('news').'?'.$kept, ['etag' => self::TAG, 'drawn' => '[]', 'name' => 'The newsletter', 'description' => 'News.'], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $done = session(AdminFeedback::DONE);
+        $parts = InPlace::parts((string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->assertOk()->getContent(), ShowMailingList::PARTS);
+
+        $call = $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0];
+        $this->assertSame(['name' => 'The newsletter', 'description' => 'News.', 'openToPublic' => false], $call['body'], 'What the old form sent: the box left unticked closes the list.');
+        $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
+        $this->assertSame('The newsletter was changed.', $done);
+        $this->assertStringContainsString('The newsletter', $parts['mailingListHead']);
+        $this->assertStringContainsString('value="The newsletter"', $parts['mailingListDetails']);
+    }
+
+    public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
+    {
+        $this->signInHolding(self::ALL);
+        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: "Line one.\nLine two."));
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
+        $this->scriptNeighbors('news');
+        $fields = self::fieldsOf((string) $this->get('/admin/mailingLists/'.A::id('news').'?'.$kept)->assertOk()->getContent());
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+
+        $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, $fields)->assertRedirect(url('/admin/mailingLists/'.A::id('news')).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, array_diff_key($fields, ['openToPublic' => true]));
+
+        $calls = $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'));
+        $this->assertCount(1, $calls, 'A form sent as drawn sends nothing; a changed one is sent once.');
+        $this->assertSame(['name' => 'Newsletter', 'description' => "Line one.\r\nLine two.", 'openToPublic' => false], $calls[0]['body']);
+    }
+
+    public function test_a_refusal_of_the_save_one_made_since_by_someone_else_among_them_is_drawn_in_the_form_with_what_was_typed(): void
+    {
+        $this->signInHolding(self::ALL);
+        $page = url('/admin/mailingLists/'.A::id('news'));
+        $drawn = '"r0000000000000000000000000000a5a5"';
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::list('news', 'News and notes', 'subscribed'));
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
+
+        $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['etag' => $drawn, 'drawn' => '[]', 'name' => 'The newsletter'], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertRedirect($page);
+        $again = $this->get($page)->assertOk();
+
+        $this->assertSame($drawn, $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['headers']['If-Match'] ?? null);
+        $again->assertSeeInOrder(['News and notes', 'data-testid="mailingListRefused"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $again->assertSee('value="The newsletter"', false)->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part((string) $again->getContent(), 'mailingListHead'));
+    }
+
+    public function test_the_page_opened_from_the_list_steps_through_it_and_a_way_back_that_is_not_a_page_of_the_admin_screens_is_not_followed(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news').'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('first'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'First list'],
+            'next' => ['id' => A::id('third'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Third list'],
+            'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+
+        $html = (string) $this->get('/admin/mailingLists/'.A::id('news').'?'.$kept)->assertOk()->getContent();
+        $untrusted = (string) $this->get('/admin/mailingLists/'.A::id('news').'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/mailingLists'))->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'mailingListHead');
+        $this->assertStringContainsString('href="'.e(self::FROM).'" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/mailingLists/'.A::id('first')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/mailingLists/'.A::id('third')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('2 of 3', $head);
+        $this->assertSame([], $this->api->callsTo('GET', self::LISTS.'/'.A::id('news').'/neighbors')[0]['query'], 'The list takes no filter.');
+        $this->assertStringContainsString('href="http://localhost/admin/mailingLists/'.A::id('news').'?'.$kept.'"', $head, 'Discard keeps the list.');
+        $this->assertStringContainsString('action="http://localhost/admin/mailingLists/'.A::id('news').'/retire?'.$kept.'"', $head, 'Delete keeps the list.');
+        $this->assertCount(1, $this->api->callsTo('GET', self::LISTS.'/'.A::id('news').'/neighbors'), 'A way back that is no list is not stepped through.');
+        $this->assertStringContainsString('href="http://localhost/admin/mailingLists" title="Back to Mailing lists" data-testid="back"', InPlace::part($untrusted, 'mailingListHead'), 'Back leads to Mailing lists.');
+        $this->assertStringNotContainsString('elsewhere.example" title', $untrusted);
+    }
+
+    public function test_a_list_in_the_imports_charge_has_no_save_and_is_taken_over_in_place_once_confirmed_keeping_where_it_was_opened_from(): void
+    {
+        $this->signInHolding(self::ALL);
+        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $page = url('/admin/mailingLists/'.A::id('imported')).'?'.$kept;
+        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed', inCharge: 'source'));
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('imported').'/members', 200, A::list([]));
+        $this->scriptNeighbors('imported');
+
+        $shown = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('POST', '/admin/mailingLists/'.A::id('imported').'/takeOver?'.$kept, ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
+
+        $head = InPlace::part($shown, 'mailingListHead');
+        $this->assertStringNotContainsString('data-testid="save"', $head, 'A list the import keeps has no Save.');
+        $this->assertStringContainsString('<fieldset disabled data-testid="mailingListFields">', $shown);
+        $this->assertStringContainsString('The import keeps this list. Nothing is sent to it until it is taken over.', InPlace::part($shown, 'mailingListDetails'));
+        $this->assertStringContainsString('Take over Imported announcements from the import?', $head);
+        $this->assertStringContainsString('From then on the list is kept here, and the import no longer changes it.', $head);
+        $this->assertStringContainsString('data-mh-target="mailingListHead mailingListDetails"', $head);
+        $this->assertStringNotContainsString('retireMailingList', $head);
+        $this->assertSame(['inCharge' => 'system'], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('imported'))[0]['body']);
+        $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('imported'))[0]['headers']['If-Match'] ?? null);
+        $this->assertStringNotContainsString('The import keeps this list.', InPlace::part($html, 'mailingListDetails'));
+        $this->assertStringContainsString('In use', InPlace::part($html, 'mailingListHead'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Imported announcements is now kept here. The import no longer changes it.</div>', $html);
+    }
+
+    public function test_delete_retires_the_list_in_place_once_confirmed_keeping_where_it_was_opened_from_and_a_refusal_is_said_in_the_apis_words(): void
+    {
+        $this->signInHolding(self::ALL);
+        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $page = url('/admin/mailingLists/'.A::id('news')).'?'.$kept;
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 422, A::refusal('inChargeElsewhere', 'The import keeps this list. Take it over before you change it.'));
+        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
+        $this->scriptNeighbors('news');
+
+        $shown = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire?'.$kept, ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
+        $refused = $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire?'.$kept, ['etag' => self::TAG], [], [], ['HTTP_REFERER' => $page]);
+
+        $this->assertStringContainsString('Delete Newsletter?', $shown);
+        $this->assertStringContainsString('data-mh-target="'.ShowMailingList::PARTS.'"', InPlace::part($shown, 'mailingListHead'), 'Delete names the part that holds the form, so the page asks first.');
+        $this->assertSame(['retired' => true], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['body']);
+        $this->assertMatchesRegularExpression('#data-testid="mailingListRetired">Retired <time[^>]*>15 Jan 2030, 09:30 UTC</time>\s*\. Nothing more is sent to it\.#', InPlace::part($html, 'mailingListDetails'));
+        $head = InPlace::part($html, 'mailingListHead');
+        $this->assertStringNotContainsString('retireMailingList', $head, 'A retired list has no More.');
+        $this->assertStringNotContainsString('data-testid="save"', $head, 'and no Save.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Newsletter was retired. Nothing more is sent to it.</div>', $html);
+        $refused->assertRedirect($page);
+        $this->get($page)->assertSee('The import keeps this list. Take it over before you change it.');
     }
 
     public function test_a_person_who_may_not_see_who_is_on_a_list_is_told_so(): void
@@ -281,59 +434,52 @@ final class MailingListsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/mailingLists/'.A::id('news'))->assertOk();
 
-        $page->assertSeeInOrder(['Open to the public', 'Yes', 'Recipients', 'You can\'t see who is on this list.'])->assertDontSee('Email address');
+        $page->assertSee('name="openToPublic" value="1" checked', false);
+        $page->assertSeeInOrder(['Open to the public', 'Recipients', 'You can\'t see who is on this list.'])->assertDontSee('Email address');
         $this->assertSame([], $this->api->callsTo('GET', self::LISTS.'/'.A::id('news').'/members'));
     }
 
-    public function test_a_list_in_the_imports_charge_is_taken_over_in_place_once_confirmed(): void
+    /**
+     * Script a list's place in the list of mailing lists, for every read: the only list.
+     *
+     * @param  string  $word  The word the list's id is made from.
+     */
+    private function scriptNeighbors(string $word): void
     {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit']);
-        $page = url('/admin/mailingLists/'.A::id('imported'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed', inCharge: 'source'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
-
-        $shown = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/mailingLists/'.A::id('imported').'/takeOver', ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
-
-        $head = InPlace::part($shown, 'mailingListHead');
-        $this->assertStringContainsString('The import keeps this list. Nothing is sent to it until it is taken over.', $head);
-        $this->assertStringContainsString('Take over Imported announcements from the import?', $head);
-        $this->assertStringContainsString('From then on the list is kept here, and the import no longer changes it.', $head);
-        $this->assertStringContainsString('data-mh-target="mailingListHead mailingListDetails"', $head);
-        $this->assertStringNotContainsString('data-testid="editMailingList"', $head);
-        $this->assertSame(['inCharge' => 'system'], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('imported'))[0]['body']);
-        $this->assertStringNotContainsString('The import keeps this list.', InPlace::part($html, 'mailingListHead'));
-        $this->assertStringContainsString('In use', InPlace::part($html, 'mailingListDetails'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Imported announcements is now kept here. The import no longer changes it.</div>', $html);
+        $this->api->fallback('GET', self::LISTS.'/'.A::id($word).'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
     }
 
-    public function test_a_list_is_retired_in_place_once_confirmed_and_a_refusal_is_said_in_the_apis_words(): void
+    /**
+     * What the page's form sends as it is drawn, as a browser sends it: each field that is not disabled, a box
+     * only where it is ticked, and a text area's line breaks as two characters.
+     *
+     * @param  string  $html  The page.
+     * @return array<string, mixed>
+     */
+    private static function fieldsOf(string $html): array
     {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingList.create', 'messages.mailingList.edit']);
-        $page = url('/admin/mailingLists/'.A::id('news'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 422, A::refusal('inChargeElsewhere', 'The import keeps this list. Take it over before you change it.'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form[data-testid="mailingListForm"]');
+        self::assertNotNull($form, 'The page draws the form.');
+        $pairs = [];
+        foreach ($form->querySelectorAll('input, select, textarea') as $field) {
+            $type = $field->getAttribute('type') ?? 'text';
+            if (! $field->hasAttribute('name') || in_array($field->getAttribute('name'), ['_method', '_token'], true) || $field->hasAttribute('disabled') || $field->closest('fieldset[disabled]') !== null
+                || $type === 'submit' || (in_array($type, ['checkbox', 'radio'], true) && ! $field->hasAttribute('checked'))) {
+                continue;
+            }
+            $value = match ($field->tagName) {
+                'TEXTAREA' => str_replace("\n", "\r\n", (string) $field->textContent),
+                'SELECT' => (string) (($field->querySelector('option[selected]') ?? $field->querySelector('option'))?->getAttribute('value') ?? ''),
+                default => (string) ($field->getAttribute('value') ?? ''),
+            };
+            $pairs[] = rawurlencode((string) $field->getAttribute('name')).'='.rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $fields);
 
-        $shown = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
-        $refused = $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire', ['etag' => self::TAG], [], [], ['HTTP_REFERER' => $page]);
-
-        $this->assertStringContainsString('Delete Newsletter?', $shown);
-        $this->assertStringContainsString('Nothing more is sent to it.', $shown);
-        $this->assertSame(['retired' => true], $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0]['body']);
-        $this->assertStringContainsString('Retired', InPlace::part($html, 'mailingListDetails'));
-        $head = InPlace::part($html, 'mailingListHead');
-        $this->assertStringNotContainsString('retireMailingList', $head);
-        $this->assertStringNotContainsString('editMailingList', $head);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Newsletter was retired. Nothing more is sent to it.</div>', $html);
-        $refused->assertRedirect($page);
-        $this->get($page)->assertSee('The import keeps this list. Take it over before you change it.');
+        /** @var array<string, mixed> $fields Each field by its name, nested as PHP reads a form. */
+        return $fields;
     }
 
     /**

@@ -1,8 +1,8 @@
 // A course's Synced course directory card (docs/design.md SLK-4, SLK-12), driven as an admin does on the
-// development site's samples: on a sample course with no directory sync, the card's Sync to button opens the
-// Directory sync form in a modal with its directory fixed to the course; a channel the chat plugin lists is
-// chosen, the one dialog that confirms it is you is answered, and the card lists the channel, Last synced
-// Not yet. A class of the course is then submitted from its roster, and the card, read again, lists the
+// development site's samples: on a sample course with no directory sync, the card's Sync to button leads to
+// the page that adds a directory sync, its directory fixed to the course; a channel the chat plugin lists is
+// chosen, the one dialog that confirms it is you is answered, and the course's page, where Sync leads back,
+// lists the channel on the card, Last synced Not yet. A class of the course is then submitted from its roster, and the card, read again, lists the
 // channel with its status. It needs one chat plugin enabled that syncs channels and lists at least one
 // channel not synced yet, and a sample course with a class whose attendance can be submitted.
 
@@ -28,13 +28,14 @@ test('an admin syncs a sample course to a channel, submits a class of it and see
     const add = card.getByTestId('addCourseDirectorySync');
     await expect(add).toHaveText(/^Sync to /);
     await add.click();
-    await expect(modal).toBeVisible();
-    await expect(modal.getByTestId('directorySyncFixedPart')).toContainText('Course directory: ');
+    const form = page.getByTestId('directorySyncForm');
+    await expect(form).toBeVisible();
+    await expect(form.getByTestId('directorySyncFixedPart')).toContainText('Course directory: ');
     await checkAccessibility(page);
-    const existing = modal.getByLabel('Existing channel');
+    const existing = form.getByLabel('Existing channel');
     const chosen = (await existing.locator('option').nth(1).textContent()).replace(/, private$/, '').trim();
     await existing.selectOption({ index: 1 });
-    await modal.getByRole('button', { name: 'Sync' }).click();
+    await page.getByTestId('save').click();
 
     await answerReauthentication(page, admin);
 

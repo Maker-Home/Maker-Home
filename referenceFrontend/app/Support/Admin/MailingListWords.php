@@ -10,6 +10,7 @@ use App\ApiClient\MailingListType;
 use App\ApiClient\MailingListView;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PeopleSetRecordType;
+use App\Enums\Tone;
 
 /**
  * What the mailing list screens say of a list (docs/design.md MSG-3, MIG-25): its type, its status and
@@ -46,6 +47,21 @@ final readonly class MailingListWords
             $list->retiredAt !== null => 'Retired',
             $list->inCharge !== MailingListCharge::System => self::IMPORTED,
             default => 'In use',
+        };
+    }
+
+    /**
+     * The tone a list's status is drawn in: a list in use in success, one the import keeps in warning, a retired
+     * one plain.
+     *
+     * @param  MailingListView  $list  The list.
+     */
+    public static function tone(MailingListView $list): Tone
+    {
+        return match (true) {
+            $list->retiredAt !== null => Tone::Neutral,
+            $list->inCharge !== MailingListCharge::System => Tone::Warning,
+            default => Tone::Success,
         };
     }
 

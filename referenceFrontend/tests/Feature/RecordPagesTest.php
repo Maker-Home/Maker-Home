@@ -79,9 +79,7 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FORMS_NOT_MOVED = [
-        'admin/directorySyncs/form.blade.php',
         'admin/keys/new.blade.php',
-        'admin/mailingLists/form.blade.php',
         'admin/profileFields/create.blade.php',
         'admin/profileFields/edit.blade.php',
         'portal/profile/edit.blade.php',
@@ -100,7 +98,6 @@ final class RecordPagesTest extends TestCase
         'admin/hooks/subscription.blade.php',
         'admin/imports/show.blade.php',
         'admin/keys/show.blade.php',
-        'admin/mailingLists/show.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
@@ -117,7 +114,6 @@ final class RecordPagesTest extends TestCase
         'admin/clients/show.blade.php',
         'admin/hooks/subscription.blade.php',
         'admin/keys/show.blade.php',
-        'admin/mailingLists/show.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/roles/show.blade.php',
@@ -136,7 +132,6 @@ final class RecordPagesTest extends TestCase
         'admin/hooks/subscription.blade.php',
         'admin/imports/show.blade.php',
         'admin/keys/show.blade.php',
-        'admin/mailingLists/show.blade.php',
         'admin/notifications/show.blade.php',
         'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',

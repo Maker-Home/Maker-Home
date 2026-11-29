@@ -50,8 +50,8 @@
     active, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
     the card but on a retired course, each drawn disabled where the admin may not make its call; "No
     instructors yet" for none) and its Synced course directory ($channel, CourseDirectorySyncCard: each
-    directory sync with Last synced, Status and Stop syncing, or "Not synced." with the button that opens
-    the Directory sync form in a modal; "You can't see directory syncs." where the admin may not see them).
+    directory sync with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
+    to the page that adds a directory sync; "You can't see directory syncs." where the admin may not see them).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
     everything under it (#courseBody), which holds the form, the instructors (#instructorsList) and its
@@ -335,7 +335,7 @@
                                 @php($addLabel = DirectorySyncWords::courseAdd($channel['services']))
                                 <x-slot:action>
                                     <x-permitted-action operation="createDirectorySync" :when="$channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['services'] === [] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
-                                        <x-button :href="route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id])" modal :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART" testid="addCourseDirectorySync">{{ $addLabel }}</x-button>
+                                        <x-button :href="route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id])" testid="addCourseDirectorySync">{{ $addLabel }}</x-button>
                                     </x-permitted-action>
                                 </x-slot:action>
                             @endif

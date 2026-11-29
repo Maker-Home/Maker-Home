@@ -19,15 +19,15 @@ use Illuminate\Http\Response;
  * `GET /admin/directorySyncs`: the Directory sync page (docs/design.md SLK-4): a page of the directory
  * syncs as listDirectorySyncs answers them, each with the part of the directory it follows, its channel
  * named with its chat service, whether it removes people, when it last synced and its status, with Stop
- * syncing on each row. Add a directory sync opens the form in a modal; it is drawn disabled where no chat
+ * syncing on each row. Add a directory sync leads to its page; it is drawn disabled where no chat
  * plugin that syncs channels is enabled ({@see DirectorySyncTransports}). Add and Stop syncing are drawn
  * disabled where the person may not manage directory syncs. A refused read of the syncs is drawn in the
  * list's place; a refused read of the sets leaves a part the frontend does not know named by its key in
- * words. The pager, a save and a stop redraw the list in place ({@see self::PART}).
+ * words. The pager and a stop redraw the list in place ({@see self::PART}).
  */
 final readonly class ListDirectorySyncs
 {
-    /** The part of the page the pager, a save and a delete redraw: the list with its pager. */
+    /** The part of the page the pager and a delete redraw: the list with its pager. */
     public const string PART = 'directorySyncsList';
 
     /**

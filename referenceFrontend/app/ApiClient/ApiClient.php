@@ -12818,6 +12818,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a mailing list stands in the list of mailing lists.
+     *
+     * `GET /api/v1/mailingLists/{mailingListId}/neighbors`, public.
+     *
+     * @param  string  $mailingListId  The mailing list's id.
+     * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readMailingListNeighbors(string $mailingListId, ?bool $takesSignUps = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($takesSignUps !== null) {
+            $query['takesSignUps'] = $takesSignUps ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/mailingLists/{mailingListId}/neighbors', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Ask for an address to join a mailing list.
      *
      * `POST /api/v1/mailingLists/{mailingListId}/subscribe`, public.

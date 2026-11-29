@@ -512,6 +512,7 @@ final class OperationPermissions
         'readMailingList' => ['permission' => PermissionKey::MessagesMailingListView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeMailingList' => ['permission' => PermissionKey::MessagesMailingListEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listMailingListMembers' => ['permission' => PermissionKey::MessagesMailingListMemberView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readMailingListNeighbors' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesMailingListView, PermissionKey::MessagesMailingListEdit]],
         'requestListSubscription' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listPersonSubscriptions' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'changePersonSubscription' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],

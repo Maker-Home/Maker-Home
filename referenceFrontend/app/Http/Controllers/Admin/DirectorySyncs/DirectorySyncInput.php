@@ -15,6 +15,7 @@ use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\MailingLists\MailingListInput;
 use App\Support\Admin\DirectorySyncWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MailingListWords;
 use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
@@ -63,6 +64,9 @@ final readonly class DirectorySyncInput
 
     /** The mark of a form sent with its set of people fixed. */
     public const string FIXED = 'fixed';
+
+    /** The longest value of the page's query its form is sent with. */
+    private const int LONGEST = 64;
 
     /**
      * The name of the select of one chat service's channels.
@@ -158,7 +162,8 @@ final readonly class DirectorySyncInput
 
     /**
      * The form's address a refusal opens again: with the set and its record fixed where the form was sent
-     * fixed, so it is drawn as it was.
+     * fixed, so it is drawn as it was, and where its page was opened from, from the query or, after the dialog
+     * that confirms it is the person, the form's fields ({@see OpenedFrom::keptOrSent()}), as a query value.
      *
      * @param  Request  $request  The form sent.
      * @param  UrlGenerator  $urls  The form's address.
@@ -166,9 +171,10 @@ final readonly class DirectorySyncInput
      */
     public static function formAgain(Request $request, UrlGenerator $urls, array $sets): string
     {
+        $kept = OpenedFrom::keptOrSent($request);
         $key = FormInput::text($request, MailingListInput::SET);
         if (FormInput::text($request, self::FIXED) !== '1' || $key === '') {
-            return $urls->route('admin.directorySyncs.new');
+            return $urls->route('admin.directorySyncs.new', $kept);
         }
         $query = [MailingListInput::SET => $key];
         $recordType = ($sets[$key] ?? null)?->recordType;
@@ -177,7 +183,46 @@ final readonly class DirectorySyncInput
             $query[$field] = FormInput::text($request, $field);
         }
 
-        return $urls->route('admin.directorySyncs.new', $query);
+        return $urls->route('admin.directorySyncs.new', [...$query, ...$kept]);
+    }
+
+    /**
+     * The query of the form's page that its form is sent with, so a refusal or the dialog that confirms it is the
+     * person draws the page as it was opened: the part of the directory its address fixes, by the set's key and
+     * its record's id, and where it was opened from ({@see OpenedFrom::kept()}), each only as a query value.
+     *
+     * @param  Request  $request  The page's request.
+     * @return array<string, string>
+     */
+    public static function query(Request $request): array
+    {
+        $query = [];
+        foreach ([MailingListInput::SET, ...array_map(static fn (PeopleSetRecordType $type): string => MailingListInput::recordField($type), PeopleSetRecordType::cases())] as $field) {
+            $value = FormInput::query($request, $field);
+            if ($value !== null && strlen($value) <= self::LONGEST) {
+                $query[$field] = $value;
+            }
+        }
+
+        return [...$query, ...OpenedFrom::kept($request)];
+    }
+
+    /**
+     * Where an add goes once the directory sync is made: the page of the course its part of the directory was
+     * fixed to, by the course's id the form was sent with, so the course's Synced course directory card shows
+     * it; the Directory sync page otherwise.
+     *
+     * @param  Request  $request  The form sent.
+     * @param  UrlGenerator  $urls  The course's page and the Directory sync page.
+     */
+    public static function addedTo(Request $request, UrlGenerator $urls): string
+    {
+        $courseId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Course));
+        if (FormInput::text($request, self::FIXED) !== '1' || $courseId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $courseId) !== 1) {
+            return $urls->route('admin.directorySyncs.index');
+        }
+
+        return $urls->route('admin.courses.show', ['courseId' => $courseId]);
     }
 
     /**

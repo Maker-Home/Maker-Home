@@ -5,32 +5,51 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\MailingLists;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\MailingListCharge;
 use App\ApiClient\MailingListType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\MailingListWords;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailingLists/{mailingListId}`: one mailing list (docs/design.md MSG-3, MSG-4, MIG-25): its
- * details, with the people a computed list follows in the words of listPeopleSets and the name of the
- * record it names, and its recipients now, each address with its person where it has one, paged in
- * place. A person who may not see who is on a list is told so, and the members are not read.
+ * `GET /admin/mailingLists/{mailingListId}`: one mailing list's page, which is its form (docs/design.md MSG-3,
+ * MSG-4, MIG-25, ADM-1, readMailingList), under its head. Opened from the list of mailing lists, whose address
+ * its link carries ({@see MailingListList}), it steps through that list (readMailingListNeighbors); opened from
+ * another page of the admin screens, Back alone leads there ({@see OpenedFrom}); opened any other way, Back
+ * alone leads to Mailing lists.
  *
- * Edit, Take over from the import and Retire are drawn disabled where the person may not manage lists.
- * Edit and Retire are offered while the list is in use and kept here; Take over while the import keeps
- * it, which the page also says above its details. Each redraws the head, with its actions, and the
- * details in place ({@see self::PARTS}).
+ * Its first section, Mailing list, holds its own fields, open and filled in, which the head's Save sends
+ * ({@see ChangeMailingList}): its name, what it is for, and for a subscribed list whether the public may ask to
+ * join it; its type, the people a computed list follows, in the words of listPeopleSets with the name of the
+ * record it names, and when it was made are text. A list the import keeps or a retired one draws its fields
+ * disabled and has no Save; a person who may not change lists sees them and Save disabled with the kit's
+ * words. More holds Delete for a list kept here, and Take over from the import for one the import keeps; a
+ * retired one has no More. Its second section, Recipients, holds its recipients now, each address with its
+ * person where it has one, paged in place, read only for a person who may see who is on a list, who is
+ * otherwise told so.
  */
 final readonly class ShowMailingList
 {
-    /** The parts a change of the list redraws: the head, with its actions and the import's line, and the details. */
+    /** The page's title where the API refuses it. */
+    public const string TITLE = 'Mailing list';
+
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'mailingListForm';
+
+    /** The parts Save, Discard, Delete and Take over redraw: the head, with its acts, and the part that holds the form. */
     public const string PARTS = 'mailingListHead mailingListDetails';
 
     /** The part the recipients' pager redraws. */
@@ -42,6 +61,8 @@ final readonly class ShowMailingList
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  MailingListChoices  $choices  The words of each set of people.
      * @param  RefusalsForPeople  $refusals  A refused read of the recipients, as the card shows it.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -50,20 +71,26 @@ final readonly class ShowMailingList
         private AdminAnswers $pages,
         private MailingListChoices $choices,
         private RefusalsForPeople $refusals,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the recipients' cursor.
+     * @param  Request  $request  The request, with where the page was opened from, the recipients' cursor and what the last sending of a form left.
      * @param  string  $mailingListId  The list's id.
      */
-    public function __invoke(Request $request, string $mailingListId): Response
+    public function __invoke(Request $request, string $mailingListId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $list = $this->api->readMailingList($mailingListId);
         if ($list instanceof Refusal) {
-            return $this->pages->refusedPage($list, 'readMailingList', 'Mailing list');
+            return $this->pages->refusedPage($list, 'readMailingList', self::TITLE);
         }
         $sets = $list->type === MailingListType::Computed ? $this->choices->sets() : [];
         $members = null;
@@ -71,11 +98,23 @@ final readonly class ShowMailingList
             $read = $this->api->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'), returnTotalSize: true);
             $members = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listMailingListMembers') : $read;
         }
+        $keptHere = MailingListWords::keptHere($list);
+        $mayChange = $this->access->mayCall('changeMailingList');
 
         return new Response($this->views->make('admin.mailingLists.show', [
             'list' => $list,
             'people' => MailingListWords::people($list, $sets instanceof ShownRefusal ? [] : $sets),
             'members' => $members,
+            'keptHere' => $keptHere,
+            'imported' => $list->retiredAt === null && $list->inCharge !== MailingListCharge::System,
+            'fieldsOpen' => $keptHere && $mayChange,
+            'saveWhyOff' => ! $keptHere || $mayChange ? null : NoPermission::WORDS,
+            'drawn' => ChangeMailingList::drawn($list),
+            'etag' => RecordTags::forForm($request, ChangeMailingList::FORM, $list->etag),
+            // The neighbors are read once the list is given, and only where the list of mailing lists opened it.
+            'steps' => $this->stepping->steps($request, MailingListList::ROUTE, MailingListList::OPERATION, $mailingListId, 'admin.mailingLists.show', 'mailingListId')
+                ?? OpenedFrom::backAlone($request, $this->urls->route(MailingListList::ROUTE), ListMailingLists::TITLE),
+            'kept' => OpenedFrom::kept($request),
         ])->render());
     }
 }

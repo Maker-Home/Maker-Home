@@ -17,15 +17,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/directorySyncs`: add a directory sync (docs/design.md SLK-4, createDirectorySync), from its
- * form ({@see DirectorySyncInput}), with the idempotency key the form drew, so a second press makes it once.
- * The API asks for a recent reauthentication: the modal then closes and the one dialog that confirms it
- * is you is drawn over the Directory sync page, whose one answer sends this form again as it was typed,
- * key and all ({@see FormOutcome::refused()}). Done, the browser goes back to the Directory sync page, or
- * to the course's page the form was opened on ({@see DirectorySyncInput::backTo()}), which the modal
- * redraws in place, saying "{chat service} channel {channel} is now synced." Refused, the form is drawn
- * again with the refusal in the API's words, what was typed put back, and its part of the directory fixed
- * where it was opened so ({@see DirectorySyncInput::formAgain()}).
+ * `POST /admin/directorySyncs/new`: add a directory sync (docs/design.md SLK-4, createDirectorySync), from its
+ * page ({@see DirectorySyncInput}), with the idempotency key the page drew, so a second press makes it once.
+ * The API asks for a recent reauthentication: the form is sent to the page's own address, which GET opens as
+ * the page, so the one dialog that confirms it is you is drawn over the page, and its one answer sends this
+ * form again as it was typed, key and all ({@see FormOutcome::refused()}). Done, the browser goes to the
+ * Directory sync page, or to the course's page its part of the directory was fixed to
+ * ({@see DirectorySyncInput::addedTo()}), saying "{chat service} channel {channel} is now synced." Refused,
+ * the page is drawn again with the refusal in the API's words, what was typed put back, its part of the
+ * directory fixed where it was opened so, and where it was opened from kept
+ * ({@see DirectorySyncInput::formAgain()}).
  */
 final readonly class AddDirectorySync
 {
@@ -63,6 +64,6 @@ final readonly class AddDirectorySync
             return $this->outcome->refused($request, $made, 'createDirectorySync', self::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, DirectorySyncInput::backTo($request, $this->urls, $this->urls->route('admin.directorySyncs.index')), DirectorySyncWords::added($made));
+        return $this->outcome->done($request, DirectorySyncInput::addedTo($request, $this->urls), DirectorySyncWords::added($made));
     }
 }

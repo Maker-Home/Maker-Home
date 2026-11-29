@@ -228,7 +228,6 @@ final class KitMarkupTest extends TestCase
             'admin/certifications/find.blade.php',
             'admin/closures/index.blade.php',
             'admin/courses/findInstructor.blade.php',
-            'admin/directorySyncs/form.blade.php',
             'admin/events/attendance.blade.php',
             'admin/events/findInstructor.blade.php',
             'admin/events/findRegistrant.blade.php',

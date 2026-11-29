@@ -12,6 +12,7 @@ use App\Enums\MailingLists\MailingListType;
 use App\Models\MailingLists\MailingList;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\TokenChoice;
@@ -189,6 +190,43 @@ final readonly class MailingListBook
      */
     public function readable(bool $readsEvery, PageRequest $request, ?bool $takesSignUps): Page|Refusal
     {
+        /** @var Page<MailingList>|Refusal */
+        return $this->pager->page($this->listQuery($readsEvery, $takesSignUps), $request);
+    }
+
+    /**
+     * A list's place in the lists the caller may read, as {@see readable()} gives them, from the same query: the
+     * lists on either side, its place and the total. A list the caller may not read is none of the caller's:
+     * one that takes no sign-up, asked by a caller who does not read every list. One the filter does not keep
+     * holds its place by its row key and is not in the list.
+     *
+     * @param  MailingList  $list  The list.
+     * @param  bool  $readsEvery  Whether the caller reads every list, as {@see readsEvery()} answers, asked
+     *                            once for the call.
+     * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.
+     * @return Neighbors<MailingList>|false False for a list the caller may not read.
+     */
+    public function neighbors(MailingList $list, bool $readsEvery, ?bool $takesSignUps): Neighbors|false
+    {
+        if (! $readsEvery && ! self::takesSignUps($list)) {
+            return false;
+        }
+
+        /** @var Neighbors<MailingList> */
+        return $this->pager->neighbors($this->listQuery($readsEvery, $takesSignUps), $list);
+    }
+
+    /**
+     * The lists the caller may read, as a page of them and a list's neighbors both read them: every list,
+     * retired ones included, for a caller who reads every list, and the lists that take a sign-up for anyone
+     * else, under the filter; the first made first, by row key, which is total and holds no null.
+     *
+     * @param  bool  $readsEvery  Whether the caller reads every list.
+     * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.
+     * @return Builder<Model> The pager takes any model's query.
+     */
+    private function listQuery(bool $readsEvery, ?bool $takesSignUps): Builder
+    {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = MailingList::query()->orderBy('id');
         if ($takesSignUps === true || ! $readsEvery) {
@@ -198,8 +236,7 @@ final readonly class MailingListBook
             $query->whereNot(self::takingSignUps(...));
         }
 
-        /** @var Page<MailingList>|Refusal */
-        return $this->pager->page($query, $request);
+        return $query;
     }
 
     /**

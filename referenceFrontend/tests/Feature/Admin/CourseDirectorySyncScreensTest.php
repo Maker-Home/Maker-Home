@@ -7,7 +7,9 @@ namespace Tests\Feature\Admin;
 use App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard;
 use App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -83,7 +85,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('Not synced.', $card);
         $this->assertStringContainsString('Everyone who completes a class of this course is added to the channel. Nobody is removed.', $card);
-        $this->assertStringContainsString('href="http://localhost/admin/directorySyncs/new?set=completedCourse&amp;courseId='.A::id('course').'" data-mh-modal="" data-mh-target="courseDirectorySync" data-testid="addCourseDirectorySync">Sync to Chat</a>', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/directorySyncs/new?set=completedCourse&amp;courseId='.A::id('course').'" data-testid="addCourseDirectorySync">Sync to Chat</a>', $card);
     }
 
     public function test_the_button_says_sync_to_a_channel_for_several_services_and_is_disabled_for_none(): void
@@ -100,14 +102,21 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $none->assertSee("You can't add a directory sync until a chat plugin that syncs channels is enabled.");
     }
 
-    public function test_add_opens_the_form_with_its_directory_fixed_to_the_course(): void
+    public function test_add_opens_the_page_with_its_directory_fixed_to_the_course_and_back_to_the_course(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->scriptForm();
+        $query = 'set=completedCourse&courseId='.A::id('course');
+        $from = ListAddress::FIELD.'='.rawurlencode($this->page());
 
-        $form = $this->get('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course'));
+        $this->from(url($this->page()))->get('/admin/directorySyncs/new?'.$query)->assertRedirect(url('/admin/directorySyncs/new').'?'.$query.'&'.$from);
+        $form = $this->get('/admin/directorySyncs/new?'.$query.'&'.$from);
 
         self::assertAdminPage($form);
+        $html = (string) $form->getContent();
+        $this->assertStringContainsString('href="'.e($this->page()).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'directorySyncNewHead'));
+        $this->assertStringContainsString('action="http://localhost/admin/directorySyncs/new?'.e($query).'&amp;'.$from.'"', $html, 'It is sent to its own address as it was opened.');
+        $form->assertSee('<input type="hidden" name="'.ListAddress::FIELD.'" value="'.e($this->page()).'">', false);
         $form->assertSee('data-testid="directorySyncFixedPart">Course directory: Laser cutting</p>', false)->assertSee('name="fixed" value="1"', false);
         $form->assertSee('<input type="hidden" name="set" value="completedCourse">', false);
         $form->assertSee('<input type="hidden" name="courseId" value="'.A::id('course').'">', false);
@@ -128,36 +137,38 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="fixed"', $unknown.$otherCourse);
     }
 
-    public function test_the_fixed_add_sends_the_set_and_the_course_and_redraws_the_card_in_place_or_goes_back_to_the_course(): void
+    public function test_the_fixed_add_sends_the_set_and_the_course_and_goes_to_the_course(): void
     {
         $this->signInHolding(self::MANAGES);
         $page = url($this->page());
+        $new = url('/admin/directorySyncs/new').'?set=completedCourse&courseId='.A::id('course').'&'.ListAddress::FIELD.'='.rawurlencode($this->page());
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
-        $this->scriptCourse([self::channel('laser', 'laser-cutting')]);
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
-        $this->call('POST', '/admin/directorySyncs', $fields, [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(CourseDirectorySyncCard::PART))->assertOk()->getContent();
-        $plain = $this->from($page)->post('/admin/directorySyncs', $fields);
+        $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($page);
+        $done = session(AdminFeedback::DONE);
+        $unfixed = $this->from($new)->post('/admin/directorySyncs/new', ['fixed' => ''] + $fields);
 
         $sent = $this->api->callsTo('POST', self::CHANNELS);
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'completedCourse', 'recordId' => A::id('course')], 'place' => 'C0LASER'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
-        $this->assertStringContainsString('laser-cutting', InPlace::part($html, CourseDirectorySyncCard::PART));
-        $this->assertStringContainsString('data-testid="done">Chat channel laser-cutting is now synced.</div>', $html);
-        $plain->assertRedirect($page);
+        $this->assertSame('Chat channel laser-cutting is now synced.', $done);
+        $unfixed->assertRedirect(url('/admin/directorySyncs'));
     }
 
-    public function test_a_refused_fixed_add_opens_the_form_fixed_again(): void
+    public function test_a_refused_fixed_add_opens_the_form_fixed_again_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
+        $this->api->answer('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
+        $from = ListAddress::FIELD.'='.rawurlencode($this->page());
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
-        $this->from(url($this->page()))->post('/admin/directorySyncs', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY], [AnswerModal::HEADER => '1'])
-            ->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course'));
+        $this->post('/admin/directorySyncs/new?'.$from, $fields)->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course').'&'.$from);
+        $this->post('/admin/directorySyncs/new', [ListAddress::FIELD => $this->page()] + $fields)->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course').'&'.$from);
     }
 
     public function test_stop_syncing_redraws_the_card_in_place(): void

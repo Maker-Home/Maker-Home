@@ -18,11 +18,12 @@ use Tests\Support\InPlace;
  * The Directory sync page (docs/design.md SLK-4), with the client faked: each directory sync with the part
  * of the directory it follows, its channel named with its chat service, whether it removes people, when it
  * last synced and its status; the empty list and a refused one; Add drawn disabled where no chat plugin
- * syncs channels; the form with one chat service and with two, saying how many channels it shows where the
- * chat services hold more, that adds an existing channel or a new one,
- * with the key it sends, again after the reauthentication the API asks; each refusal drawn in the modal,
- * one naming the channel's name under Name; Stop syncing confirmed and the list redrawn in place; and Add
- * and Stop syncing drawn disabled for a person who may view and not manage directory syncs.
+ * syncs channels; Add a directory sync, a page that is its form under the record head, with one chat service
+ * and with two, saying how many channels it shows where the chat services hold more, that adds an existing
+ * channel or a new one, with the key it sends, again after the reauthentication the API asks, drawn over the
+ * page, and kept when that dialog is cancelled; each refusal drawn on the page, one naming the channel's name
+ * under Name; Stop syncing confirmed and the list redrawn in place; and Add, Sync and Stop syncing drawn
+ * disabled for a person who may view and not manage directory syncs.
  */
 final class DirectorySyncsScreensTest extends AdminScreenTestCase
 {
@@ -66,7 +67,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Member directory', 'Chat: members', 'Private', 'Yes', '<time datetime="2030-01-15T09:30:00Z">', 'OK', 'Stop syncing'], false);
         $page->assertSeeInOrder(['Plan directory: Monthly plan', 'Chat: monthly', 'No', 'Not yet', 'Chat could not be reached. Nothing was changed, and the next sync tries again.']);
         $page->assertSee('Role directory: No longer on record')->assertSee('Instructor directory')->assertSee('The people registered for one course: Laser cutting');
-        $page->assertSee('href="http://localhost/admin/directorySyncs/new" data-mh-modal data-mh-target="directorySyncsList" data-testid="addDirectorySync"', false)->assertSee('cursor=nextPage', false);
+        $page->assertSee('href="http://localhost/admin/directorySyncs/new" data-testid="addDirectorySync"', false)->assertSee('cursor=nextPage', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="channelPrivate"'));
         InPlace::part((string) $page->getContent(), ListDirectorySyncs::PART);
         $called = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->callsBesideTheOrganization());
@@ -116,8 +117,14 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/directorySyncs/new');
 
         self::assertAdminPage($form);
+        $head = InPlace::part((string) $form->getContent(), 'directorySyncNewHead');
+        $this->assertStringContainsString('href="http://localhost/admin/directorySyncs" title="Back to Directory sync" data-testid="back"', $head);
+        $this->assertStringNotContainsString('data-testid="discard"', $head);
+        $this->assertMatchesRegularExpression('#<form id="directorySyncNewForm"[^>]*action="http://localhost/admin/directorySyncs/new"[^>]*data-mh-page#', (string) $form->getContent(), 'It is sent to its own address, as a page.');
+        $this->assertStringNotContainsString('data-mh-modal-body', (string) $form->getContent());
         $form->assertSeeInOrder(['Add a directory sync', 'Directory', 'Member directory', 'Plan directory', 'Role directory', 'Plan', 'Monthly plan', 'Role', 'Front desk', 'Chat service: Chat', 'Channel', 'An existing channel', 'A new channel', 'Existing channel', 'talk', 'quiet, private', 'Name', 'Private']);
-        $form->assertSee('People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.')->assertSee('>Sync</button>', false);
+        $form->assertSee('People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.');
+        $this->assertMatchesRegularExpression('#form="directorySyncNewForm"[^>]*>\s*Sync\s*<#', $head);
         $form->assertSee('name="place['.A::id('chatPlugin').']"', false)->assertSee('value="general-talk"', false)->assertDontSee('value="members"', false);
         $form->assertSee('<input type="hidden" name="pluginId" value="'.A::id('chatPlugin').'">', false)->assertSee('name="channelName"', false)->assertDontSee('newChannelDisabled');
         $chat = $this->api->callsTo('GET', self::CHAT);
@@ -157,7 +164,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#value="new"(?![^>]*checked)[^>]*>#', $form);
     }
 
-    public function test_an_existing_channel_is_synced_from_the_modal_with_its_key_and_the_list_redrawn(): void
+    public function test_an_existing_channel_is_synced_from_its_page_with_its_key_and_goes_to_the_list(): void
     {
         $this->signInHolding(self::MANAGES);
         $page = url('/admin/directorySyncs');
@@ -166,9 +173,9 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']]));
         $this->api->answer('GET', self::CHANNELS, 200, A::list([self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']])]));
 
-        $this->call('POST', '/admin/directorySyncs', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0TALK', A::id('otherChat') => 'C0ELSE'], 'set' => 'onPlan', 'planId' => A::id('monthly'), 'roleId' => A::id('front'), IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ListDirectorySyncs::PART))->assertOk()->getContent();
+        $this->from(url('/admin/directorySyncs/new'))->post('/admin/directorySyncs/new', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0TALK', A::id('otherChat') => 'C0ELSE'], 'set' => 'onPlan', 'planId' => A::id('monthly'), 'roleId' => A::id('front'), IdempotencyKeys::FIELD => self::KEY])
+            ->assertRedirect($page);
+        $html = (string) $this->get($page)->assertOk()->getContent();
 
         $sent = $this->api->callsTo('POST', self::CHANNELS);
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'onPlan', 'recordId' => A::id('monthly')], 'place' => 'C0TALK'], $sent[0]['body']);
@@ -183,7 +190,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('made', 'laser-people', ['set' => 'goodStandingOrGrace', 'record' => null], private: true));
 
-        $this->post('/admin/directorySyncs', ['channel' => 'new', 'pluginId' => A::id('chatPlugin'), 'channelName' => 'laser-people', 'channelPrivate' => '1', 'place' => [A::id('chatPlugin') => ''], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY])
+        $this->post('/admin/directorySyncs/new', ['channel' => 'new', 'pluginId' => A::id('chatPlugin'), 'channelName' => 'laser-people', 'channelPrivate' => '1', 'place' => [A::id('chatPlugin') => ''], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect('/admin/directorySyncs');
 
         $sent = $this->api->callsTo('POST', self::CHANNELS)[0];
@@ -192,32 +199,44 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertSame('Chat channel laser-people is now synced.', session(AdminFeedback::DONE));
     }
 
-    public function test_an_add_that_asks_a_reauthentication_closes_the_modal_and_is_sent_again_with_its_key_after_the_one_dialog(): void
+    public function test_an_add_that_asks_a_reauthentication_draws_the_dialog_over_its_page_and_is_sent_again_with_its_key_or_cancelled_with_it_kept(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+        $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
+        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->scriptChoices();
         $this->api->answer('POST', self::CHANNELS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'goodStandingOrGrace', 'record' => null]));
+        $this->api->answer('POST', self::CHANNELS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0TALK'], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
+        $new = url('/admin/directorySyncs/new');
 
-        $asked = $this->from('/admin/directorySyncs')->post('/admin/directorySyncs', $fields, [AnswerModal::HEADER => '1']);
+        $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($new);
 
-        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/directorySyncs');
-        $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
         $this->assertSame(['operationId' => 'createDirectorySync', 'pathParameters' => []], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
-        $dialog = app(Reauthentications::class)->dialogFor('/admin/directorySyncs');
-        $this->assertNotNull($dialog, 'The one dialog is kept for the Directory sync page under the modal.');
-        $this->from('/admin/directorySyncs')->post('/admin/directorySyncs', [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+        $dialog = app(Reauthentications::class)->dialogFor('/admin/directorySyncs/new');
+        $this->assertNotNull($dialog, 'The one dialog is kept for the page the form was sent from.');
+        $this->from($new)->post('/admin/directorySyncs/new', [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertRedirect('/admin/directorySyncs');
         $sent = $this->api->callsTo('POST', self::CHANNELS);
         $this->assertCount(2, $sent);
-        $this->assertSame($sent[0]['body'], $sent[1]['body'], 'The answer of the dialog sends the form the modal held.');
+        $this->assertSame($sent[0]['body'], $sent[1]['body'], 'The answer of the dialog sends the form the page held.');
         $this->assertSame([self::KEY, self::KEY], [$sent[0]['headers']['Idempotency-Key'], $sent[1]['headers']['Idempotency-Key']]);
+
+        $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($new);
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
+        $this->assertIsString($state, 'The dialog was drawn.');
+        $this->get('/confirm/cancel?state='.urlencode($state))->assertRedirect($new);
+        $html = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
+        $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $html, 'Cancelled, the page keeps its key, so a second Sync makes one.');
+        $this->assertCount(3, $this->api->callsTo('POST', self::CHANNELS));
     }
 
-    public function test_each_refusal_of_an_add_is_drawn_in_the_modal_in_the_servers_words_and_an_unsure_one_keeps_its_key(): void
+    public function test_each_refusal_of_an_add_is_drawn_on_its_page_in_the_servers_words_and_an_unsure_one_keeps_its_key(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
@@ -236,10 +255,10 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         }
         $body = '';
         foreach ($refusals as [, $code, $words]) {
-            $this->from('/admin/directorySyncs')->post('/admin/directorySyncs', $fields, [AnswerModal::HEADER => '1'])->assertRedirect('/admin/directorySyncs/new');
-            $body = (string) $this->get('/admin/directorySyncs/new', [AnswerModal::HEADER => '1'])->assertOk()->getContent();
+            $this->from(url('/admin/directorySyncs/new'))->post('/admin/directorySyncs/new', $fields)->assertRedirect('/admin/directorySyncs/new');
+            $body = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
 
-            $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*'.preg_quote(e($words), '#').'#s', $body, $code);
+            $this->assertMatchesRegularExpression('#data-testid="directorySyncRefused".*'.preg_quote(e($words), '#').'#s', $body, $code);
         }
         $this->assertStringContainsString('value="'.self::KEY.'"', $body);
     }
@@ -253,15 +272,15 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $words = 'A channel in Chat already has that name. Choose that channel, or another name.';
         $this->api->answer('POST', self::CHANNELS, 409, A::refusal('channelNameTaken', $words, ['channelName' => $words]));
 
-        $this->from('/admin/directorySyncs')->post('/admin/directorySyncs', ['channel' => 'new', 'pluginId' => A::id('chatPlugin'), 'channelName' => 'talk', 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY], [AnswerModal::HEADER => '1'])
+        $this->from(url('/admin/directorySyncs/new'))->post('/admin/directorySyncs/new', ['channel' => 'new', 'pluginId' => A::id('chatPlugin'), 'channelName' => 'talk', 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect('/admin/directorySyncs/new');
-        $body = (string) $this->get('/admin/directorySyncs/new', [AnswerModal::HEADER => '1'])->assertOk()->getContent();
+        $body = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="channelName".*?'.preg_quote(e($words), '#').'#s', $body);
         $this->assertMatchesRegularExpression('#value="new"\s*required checked#', $body);
     }
 
-    public function test_a_refused_read_of_the_chat_channels_is_drawn_in_the_modal_with_no_form(): void
+    public function test_a_refused_read_of_the_chat_channels_is_drawn_on_the_page_with_no_form_and_no_sync(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->api->answer('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
@@ -269,7 +288,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
 
         $page = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-mh-modal-body', $page);
+        $this->assertStringNotContainsString('data-testid="save"', InPlace::part($page, 'directorySyncNewHead'));
         $this->assertStringContainsString('The chat service did not answer. Try again in a moment.', $page);
         $this->assertStringNotContainsString('data-testid="directorySyncForm"', $page);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/peopleSets'));
@@ -346,6 +365,13 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'addDirectorySync');
         self::assertControlDisabled($page, 'stopDirectorySync');
         $this->assertControlsDisabledNotLeftOut('/admin/directorySyncs', [PermissionKey::MessagesDirectorySyncView], $script);
+        $this->signInHolding(['messages.directorySync.view', 'messages.chatChannel.view', 'messages.mailingList.view']);
+        $script();
+        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->scriptChoices();
+        $new = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
+        InPlace::assertDisabledIn(InPlace::part($new, 'directorySyncNewHead'), 'save');
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', $new, 'Its fields are drawn disabled.');
     }
 
     /**

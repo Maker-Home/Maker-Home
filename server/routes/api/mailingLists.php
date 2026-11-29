@@ -28,8 +28,10 @@ use App\Http\Controllers\Api\MailingLists\ListMailingLists;
 use App\Http\Controllers\Api\MailingLists\ListPeopleSets;
 use App\Http\Controllers\Api\MailingLists\ListPersonSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
+use App\Http\Controllers\Api\MailingLists\ReadMailingListNeighbors;
 use App\Http\Controllers\Api\MailingLists\RequestListSubscription;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -136,6 +138,16 @@ Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/mailingLists/{mailingListId}', [ReadMailingList::class, '__invoke'])->middleware($view(CheckPermission::byPath()));
+// A list's place in the list of mailing lists, read as the list is: anyone steps through the lists the list gives
+// them, and a list outside the caller's sight is refused as reading it is (ADM-1).
+Route::get('/mailingLists/{mailingListId}/neighbors', [ReadMailingListNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    AlsoAsks::using('messages.mailingList.view', 'messages.mailingList.edit'),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
 Route::patch('/mailingLists/{mailingListId}', [ChangeMailingList::class, '__invoke'])->middleware([
     ...$manage,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),

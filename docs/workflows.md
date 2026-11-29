@@ -788,7 +788,7 @@ This is built, on the server and on the Access record page, which marks an ask a
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation, and it is then granted only to a person who also meets what that area requires (ACC-30).
 5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved. A tool's and an area's lines are set in the group Age rules of its page (`design.md` AGE-4).
 
-A course's name, description, prices, materials fee, length and seats, as one pricing level, are built with the first slice of events (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the course's page, in the card Synced course directory: Sync to {service} opens the Directory sync form with its directory fixed to the course (SLK-12).
+A course's name, description, prices, materials fee, length and seats, as one pricing level, are built with the first slice of events (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the course's page, in the card Synced course directory: Sync to {service} leads to the page that adds a directory sync, with its directory fixed to the course (SLK-12).
 
 **Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, CERT-15, ACC-30, EVT-1, AGE-4, AGE-10, PRM-3, PRM-7, PRM-13, SLK-12.
 

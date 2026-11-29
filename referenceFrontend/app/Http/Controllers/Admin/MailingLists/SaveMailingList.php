@@ -10,19 +10,16 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/mailingLists` and `PATCH /admin/mailingLists/{mailingListId}`: make a mailing list, or
- * change one's name, what it is for and whether the public may ask to join it (docs/design.md MSG-3),
- * from its form ({@see MailingListInput}). A new list goes on to its own page, another record; a change
- * goes back to the list's page, which the modal then redraws in place. A new one's form carries the
- * idempotency key its page drew, so a second press makes no second list. A refusal goes back to the form
- * in the API's words, with what was typed put back.
+ * `POST /admin/mailingLists`: make a mailing list (docs/design.md MSG-3, createMailingList), from New mailing
+ * list ({@see MailingListInput::toCreate()}), and go on to its page. The form carries the idempotency key its
+ * page drew, so a second press makes no second list. The operation asks no reauthentication. A refusal goes
+ * back to New mailing list in the API's words, with what was typed put back.
  */
 final readonly class SaveMailingList
 {
@@ -46,13 +43,9 @@ final readonly class SaveMailingList
      * Send it.
      *
      * @param  Request  $request  The form.
-     * @param  ?string  $mailingListId  The list changed, from the path; null for a new one.
      */
-    public function __invoke(Request $request, ?string $mailingListId = null): RedirectResponse
+    public function __invoke(Request $request): RedirectResponse
     {
-        if ($mailingListId !== null) {
-            return $this->change($request, $mailingListId);
-        }
         $backTo = $this->urls->route('admin.mailingLists.new');
         $sets = $this->choices->sets();
         $create = MailingListInput::toCreate($request, $sets instanceof ShownRefusal ? [] : $sets);
@@ -67,30 +60,5 @@ final readonly class SaveMailingList
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.mailingLists.show', ['mailingListId' => $made->id]), $made->name.' was created.');
-    }
-
-    /**
-     * Change a list.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $mailingListId  The list.
-     */
-    private function change(Request $request, string $mailingListId): RedirectResponse
-    {
-        $backTo = $this->urls->route('admin.mailingLists.edit', ['mailingListId' => $mailingListId]);
-        $list = $this->api->readMailingList($mailingListId);
-        if ($list instanceof Refusal) {
-            return $this->outcome->refused($request, $list, 'readMailingList', self::FORM, $backTo);
-        }
-        $etag = RecordTags::sent($request);
-        if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeMailingList', self::FORM, $backTo);
-        }
-        $changed = $this->api->changeMailingList($mailingListId, MailingListInput::toChange($request, $list), $etag);
-        if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeMailingList', self::FORM, $backTo);
-        }
-
-        return $this->outcome->done($request, $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId]), $changed->name.' was changed.');
     }
 }

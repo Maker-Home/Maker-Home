@@ -5160,6 +5160,26 @@ final class ApiPool
     }
 
     /**
+     * Read where a mailing list stands in the list of mailing lists.
+     *
+     * `GET /api/v1/mailingLists/{mailingListId}/neighbors`, public.
+     *
+     * @param  string  $mailingListId  The mailing list's id.
+     * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readMailingListNeighbors(string $mailingListId, ?bool $takesSignUps = null): PendingCall
+    {
+        $query = [];
+        if ($takesSignUps !== null) {
+            $query['takesSignUps'] = $takesSignUps ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readMailingListNeighbors', strtr('/api/v1/mailingLists/{mailingListId}/neighbors', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read what a person is sent of the mailing lists.
      *
      * `GET /api/v1/people/{personId}/listSubscriptions`, built in for own and scopeSubject.
