@@ -290,6 +290,22 @@ dialog.mh-confirm::backdrop {
     min-height: var(--mh-control-small);
 }
 
+/* The record head's row of small buttons is the same size in every area: the way back and the stepping, More,
+   Discard and Save are as small on a member's page as on an admin's. The boxes that More opens keep the area's size. */
+.mh-area-public .mh-record-head__steps .btn,
+.mh-area-member .mh-record-head__steps .btn,
+.mh-area-public .mh-record-head__actions > .btn-sm,
+.mh-area-member .mh-record-head__actions > .btn-sm,
+.mh-area-public .mh-record-head__actions > details > summary.btn-sm,
+.mh-area-member .mh-record-head__actions > details > summary.btn-sm,
+.mh-area-public .mh-record-head__saves .btn-sm,
+.mh-area-member .mh-record-head__saves .btn-sm {
+    --tblr-btn-padding-x: 0.75rem;
+    --tblr-btn-padding-y: 0.4375rem;
+    --tblr-btn-font-size: 0.75rem;
+    min-height: 2rem;
+}
+
 .mh-area-public .form-control,
 .mh-area-member .form-control {
     --tblr-control-border-radius: var(--mh-radius-control);
