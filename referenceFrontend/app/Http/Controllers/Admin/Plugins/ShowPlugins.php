@@ -11,6 +11,9 @@ use App\ApiClient\PluginState;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -34,6 +37,8 @@ final readonly class ShowPlugins
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  CurrentPerson  $permissions  Whether the person is shown plugins' states.
+     * @param  ListRegistry  $lists  The list as it declares itself.
+     * @param  ListBars  $bars  The list's address, which each plugin's link carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -41,6 +46,8 @@ final readonly class ShowPlugins
         private IntegrationScreenAnswers $answers,
         private UrlGenerator $urls,
         private CurrentPerson $permissions,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
@@ -57,6 +64,7 @@ final readonly class ShowPlugins
             return $this->answers->unreadable($answer, 'listPlugins', 'Plugins');
         }
         $filters = array_filter(['capability' => $capability?->value, 'state' => $state?->value]);
+        $list = $this->lists->named(InstalledPluginList::ROUTE, InstalledPluginList::OPERATION);
 
         return $this->views->make('admin.plugins.index', [
             'plugins' => $answer->items,
@@ -64,6 +72,7 @@ final readonly class ShowPlugins
             'state' => $state,
             'states' => $this->permissions->mayCall('listPlugins') ? PluginState::cases() : [],
             'listPage' => $answer,
+            'from' => $this->bars->from($list, ListReader::read($list, $request->query->all())),
             'firstPage' => $this->urls->route('admin.plugins', $filters),
             'previousPage' => $answer->previousCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->previousCursor]),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->nextCursor]),

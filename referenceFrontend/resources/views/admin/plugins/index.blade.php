@@ -9,7 +9,8 @@
     and the choices of status are $states, every status for a person who may see them and none for
     anyone else, who is drawn no choices. A plugin whose files are missing is drawn from its record: its name,
     not a link since it has no page, a few words saying its files are missing, and Disable, which brings the
-    person back here. On a phone the table stacks.
+    person back here. Every other plugin's name leads to its page with the list's address ($from), so the page
+    steps through the list as it was filtered. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\PluginState;
@@ -61,7 +62,7 @@
                             </td>
                             @continue
                         @endif
-                        <td><a href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id]) }}">{{ $plugin->name }}</a></td>
+                        <td><a href="{{ route('admin.plugins.show', ['pluginId' => $plugin->id, ...$from]) }}">{{ $plugin->name }}</a></td>
                         <td>{{ IntegrationWords::capability($plugin->capability) }}</td>
                         <td>
                             @if ($settings === null)

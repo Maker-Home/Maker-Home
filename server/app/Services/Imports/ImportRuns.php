@@ -26,6 +26,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Imports\ImportComparisonLine;
@@ -486,14 +487,7 @@ final readonly class ImportRuns
      */
     public function page(ImportRunFilter $filter, PageRequest $page): Page|Refusal
     {
-        $query = $this->rows()->orderByDesc('id');
-        if ($filter->pluginId !== null) {
-            $query->whereIn('plugin_id', PluginRecord::query()->select('id')->where('public_id', $filter->pluginId)->toBase());
-        }
-        if ($filter->state !== null) {
-            $query->where('state', $filter->state->value);
-        }
-        $found = $this->pager->page($query, $page);
+        $found = $this->pager->page($this->listQuery($filter), $page);
         if ($found instanceof Refusal) {
             return $found;
         }
@@ -501,6 +495,44 @@ final readonly class ImportRuns
         $rows = $found->items;
 
         return $found->withItems($this->views(array_map(self::record(...), $rows)));
+    }
+
+    /**
+     * Where a run stands in the list of runs as the same filters keep it, read from the same query as a page of
+     * it ({@see self::page()}): the runs on either side of it, its place and the total. A run the filters do not
+     * keep keeps its place by its row key and is answered as not in the list.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @param  ImportRunFilter  $filter  Which runs.
+     * @return Neighbors<ImportRunRecord>
+     *
+     * @throws \LogicException When a stored id is not a public id.
+     */
+    public function neighbors(ImportRunRecord $run, ImportRunFilter $filter): Neighbors
+    {
+        $placed = new \stdClass;
+        $placed->id = $run->id;
+
+        return $this->pager->neighbors($this->listQuery($filter), $placed)->map(static fn (mixed $row): ImportRunRecord => self::record((object) $row));
+    }
+
+    /**
+     * The query of every run a list's filters keep, the newest first: the list pages it, and a run's place is
+     * read from it.
+     *
+     * @param  ImportRunFilter  $filter  Which runs.
+     */
+    private function listQuery(ImportRunFilter $filter): Builder
+    {
+        $query = $this->rows()->orderByDesc('id');
+        if ($filter->pluginId !== null) {
+            $query->whereIn('plugin_id', PluginRecord::query()->select('id')->where('public_id', $filter->pluginId)->toBase());
+        }
+        if ($filter->state !== null) {
+            $query->where('state', $filter->state->value);
+        }
+
+        return $query;
     }
 
     /**

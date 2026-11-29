@@ -2,7 +2,8 @@
 
 /*
  * The operations of the plugins tag (docs/design.md INT-2, INT-4, INT-6, INT-11, INT-12, INT-15,
- * ADM-4, R575): the installed plugins, each one's page, its settings, its state, its test and its faults.
+ * ADM-4, ADM-1, R575): the installed plugins, each one's page and its place in their list, its settings, its state,
+ * its test and its faults.
  * The list and a plugin's page ask the permission to open them, and each section of a page asks its own
  * besides, in the answer. Loaded under /api/v1 in the api group.
  */
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\Plugins\EnablePlugin;
 use App\Http\Controllers\Api\Plugins\ListPluginFaults;
 use App\Http\Controllers\Api\Plugins\ListPlugins;
 use App\Http\Controllers\Api\Plugins\ReadPlugin;
+use App\Http\Controllers\Api\Plugins\ReadPluginNeighbors;
 use App\Http\Controllers\Api\Plugins\TestPlugin;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -40,6 +42,12 @@ Route::get('/plugins', [ListPlugins::class, '__invoke'])->middleware([
 ]);
 Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
     CheckPermission::byPath(), AlsoAsks::using('system.pluginSetting.view'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/plugins/{pluginId}/neighbors', [ReadPluginNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'plugin'), AlsoAsks::using('system.pluginSetting.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

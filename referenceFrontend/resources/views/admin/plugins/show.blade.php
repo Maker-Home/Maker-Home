@@ -1,32 +1,65 @@
 {{--
-    One plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin): the sections the API answers, in
-    their order, and nothing else (docs/design.md R575). A person shown no settings sees no status, no
-    action and no setting.
+    One plugin's page, which is its form (App\Http\Controllers\Admin\Plugins\ShowPlugin, docs/design.md R575).
+    Under its head (<x-record-head>, the part #pluginHead), which stays in view: the way back and stepping
+    ($steps), the plugin's own name, and in its line its one status word: the status, or, where the plugin is
+    not used here, No dev mode for one held back only because this is a development site and Not used for
+    any other reason, with the server's reason in a notice under the head (#pluginUnfit); for a person shown
+    no settings, its type in words. Save, which sends the form, with Discard, drawn disabled with $saveWhyOff
+    where the person may not change the settings, and More. More holds Test the connection, where it can run,
+    with the idempotency key the page drew ($testKey), redrawing the head and the recent problems
+    (ShowPlugin::TEST), and the plugin's one plain switch: Enable where it is not on, at the first press, and
+    Disable where it is on, behind an "are you sure", each with the plugin's version tag as it was read and
+    refused in place in the server's words, redrawing the head, the notice, what it is and the form
+    (ShowPlugin::STATE), the page asking first where the form holds changes not saved. Each is drawn
+    disabled, with the kit's sentence, where the person may not make its call. A person shown no settings
+    is drawn no act, no Save and no setting.
 
-    Where the settings are shown, its actions lead, in the page's header, each drawn disabled, with the
-    kit's sentence, where the person may not make its call. Its state is
-    On or Off, with one plain control: Enable where it is off, and Disable behind an "are you sure" where
-    it is on, refused in place in the server's words. Test where it can run. Its one status word
-    stands under the title: the status, or, where the plugin is not used here, No dev mode available for one held back only because this is a development site and Not used for any
-    other reason, with the server's reason in a notice above everything else. Each acts in place: a change
-    of state redraws the head, the notice and what it is (ShowPlugin::STATE), and Test the head and
-    the recent problems (ShowPlugin::TEST). What a press did, and its refusal whatever form it names, is the page's
-    notice (<x-notices>).
-
-    Then each section: the problems with its settings the plugin reports, first, each a notice
-    (admin.plugins.sections.problems), its settings, keys and recent problems (admin.plugins.sections.settings), its facts
-    as a short list (admin.plugins.sections.facts), and an import source's runs
-    (admin.plugins.sections.importRuns).
+    Then the problems with its settings the plugin reports, each a notice in the plugin's own words
+    (admin.plugins.sections.problems). Then the sections, the first the form's, the others in the order the
+    read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
+    a type this frontend does not know passed over. Settings and keys, in the part #pluginSettings: the
+    form (#pluginSettingsForm, PATCH to the page's own address), with the version tag, its refusal, the place
+    the page was opened from as a hidden field, the dev-mode line and the fields
+    (admin.plugins.sections.settingsFields), inside a fieldset disabled with the kit's words where the person
+    may not change them; a plugin with no setting an admin may change has no form, and says so. A form that
+    holds a key's field is sent as a page (public/assets/parts.js), any other in place. After the form, at
+    the settings' place, as text: about this plugin (#pluginManifest, admin.plugins.sections.manifest) and its
+    recent problems (#faultsList, admin.plugins.sections.faults) a page at a time; at their own places, its
+    facts (admin.plugins.sections.facts) and an import source's runs (admin.plugins.sections.importRuns). What a
+    press did, and a refusal not drawn beside the form, is the page's notice (<x-notices>).
 --}}
 @php
+    use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
+    use App\Http\Controllers\Admin\Plugins\ShowPlugin;
     use App\ApiClient\PluginSectionType;
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
+    use App\Support\Admin\Lists\ListAddress;
+    use App\Support\Admin\RecordTags;
+    use App\Support\Kit\NoPermission;
+    $hasForm = $settings !== null && $changeable !== [];
+    $saveRefusal = $formFaults->refusalFor(ChangePluginSettings::FORM);
+    // The settings, the record's form, are the first section; the others follow in the read's order.
+    $sections = $settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : [];
+    foreach ($types as $type) {
+        $sections += match (true) {
+            $type === PluginSectionType::Settings && $settings !== null => ['pluginManifest' => 'About this plugin', 'faultsList' => 'Recent problems'],
+            $type === PluginSectionType::Facts && $facts !== [] => ['pluginFacts' => 'At a glance'],
+            $type === PluginSectionType::ImportRuns && $importRuns !== null => ['pluginImportRuns' => 'Import runs'],
+            default => [],
+        };
+    }
+    $tone = $settings === null ? \App\Enums\Tone::Neutral : ($settings->fits ? IntegrationWords::pluginStateTone($settings->state) : \App\Enums\Tone::Danger);
 @endphp
 <x-notices.from every-refusal />
 <x-layouts.admin :title="$plugin->name">
-    <div id="pluginHead" data-mh-part>
-        <x-page-header :title="$plugin->name" :back="route('admin.plugins')" back-label="Plugins">
+    <x-slot:scripts>
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-record-head :title="$plugin->name" :steps="$steps" part="pluginHead" :form="$hasForm ? ShowPlugin::FORM_ID : null" :save-why-off="$saveWhyOff"
+                   :discard="route('admin.plugins.show', ['pluginId' => $plugin->id, ...$kept])" :redraw="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE" :changed="$formFaults->form === ChangePluginSettings::FORM"
+                   :sections="count($sections) > 1 ? $sections : []" :tone="$tone">
+        <x-slot:line>
             @if ($settings !== null)
                 @if ($settings->fits)
                     <x-status :tone="IntegrationWords::pluginStateTone($settings->state)" data-testid="pluginState">{{ IntegrationWords::pluginState($settings->state) }}</x-status>
@@ -37,58 +70,101 @@
                     <x-status tone="danger" data-testid="pluginUnfit">{{ IntegrationWords::notUsed($settings, true) }}</x-status>
                 @endif
             @else
-                <span class="text-secondary">{{ IntegrationWords::capability($plugin->capability) }}</span>
+                <span class="text-secondary" data-testid="pluginType">{{ IntegrationWords::capability($plugin->capability) }}</span>
             @endif
+        </x-slot:line>
+        @if ($settings !== null)
             <x-slot:actions>
-                @if ($settings !== null)
-                    @if ($settings->state === PluginState::InUse)
-                        <x-permitted-action operation="disablePlugin" label="Disable" testid="switchOffForm">
-                            <x-confirm-action id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="route('admin.plugins.disable', ['pluginId' => $plugin->id])" :target="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE"
-                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)">
-                                <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
-                                <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
-                            </x-confirm-action>
-                        </x-permitted-action>
-                    @endif
-                    @if ($settings->state !== PluginState::InUse)
-                        <x-permitted-action operation="enablePlugin" label="Enable" testid="switchOnForm">
-                            <form method="post" action="{{ route('admin.plugins.enable', ['pluginId' => $plugin->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE }}" data-testid="switchOnForm">
-                                @csrf
-                                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)" />
-                                <x-button variant="primary">Enable</x-button>
-                            </form>
-                        </x-permitted-action>
-                    @endif
-                    @if ($settings->fits)
-                        <x-permitted-action operation="testPlugin" label="Test" testid="testForm">
-                            <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::TEST }}" data-testid="testForm">
-                                @csrf
-                                <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
-                                <x-button>Test</x-button>
-                            </form>
-                        </x-permitted-action>
-                    @endif
+                @if ($settings->fits)
+                    <x-permitted-action item operation="testPlugin" label="Test the connection" testid="testForm">
+                        <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::TEST }}" data-testid="testForm">
+                            @csrf
+                            <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
+                            @isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset
+                            <x-dropdown.item testid="testForm" title="It uses the settings as saved, and reaches the outside system.">Test the connection</x-dropdown.item>
+                        </form>
+                    </x-permitted-action>
+                @endif
+                @if ($settings->state === PluginState::InUse)
+                    <x-permitted-action item operation="disablePlugin" label="Disable" testid="switchOffForm">
+                        <x-confirm-action item id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable"
+                                          :action="route('admin.plugins.disable', ['pluginId' => $plugin->id, ...$kept])" :target="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE"
+                                          :etag="RecordTags::forForm(request(), null, $plugin->etag)">
+                            <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                            <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
+                            <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
+                @else
+                    <x-permitted-action item operation="enablePlugin" label="Enable" testid="switchOnForm">
+                        <form method="post" action="{{ route('admin.plugins.enable', ['pluginId' => $plugin->id, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE }}" data-testid="switchOnForm">
+                            @csrf
+                            <x-record-tag :etag="RecordTags::forForm(request(), null, $plugin->etag)" />
+                            @isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset
+                            <x-dropdown.item testid="switchOnForm">Enable</x-dropdown.item>
+                        </form>
+                    </x-permitted-action>
                 @endif
             </x-slot:actions>
-        </x-page-header>
-    </div>
-
-
-    <div id="pluginUnfit" data-mh-part>
-        @if ($settings !== null && ! $settings->fits)
-            <x-alert tone="warning" data-testid="unfitReason">This plugin is not being used here. {{ $settings->unfitReason ?? 'The server gives no reason.' }}</x-alert>
         @endif
-    </div>
-
-    @foreach ($types as $type)
-        @if ($type === PluginSectionType::Problems && $problems !== [])
+    </x-record-head>
+    <div class="mh-record">
+        <div id="pluginUnfit" data-mh-part>
+            @if ($settings !== null && ! $settings->fits)
+                <x-alert tone="warning" data-testid="unfitReason">This plugin is not being used here. {{ $settings->unfitReason ?? 'The server gives no reason.' }}</x-alert>
+            @endif
+        </div>
+        @if ($problems !== [])
             @include('admin.plugins.sections.problems')
-        @elseif ($type === PluginSectionType::Settings && $settings !== null)
-            @include('admin.plugins.sections.settings')
-        @elseif ($type === PluginSectionType::Facts && $facts !== [])
-            @include('admin.plugins.sections.facts')
-        @elseif ($type === PluginSectionType::ImportRuns && $importRuns !== null)
-            @include('admin.plugins.sections.importRuns')
         @endif
-    @endforeach
+
+        @if ($settings !== null)
+            @php($devModeWords = IntegrationWords::devModeWords($settings, $plugin->capability))
+            <div id="pluginSettings" data-mh-part>
+                @if ($hasForm)
+                    <form id="{{ ShowPlugin::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.plugins.change', ['pluginId' => $plugin->id, ...$kept]) }}"
+                          data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE }}" data-testid="settingsForm" novalidate>
+                        @csrf
+                        @method('PATCH')
+                        <x-record-tag :etag="$etag" />
+                        @isset($kept[ListAddress::FIELD])
+                            <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                        @endisset
+                        @if ($saveRefusal !== null)
+                            <div class="mh-record__refusal" data-testid="settingsRefused"><x-refusal :refusal="$saveRefusal" /></div>
+                        @endif
+                        <x-record-section id="pluginSettingsSection" title="Settings and keys" card testid="sectionSettings">
+                            @if ($devModeWords !== null)
+                                <p data-testid="pluginDevMode"><strong>Dev mode:</strong> {{ $devModeWords }}</p>
+                            @endif
+                            <fieldset @disabled(! $fieldsOpen) data-testid="settingsFields">
+                                @if (! $fieldsOpen)
+                                    <div class="form-hint mb-3" data-testid="settingsNoPermission">{{ NoPermission::WORDS }}</div>
+                                @endif
+                                @include('admin.plugins.sections.settingsFields', ['refusal' => $saveRefusal])
+                            </fieldset>
+                            <p class="form-hint mb-0" data-testid="settingsReauthentication">You will be asked to confirm it is you.</p>
+                        </x-record-section>
+                    </form>
+                @else
+                    <x-record-section id="pluginSettingsSection" title="Settings and keys" card testid="sectionSettings">
+                        @if ($devModeWords !== null)
+                            <p data-testid="pluginDevMode"><strong>Dev mode:</strong> {{ $devModeWords }}</p>
+                        @endif
+                        <p class="mb-0" data-testid="noSettings">This plugin has no settings.</p>
+                    </x-record-section>
+                @endif
+            </div>
+        @endif
+        @foreach ($types as $type)
+            @if ($type === PluginSectionType::Settings && $settings !== null)
+                @include('admin.plugins.sections.manifest')
+                @include('admin.plugins.sections.faults')
+            @elseif ($type === PluginSectionType::Facts && $facts !== [])
+                @include('admin.plugins.sections.facts')
+            @elseif ($type === PluginSectionType::ImportRuns && $importRuns !== null)
+                @include('admin.plugins.sections.importRuns')
+            @endif
+        @endforeach
+    </div>
 </x-layouts.admin>

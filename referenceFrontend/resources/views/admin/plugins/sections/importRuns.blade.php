@@ -1,6 +1,8 @@
 {{--
-    An import source's section of its plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin): its
-    runs, each with what it did or would do and why it failed, filtered by status with plain choices that
+    An import source's section of its plugin's page, after the form (App\Http\Controllers\Admin\Plugins\ShowPlugin): its
+    runs, each with what it did or would do and why it failed, each leading to the run's page with the
+    address of these runs as filtered ($runsFrom, App\Http\Controllers\Admin\Plugins\PluginImportRunList), so
+    the run steps through them, filtered by status with plain choices that
     are links, which redraw the choices, #runChips, and the lists of the page, the problems and the runs,
     in place, as the runs' pager does, and the form that starts a dry run of this source, its submit drawn disabled, with the
     kit's sentence, where the API says the person may not start a run. A real run is started from a finished dry run's page, behind a confirm; one person is brought
@@ -11,13 +13,14 @@
     use App\ApiClient\ImportRunState;
     use App\Http\Controllers\Admin\Imports\ShowImportRun;
     use App\Support\Admin\IntegrationWords;
-    $stateChips = [['label' => 'All', 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id]), 'current' => $runState === null]];
+    $stateChips = [['label' => 'All', 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id, ...$kept]), 'current' => $runState === null]];
     foreach (ImportRunState::cases() as $case) {
-        $stateChips[] = ['label' => IntegrationWords::importState($case), 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id, 'runState' => $case->value]), 'current' => $runState === $case];
+        $stateChips[] = ['label' => IntegrationWords::importState($case), 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id, 'runState' => $case->value, ...$kept]), 'current' => $runState === $case];
     }
 @endphp
+<x-record-section id="pluginImportRuns" title="Import runs" testid="sectionImportRuns">
 <section class="card mb-3" aria-labelledby="startTitle">
-    <div class="card-header"><h2 class="card-title" id="startTitle">Start a dry run</h2></div>
+    <div class="card-header"><h3 class="card-title" id="startTitle">Start a dry run</h3></div>
     <div class="card-body">
         <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-mh-page data-testid="startForm" novalidate>
             @csrf
@@ -34,7 +37,7 @@
 </div>
 
 <section id="runsList" data-mh-part class="card mb-3" aria-labelledby="runsTitle">
-    <div class="card-header"><h2 class="card-title" id="runsTitle">Import runs</h2></div>
+    <div class="card-header"><h3 class="card-title" id="runsTitle">Runs</h3></div>
     @if ($runsRefusal !== null)
         <div class="card-body"><x-refusal :refusal="$runsRefusal" /></div>
     @elseif ($runs === [])
@@ -42,7 +45,7 @@
             <x-empty testid="noRuns">
                 {{ $runState !== null ? 'No results.' : 'No import has run yet.' }}
                 @if ($runState !== null)
-                    <x-slot:action><x-button :href="route('admin.plugins.show', ['pluginId' => $plugin->id])" target="runChips faultsList runsList">Show all</x-button></x-slot:action>
+                    <x-slot:action><x-button :href="route('admin.plugins.show', ['pluginId' => $plugin->id, ...$kept])" target="runChips faultsList runsList">Show all</x-button></x-slot:action>
                 @endif
             </x-empty>
         </div>
@@ -50,7 +53,7 @@
         <x-table label="The runs" :headings="['Started', 'Type', 'Status', 'Finished', 'What it did', 'Not matched']" data-testid="runs">
             @foreach ($runs as $run)
                 <tr data-testid="run">
-                    <td><a href="{{ route('admin.plugins.runs.show', ['pluginId' => $plugin->id, 'importRunId' => $run->id]) }}">@if ($run->startedAt !== null)<x-moment :at="$run->startedAt" />@else Not started yet @endif</a></td>
+                    <td><a href="{{ route('admin.plugins.runs.show', ['pluginId' => $plugin->id, 'importRunId' => $run->id, ...$runsFrom]) }}">@if ($run->startedAt !== null)<x-moment :at="$run->startedAt" />@else Not started yet @endif</a></td>
                     <td>{{ $run->dryRun ? 'Dry run' : 'Real run' }}{{ $run->personId !== null ? ', one person' : '' }}</td>
                     <td><x-status :tone="IntegrationWords::stateTone($run->state)">{{ IntegrationWords::importState($run->state) }}</x-status>@if ($run->failure !== null)<div class="text-danger" data-testid="runFailure">{{ $run->failure }}</div>@endif</td>
                     <td><x-moment :at="$run->finishedAt" /></td>
@@ -62,3 +65,4 @@
     @endif
     <x-admin.pager :list="$runsPage" target="faultsList runsList" :first="$firstRuns" :previous="$previousRuns" :next="$nextRuns" label="Pages of the runs" footer />
 </section>
+</x-record-section>

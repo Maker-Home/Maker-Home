@@ -13,6 +13,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PluginPage;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Admin\RecordTags;
@@ -22,14 +23,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Sends a plugin's settings form (docs/design.md INT-6, SEC-4), by `changePluginSettings`, which
- * asks for a reauthentication each time.
+ * `PATCH /admin/plugins/{pluginId}`: the Save of a plugin's page, which is its form ({@see ShowPlugin};
+ * docs/design.md INT-6, SEC-4), by `changePluginSettings`, one call, which asks for a reauthentication each
+ * time.
  *
  * Only what the person changed is sent. The form carries each field's value as the page drew it
  * (`drawn[<key>]`), and a field is sent only where what was sent differs from that: never because the
  * plugin was changed by someone else since the page was drawn, so opening and saving a page changes
  * nothing the person did not touch. A field the form drew no value for, which no form of this page sends,
- * is compared with the plugin as it stands.
+ * is compared with the plugin as it stands. A form sent with nothing changed calls nothing.
  *
  * Each value goes as the type the manifest declares and never as the type of the value set now, so a
  * setting with no value yet can be given its first: a whole number and a number go as numbers, and text
@@ -39,11 +41,19 @@ use Illuminate\Http\Response;
  * longer than PHP holds exactly, never cast to the largest one. An ordinary setting emptied is sent as
  * null, which removes its value. A secret is sent only where something was typed into it, as its declared
  * type, so an emptied secret field is left unchanged, and is removed (sent as null) only where its "clear"
- * tick is set. A secret is never drawn, never kept as old input and never drawn back into the page. The
+ * tick is set. A secret is never drawn, never kept as old input and never drawn back into the page, not
+ * even by the Cancel of the dialog that confirms it is you, which is started with no form to put back. The
  * API takes only the keys the manifest declares and says what is wrong with any other.
+ *
+ * Each answer leads back to the plugin's page, keeping where it was opened from, as the query carries it
+ * or, after the dialog, as the form carries it ({@see OpenedFrom::keptOrSent()}); a refusal comes back to it
+ * named as this form's ({@see self::FORM}), with what was typed but a secret, the field marked.
  */
 final readonly class ChangePluginSettings
 {
+    /** The form's name on its page. */
+    public const string FORM = 'changePluginSettings';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles the call.
@@ -60,7 +70,8 @@ final readonly class ChangePluginSettings
     /**
      * Send the changed settings.
      *
-     * @param  Request  $request  The form, with `settings[<key>]`, `drawn[<key>]` and, for a secret to remove, `clear[<key>]`.
+     * @param  Request  $request  The form, with `settings[<key>]`, `drawn[<key>]`, for a secret to remove,
+     *                            `clear[<key>]`, and where the page was opened from.
      * @param  string  $pluginId  The installed plugin's id.
      */
     public function __invoke(Request $request, string $pluginId): RedirectResponse|Response
@@ -69,15 +80,14 @@ final readonly class ChangePluginSettings
         if (! $plugin instanceof Plugin) {
             return $this->answers->unreadable($plugin, 'readPlugin', 'Plugin');
         }
-        $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]);
-        $form = $this->urls->route('admin.plugins.settings.edit', ['pluginId' => $pluginId]);
+        $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...OpenedFrom::keptOrSent($request)]);
         $typed = FormInput::named($request, 'settings');
         $cleared = array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1'));
         $changes = self::changes($plugin, $typed, FormInput::named($request, 'drawn'), $cleared);
         $etag = RecordTags::sent($request);
         $kept = ['settings' => self::withoutSecrets($plugin, $typed), RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changePluginSettings', $form, $kept);
+            return $this->answers->untagged('changePluginSettings', $page, $kept, self::FORM);
         }
         if ($changes === []) {
             return $this->outcome->done($request, $page, 'Nothing was changed.');
@@ -91,10 +101,11 @@ final readonly class ChangePluginSettings
         return $this->answers->settle(
             $changed,
             'changePluginSettings',
-            $form,
+            $page,
             'The settings were saved.',
             new ReauthenticationFor(['pluginId' => $pluginId], $request),
             $kept,
+            self::FORM,
         );
     }
 

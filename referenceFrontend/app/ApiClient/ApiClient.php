@@ -15300,6 +15300,34 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a plugin stands in the list of installed plugins.
+     *
+     * `GET /api/v1/plugins/{pluginId}/neighbors`, permission system.plugin.view.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  Capability|null  $capability  Only plugins of this capability.
+     * @param  PluginState|null  $state  Only plugins in this state.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPluginNeighbors(string $pluginId, ?Capability $capability = null, ?PluginState $state = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($capability !== null) {
+            $query['capability'] = $capability->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/plugins/{pluginId}/neighbors', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Change a plugin's keys and settings.
      *
      * `PATCH /api/v1/plugins/{pluginId}/settings`, permission system.pluginSetting.edit.
@@ -16455,6 +16483,34 @@ final readonly class ApiClient
         }
 
         return ImportRun::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an import run stands in the list of import runs.
+     *
+     * `GET /api/v1/importRuns/{importRunId}/neighbors`, permission system.importRun.view.
+     *
+     * @param  string  $importRunId  The import run's id.
+     * @param  string|null  $pluginId  Only runs from this import source.
+     * @param  ImportRunState|null  $state  Only runs in this state.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readImportRunNeighbors(string $importRunId, ?string $pluginId = null, ?ImportRunState $state = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/importRuns/{importRunId}/neighbors', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

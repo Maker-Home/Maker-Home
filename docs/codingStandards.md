@@ -592,7 +592,7 @@ The rules for writing the files:
   | New *thing* | Opens the form for a record of its own, from its list |
   | Add *thing* | Opens the form for a thing attached to this record. Alone, it confirms that form |
   | Create | Confirms New's form, and makes the record on a new record's page |
-  | Edit | Opens the record's form, for a record that keeps one. Never Change or Update |
+  | Edit | Opens the form of a thing that has no page of its own, from its row or its card. Never Change or Update |
   | Save | Confirms Edit's form, and saves a record's page that is its form. Never Update, Submit or "Save the plan" |
   | Discard | Puts every field of a record's page that is its form back as the record stands. In More it reads Discard changes |
   | Delete | The record is destroyed or leaves its lists, whatever the API's verb |

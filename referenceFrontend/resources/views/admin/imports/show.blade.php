@@ -1,80 +1,87 @@
 {{--
-    One import run (App\Http\Controllers\Admin\Imports\ShowImportRun). A finished dry run of every record
-    ($realRunReady) leads with the real run of its plugin, in the page's header, behind an "are you sure"
-    that names the plugin and says it writes, drawn disabled, with the kit's sentence, where
-    the person may not start a run (startImportRun). Then why it failed; beside the main column the run's facts with what it made, changed, left
-    and was refused (what it would do, for a trial run); in the main column its comparison with the outside
-    system, which stacks into one block a line on a phone, and the records it could not place, a page at a
-    time, each settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php,
-    each drawn disabled where the person may not make its call).
+    One import run's page (App\Http\Controllers\Admin\Imports\ShowImportRun), a record's page with no field of
+    its own under its head (<x-record-head>, the part #runHead), which stays in view: the way back and stepping
+    through its plugin's runs ($steps), whether it is a dry run or a real one, and in the head's line where it
+    stands, in its tone, with "A dry run changes nothing" for a dry run. It has no Save and no More. Where Save
+    would stand, a finished dry run of every record ($realRunReady) offers the real run of its plugin, behind an
+    "are you sure" that names the plugin and says it writes, drawn disabled, with the kit's sentence, where the
+    person may not start a run (startImportRun). The real run starts another run and goes to its page, so its
+    confirm is a page of its own. Then why it failed, and the sections: the run's facts with what it made,
+    changed, left and was refused (what it would do, for a dry run); its comparison with the outside system,
+    which stacks into one block a line on a phone; and the records it could not place, a page at a time, each
+    settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php, each drawn
+    disabled where the person may not make its call). A run under way shows what was read when the page was
+    drawn.
 
     Undo the link and Mark as resolved act in place (public/assets/parts.js) and redraw the records with
     the run's facts (ShowImportRun::RECORDS). What was done is said by the page's notice (<x-notices>); a refusal of a
     record's form is drawn in its row ($rowRefusal, for $refusedFor), any other by the page's notice.
-    The real run starts another run and goes to its page, so its confirm is a page of its own.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
     $source = $sourceName ?? 'that system';
+    $title = ($run->dryRun ? 'A dry run' : 'A real run').($run->personId !== null ? ' for one person' : '');
 @endphp
-<x-layouts.admin title="Import run">
-    <x-page-header :title="($run->dryRun ? 'A dry run' : 'A real run').($run->personId !== null ? ' for one person' : '')" :back="route('admin.plugins.show', ['pluginId' => $run->pluginId])" :back-label="$sourceName ?? 'The import plugin'">
-        @if ($run->dryRun)
-            <x-status tone="info" class="me-1" data-testid="dryRun">A dry run changes nothing</x-status>
-        @endif
-        <x-status :tone="IntegrationWords::stateTone($run->state)" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</x-status>
+<x-layouts.admin :title="$title">
+    <x-slot:scripts>
+        <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-record-head :title="$title" :steps="$steps" part="runHead" :tone="IntegrationWords::stateTone($run->state)"
+                   :sections="[\App\Http\Controllers\Admin\Imports\ShowImportRun::FACTS => 'The run', 'runComparison' => 'Compared with '.($sourceName ?? 'the source'), \App\Http\Controllers\Admin\Imports\ShowImportRun::LIST => 'Records that need a look']">
+        <x-slot:line>
+            @if ($run->dryRun)
+                <x-status tone="info" class="me-1" data-testid="dryRun">A dry run changes nothing</x-status>
+            @endif
+            <x-status :tone="IntegrationWords::stateTone($run->state)" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</x-status>
+        </x-slot:line>
         @if ($realRunReady)
-            <x-slot:actions>
-                <x-permitted-action operation="startImportRun" label="Start the real run" testid="realRunForm">
-                    <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])" page>
+            <x-slot:act>
+                <x-permitted-action operation="startImportRun" label="Start the real run" testid="realRunForm" small>
+                    <x-confirm-action id="realRun" testid="realRunForm" tone="primary" small label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])" page>
                         <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
                         <p class="mb-0">It starts immediately and runs in the background.</p>
                     </x-confirm-action>
                 </x-permitted-action>
-            </x-slot:actions>
+            </x-slot:act>
         @endif
-    </x-page-header>
+    </x-record-head>
 
+    <div class="mh-record">
+        @if ($run->failure !== null)
+            <x-alert tone="danger" title="The run failed" data-testid="runFailure">
+                <p class="mb-0">{{ $run->failure }}</p>
+            </x-alert>
+        @endif
+        <x-record-section id="runFacts" title="The run" card testid="sectionRun" data-mh-part>
+            <dl class="mb-0" data-testid="runFacts">
+                <dt>Imported from</dt>
+                <dd><a href="{{ route('admin.plugins.show', ['pluginId' => $run->pluginId]) }}">{{ $sourceName ?? 'A plugin you may not see' }}</a></dd>
+                @if ($run->personId !== null)
+                    <dt>Person</dt>
+                    <dd><a href="{{ route('admin.people.show', ['personId' => $run->personId]) }}">Their page</a></dd>
+                @endif
+                <dt>Started by</dt>
+                <dd>@if ($run->startedByPersonId === null) The schedule, or someone you may not see @else <a href="{{ route('admin.people.show', ['personId' => $run->startedByPersonId]) }}">An admin</a> @endif</dd>
+                <dt>Started</dt>
+                <dd><x-moment :at="$run->startedAt" /></dd>
+                <dt>Finished</dt>
+                <dd><x-moment :at="$run->finishedAt" /></dd>
+                <dt>{{ $run->dryRun ? 'Records it would add' : 'Records added' }}</dt>
+                <dd data-testid="madeCount">{{ $run->madeCount }}</dd>
+                <dt>{{ $run->dryRun ? 'Records it would change' : 'Records changed' }}</dt>
+                <dd data-testid="changedCount">{{ $run->changedCount }}</dd>
+                <dt>Records already up to date</dt>
+                <dd data-testid="unchangedCount">{{ $run->unchangedCount }}</dd>
+                <dt>{{ $run->dryRun ? 'Records it would skip' : 'Records skipped' }}</dt>
+                <dd data-testid="refusedCount">{{ $run->refusedCount }}</dd>
+                <dt>Records not matched</dt>
+                <dd>{{ $run->unplacedCount }}</dd>
+                <dt>People who may be duplicates</dt>
+                <dd class="mb-0">{{ $run->possibleDuplicateCount }}</dd>
+            </dl>
+        </x-record-section>
 
-    @if ($run->failure !== null)
-        <x-alert tone="danger" title="The run failed" data-testid="runFailure">
-            <p class="mb-0">{{ $run->failure }}</p>
-        </x-alert>
-    @endif
-
-    <x-split>
-        <x-slot:side>
-            <x-card title="The run" id="factsTitle" part="{{ \App\Http\Controllers\Admin\Imports\ShowImportRun::FACTS }}">
-                <dl class="mb-0" data-testid="runFacts">
-                    <dt>Imported from</dt>
-                    <dd><a href="{{ route('admin.plugins.show', ['pluginId' => $run->pluginId]) }}">{{ $sourceName ?? 'A plugin you may not see' }}</a></dd>
-                    @if ($run->personId !== null)
-                        <dt>Person</dt>
-                        <dd><a href="{{ route('admin.people.show', ['personId' => $run->personId]) }}">Their page</a></dd>
-                    @endif
-                    <dt>Started by</dt>
-                    <dd>@if ($run->startedByPersonId === null) The schedule, or someone you may not see @else <a href="{{ route('admin.people.show', ['personId' => $run->startedByPersonId]) }}">An admin</a> @endif</dd>
-                    <dt>Started</dt>
-                    <dd><x-moment :at="$run->startedAt" /></dd>
-                    <dt>Finished</dt>
-                    <dd><x-moment :at="$run->finishedAt" /></dd>
-                    <dt>{{ $run->dryRun ? 'Records it would add' : 'Records added' }}</dt>
-                    <dd data-testid="madeCount">{{ $run->madeCount }}</dd>
-                    <dt>{{ $run->dryRun ? 'Records it would change' : 'Records changed' }}</dt>
-                    <dd data-testid="changedCount">{{ $run->changedCount }}</dd>
-                    <dt>Records already up to date</dt>
-                    <dd data-testid="unchangedCount">{{ $run->unchangedCount }}</dd>
-                    <dt>{{ $run->dryRun ? 'Records it would skip' : 'Records skipped' }}</dt>
-                    <dd data-testid="refusedCount">{{ $run->refusedCount }}</dd>
-                    <dt>Records not matched</dt>
-                    <dd>{{ $run->unplacedCount }}</dd>
-                    <dt>People who may be duplicates</dt>
-                    <dd class="mb-0">{{ $run->possibleDuplicateCount }}</dd>
-                </dl>
-            </x-card>
-        </x-slot:side>
-
-        <x-card :title="'Compared with '.($sourceName ?? 'the system you are importing from')" id="comparisonTitle" flush>
+        <x-record-section id="runComparison" :title="'Compared with '.($sourceName ?? 'the system you are importing from')" card flush testid="sectionComparison">
             @if ($run->comparison === [])
                 <div class="card-body"><x-empty testid="noComparison">The comparison comes when the run finishes.</x-empty></div>
             @else
@@ -95,9 +102,9 @@
                     @endforeach
                 </x-table>
             @endif
-        </x-card>
+        </x-record-section>
 
-        <x-card title="Records that need a look" id="unplacedTitle" part="{{ \App\Http\Controllers\Admin\Imports\ShowImportRun::LIST }}" class="mt-3" flush>
+        <x-record-section id="unplacedList" title="Records that need a look" card flush testid="sectionRecords" data-mh-part>
             @if ($unplacedRefusal !== null)
                 <div class="card-body"><x-refusal :refusal="$unplacedRefusal" /></div>
             @elseif ($unplaced === [])
@@ -115,6 +122,6 @@
                 </x-table>
                 <x-admin.pager :list="$unplacedPage" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::LIST" :first="$firstUnplaced" :previous="$previousUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
             @endif
-        </x-card>
-    </x-split>
+        </x-record-section>
+    </div>
 </x-layouts.admin>

@@ -6261,6 +6261,30 @@ final class ApiPool
     }
 
     /**
+     * Read where a plugin stands in the list of installed plugins.
+     *
+     * `GET /api/v1/plugins/{pluginId}/neighbors`, permission system.plugin.view.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  Capability|null  $capability  Only plugins of this capability.
+     * @param  PluginState|null  $state  Only plugins in this state.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readPluginNeighbors(string $pluginId, ?Capability $capability = null, ?PluginState $state = null): PendingCall
+    {
+        $query = [];
+        if ($capability !== null) {
+            $query['capability'] = $capability->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readPluginNeighbors', strtr('/api/v1/plugins/{pluginId}/neighbors', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read the log of incoming webhooks.
      *
      * `GET /api/v1/incomingWebhooks`, permission system.incomingWebhook.view.
@@ -6893,6 +6917,30 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readImportRun', strtr('/api/v1/importRuns/{importRunId}', ['{importRunId}' => rawurlencode((string) $importRunId)]), [], [],
             static fn (Response $response): ImportRun => ImportRun::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where an import run stands in the list of import runs.
+     *
+     * `GET /api/v1/importRuns/{importRunId}/neighbors`, permission system.importRun.view.
+     *
+     * @param  string  $importRunId  The import run's id.
+     * @param  string|null  $pluginId  Only runs from this import source.
+     * @param  ImportRunState|null  $state  Only runs in this state.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readImportRunNeighbors(string $importRunId, ?string $pluginId = null, ?ImportRunState $state = null): PendingCall
+    {
+        $query = [];
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readImportRunNeighbors', strtr('/api/v1/importRuns/{importRunId}/neighbors', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

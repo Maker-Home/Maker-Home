@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Imports;
 
-use App\Enums\Imports\ImportRunState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
-use App\Support\Imports\ImportRunFilter;
-use Illuminate\Validation\Rule;
 
 /**
  * The input of listing import runs (docs/design.md MIG-3): the source and the state to keep to, each
- * optional, and the page.
+ * optional, as {@see ImportRunListFields} reads them, and the page.
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]
 #[Describes('Only runs in this state.', field: 'state')]
@@ -22,6 +19,7 @@ use Illuminate\Validation\Rule;
 #[Filter('state')]
 final class ListImportRunsRequest extends ApiRequest
 {
+    use ImportRunListFields;
     use PagedRequest;
 
     /** A public id. */
@@ -36,23 +34,8 @@ final class ListImportRunsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'pluginId' => ['sometimes', 'string', self::ID_PATTERN],
-            'state' => ['sometimes', Rule::enum(ImportRunState::class)],
+            ...$this->listRules(),
             ...$this->pageRules(),
         ];
-    }
-
-    /**
-     * The runs asked for.
-     */
-    public function filter(): ImportRunFilter
-    {
-        $pluginId = $this->validated('pluginId');
-        $state = $this->validated('state');
-
-        return new ImportRunFilter(
-            is_string($pluginId) ? $pluginId : null,
-            is_string($state) ? ImportRunState::from($state) : null,
-        );
     }
 }

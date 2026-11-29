@@ -93,8 +93,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array HEAD_NOT_MOVED = [
-        'admin/imports/show.blade.php',
-        'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
     ];
 
@@ -104,7 +102,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FIELDS_NOT_MOVED = [
-        'admin/plugins/show.blade.php',
     ];
 
     /**
@@ -113,8 +110,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array STEPS_NOT_MOVED = [
-        'admin/imports/show.blade.php',
-        'admin/plugins/show.blade.php',
         'admin/queues/securityEvent.blade.php',
     ];
 

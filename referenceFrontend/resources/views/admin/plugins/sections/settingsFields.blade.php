@@ -1,10 +1,10 @@
 {{--
-    A plugin's settings and keys as its one form holds them (admin.plugins.settingsEdit), each drawn by the
+    A plugin's settings and keys as the form of its page holds them (admin.plugins.show), each drawn by the
     type the API gives with its description, its label made from its key, and carrying the value it was
     drawn with, so only what the person changes is sent (a yes or no as three plain choices: not set, yes,
     no). A key (a secret setting) is never drawn back: the API sends none, its field is always empty and
     kept out of the browser's password store, and it is removed only by its tick. $changeable is the
-    settings the form offers, and $refusal the form's refusal, whose fields are drawn beside theirs.
+    settings the form offers, and $refusal the form's own refusal, whose fields are drawn beside theirs.
 --}}
 @php
     use App\ApiClient\PluginSettingType;

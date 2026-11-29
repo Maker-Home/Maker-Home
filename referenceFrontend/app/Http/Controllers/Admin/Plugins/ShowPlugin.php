@@ -9,14 +9,24 @@ use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
+use App\ApiClient\PluginSetting;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PluginPage;
+use App\Support\Admin\RecordTags;
+use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -25,33 +35,54 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * One plugin's page (docs/design.md ADM-4, INT-2, INT-4, INT-6, INT-11, INT-15, R575), by `readPlugin`:
- * the sections the API answers, in their order, and nothing else. Its settings section gives its
- * capability and interface version, the abilities it declares, the least authority its key needs, the
- * settings its manifest declares and whether each is set, and with it come its recent faults by
- * `listPluginFaults`, a page at a time. A secret setting is never shown back: the API sends none. Its
- * facts are a short list of lines. The problems with its settings the plugin reports lead, each as a
- * notice in the plugin's own words of what cannot be done and what to change. An import source's section of its runs brings the runs, by
- * `listImportRuns` for this source, filtered by state and a page at a time, and the form that starts a dry
- * run where the section says the person may.
+ * `GET /admin/plugins/{pluginId}`: one plugin's page, which is its form (docs/design.md ADM-1, ADM-4, INT-2,
+ * INT-4, INT-6, INT-11, INT-15, R575), by `readPlugin`, under its head. Opened from the list of plugins, whose
+ * address its link carries ({@see InstalledPluginList}), it steps through that list as it was filtered
+ * (readPluginNeighbors); opened from another page of the admin screens, Back alone leads there
+ * ({@see OpenedFrom}); opened any other way, Back alone leads to Plugins.
  *
- * The forms for its settings, its state and its self-test are drawn enabled where the person may make
- * their calls. The self-test's form carries an idempotency key ({@see IdempotencyKeys}): a new one
- * each time the page is drawn, but after a test whose outcome is not known, where it is the one that was
- * sent, so a test sent twice is run once (API-4).
+ * The problems with its settings the plugin reports lead, each a notice in the plugin's own words. Its
+ * settings, the form the head's Save sends ({@see ChangePluginSettings}), each field drawn by the type its
+ * manifest declares, a key never drawn back, are the first section, as a record's form is. The other sections
+ * follow in the order the read gives them ({@see PluginPage::types()}), the head's links in that same order:
+ * at the settings' place, about this plugin as text (its status, its type, the abilities it declares, the
+ * least authority its key needs, its webhook address and its id) and its recent faults by `listPluginFaults`,
+ * a page at a time; its facts, a short list of lines; and an import source's runs, by `listImportRuns` for
+ * this source, filtered by status and a page at a time, with the form that starts a dry run where the section
+ * says the person may. A type of section this frontend does not know is passed over. A plugin with no
+ * setting an admin may change, and a person the API shows no settings, have no form and no Save. A person
+ * shown no settings sees no status, no act and no setting.
  *
- * Its presses act in place (public/assets/parts.js): Enable and Disable redraw the head,
- * with the status and the actions that now apply, the notice that it is not used here, and what it is
- * ({@see self::STATE}); Test it now redraws the head, with a new key, and its recent problems
- * ({@see self::TEST}). Start a dry run goes on to the run's page, a page of its own.
+ * More holds Test the connection, where the plugin can run, whose form carries an idempotency key
+ * ({@see IdempotencyKeys}): a new one each time the page is drawn, but after a test whose outcome is not known,
+ * where it is the one that was sent, so a test sent twice is run once (API-4); and the plugin's one plain
+ * switch, Enable where it is not on, at the first press, and Disable where it is on, behind an "are you sure".
+ * Each is drawn disabled, with the kit's words, where the person may not make its call, as Save and the
+ * fields are. Every form of the page carries where it was opened from.
+ *
+ * Its presses act in place (public/assets/parts.js): Save, Enable and Disable redraw the head, the notice that
+ * it is not used here, what it is, and the part that holds the form, drawn again from the plugin as it stands
+ * with its new version tag, the page asking first where the form holds changes not saved ({@see self::STATE});
+ * Test redraws the head, with a new key, and its recent problems ({@see self::TEST}). A form that holds a
+ * key's field is sent as a page by the script, whatever it names. Start a dry run goes on to the run's page,
+ * a page of its own.
  */
 final readonly class ShowPlugin
 {
-    /** The parts a change of the plugin's state redraws: the head, the notice that it is not used here, what it is, and the settings, whose form carries the plugin's version tag. */
-    public const string STATE = 'pluginHead pluginUnfit pluginManifest pluginSettings';
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'pluginSettingsForm';
 
-    /** The parts Test it now redraws: the head, with the test's new key, and the recent problems, which a failed test may add to. */
+    /** The part that holds the form. */
+    public const string FORM_PART = 'pluginSettings';
+
+    /** The parts Save, Discard, Enable and Disable redraw: the head, the notice that it is not used here, what it is, and the part that holds the form, whose form carries the plugin's version tag. */
+    public const string STATE = 'pluginHead pluginUnfit pluginManifest '.self::FORM_PART;
+
+    /** The parts Test the connection redraws: the head, with the test's new key, and the recent problems, which a failed test may add to. */
     public const string TEST = 'pluginHead faultsList';
+
+    /** What Back says where the page was not opened from the list. */
+    public const string BACK_TO = 'Plugins';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -60,8 +91,11 @@ final readonly class ShowPlugin
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of faults as the page shows it.
      * @param  CurrentPerson  $permissions  Which forms to offer.
-     * @param  IdempotencyKeys  $keys  The self-test's idempotency key.
+     * @param  IdempotencyKeys  $keys  The test's idempotency key.
      * @param  UrlGenerator  $urls  The pages' addresses.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  ListRegistry  $lists  The list of the plugin's runs, whose address each run's link carries.
+     * @param  ListBars  $bars  That list's address.
      */
     public function __construct(
         private ApiClient $api,
@@ -72,53 +106,95 @@ final readonly class ShowPlugin
         private CurrentPerson $permissions,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
+        private Stepping $stepping,
+        private ListRegistry $lists,
+        private ListBars $bars,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the faults' `cursor`, and the runs' `runState` and
-     *                            `runsCursor`, in its query.
+     * @param  Request  $request  The request, with where the page was opened from, the faults' `cursor`, and
+     *                            the runs' `runState` and `runsCursor`, in its query.
      * @param  string  $pluginId  The installed plugin's id.
      */
     public function __invoke(Request $request, string $pluginId): View|Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $plugin = $this->api->readPlugin($pluginId);
         if (! $plugin instanceof Plugin) {
             return $this->answers->unreadable($plugin, 'readPlugin', 'Plugin');
         }
-        $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]);
+        // The neighbors are read once the plugin is given, and only where the list of plugins opened it.
+        $steps = $this->stepping->steps($request, InstalledPluginList::ROUTE, InstalledPluginList::OPERATION, $pluginId, 'admin.plugins.show', 'pluginId')
+            ?? OpenedFrom::backAlone($request, $this->urls->route(InstalledPluginList::ROUTE), self::BACK_TO);
+        $kept = OpenedFrom::kept($request);
         $settings = PluginPage::settings($plugin);
         $faults = $settings === null ? null : $this->api->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true);
         $importRuns = PluginPage::importRuns($plugin);
-        $runState = ImportRunState::tryFrom(FormInput::query($request, 'runState') ?? '');
+        $runState = ImportRunState::tryFrom(FormInput::query($request, PluginImportRunList::STATE) ?? '');
         $runs = $importRuns === null ? null : $this->api->listImportRuns($pluginId, $runState, FormInput::query($request, 'runsCursor'), returnTotalSize: true);
-        $runFilter = array_filter(['pluginId' => $pluginId, 'runState' => $runState?->value]);
+        $runFilter = ['pluginId' => $pluginId, ...array_filter([PluginImportRunList::STATE => $runState?->value]), ...$kept];
+        $faultsAt = fn (?string $cursor): string => $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...array_filter(['cursor' => $cursor]), ...$kept]);
+        $changeable = $settings === null ? [] : array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));
+        $mayChange = $this->permissions->mayCall('changePluginSettings');
 
         return $this->views->make('admin.plugins.show', [
             'plugin' => $plugin,
             'settings' => $settings,
+            'changeable' => $changeable,
+            'steps' => $steps,
+            'kept' => $kept,
+            'types' => PluginPage::types($plugin),
             'problems' => PluginPage::problems($plugin),
             'facts' => PluginPage::facts($plugin),
-            'types' => PluginPage::types($plugin),
             'importRuns' => $importRuns,
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
             'runsRefusal' => $runs instanceof Refusal ? $this->refusals->forPerson($runs, 'listImportRuns') : null,
             'runState' => $runState,
             'runsPage' => $runs instanceof ImportRunList ? $runs : null,
+            'runsFrom' => $importRuns === null ? [] : $this->runsFrom($pluginId, $runState, $kept),
             'firstRuns' => $this->urls->route('admin.plugins.show', $runFilter),
             'previousRuns' => $runs instanceof ImportRunList && $runs->previousCursor !== null ? $this->urls->route('admin.plugins.show', [...$runFilter, 'runsCursor' => $runs->previousCursor]) : null,
             'nextRuns' => $runs instanceof ImportRunList && $runs->nextCursor !== null ? $this->urls->route('admin.plugins.show', [...$runFilter, 'runsCursor' => $runs->nextCursor]) : null,
             'faults' => $faults instanceof PluginFaultList ? $faults->items : [],
             'faultsRefusal' => $faults instanceof Refusal ? $this->refusals->forPerson($faults, 'listPluginFaults') : null,
             'faultsPage' => $faults instanceof PluginFaultList ? $faults : null,
-            'firstFaults' => $page,
-            'previousFaults' => $faults instanceof PluginFaultList && $faults->previousCursor !== null ? $page.'?'.http_build_query(['cursor' => $faults->previousCursor]) : null,
-            'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $page.'?'.http_build_query(['cursor' => $faults->nextCursor]) : null,
-            'mayChangeSettings' => $this->permissions->mayCall('changePluginSettings'),
+            'firstFaults' => $faultsAt(null),
+            'previousFaults' => $faults instanceof PluginFaultList && $faults->previousCursor !== null ? $faultsAt($faults->previousCursor) : null,
+            'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $faultsAt($faults->nextCursor) : null,
+            'fieldsOpen' => $mayChange,
+            'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
+            'formFaults' => FormFaults::fromSession($request->session()),
+            'etag' => RecordTags::forForm($request, ChangePluginSettings::FORM, $plugin->etag),
             'testKey' => $this->keys->forForm($request, TestPlugin::FORM),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);
+    }
+
+    /**
+     * What a run's link adds to its query: the address of the plugin's runs as this page shows them, with
+     * where this page was opened from kept in it, so Back from the run leads to this page as it was opened,
+     * its stepping included, and the run steps through this plugin's runs as they were filtered.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  ?ImportRunState  $runState  The status the runs are filtered by; null for every run.
+     * @param  array<string, string>  $kept  Where this page was opened from.
+     * @return array<string, string>
+     */
+    private function runsFrom(string $pluginId, ?ImportRunState $runState, array $kept): array
+    {
+        $list = $this->lists->named(PluginImportRunList::ROUTE, PluginImportRunList::OPERATION);
+        $from = $this->bars->from($list, ListReader::read($list, array_filter([PluginImportRunList::STATE => $runState?->value]), [PluginImportRunList::PARAMETER => $pluginId]));
+        if (! isset($from[ListAddress::FIELD]) || $kept === []) {
+            return $from;
+        }
+        $address = $from[ListAddress::FIELD].(str_contains($from[ListAddress::FIELD], '?') ? '&' : '?').http_build_query($kept);
+
+        return strlen($address) <= ListAddress::LENGTH ? [ListAddress::FIELD => $address] : $from;
     }
 }
