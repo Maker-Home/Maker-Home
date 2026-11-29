@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Certifications\ListPersonCertificationHoldings;
 use App\Http\Controllers\Api\Certifications\PreviewCertificationPermissions;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
+use App\Http\Controllers\Api\Certifications\ReadCertificationNeighbors;
 use App\Http\Controllers\Api\Certifications\RevokeCertificationHolding;
 use App\Http\Controllers\Api\Certifications\SetCertificationPermissions;
 use App\Http\Middleware\AlsoAsks;
@@ -68,6 +69,10 @@ Route::post('/certifications', [CreateCertification::class, '__invoke'])->middle
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin]);
+// A certification's place in the list of certifications, read as the list is, under its permission, its search and
+// its filters: one a caller limited to an area or a course does not reach is never a neighbor, and the one the path
+// names is refused as reading it is, as an id that names nothing is (ADM-1, PRM-5).
+Route::get('/certifications/{certificationId}/neighbors', [ReadCertificationNeighbors::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'certification'), ...$admin]);
 Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

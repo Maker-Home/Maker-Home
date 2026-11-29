@@ -54,7 +54,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     }
 
     /** The part of a certification's page that lists its documents. */
-    private const string CERTIFICATION_PART = 'certificationDocuments';
+    private const string CERTIFICATION_PART = 'certificationFields';
 
     /** What an area's steward holds: no permission over documents at all. */
     private const array STEWARD = ['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create'];
@@ -213,11 +213,10 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get($this->certificationPage())->assertOk()->getContent();
         $card = InPlace::part($html, self::CERTIFICATION_PART);
 
-        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('procedure')).'">Table saw procedure</a>', $card);
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/admin/documents/'.A::id('procedure')), '#').'"[^>]*>Open</a>#', $card, 'Each document carried opens its page.');
         $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents/new').'" data-mh-page="" data-testid="newCertificationDocument">New document</a>', $card, 'New document opens the page that writes it, never a modal.');
         $this->assertStringNotContainsString('Choose documents', $card);
-        $this->assertStringContainsString('data-mh-target="'.ShowCertification::EDITED.'"', $html);
-        $this->assertStringContainsString(self::CERTIFICATION_PART, ShowCertification::EDITED, 'Edit\'s save redraws the card.');
+        $this->assertStringContainsString('data-mh-target="'.ShowCertification::DETAILS.'"', $html, 'The page\'s Save redraws the form that holds them.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
         $this->get($this->certificationPage().'/documents')->assertNotFound();
         $this->put($this->certificationPage().'/documents', ['documentIds' => [A::id('procedure')]])->assertStatus(405);
@@ -252,7 +251,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="audience" value="certificationHolders" required checked', $html);
     }
 
-    public function test_a_certifications_edit_draws_its_documents_and_sends_them_in_the_one_change_only_where_they_changed(): void
+    public function test_a_certifications_page_draws_its_documents_and_sends_them_in_the_one_change_only_where_they_changed(): void
     {
         $this->signInHolding(self::STEWARD);
         $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false), self::summary('handbook', 'Handbook', false)]]));
@@ -260,15 +259,15 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
         $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
         $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
-        $carried = ['etag' => self::TAG, 'name' => 'Table saw', 'documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('procedure').' '.A::id('handbook')];
+        $carried = ['etag' => self::TAG, 'name' => 'Table saw', 'fieldsDrawn' => 'drawn', 'documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('procedure').' '.A::id('handbook')];
 
-        $form = (string) $this->get($this->certificationPage().'/edit')->assertOk()->getContent();
+        $form = (string) $this->get($this->certificationPage())->assertOk()->getContent();
         $this->patch($this->certificationPage(), [...$carried, 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '1', A::id('handbook') => '2']])
             ->assertRedirect($this->certificationPage());
         $this->patch($this->certificationPage(), [...$carried, 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1']])
             ->assertRedirect($this->certificationPage());
 
-        $this->assertMatchesRegularExpression('#data-testid="certificationRequirementsField">.*<legend class="form-label">Requirements</legend>.*<legend class="form-label">Documents</legend>#s', $form);
+        $this->assertMatchesRegularExpression('#data-testid="certificationRequirementsField">.*<legend class="visually-hidden">Requirements</legend>.*<legend class="form-label">Documents</legend>#s', $form);
         $this->assertStringContainsString('such as a tool&#039;s procedure. They are shown in this order, up to 20.', $form);
         $this->assertStringNotContainsString('signed at check-in', $form);
         $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('procedure').'\]" value="1".*name="documentPositions\['.A::id('handbook').'\]" value="2"#s', $form);

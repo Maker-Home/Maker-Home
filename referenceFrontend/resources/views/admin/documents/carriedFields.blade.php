@@ -1,7 +1,7 @@
 {{--
-    The group Documents of a course's and of a certification's Edit (CNT-7;
-    App\Http\Controllers\Admin\Courses\ShowEditCourse, App\Http\Controllers\Admin\Certifications\
-    ShowCertificationForm): the documents the record carries, which go in the same save as its other fields.
+    The group Documents of a course's page and of a certification's page (CNT-7;
+    App\Http\Controllers\Admin\Courses\ShowCourse, App\Http\Controllers\Admin\Certifications\
+    ShowCertification): the documents the record carries, which go in the same save as its other fields.
     $rows are every document not deleted that the person may read, as
     App\Http\Controllers\Admin\Documents\CarriedDocuments gives them, each with a tick and a field Position,
     the ticked ones first in the order they are carried, numbered 1, 2, …, and the rest by title with no
@@ -11,7 +11,9 @@
     back so that the documents go only where they changed; where the form goes on carrying the tag it was
     sent with (App\Support\Admin\RecordTags::keptFromSending()), the one it was sent with. $form names the form whose refusal names a
     document by its place among those sent. $signedInOrder says the record is a course, whose check-in asks
-    those of its documents that must be signed to be signed in this order. With script on,
+    those of its documents that must be signed to be signed in this order. $opens, where given true (a
+    certification's page), draws after each document's tick, outside its label, Open, a link to the document's
+    page. With script on,
     public/assets/orderRows.js hides the positions and draws Move up and Move down on each ticked row.
 --}}
 @use('App\Http\Controllers\Admin\Documents\CarriedDocuments')
@@ -38,6 +40,9 @@
                             <span class="invalid-feedback d-block">{{ $fault }}</span>
                         @endif
                     </label>
+                    @if ($opens ?? false)
+                        <x-button variant="link" small :href="route('admin.documents.show', ['documentId' => $row['id']])" :aria-label="'Open '.$row['title']" testid="openCarriedDocument">Open</x-button>
+                    @endif
                     <span class="mh-order-row__position" data-mh-order-position>
                         <label class="form-label mb-0" for="documentPosition-{{ $row['id'] }}">Position<span class="visually-hidden"> of {{ $row['title'] }}</span></label>
                         <input class="form-control form-control-sm" type="number" min="1" step="1" inputmode="numeric" id="documentPosition-{{ $row['id'] }}" name="{{ CarriedDocuments::POSITIONS }}[{{ $row['id'] }}]" value="{{ $row['position'] }}" data-testid="documentPosition">

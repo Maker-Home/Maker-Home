@@ -10,7 +10,6 @@ use App\ApiClient\Relationship;
 use App\Http\Controllers\Admin\Announcements\PostAnnouncement;
 use App\Http\Controllers\Admin\Certifications\CreateCertificationDocument;
 use App\Http\Controllers\Admin\Certifications\GrantCertification;
-use App\Http\Controllers\Admin\Certifications\SaveCertificationPermissions;
 use App\Http\Controllers\Admin\Closures\DeclareClosure;
 use App\Http\Controllers\Admin\Closures\LiftClosure;
 use App\Http\Controllers\Admin\Documents\CreateDocument;
@@ -96,7 +95,6 @@ final class ControlsFollowOperationsTest extends TestCase
      */
     private const array STEPS = [
         'admin/announcements/index.blade.php#newAnnouncement' => PostAnnouncement::class,
-        'admin/certifications/givesCard.blade.php#editCertificationPermissions' => SaveCertificationPermissions::class,
         'admin/certifications/show.blade.php#newCertificationDocument' => CreateCertificationDocument::class,
         'admin/certifications/show.blade.php#grantCertification' => GrantCertification::class,
         'admin/closures/index.blade.php#declareClosure' => DeclareClosure::class,

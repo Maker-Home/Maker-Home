@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\Certifications\ShowCertification;
-use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use App\Support\Kit\Repeater;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\InPlace;
 
 /**
  * A certification's Requirements on the admin's screens (docs/design.md CERT-15), with the client faked: the
@@ -37,11 +34,14 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
             A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('yard', 2, ['title' => 'Yard rules']), A::agreement('old', 1, ['title' => 'Old rules', 'retiredAt' => A::MOMENT]),
         ]));
 
-        $form = $this->get('/admin/certifications/'.$id.'/edit');
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
+
+        $form = $this->get('/admin/certifications/'.$id);
 
         self::assertAdminPage($form);
         $this->assertSame('true', $this->api->callsTo('GET', '/api/v1/documents')[0]['query']['signing'] ?? null, 'The agreements are those that must be signed.');
-        $form->assertSee('data-mh-modal-width="full"', false)->assertSee('name="requirementsDrawn" value="1"', false)->assertSee('<legend class="form-label">Requirements</legend>', false);
+        $form->assertSee('name="requirementsDrawn" value="1"', false)->assertSee('<legend class="visually-hidden">Requirements</legend>', false);
         $html = self::tidy((string) $form->getContent());
         $this->assertSame(3, substr_count($html, 'data-testid="requirementRow"') - 1, 'Three rows, and the empty one in the template.');
         $this->assertMatchesRegularExpression('#name="requirements\[0\]\[type\]".*?<option value="agreement" selected>Agreement signed</option>#s', $html);
@@ -78,9 +78,9 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
             3 => ['type' => 'identityCheck', 'documentId' => A::id('yard'), 'accepts' => 'badge'],
             7 => ['type' => 'credential', 'documentId' => A::id('yard'), 'accepts' => 'accessCard'],
         ]])->assertRedirect('/admin/certifications/'.$id);
-        $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'requirementsDrawn' => '1', 'requirements' => [0 => ['type' => 'agreement', 'documentId' => '']]])
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'fieldsDrawn' => 'drawn', 'requirementsDrawn' => '1', 'requirements' => [0 => ['type' => 'agreement', 'documentId' => '']]])
             ->assertRedirect('/admin/certifications/'.$id);
-        $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG])->assertRedirect('/admin/certifications/'.$id);
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'fieldsDrawn' => 'drawn'])->assertRedirect('/admin/certifications/'.$id);
 
         $this->assertSame([['type' => 'agreement', 'documentId' => A::id('lift')], ['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'accessCard']],
             $this->api->callsTo('POST', '/api/v1/certifications')[0]['body']['requirements'] ?? null);
@@ -135,7 +135,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $this->assertSame(4, substr_count((string) $page->getContent(), 'data-testid="requirementRow"') - 1, 'The rows sent, numbered as the server numbers them.');
     }
 
-    public function test_the_certifications_page_lists_its_requirements_in_a_few_words_or_none(): void
+    public function test_the_certifications_page_draws_its_requirements_as_its_rows_disabled_for_a_viewer(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('jack');
@@ -148,27 +148,12 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $none = $this->get('/admin/certifications/'.A::id('cart'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Requirements', '<li data-testid="certificationRequirement">Agreement signed: Yard rules</li>', '<li data-testid="certificationRequirement">ID check</li>', '<li data-testid="certificationRequirement">Card or badge: Either</li>', 'Required by'], false);
-        $this->assertMatchesRegularExpression('#data-testid="editCertification"[^>]*disabled|disabled[^>]*data-testid="editCertification"#', (string) $page->getContent(), 'Edit is drawn disabled for a person who may not manage certifications.');
+        $html = self::tidy((string) $page->getContent());
+        $this->assertMatchesRegularExpression('#name="requirements\[0\]\[documentId\]"[^>]*>.*?<option value="'.A::id('yard').'" selected>Yard rules</option>#s', $html, 'Each requirement stands as its row, drawn disabled.');
+        $this->assertMatchesRegularExpression('#name="requirements\[1\]\[type\]".*?<option value="identityCheck" selected>ID check</option>#s', $html);
+        $this->assertMatchesRegularExpression('#<fieldset disabled\s+class="mh-record__fields" data-testid="certificationOwnFields">#', $html, 'The requirements are drawn disabled for a person who may not manage certifications.');
         $page->assertSee(NoPermission::WORDS);
-        $none->assertSee('<p class="mb-0" data-testid="certificationRequirementsNone">None</p>', false);
-    }
-
-    public function test_an_edit_saved_in_the_modal_redraws_the_requirements_card_in_place(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $id = A::id('jack');
-        $page = 'http://localhost/admin/certifications/'.$id;
-        $saved = self::certification('jack', 'Pallet jack', [['type' => 'identityCheck', 'document' => null, 'accepts' => null]]);
-        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, $saved);
-
-        $this->call('PATCH', '/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'requirementsDrawn' => '1', 'requirements' => [0 => ['type' => 'identityCheck']]], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, $saved);
-        $after = $this->get($page, InPlace::read(ShowCertification::EDITED))->assertOk();
-
-        $parts = InPlace::parts((string) $after->getContent(), ShowCertification::EDITED);
-        $this->assertStringContainsString('<li data-testid="certificationRequirement">ID check</li>', $parts['certificationRequirementsCard']);
+        $this->assertSame(1, substr_count(self::tidy((string) $none->getContent()), 'data-testid="requirementRow"') - 1, 'With none, one empty row.');
     }
 
     /**

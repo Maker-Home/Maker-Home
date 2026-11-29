@@ -10526,6 +10526,38 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a certification stands in the list of certifications.
+     *
+     * `GET /api/v1/certifications/{certificationId}/neighbors`, permission certifications.certification.view.
+     *
+     * @param  string  $certificationId  The certification's id.
+     * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
+     * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
+     * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($requiredToEnter !== null) {
+            $query['requiredToEnter'] = $requiredToEnter ? 'true' : 'false';
+        }
+        if ($carriesPermissions !== null) {
+            $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/certifications/{certificationId}/neighbors', ['{certificationId}' => rawurlencode((string) $certificationId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set what a certification carries.
      *
      * `PUT /api/v1/certifications/{certificationId}/permissions`, permission system.globalAdmin.

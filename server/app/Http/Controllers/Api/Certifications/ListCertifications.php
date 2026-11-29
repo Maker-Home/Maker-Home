@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Certifications;
 
-use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Resources\Certifications\Certification;
 use App\Services\Certifications\CertificationAnswers;
-use App\Services\Certifications\CertificationLimits;
-use App\Services\Certifications\Certifications;
-use App\Services\Certifications\CertificationSources;
+use App\Services\Certifications\CertificationList;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -22,21 +19,18 @@ use App\Support\Refusal;
  * managed from their own area and every area inside it alone, and an instructor for their own classes
  * those their course grants or refreshes. It keeps, if asked, to those whose name holds every word
  * searched for, to those required to enter, as the onboarding tool asks to name what its last step grants,
- * and to those that carry any permission or none, each within that same reach (ADM-1).
+ * and to those that carry any permission or none, each within that same reach (ADM-1). What it gives a caller is {@see CertificationList}'s, which a
+ * certification's place in it reads too.
  */
 final readonly class ListCertifications
 {
     /**
-     * @param  Certifications  $certifications  The certifications.
-     * @param  CertificationLimits  $limits  What a limited caller reaches.
+     * @param  CertificationList  $list  The list as the caller is given it.
      * @param  CertificationAnswers  $answers  Each row.
-     * @param  CertificationSources  $sources  The condition of a certification that carries any permission.
      */
     public function __construct(
-        private Certifications $certifications,
-        private CertificationLimits $limits,
+        private CertificationList $list,
         private CertificationAnswers $answers,
-        private CertificationSources $sources,
     ) {}
 
     /**
@@ -47,15 +41,7 @@ final readonly class ListCertifications
      */
     public function __invoke(ListCertificationsRequest $request): Page|Refusal
     {
-        $carrying = $request->carriesPermissions();
-        $carries = $carrying === null ? null : ($carrying ? '' : 'NOT ').$this->sources->carriesCondition();
-        $page = $this->certifications->page(
-            $request->page(),
-            $this->limits->reach(Caller::of($request), Permission::CertificationsCertificationView),
-            $request->requiredToEnter(),
-            $request->words(),
-            $carries,
-        );
+        $page = $this->list->page($request->page(), $request->listFilters(), Caller::of($request));
         if ($page instanceof Refusal) {
             return $page;
         }

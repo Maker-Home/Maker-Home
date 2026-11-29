@@ -1,5 +1,5 @@
 {{--
-    One row of the certification form's Requirements (admin.certifications.form, drawn by <x-repeater>,
+    One row of a certification's Requirements (admin.certifications.requirementsFields, drawn by <x-repeater>,
     CERT-15): Type (Agreement signed, ID check, Card or badge), then the one field its type takes: for an
     agreement signed, Agreement, a choice of $agreements by title; for a card or badge, Accepts (Access card,
     QR badge, Either); for an ID check, nothing. formFits.js shows only the field the row's Type takes

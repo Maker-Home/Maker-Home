@@ -6,11 +6,11 @@
     its one Apply, which redraws the bar and the results in place; then Clear all. Views holds the saved
     views of the list's report; a refusal of a saved view's form is shown above the bar. $filtered says whether anything is set, and $kept and $cursor are
     the address's filters and page, for the pager. Each row names the
-    certification with a link to its page, the area it is managed from or the whole organization, how long
-    a period lasts, whether it may be granted by hand, and its status. New certification opens its form in
-    a modal, and is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the
-    permission to manage certifications; its save goes on to the new certification's page, so it names no
-    part of this one; the page loads public/assets/formFits.js for that form's Requirements. On a phone the
+    certification with a link to its page, which carries the list's address ($bar->from) so that page steps
+    through the list, the area it is managed from or the whole organization, how long
+    a period lasts, whether it may be granted by hand, and its status. New certification leads to a new
+    certification's page, and is drawn disabled, with the kit's sentence, where the person lacks the
+    permission to make one. On a phone the
     table is a stack of blocks.
 --}}
 @use('App\Enums\Tone')
@@ -22,12 +22,11 @@
 <x-layouts.admin :title="ListCertifications::TITLE">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
-        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="ListCertifications::TITLE">
         A certification is the record that a person is signed off on something, such as a tool.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.certifications.new')" modal testid="addCertification" data-mh-page operation="createCertification">New certification</x-button>
+            <x-button variant="primary" :href="route('admin.certifications.new')" testid="addCertification" operation="createCertification">New certification</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
@@ -47,7 +46,7 @@
                 <x-table label="Certifications" :headings="['Name', 'Managed from', 'Valid for', 'Granted by hand', 'Status']">
                     @foreach ($certifications->items as $certification)
                         <tr data-testid="certificationRow">
-                            <td><a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id]) }}" data-testid="certificationName">{{ $certification->name }}</a></td>
+                            <td><a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id, ...$bar->from]) }}" data-testid="certificationName">{{ $certification->name }}</a></td>
                             <td>{{ CertificationWords::managedFrom($certification) }}</td>
                             <td>{{ CertificationWords::validity($certification->validityDays) }}</td>
                             <td>{{ $certification->grantedByHand ? 'Yes' : 'No' }}</td>

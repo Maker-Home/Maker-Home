@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ final readonly class DeleteCertification
      */
     public function __invoke(Request $request, string $certificationId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId]);
+        $backTo = $this->urls->route('admin.certifications.show', ['certificationId' => $certificationId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'deleteCertification', self::FORM, $backTo);

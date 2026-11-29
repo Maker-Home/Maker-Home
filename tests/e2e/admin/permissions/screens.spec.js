@@ -19,18 +19,13 @@ test('New role, opened in a modal, draws the component with its script started',
     await expect(dialog.locator('[data-mh-perms-row]').filter({ hasText: 'Profile fields' }).first()).toBeVisible();
 });
 
-test('a certification\'s card, redrawn in place after its permissions are saved, is started again', async ({ page, request }) => {
+test('a certification\'s page draws what it carries as a group of its form, scripted', async ({ page, request }) => {
     await signInAsAdmin(page, request, { path: '/admin/certifications' });
     await openAdminPage(page, '/admin/certifications');
     await page.locator('a[href*="/admin/certifications/"]').first().click();
 
-    await page.getByTestId('editCertificationPermissions').click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByTestId('certificationPermissionsGrid')).toHaveClass(/mh-perms--scripted/);
-    await dialog.getByRole('button', { name: /Review/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Save/ }).click();
-
-    await expect(page.getByTestId('certificationGivesPermissions')).toHaveClass(/mh-perms--scripted/);
+    await expect(page.getByTestId('certificationPermissionsGrid')).toHaveClass(/mh-perms--scripted/);
+    await expect(page.getByTestId('editCertificationPermissions')).toHaveCount(0);
 });
 
 for (const width of [1600, 390]) {

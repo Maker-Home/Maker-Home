@@ -50,6 +50,7 @@ final readonly class ListBar
      * @param  string  $address  The list's address as it stands, its path and query without the page, which the forms of its views carry.
      * @param  list<BarSetElsewhere>  $setElsewhere  The filters another page set, which the form carries in hidden fields and the page says in a line.
      * @param  string  $saveViewEtag  The open view's version tag, which Save view sends back, while it is the person's own; empty otherwise.
+     * @param  array<string, string>  $alongside  Fields of the page's own address that are not the list's (the list a record's page was opened from), which the form carries in hidden fields.
      */
     public function __construct(
         public string $action,
@@ -68,5 +69,6 @@ final readonly class ListBar
         public string $address,
         public array $setElsewhere = [],
         public string $saveViewEtag = '',
+        public array $alongside = [],
     ) {}
 }

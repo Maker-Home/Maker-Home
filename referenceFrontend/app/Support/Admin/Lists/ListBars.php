@@ -98,12 +98,17 @@ final readonly class ListBars
      * @param  ListQuery  $query  Its query, as its reader kept it.
      * @param  ?string  $view  The open view the address names (`view`), as the address gives it: a saved
      *                         view's id or a built-in view's key; null for none.
+     * @param  array<string, string>  $alongside  Fields of the page's own address that are not the list's, for a
+     *                                            list on a record's page: the list the page was opened from, so
+     *                                            the page keeps its stepping. Every link and form of the bar that
+     *                                            leads to the page carries them; the list's own address, which a
+     *                                            view keeps, and a row's link do not.
      */
-    public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null): ListBar
+    public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null, array $alongside = []): ListBar
     {
         $zone = $this->time->zone();
         $fixed = self::fixed($list, $query);
-        $route = fn (array $fields, bool $absolute = true): string => $this->urls->route($list->routeName, [...$fixed, ...$fields], $absolute);
+        $route = fn (array $fields, bool $absolute = true, bool $withPage = true): string => $this->urls->route($list->routeName, [...$fixed, ...$fields, ...($withPage ? $alongside : [])], $absolute);
         $saved = $this->saved($list, $fixed);
         $named = null;
         foreach ($saved as $one) {
@@ -119,7 +124,7 @@ final readonly class ListBars
             default => [],
         };
         $address = fn (array $changes): string => $route([...$query->with($changes), ...$hint]);
-        $here = $route([...$query->withoutPage(), ...$hint], false);
+        $here = $route([...$query->withoutPage(), ...$hint], false, false);
         $pills = [];
         $more = [];
         $elsewhere = [];
@@ -216,7 +221,7 @@ final readonly class ListBars
             );
         }
         $search = $list->search;
-        $from = $route([...$query->values, ...$hint], false);
+        $from = $route([...$query->values, ...$hint], false, false);
         $kept = [...$keptElsewhere, ...$fixed];
 
         return new ListBar(
@@ -240,6 +245,7 @@ final readonly class ListBars
             $here,
             $elsewhere,
             $openOwn->etag ?? '',
+            $alongside,
         );
     }
 

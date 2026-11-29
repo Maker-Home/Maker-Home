@@ -24,7 +24,7 @@ test('a steward makes a procedure from their certification\'s page and edits it'
     await signIn(page, steward, certificationPage);
     const title = `Table saw procedure ${word}`;
 
-    await page.getByTestId('certificationDocuments').getByRole('link', { name: 'New document' }).click();
+    await page.getByTestId('sectionDocuments').getByRole('link', { name: 'New document' }).click();
     await expect(page.getByLabel('Holders of one certification')).toBeChecked();
     await expect(page.getByLabel('Show it in the menu')).toHaveCount(0);
     await checkAccessibility(page);
@@ -47,5 +47,5 @@ test('a steward makes a procedure from their certification\'s page and edits it'
     await expect(page.getByTestId('version')).toContainText('Version 2,');
 
     await page.getByTestId('carriedBy').getByRole('link', { name: `Table saw ${word}` }).click();
-    await expect(page.getByTestId('certificationDocuments')).toContainText(title);
+    await expect(page.getByTestId('sectionDocuments')).toContainText(title);
 });

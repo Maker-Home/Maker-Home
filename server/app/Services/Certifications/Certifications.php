@@ -21,9 +21,6 @@ use App\Services\Documents\AttachedDocuments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Certifications\CertificationFacts;
@@ -32,7 +29,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * The certifications as admins define them (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12): the one place
@@ -63,7 +59,6 @@ final readonly class Certifications
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
      * @param  CourseChannelRemovalColumn  $courseChannelRemovalColumn  Whether a certification says it removes people from its course's channel yet.
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
@@ -76,7 +71,6 @@ final readonly class Certifications
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private CursorPager $pager,
         private MembershipDays $days,
         private CourseChannelRemovalColumn $courseChannelRemovalColumn,
         private PermissionsColumns $permissionsColumns,
@@ -378,29 +372,9 @@ final readonly class Certifications
     }
 
     /**
-     * One page of the certifications, deleted ones included, by name, each filter kept to in the query
-     * within what the caller reaches, so a filter narrows the reach and never widens it (ADM-1, API-5).
-     *
-     * @param  PageRequest  $page  The page asked for.
-     * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
-     * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
-     * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
-     * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
-     * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null): Page|Refusal
-    {
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $this->listQuery($reach, $requiredToEnter, $words, $carries);
-
-        /** @var Page<Certification>|Refusal */
-        return $this->pager->page($ordered, $page);
-    }
-
-    /**
      * The query of every certification the list's filters keep, deleted ones included, within what the
-     * caller reaches, by name and then by row key, so the order is total. The list pages it, and the
-     * certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
+     * caller reaches, by name and then by row key, so the order is total. The list pages it
+     * (CertificationList), and the certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
      * to what the list does.
      *
      * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.

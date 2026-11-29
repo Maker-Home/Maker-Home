@@ -135,6 +135,9 @@
                 @foreach ($bar->setElsewhere as $kept)
                     <input type="hidden" name="{{ $kept->field }}" value="{{ $kept->value }}">
                 @endforeach
+                @foreach ($bar->alongside as $field => $value)
+                    <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                @endforeach
                 @if ($bar->search !== null && $bar->search->disabled)
                     <div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">
                         <label class="visually-hidden" for="bar-{{ $bar->search->name }}">{{ $bar->search->label }}<span>, {{ $words }}</span></label>

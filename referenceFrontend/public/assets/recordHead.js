@@ -50,7 +50,12 @@
 // On every head that names a form, a press that redraws the head and not the part that holds the form (a
 // claim released, an instructor marked) leaves the head it draws with the mark of a form drawn back from a
 // refusal where the head had it, since that form stays as typed: Save stays pressable and leaving still
-// asks. It keeps nothing, writes nothing to a browser store and talks to no address.
+// asks.
+//
+// A section marked data-mh-record-review is saved through a review, a step of the save drawn as a page of
+// its own (a certification's permissions): where it holds a change, or the head is drawn back from a refusal,
+// the form's Save sends the form as a page, as with script off, and not through parts.js, so the review its
+// answer draws stands whole. It keeps nothing, writes nothing to a browser store and talks to no address.
 'use strict';
 
 (() => {
@@ -83,6 +88,9 @@
 
     /** Whether the page's own form is being sent, so leaving does not ask. */
     let sending = false;
+
+    /** Whether the form was sent as a page, to its review, so a second press sends it no more. */
+    let sentAsPage = false;
 
     /** Whether a redraw of the section in view is already asked for the next frame. */
     let framed = false;
@@ -291,6 +299,24 @@
     };
 
     /**
+     * Whether a Save of the form leads to a review, a step of its save drawn as a page of its own: a section
+     * marked data-mh-record-review holds a change, or the head is drawn back from a refusal over a form that
+     * has such a section, whose change the page cannot tell from what it drew.
+     *
+     * @param {HTMLFormElement} of
+     * @returns {boolean}
+     */
+    const reviewed = (of) => {
+        const marked = sectionsOf(of).filter((section) => section.hasAttribute('data-mh-record-review'));
+        if (marked.length === 0) {
+            return false;
+        }
+        const head = headOf();
+        const changed = changedSections();
+        return (head !== null && head.hasAttribute('data-mh-record-changed')) || marked.some((section) => changed.has(section.id));
+    };
+
+    /**
      * Whether a press would redraw the part that holds the form, so its changes would be lost.
      *
      * @param {Element} pressed The link or the form pressed.
@@ -414,6 +440,15 @@
     document.addEventListener('submit', (event) => {
         if (event.target === form) {
             sending = true;
+            if (reviewed(form)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                // Sent as a page once: a second press while the review loads sends nothing more.
+                if (!sentAsPage) {
+                    sentAsPage = true;
+                    HTMLFormElement.prototype.submit.call(form);
+                }
+            }
             return;
         }
         askFirst(event, event.target instanceof Element ? event.target : null);
@@ -432,6 +467,9 @@
             event.preventDefault();
             event.returnValue = '';
         }
+    });
+    window.addEventListener('pageshow', () => {
+        sentAsPage = false;
     });
     window.addEventListener('scroll', frame, { passive: true });
     window.addEventListener('resize', () => {

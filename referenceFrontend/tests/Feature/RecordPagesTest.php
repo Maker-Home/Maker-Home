@@ -81,7 +81,6 @@ final class RecordPagesTest extends TestCase
     private const array FORMS_NOT_MOVED = [
         'admin/announcements/form.blade.php',
         'admin/broadcasts/form.blade.php',
-        'admin/certifications/form.blade.php',
         'admin/closures/lift.blade.php',
         'admin/directorySyncs/form.blade.php',
         'admin/hardware/edit.blade.php',
@@ -102,7 +101,6 @@ final class RecordPagesTest extends TestCase
     private const array HEAD_NOT_MOVED = [
         'admin/announcements/show.blade.php',
         'admin/broadcasts/show.blade.php',
-        'admin/certifications/show.blade.php',
         'admin/clients/show.blade.php',
         'admin/closures/show.blade.php',
         'admin/feedback/show.blade.php',
@@ -131,7 +129,6 @@ final class RecordPagesTest extends TestCase
     private const array FIELDS_NOT_MOVED = [
         'admin/announcements/show.blade.php',
         'admin/broadcasts/show.blade.php',
-        'admin/certifications/show.blade.php',
         'admin/clients/show.blade.php',
         'admin/hooks/subscription.blade.php',
         'admin/keys/show.blade.php',
@@ -152,7 +149,6 @@ final class RecordPagesTest extends TestCase
     private const array STEPS_NOT_MOVED = [
         'admin/announcements/show.blade.php',
         'admin/broadcasts/show.blade.php',
-        'admin/certifications/show.blade.php',
         'admin/clients/show.blade.php',
         'admin/closures/show.blade.php',
         'admin/feedback/show.blade.php',

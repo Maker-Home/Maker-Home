@@ -14,16 +14,21 @@ use Illuminate\Http\Request;
 /**
  * The form of what a certification carries (docs/design.md PRM-3, PRM-5, CERT-2), as its two steps read
  * it: the single permissions ticked, as a role's form sends them ({@see RoleForm}), and where they reach.
- * A form that does not hold a reach this frontend knows is refused here with nothing sent. The form's
- * refusal and its idempotency key go by {@see FORM}.
+ * A form that does not hold a reach this frontend knows is refused here with nothing sent. On a
+ * certification's page the group is a part of the page's one form, which draws beside it what it was drawn
+ * with ({@see WITHIN_DRAWN}, {@see PERMISSIONS_DRAWN}), so a save sends it only where it changed ({@see changed()}).
+ * Its refusals, and the key its save sends, go by the page's one form (CreateCertification::FORM).
  */
 final readonly class CertificationPermissionsForm
 {
-    /** The form's name on its page, as its refusal and its idempotency key name it. */
-    public const string FORM = 'certificationPermissions';
-
     /** The form's field that holds where the permissions reach. */
     public const string WITHIN = 'within';
+
+    /** The hidden field of where the permissions reach as the page drew it, which says the page drew the group. */
+    public const string WITHIN_DRAWN = 'withinDrawn';
+
+    /** The hidden fields of the permissions the page drew as carried. */
+    public const string PERMISSIONS_DRAWN = 'permissionsDrawn';
 
     /**
      * @param  list<string>  $permissions  The single permissions ticked, each once.
@@ -83,6 +88,27 @@ final readonly class CertificationPermissionsForm
         }
 
         return new self(RoleForm::permissions($request), $within);
+    }
+
+    /**
+     * Whether what a certification's page sent of what it carries differs from what the page drew: its reach,
+     * or the set of its permissions, in any order. False where the page drew no such group, or drew it
+     * closed, so it sent nothing of it.
+     *
+     * @param  Request  $request  The page's form.
+     */
+    public static function changed(Request $request): bool
+    {
+        $drawn = $request->request->get(self::WITHIN_DRAWN);
+        if (! is_string($drawn)) {
+            return false;
+        }
+        $sent = RoleForm::permissions($request);
+        $was = array_values(array_unique(array_filter(FormInput::values($request, self::PERMISSIONS_DRAWN), static fn (string $key): bool => $key !== '')));
+        sort($sent);
+        sort($was);
+
+        return FormInput::text($request, self::WITHIN) !== $drawn || $sent !== $was;
     }
 
     /**

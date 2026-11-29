@@ -5,169 +5,187 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\Certification;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\DirectorySyncWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
-use App\Support\Admin\Permissions\PermissionGrid;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certifications/{certificationId}`: one certification's page (docs/design.md CERT-1, CERT-4,
- * CERT-6, CERT-9, CERT-13, CERT-15, ADM-1): its Facts (readCertification), its Requirements, the Required by card, and its Holders, the
- * list of its holdings ({@see CertificationHoldingList}), a page of listCertificationHoldings for it by the
- * person's name at a time by the kit's cursor, read where the caller may see holdings, under the list's
- * bar (Views, Status, Apply), each with where it stands today, its days,
- * its last grant with its note, and Revoke where the caller may revoke. An address the list's reader had
- * to mend is answered with a redirect to it before anything is read. The holdings' list gives a caller only the people whose names they may see.
- * Grant leads to a search of the roll, from which the person's own form grants it; it is drawn where the
- * caller may grant, for a certification that is granted by hand and not deleted. Edit and Delete are
- * drawn where the caller may manage certifications. Times are shown in the organization's time zone.
- * Where the course that grants it has a directory sync the caller may see (listDirectorySyncs), the Facts
- * name its channel as "{chat service}: {channel}", and say that people are removed from it when the
- * certification expires or is revoked, where it does.
- * Edit's save, Delete's refusal and Revoke's save each redraw the page's parts in place ({@see EDITED},
- * {@see HEAD}, {@see HOLDERS}); Delete done goes on to the list. What it gives (CERT-2, PRM-3) is a card of
- * its own ({@see GIVES}): what it opens, and what it carries, its extra permissions named by the catalogue
- * (listPermissions), read only where it carries some and the caller may read the catalogue. Edit
- * permissions there is drawn for a holder of the global admin permission alone, and its save redraws
- * that card with the head ({@see PERMISSIONS_SAVED}). Delete carries the certification's version tag as the
- * page read it (App\Support\Admin\RecordTags).
+ * `GET /admin/certifications/{certificationId}`: one certification's page, which is its form (docs/design.md
+ * CERT-1, CERT-2, CERT-4, CERT-6, CERT-7, CERT-9, CERT-13, CERT-15, PRM-3, PRM-7, ADM-1, D317,
+ * readCertification), under its head. Opened from the list of certifications, its head steps through that
+ * list ({@see Stepping}, with readCertificationNeighbors asked once the certification is given) and Back leads
+ * to the list as it was filtered; opened any other way, Back alone leads to the list.
  *
- * Edit holds every field of the certification, its requirements and its documents among them (CNT-7). The
- * forms that stay apart, and why: Edit permissions is a system admin's alone, reviewed before it saves, and
- * every system admin is told; New document makes another record; Grant and Revoke change a person's
- * holding, another record; Delete is an act.
- *
- * Required by is not drawn from the API: no operation lists the tools and areas that require one
- * certification, and a list of tools or areas carries no requirements, so the card says where to see them.
+ * Its fields stand open and filled in, in sections the head's Save sends ({@see ChangeCertification}):
+ * Details, its own fields; Requirements, what a person must have before it is granted; Documents, those it
+ * carries (CNT-7); and Permissions, what it gives: what it opens and what it carries, its permissions and
+ * where they reach (PRM-3), with who may grant it. A Save where what it carries changed leads to the review
+ * before anything is saved. Who may change which group, and what each group offers, is
+ * {@see CertificationScreen}'s: a list refused closes its group alone. A deleted certification takes no
+ * change: its fields are drawn disabled and its head draws no Save. After the form stand its Holders, the list
+ * of its holdings ({@see CertificationHoldingList}) under the list's bar, read where the caller may see
+ * holdings, with Grant in its head and Revoke on each row, each acting in place on that list alone and
+ * leaving the form as typed (neither moves the certification's version tag). Its one act, Delete, stands in
+ * More. Where the course that grants it has a directory sync the caller may see, Details names its
+ * channel. Times are shown in the organization's time zone.
  */
 final readonly class ShowCertification
 {
-    /** The part that holds the page's title, Edit and Delete, and Delete's refusal. */
+    /** The id of the page's form, which the head's Save sends. */
+    public const string FORM_ID = 'certificationForm';
+
+    /** The part that holds the head. */
     public const string HEAD = 'certificationHead';
+
+    /** The part that holds the form. */
+    public const string FORM_PART = 'certificationFields';
+
+    /** The parts Save and Discard redraw: the head, whose title is the certification's name, and the form, drawn again with its new version tag. */
+    public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
     /** The part that holds the holders, with Grant in its head, which a revoke and a grant made from Grant redraw. */
     public const string HOLDERS = 'certificationHoldersList';
 
-    /**
-     * The parts an edit redraws: the title, the facts, the requirements, the documents, and the holders, whose
-     * Grant follows whether it is granted by hand.
-     */
-    public const string EDITED = 'certificationHead certificationFactsCard certificationRequirementsCard certificationDocuments certificationHoldersList';
-
-    /** The part that holds what it gives. */
-    public const string GIVES = 'certificationGivesCard';
-
-    /** The parts a save of what it carries redraws: that card, and the head, whose Delete carries the certification's version tag, which the save changes. */
-    public const string PERMISSIONS_SAVED = 'certificationHead certificationGivesCard';
+    /** What Back says where the page was not opened from the list. */
+    public const string BACK_TO = 'Certifications';
 
     /** The most directory syncs of the course that grants it that are named. */
     private const int MOST_COURSE_SYNCS = 10;
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the certification's neighbors.
+     * @param  CertificationScreen  $screen  What the form opens and offers.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminFeedback  $feedback  What a save of two calls left, where the second was refused.
      * @param  RefusalsForPeople  $refusals  The holders' refusal as a person reads it.
      * @param  OrganizationTime  $time  The organization's time zone.
-     * @param  Factory  $views  Blade.
      * @param  CertificationHoldingList  $holdings  The list of its holders.
-     * @param  ListRegistry  $lists  The registered lists, that one among them.
-     * @param  ListBars  $bars  The list's bar.
-     * @param  PermissionCatalogue  $catalogue  The meanings of the extra permissions it carries.
+     * @param  ListRegistry  $lists  The registered lists.
+     * @param  ListBars  $bars  The holders' bar.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list, which Back leads to.
+     * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The key the save of what it carries sends.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
+        private CertificationScreen $screen,
         private CurrentPerson $access,
         private AdminAnswers $pages,
+        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
-        private Factory $views,
         private CertificationHoldingList $holdings,
         private ListRegistry $lists,
         private ListBars $bars,
-        private PermissionCatalogue $catalogue,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
+        private Factory $views,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the holders' filters, open view and cursor in its query.
+     * @param  Request  $request  The request, with the list it was opened from, the holders' filters, open view and cursor in its query, and what the last sending of the form left.
      * @param  string  $certificationId  The certification's id, from the path.
      */
     public function __invoke(Request $request, string $certificationId): Response|RedirectResponse
     {
+        $fromList = array_filter(array_intersect_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
+        $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]);
         $list = $this->lists->named(CertificationHoldingList::ROUTE);
         $query = null;
         $bar = null;
         if ($this->access->mayCall('listCertificationHoldings')) {
-            $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), [CertificationHoldingList::PARAMETER => $certificationId]));
-            $asked = FormInput::query($request, ListDeclaration::VIEW);
-            $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
-            $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+            $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, [CertificationHoldingList::PARAMETER => $certificationId]));
+            $view = FormInput::query($request, ListDeclaration::VIEW);
+            $view = $view !== null && $this->bars->namesView($list, $view) ? $view : null;
+            $mended = $this->bars->mended($list, $asked, $query, $view);
             if ($mended !== null) {
-                return new RedirectResponse($mended, 303);
+                return new RedirectResponse(self::withList($mended, $fromList), 303);
             }
-            $bar = $this->bars->bar($list, $query, $view);
+            $bar = $this->bars->bar($list, $query, $view, $fromList);
             if ($bar->openView !== $view) {
-                return new RedirectResponse($this->bars->address($list, $query, null), 303);
+                return new RedirectResponse(self::withList($this->bars->address($list, $query, null), $fromList), 303);
             }
         }
         $certification = $this->api->readCertification($certificationId);
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', 'Certification');
         }
+        // The neighbors are read once the certification is given.
+        $steps = $this->stepping->ask($request, CertificationList::ROUTE, $certificationId, 'admin.certifications.show', 'certificationId');
+        if ($steps !== null) {
+            $this->pool->send();
+        }
         $holders = null;
         if ($query !== null) {
             $listed = $this->holdings->page($query);
             $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
         }
-
         $courseChannels = [];
         if ($certification->course !== null && $this->access->mayCall('listDirectorySyncs')) {
             $syncs = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_SYNCS);
             $courseChannels = $syncs instanceof Refusal ? [] : array_map(DirectorySyncWords::channel(...), $syncs->items);
         }
+        $drawn = $this->screen->drawn($certification, $request);
+        $deleted = $certification->retiredAt !== null;
 
         return new Response($this->views->make('admin.certifications.show', [
             'certification' => $certification,
+            'steps' => $this->stepping->drawn($steps) ?? Steps::backAlone($this->urls->route(CertificationList::ROUTE), self::BACK_TO),
+            'fromList' => $fromList,
+            'etag' => RecordTags::forForm($request, CreateCertification::FORM, $certification->etag),
+            ...$drawn,
+            'saveWhyOff' => $deleted || $drawn['open']['fields'] || $drawn['open']['grid'] ? null : NoPermission::WORDS,
+            'fieldsDrawn' => CertificationInput::drawnDigest($certification, $drawn['open']['areas'], $drawn['open']['courses'], $drawn['open']['fields'] && $drawn['agreementsRefused'] === null),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            // The key the save of what it carries sends, kept where an answer's outcome was not known (API-4).
+            'idempotencyKey' => $this->keys->forForm($request, CreateCertification::FORM),
             'courseChannels' => $courseChannels,
             'holders' => $holders,
             'bar' => $bar,
             'cursor' => $query?->get(ListDeclaration::CURSOR),
-            'kept' => $query === null ? [] : [CertificationHoldingList::PARAMETER => $certificationId, ...$query->withoutPage()],
-            'grid' => $this->gridFor($certification),
+            'holdersKept' => $query === null ? [] : [CertificationHoldingList::PARAMETER => $certificationId, ...$query->withoutPage()],
             'zone' => $this->time->zone(),
         ])->render());
     }
 
     /**
-     * The grid the card draws what the certification carries in; null where it carries nothing, or the
-     * person may not read the catalogue of permissions, or the catalogue could not be read.
+     * An address of the page with the list it was opened from kept in its query.
      *
-     * @param  Certification  $certification  The certification, as read.
+     * @param  string  $address  The address.
+     * @param  array<string, string>  $fromList  The list's address and place, as the page's query carried them.
      */
-    private function gridFor(Certification $certification): ?PermissionGrid
+    private static function withList(string $address, array $fromList): string
     {
-        if ($certification->permissions === [] || ! $this->access->mayCall('listRoles')) {
-            return null;
-        }
-        $grid = $this->catalogue->grid();
-
-        return $grid instanceof PermissionGrid ? $grid : null;
+        return $fromList === [] ? $address : $address.(str_contains($address, '?') ? '&' : '?').http_build_query($fromList);
     }
 }

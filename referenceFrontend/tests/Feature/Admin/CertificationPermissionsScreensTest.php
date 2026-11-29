@@ -6,7 +6,6 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
 use App\Http\Controllers\Admin\Roles\ListGivenRoles;
-use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Permissions\PermissionsShown;
 use Carbon\CarbonImmutable;
@@ -16,12 +15,10 @@ use Tests\Support\InPlace;
 
 /**
  * The screens of a certification that carries permissions (docs/design.md PRM-3, PRM-5, PRM-7, PRM-8,
- * CERT-2, CERT-4), with the client faked: the card What this certification gives on its page, with what it
- * opens and what it carries, or that it carries nothing; Edit permissions, for a system admin alone and
- * drawn disabled for anyone else; the form, the step that shows the server's preview of what holders would
- * gain and lose, and the save, which goes through the reauthentication with the form's key and redraws the
- * card in place; each refusal of the preview and of the save drawn beside the form in the server's words;
- * the certification's own form drawing the server's refusal of a change only a system admin may make; the
+ * CERT-2, CERT-4), with the client faked: the section What it gives on its page, with what it opens and
+ * what it carries, or that it carries nothing, open to a system admin alone and drawn disabled for anyone
+ * else, and within an area what can't be limited to one drawn disabled (its save through the review is
+ * CertificationPageTest's); the
  * guard's refusal of a grant by hand; a person's permissions page and a permission's holders page naming a
  * certification beside the roles; and the report's card of the holdings of certifications that carry
  * permissions, a page at a time.
@@ -36,14 +33,17 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
     }
 
     use PermissionsFormAssertions;
 
     private const string ADMIN = 'system.globalAdmin';
-
-    /** The version tag a form here is drawn with and sends back. */
-    private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
 
     public function test_a_certification_that_carries_permissions_says_what_it_opens_what_it_carries_read_only_and_who_may_grant_it(): void
     {
@@ -58,15 +58,13 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/certifications/'.$id);
 
         self::assertAdminPage($page);
-        $card = InPlace::part((string) $page->getContent(), ShowCertification::GIVES);
-        $this->assertStringContainsString('What this certification gives', $card);
+        $card = InPlace::part((string) $page->getContent(), ShowCertification::FORM_PART);
+        $this->assertStringContainsString('What it gives', $card);
         $this->assertStringContainsString('Opens: Laser cutter, Wood shop.', $card);
         $this->assertStringContainsString('Permissions: Members 3 of 66, within its course.', $card);
-        $this->assertStringContainsString('data-testid="certificationGivesPermissions"', $card);
-        $this->assertSame([], self::permissionBoxes($card));
-        $this->assertStringNotContainsString('data-testid="certificationGivesAdvanced"', $card);
+        $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
-        $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/permissions" data-mh-modal data-mh-target="'.ShowCertification::PERMISSIONS_SAVED.'" data-testid="editCertificationPermissions"', false);
+        $page->assertDontSee('editCertificationPermissions', false);
     }
 
     public function test_the_card_names_the_courses_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void
@@ -82,8 +80,8 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
             'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => []], 'instructorCourses' => null,
         ]));
 
-        $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::GIVES);
-        $none = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::GIVES);
+        $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
+        $none = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
 
         $this->assertStringContainsString('data-testid="certificationNeededFirstFor">Needed first for: <a href="http://localhost/admin/courses/'.A::id('advanced').'">Advanced laser</a>, <a href="http://localhost/admin/courses/'.A::id('engrave').'">Engraving</a>.</p>', $card);
         $this->assertStringContainsString('data-testid="certificationLetsYouTeach">Lets you teach: <a href="http://localhost/admin/courses/'.A::id('orientation').'">Orientation</a>.</p>', $card);
@@ -97,35 +95,15 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
 
-        $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::GIVES);
+        $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
 
         $this->assertStringContainsString('Permissions: none.', $card);
         $this->assertStringNotContainsString('Opens:', $card);
         $this->assertStringNotContainsString('Who may grant it', $card);
-        InPlace::assertDisabledIn($card, 'editCertificationPermissions');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/permissions'), 'It carries no extra permission to name.');
+        $this->assertMatchesRegularExpression('/<fieldset disabled[^>]*data-testid="certificationGivesFields"/', $card, 'Only a system admin sets what it carries.');
     }
 
-    public function test_the_form_draws_within_above_the_permissions_and_all_permissions_disabled_with_its_words(): void
-    {
-        $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
-        $id = A::id('guide');
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', ['permissions' => ['members.person.view']]));
-        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-
-        $form = $this->get('/admin/certifications/'.$id.'/permissions')->assertOk();
-
-        $html = (string) $form->getContent();
-        $form->assertSee('data-mh-modal-body', false)->assertSeeInOrder(['Edit permissions of Orientation instructor', 'Within', 'Everywhere', 'Its area', 'Its course', 'data-testid="certificationPermissionsGrid"', 'Review the change'], false);
-        $form->assertSee('name="within" value="everywhere" checked', false)->assertSee('name="idempotencyKey"', false)->assertSee('data-testid="certificationPermissionsGridAdvanced"', false);
-        self::assertEveryBoxIsAPermissionByItsWords($html, self::givableKeys());
-        $boxes = self::permissionBoxes($html);
-        $this->assertTrue($boxes['members.person.view']['checked']);
-        $this->assertNull($boxes['events.event.publish']['withheld'], 'Everywhere limits nothing.');
-        $this->assertSame(PermissionsShown::NOT_ON_A_CERTIFICATION, $boxes['system.globalAdmin']['withheld']);
-    }
-
-    public function test_a_certification_within_an_area_draws_what_cant_be_limited_to_one_disabled_with_its_words_and_sends_what_can(): void
+    public function test_a_certification_within_an_area_draws_what_cant_be_limited_to_one_disabled_with_its_words(): void
     {
         $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
         $id = A::id('guide');
@@ -134,7 +112,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $limited = array_values(array_filter(self::givableKeys(), static fn (string $key): bool => in_array('area', A::permission($key)['mayBeLimitedTo'] ?? [], true)));
         $this->assertNotSame([], $limited, 'The catalogue holds permissions that can be limited to an area.');
 
-        $boxes = self::permissionBoxes((string) $this->get('/admin/certifications/'.$id.'/permissions')->assertOk()->getContent());
+        $boxes = self::permissionBoxes(InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART));
 
         foreach ($boxes as $key => $box) {
             if ($key === 'system.globalAdmin') {
@@ -145,97 +123,6 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
                 $this->assertSame('Can\'t be limited to an area', $box['withheld'], $key);
             }
         }
-        $sent = ['permissions' => [$limited[0]], 'within' => 'area', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('a', 32), 'etag' => self::TAG];
-        $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissions/preview', 200, ['holdersNow' => 0, 'gained' => [$limited[0]], 'lost' => []]);
-        $this->post('/admin/certifications/'.$id.'/permissions/review', $sent)->assertOk();
-        $this->assertSame(['permissions' => [$limited[0]], 'within' => 'area'], $this->api->callsTo('POST', '/api/v1/certifications/'.$id.'/permissions/preview')[0]['body']);
-    }
-
-    public function test_the_step_before_saving_lists_what_holders_would_gain_and_lose_by_area_row_and_permission(): void
-    {
-        $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
-        $id = A::id('guide');
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', ['permissions' => ['members.personList.view']]));
-        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $sent = ['permissions' => ['certifications.certificationHolding.view', 'members.identityCheck.view', 'system.role.view'], 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('a', 32), 'etag' => self::TAG];
-        $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissions/preview', 200, ['holdersNow' => 3, 'gained' => ['certifications.certificationHolding.view', 'members.identityCheck.view'], 'lost' => ['members.personList.view']]);
-
-        $review = $this->post('/admin/certifications/'.$id.'/permissions/review', $sent)->assertOk();
-
-        $review->assertSee('data-mh-modal-body', false)->assertSee('3 people hold this now.');
-        $review->assertSeeInOrder(['data-testid="permissionsGained"', 'data-testid="permissionsGainedArea-members"', A::permission('members.identityCheck.view')['words'], 'data-testid="permissionsGainedArea-certifications"', A::permission('certifications.certificationHolding.view')['words'], 'data-testid="permissionsLost"', A::permission('members.personList.view')['words']], false);
-        $review->assertSeeInOrder(['data-testid="certificationPermissionsDropped"', 'Not kept, since they can&#039;t be limited to a course:', A::permission('system.role.view')['words']], false);
-        $review->assertSee('Permissions: Members 1 of 66, Certifications 1 of 8, within its course.');
-        $review->assertSee('action="http://localhost/admin/certifications/'.$id.'/permissions"', false)->assertSee('name="_method" value="PUT"', false);
-        $review->assertSee('name="idempotencyKey" value="'.str_repeat('a', 32).'"', false)->assertSee('name="within" value="course"', false);
-        $review->assertSee('<input type="hidden" name="permissions[]" value="members.identityCheck.view">', false)->assertDontSee('<input type="hidden" name="permissions[]" value="system.role.view">', false);
-        $this->assertSame(['permissions' => ['certifications.certificationHolding.view', 'members.identityCheck.view'], 'within' => 'course'], $this->api->callsTo('POST', '/api/v1/certifications/'.$id.'/permissions/preview')[0]['body'], 'What the reach can\'t carry is not sent.');
-    }
-
-    public function test_save_sends_the_set_with_the_forms_key_through_the_reauthentication_and_redraws_the_card_in_place(): void
-    {
-        $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
-        $id = A::id('guide');
-        $page = 'http://localhost/admin/certifications/'.$id;
-        $carrying = self::certification('guide', 'Orientation instructor', ['permissions' => ['members.identityCheck.view'], 'permissionsWithin' => 'course']);
-        $input = ['permissions' => ['members.identityCheck.view'], 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('b', 32), 'etag' => self::TAG];
-        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-
-        $this->sendThroughReauthentication('PUT', '/api/v1/certifications/'.$id.'/permissions', 200, $carrying, '/admin/certifications/'.$id.'/permissions', 'PUT', '/admin/certifications/'.$id.'/permissions',
-            $input, 'setCertificationPermissions', ['certificationId' => $id])->assertRedirect($page);
-
-        $sent = $this->api->callsTo('PUT', '/api/v1/certifications/'.$id.'/permissions');
-        $this->assertSame(['permissions' => ['members.identityCheck.view'], 'within' => 'course'], $sent[1]['body']);
-        $this->assertSame(str_repeat('b', 32), $sent[1]['headers']['Idempotency-Key'] ?? null, 'The sending after the reauthentication carries the form\'s key.');
-        $this->api->answer('PUT', '/api/v1/certifications/'.$id.'/permissions', 200, $carrying);
-        $this->call('PUT', '/admin/certifications/'.$id.'/permissions', $input, [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, $carrying);
-        $after = $this->get($page, InPlace::read(ShowCertification::GIVES))->assertOk();
-        $this->assertStringContainsString('Permissions: Members 1 of 66, within its course.', InPlace::part((string) $after->getContent(), ShowCertification::GIVES));
-        $after->assertSee('data-mh-notice data-testid="done">The permissions of Orientation instructor were saved.</div>', false);
-    }
-
-    public function test_each_refusal_of_the_preview_and_of_the_save_is_drawn_beside_the_form_and_an_unsure_answer_keeps_the_key(): void
-    {
-        $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
-        $id = A::id('guide');
-        $form = '/admin/certifications/'.$id.'/permissions';
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor'));
-        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $input = ['permissions' => ['access.area.edit'], 'within' => 'area', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('c', 32), 'etag' => self::TAG];
-        $refusals = [
-            ['limitNotAllowed', 'Only a certification managed from an area can carry permissions within its area.'],
-            ['ownRoles', 'You can\'t give a certification a permission you don\'t hold.'],
-        ];
-        foreach ($refusals as [$code, $words]) {
-            $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissions/preview', 422, A::refusal($code, $words));
-        }
-        foreach ($refusals as [, $words]) {
-            $answer = $this->post($form.'/review', $input);
-            $this->assertBackWithRefusal($answer, $form, $words);
-        }
-        $this->post($form.'/review', $input)->assertRedirect($form);
-        $back = $this->get($form)->assertSee('name="within" value="area" checked', false);
-        $this->assertTrue(self::permissionBoxes((string) $back->getContent())['access.area.edit']['checked']);
-        $this->api->answer('PUT', '/api/v1/certifications/'.$id.'/permissions', 422, A::refusal('limitNotAllowed', 'Only a course\'s instructor certification can carry permissions within its course.'));
-        $this->api->answer('PUT', '/api/v1/certifications/'.$id.'/permissions', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
-        $this->assertBackWithRefusal($this->put($form, $input), $form, 'Only a course\'s instructor certification can carry permissions within its course.');
-        $this->put($form, $input)->assertRedirect($form);
-        $this->get($form)->assertSee('name="idempotencyKey" value="'.str_repeat('c', 32).'"', false);
-    }
-
-    public function test_the_certifications_own_form_draws_the_servers_refusal_of_a_change_only_a_system_admin_may_make(): void
-    {
-        $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
-        $id = A::id('guide');
-        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 403, A::refusal('permissionMissing', 'You can\'t change how long Orientation instructor lasts: it carries permissions, so a system admin changes it.', permission: self::ADMIN));
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', ['permissions' => ['members.person.view']]));
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
-
-        $answer = $this->from('/admin/certifications/'.$id.'/edit')->patch('/admin/certifications/'.$id, ['name' => 'Orientation instructor', 'validityDays' => '400', 'drawnValidityDays' => '', 'etag' => self::TAG]);
-
-        $this->assertBackWithRefusal($answer, '/admin/certifications/'.$id.'/edit', 'You can\'t change how long Orientation instructor lasts: it carries permissions, so a system admin changes it.');
     }
 
     public function test_the_guards_refusal_of_a_grant_is_drawn_on_the_grant_form_in_the_servers_words(): void

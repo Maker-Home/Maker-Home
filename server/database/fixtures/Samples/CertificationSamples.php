@@ -27,8 +27,6 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Refusal;
@@ -605,7 +603,7 @@ final readonly class CertificationSamples implements SampleChapter
         $names = array_column(self::CERTIFICATIONS, 0);
 
         return array_values(array_filter(
-            AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->certifications->page($page, null)),
+            array_values($this->certifications->listQuery(null)->get()->all()),
             static fn (Certification $certification): bool => in_array($certification->name, $names, true),
         ));
     }

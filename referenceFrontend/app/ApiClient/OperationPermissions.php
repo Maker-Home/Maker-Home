@@ -424,6 +424,7 @@ final class OperationPermissions
         'changeCertification' => ['permission' => PermissionKey::CertificationsCertificationEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'deleteCertification' => ['permission' => PermissionKey::CertificationsCertificationDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'createCertificationDocument' => ['permission' => PermissionKey::CertificationsCertificationDocumentCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readCertificationNeighbors' => ['permission' => PermissionKey::CertificationsCertificationView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setCertificationPermissions' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'previewCertificationPermissions' => ['permission' => PermissionKey::SystemGlobalAdmin, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listPersonCertificationHoldings' => ['permission' => PermissionKey::CertificationsCertificationHoldingView, 'public' => false, 'for' => [Relationship::HouseholdAdult, Relationship::Own], 'forEach' => [], 'alsoAsks' => []],

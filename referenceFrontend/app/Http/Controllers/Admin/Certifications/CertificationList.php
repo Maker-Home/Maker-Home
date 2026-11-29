@@ -5,22 +5,29 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationList as Certifications;
+use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
 
 /**
  * The list of certifications as it declares itself (docs/design.md ADM-1, CERT-1, listCertifications): the
  * search by name; whether a certification is required to enter and whether it carries permissions, shown
  * from the start, each yes or no. It has no orders,
- * since the operation takes no `sort`, no built-in views and no stepping. Its report, `certificationList`,
+ * since the operation takes no `sort`, and no built-in views. A certification's page opened from it steps
+ * through it, its neighbors read with the same search and filters (readCertificationNeighbors); the server
+ * gives each caller the certifications the list gives them, a role limited to an area among them. Its report, `certificationList`,
  * takes its search and its filters by the same names, so its Views menu holds the person's own saved views
  * and those others share. The contract names no permission on any filter. It asks the
- * API for a page of the list with the query as the list's reader kept it.
+ * API for a page of the list, and for a certification's neighbors in it, with the query as the list's reader
+ * kept it.
  */
-final readonly class CertificationList
+final readonly class CertificationList implements NeighborsRead
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.certifications.index';
@@ -30,9 +37,11 @@ final readonly class CertificationList
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a certification's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -43,6 +52,7 @@ final readonly class CertificationList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: 'listCertifications',
+            neighbors: self::class,
             report: self::REPORT,
             search: ListFilter::text('search', 'Name'),
             filters: [
@@ -65,6 +75,24 @@ final readonly class CertificationList
             carriesPermissions: $query->bool('carriesPermissions'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
+        );
+    }
+
+    /**
+     * Ask for a certification's neighbors in the list, with the same search and filters and no page.
+     *
+     * @param  string  $recordId  The certification's id.
+     * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return PendingCall<ListNeighbors>
+     */
+    #[\Override]
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
+    {
+        return $this->pool->readCertificationNeighbors(
+            $recordId,
+            search: $query->get('search'),
+            requiredToEnter: $query->bool('requiredToEnter'),
+            carriesPermissions: $query->bool('carriesPermissions'),
         );
     }
 }

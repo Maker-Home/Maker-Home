@@ -4203,6 +4203,34 @@ final class ApiPool
     }
 
     /**
+     * Read where a certification stands in the list of certifications.
+     *
+     * `GET /api/v1/certifications/{certificationId}/neighbors`, permission certifications.certification.view.
+     *
+     * @param  string  $certificationId  The certification's id.
+     * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
+     * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
+     * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null): PendingCall
+    {
+        $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($requiredToEnter !== null) {
+            $query['requiredToEnter'] = $requiredToEnter ? 'true' : 'false';
+        }
+        if ($carriesPermissions !== null) {
+            $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readCertificationNeighbors', strtr('/api/v1/certifications/{certificationId}/neighbors', ['{certificationId}' => rawurlencode((string) $certificationId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List a person's certifications.
      *
      * `GET /api/v1/people/{personId}/certificationHoldings`, permission certifications.certificationHolding.view.

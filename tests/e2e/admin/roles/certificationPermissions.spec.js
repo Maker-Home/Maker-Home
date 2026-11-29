@@ -1,8 +1,8 @@
 // A certification that carries permissions, driven as admins do (docs/design.md PRM-3, PRM-5, PRM-7,
 // CERT-2, CERT-4, CERT-11, MEM-22): a system admin opens the orientation course's instructor certification,
-// ticks the onboarding steps' permissions within its course in the modal, reads what its holders would gain
-// in the step before saving, saves through a reauthentication and sees the card What this certification
-// gives redrawn in place; an admin who holds those permissions by a role adds a guide as an instructor of
+// ticks the onboarding steps' permissions within its course in the group What it gives of its page, presses the
+// head's Save, reads what its holders would gain in the review, saves through a reauthentication and sees the
+// page drawn again with what it gives; an admin who holds those permissions by a role adds a guide as an instructor of
 // the course; the guide opens onboarding by Orientation on their home and onboards a person waiting, on the
 // spot, with no class; and once the guide's holding is revoked, onboarding's Search is drawn disabled for
 // them with the kit's words. Each page passes the
@@ -33,20 +33,19 @@ test('a system admin sets what the instructor certification carries, a role hold
     const made = await runFixture(request, 'certificationPermissions', 'orientationCourse', { stem: ownWord('Orientation') });
     const certificationId = made.instructorCertification.publicId;
     const admin = await signInAsAdmin(page, request, { path: `/admin/certifications/${certificationId}` });
-    const modal = page.getByTestId('modalDialog');
     const card = page.getByTestId('certificationGives');
+    const gives = page.getByTestId('sectionGives');
+    const modal = page.getByTestId('modalDialog');
 
     await expect(card).toContainText('Permissions: none.');
-    await card.getByTestId('editCertificationPermissions').click();
-    await expect(modal).toBeVisible();
     await checkAccessibility(page);
-    await chooseLevel(modal, 'Members', 'View');
-    await chooseLevel(modal, 'Certifications', 'Edit');
-    await modal.getByRole('group', { name: 'Within', exact: true }).getByLabel('Its course', { exact: true }).check();
-    await modal.getByRole('button', { name: 'Review the change' }).click();
-    await expect(modal.getByTestId('certificationPermissionsPreview')).toContainText(/hold this now/);
-    await expect(modal.getByTestId('certificationPermissionsAfter')).toHaveText(/^Permissions: Members: View, Certifications: Edit.*, within its course\.$/);
-    await modal.getByRole('button', { name: 'Save' }).click();
+    await chooseLevel(gives, 'Members', 'View');
+    await chooseLevel(gives, 'Certifications', 'Edit');
+    await gives.getByRole('group', { name: 'Within', exact: true }).getByLabel('Its course', { exact: true }).check();
+    await page.getByTestId('recordHead').getByTestId('save').click();
+    await expect(page.getByTestId('certificationPermissionsPreview')).toContainText(/hold this now/);
+    await expect(page.getByTestId('certificationPermissionsAfter')).toHaveText(/^Permissions: Members: View, Certifications: Edit.*, within its course\.$/);
+    await page.getByTestId('reviewSave').click();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('certificationGives')).toContainText('within its course');
     await expect(page.getByTestId('certificationGives')).toContainText('Who may grant it: people who hold these permissions by a role.');
