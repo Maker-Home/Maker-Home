@@ -71,7 +71,7 @@ final class WebhookSubscriptionTagsTest extends HooksTestCase
         $stored = static fn (string $read): array => (array) DB::table('webhook_subscriptions')->where('public_id', basename($read))->first();
 
         return [
-            'changeWebhookSubscription' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['carriesPersonalData' => false, 'hooks' => ['role.ended']], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored, 'answersOther' => true],
+            'changeWebhookSubscription' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['hooks' => ['role.ended']], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored, 'answersOther' => true],
             'removeWebhookSubscription' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
         ];
     }

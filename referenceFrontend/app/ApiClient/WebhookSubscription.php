@@ -18,7 +18,6 @@ final readonly class WebhookSubscription
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $address  The outside address.
      * @param  list<HookName|string>  $hooks  The hooks it chose.
-     * @param  bool  $carriesPersonalData  Where false, a delivery carries ids and the names of the fields that changed, and no personal values.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  \DateTimeImmutable|null  $lastDeliveredAt  When a delivery on it was last taken; null before the first. Derived.
@@ -28,7 +27,6 @@ final readonly class WebhookSubscription
         public string $etag,
         public string $address,
         public array $hooks,
-        public bool $carriesPersonalData,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
         public ?\DateTimeImmutable $lastDeliveredAt,
@@ -48,7 +46,6 @@ final readonly class WebhookSubscription
             etag: Decode::asString(Decode::field($data, 'etag')),
             address: Decode::asString(Decode::field($data, 'address')),
             hooks: array_map(static fn (mixed $item): HookName|string => Decode::caseOrValue(HookName::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'hooks'))),
-            carriesPersonalData: Decode::asBool(Decode::field($data, 'carriesPersonalData')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             lastDeliveredAt: (Decode::field($data, 'lastDeliveredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastDeliveredAt')),
@@ -67,7 +64,6 @@ final readonly class WebhookSubscription
         $fields['etag'] = $this->etag;
         $fields['address'] = $this->address;
         $fields['hooks'] = array_map(static fn (HookName|string $item): string => ($item instanceof HookName ? $item->value : $item), $this->hooks);
-        $fields['carriesPersonalData'] = $this->carriesPersonalData;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['lastDeliveredAt'] = $this->lastDeliveredAt === null ? null : Decode::moment($this->lastDeliveredAt);

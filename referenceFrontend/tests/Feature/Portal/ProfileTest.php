@@ -205,7 +205,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_the_details_the_old_member_system_keeps_are_drawn_disabled_and_saving_sends_none_of_them(): void
     {
-        $this->signInReadEveryTime(['inChargeElsewhere' => true, 'legalName' => 'Sample Member Legal', 'displayName' => 'Sample', 'signInAddress' => null, 'dateOfBirth' => null, 'under18' => null]);
+        $this->signInReadEveryTime(['etag' => '"rff6ea713bbda7e041e3ae24558c29a3a"', 'inChargeElsewhere' => true, 'legalName' => 'Sample Member Legal', 'displayName' => 'Sample', 'signInAddress' => null, 'dateOfBirth' => null, 'under18' => null]);
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
 
         $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('inChargeElsewhere', "Your legal name, email and phone are still kept in the old member system, so they can't be changed here yet."));

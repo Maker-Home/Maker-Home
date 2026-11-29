@@ -3,9 +3,8 @@
     each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
     has a shell on the server: a ShellAccess, or the refusal of a read it is made from. The ticks and
     their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
-    are given, the keys that read personal data ($readingKeys), the keys that have outlived their maker
-    ($outlivingKeys) and the subscriptions that carry personal data ($carryingSubscriptions), each a page
-    of the API's list or the refusal of its read; where $certificationHoldings is given, every holding of a
+    are given, the keys that read personal data ($readingKeys) and the keys that have outlived their maker
+    ($outlivingKeys), each a page of the API's list or the refusal of its read; where $certificationHoldings is given, every holding of a
     certification that carries permissions, with until when it counts and its last use, ten at a time.
     $stopped, the roles stopped by training (a page of the API's list, or the refusal of its read), ten at
     a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
@@ -19,7 +18,7 @@
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
-@php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
+@php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList shellAccess')
 <x-notices.from every-refusal />
 <x-layouts.admin title="Who has which role">
     <x-slot:scripts>
@@ -106,28 +105,6 @@
             @endif
             @if ($outlivingKeys !== null)
                 @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every active key still has its maker behind it.', 'hint' => 'Active keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
-            @endif
-            @if ($carryingSubscriptions !== null)
-                <x-card title="Outgoing webhooks that send personal data" id="subscriptionsCarryingTitle" part="subscriptionsCarryingList" testid="subscriptionsCarryingPersonalData" class="mb-3" flush>
-                    @if ($carryingSubscriptions instanceof \App\Support\Api\ShownRefusal)
-                        <div class="card-body"><x-refusal :refusal="$carryingSubscriptions" /></div>
-                    @elseif ($carryingSubscriptions->items === [])
-                        <x-empty>No outgoing webhook sends personal data.</x-empty>
-                    @else
-                        <x-table label="The outgoing webhooks that send personal data" :headings="['URL', 'Things it is told about', 'Last delivery']">
-                            @foreach ($carryingSubscriptions->items as $subscription)
-                                <tr>
-                                    <td><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>
-                                    <td>{{ count($subscription->hooks) }}</td>
-                                    <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
-                                </tr>
-                            @endforeach
-                        </x-table>
-                    @endif
-                    @unless ($carryingSubscriptions instanceof \App\Support\Api\ShownRefusal)
-                        <x-admin.pager :target="$pagedParts" :list="$carryingSubscriptions" :cursor="$carryingSubscriptions->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CARRYING_SUBSCRIPTIONS_CURSOR" label="Pages of the outgoing webhooks that send personal data" :footer="true" />
-                    @endunless
-                </x-card>
             @endif
             @if ($shell !== null)
                 <x-card title="Who has command-line access to the server" id="shellAccessTitle" part="shellAccess" testid="shellAccess" flush>

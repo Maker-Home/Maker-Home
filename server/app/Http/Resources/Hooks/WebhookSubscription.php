@@ -13,7 +13,8 @@ use App\Support\PublicId;
 
 /**
  * An outgoing webhook subscription, as the API gives it (docs/design.md INT-8): never with its signing
- * secret, which is shown once, when it is made.
+ * secret, which is shown once, when it is made. Every delivery on it carries a hook's ids and the names of
+ * the fields that changed, and never a fact of the hook.
  */
 final readonly class WebhookSubscription
 {
@@ -21,8 +22,6 @@ final readonly class WebhookSubscription
      * @param  PublicId  $id  The subscription's id.
      * @param  string  $address  The outside address.
      * @param  list<HookName>  $hooks  The hooks it chose.
-     * @param  bool  $carriesPersonalData  Where false, a delivery carries ids and the names of the fields
-     *                                     that changed, and no personal values.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery on it was last taken; null before the first. Derived.
@@ -31,7 +30,6 @@ final readonly class WebhookSubscription
         public PublicId $id,
         #[Format(StringFormat::Uri)] public string $address,
         public array $hooks,
-        public bool $carriesPersonalData,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[Derived] public ?\DateTimeInterface $lastDeliveredAt,
@@ -51,7 +49,6 @@ final readonly class WebhookSubscription
             $subscription->publicId(),
             $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.'),
             array_map(HookName::from(...), $subscription->hooks),
-            $subscription->carries_personal_data,
             $subscription->created_at,
             $subscription->updated_at,
             $lastDeliveredAt,

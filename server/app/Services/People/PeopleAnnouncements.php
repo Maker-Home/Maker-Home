@@ -16,9 +16,8 @@ use App\Models\People\SignInAddressCheck;
  * about a person are announced, so each one's payload has one shape, written here.
  *
  * Every payload is ids and the names of the fields that changed, as the API names them, and nothing
- * else: no name, address, date or any other value of a person, so a subscription marked as carrying
- * personal data receives exactly what an unmarked one does, and a subscriber reads the record again for
- * the values. The payloads:
+ * else: no name, address, date or any other value of a person, and a subscriber reads the record again
+ * for the values. The payloads:
  *
  * - `person.created`: `personId`; changed, the fields the record starts with (`displayName`, `legalName`, and each of
  *   `dateOfBirth`, `email`, `phone`, `postalAddress` and `emergencyContact` that was given).

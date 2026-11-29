@@ -11,7 +11,6 @@ use App\Enums\Hooks\WebhookDeliveryState;
 use App\Http\Resources\Hooks\HookDelivery;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Models\Hardware\Hardware;
-use App\Services\Audit\AuditPath;
 use App\Services\Hardware\HardwareService;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
@@ -19,7 +18,6 @@ use App\Support\Hooks\WebhookSignature;
 use App\Support\Refusal;
 use App\Support\System\AlertHandler;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -34,14 +32,10 @@ use Psr\Log\LoggerInterface;
  * subscription was removed is failed without being sent, and one already delivered is left as it is, so
  * a try run twice sends nothing more. A delivery whose kept body no longer reads as a hook's body
  * ({@see HookDelivery::readBody()}) is never sent: it is failed for good with one line at error, and a
- * replay of it fails the same way. Whether the hook's facts go is read from the subscription at each
- * try, so one no longer marked as carrying personal data is sent none, whatever was kept at fan-out
- * (INT-8). A delivery taken by a subscription that carries personal data is an export, and is recorded
- * on the audit path as one in the transaction that records it delivered: the subscription, the hook, the
- * delivery, how many people it named and the address it went to (AUD-2, REP-7), so the delivery log can
- * be purged and the record that the data left stays. A try whose job fails for good without recording itself is failed by
- * {@see FailDeliveryOfFailedJob}. The log names the delivery, never the address, the body or the
- * secret.
+ * replay of it fails the same way, so a kept body that holds anything beyond the hook's ids and the
+ * names of its changed fields is never posted (INT-8). A try whose job fails for good without recording
+ * itself is failed by {@see FailDeliveryOfFailedJob}. The log names the delivery, never the address, the
+ * body or the secret.
  *
  * A piece of hardware's own subscription (HW-7, INT-8) is called through {@see BuildingHttp}, plain HTTP
  * inside the building, and has three settings of its own, since a piece switched off is no fault of the
@@ -61,8 +55,6 @@ final readonly class WebhookSender
      * @param  OutboundHttp  $http  Calls the address.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
-     * @param  ConnectionResolverInterface  $connections  The transaction a delivery and its export are recorded in. Its default connection is asked at each call.
-     * @param  AuditPath  $audit  Records the export.
      * @param  BuildingHttp  $building  Calls a piece of hardware inside the building.
      * @param  HardwareService  $hardware  Whether a piece is online.
      */
@@ -72,8 +64,6 @@ final readonly class WebhookSender
         private OutboundHttp $http,
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private ConnectionResolverInterface $connections,
-        private AuditPath $audit,
         private BuildingHttp $building,
         private HardwareService $hardware,
     ) {}
@@ -119,9 +109,6 @@ final readonly class WebhookSender
 
             return null;
         }
-        if (! $subscription->carries_personal_data) {
-            $delivery = $this->deliveries->withoutFacts($delivery);
-        }
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $timestamp = $now->format(WebhookSignature::TIMESTAMP_FORMAT);
         try {
@@ -138,15 +125,7 @@ final readonly class WebhookSender
         }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {
-            $this->connections->connection()->transaction(function () use ($delivery, $status, $subscription, $sent, $address): void {
-                $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
-                if ($subscription->carries_personal_data) {
-                    $this->audit->recordExport($subscription, self::peopleIn($sent), $address, [
-                        'hook' => $delivery->hookName->value,
-                        'webhookDeliveryId' => $delivery->publicId,
-                    ]);
-                }
-            });
+            $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
             $this->log->info('Webhook delivered', [...$context, 'status' => $status, 'waitedMs' => self::waitedMs($sent, $now)]);
 
             return null;
@@ -187,23 +166,5 @@ final readonly class WebhookSender
     private static function waitedMs(HookDelivery $sent, CarbonImmutable $now): int
     {
         return (int) round(($now->getPreciseTimestamp(3) - CarbonImmutable::instance($sent->happenedAt)->getPreciseTimestamp(3)));
-    }
-
-    /**
-     * How many people a delivery names: the distinct ids it gives under `personId` or a name ending in
-     * `PersonId`.
-     *
-     * @param  HookDelivery  $sent  The delivery as it was sent.
-     */
-    private static function peopleIn(HookDelivery $sent): int
-    {
-        $people = [];
-        foreach ($sent->ids as $name => $id) {
-            if ($name === 'personId' || str_ends_with($name, 'PersonId')) {
-                $people[$id->value] = true;
-            }
-        }
-
-        return count($people);
     }
 }

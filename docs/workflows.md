@@ -1582,14 +1582,13 @@ The hand-over, in which the admin passes their device to the person, is a future
 
 ### W-67 Telling an outside system when something happens
 1. A system admin adds a webhook, with a reauthentication (W-108): the address and the hooks it should receive.
-2. A delivery carries ids and the names of the fields that changed, and no personal values.
-3. To send personal values, the subscription is marked as carrying personal data, which needs the permission to export it. Each delivery then counts as an export, and the board's role is told afterwards that data goes to a new outside address.
-4. Each delivery is signed with a secret of that subscription, over the body and the time, and is retried on failure. It is listed in the delivery log, where an admin with the permission can replay it. Changing the subscription's address makes a new secret, which is shown once.
+2. A delivery carries ids and the names of the fields that changed, and never a value of the record, whatever the hook. The outside system reads the details through the API with a key of its own, which reads only what its permissions allow.
+3. Each delivery is signed with a secret of that subscription, over the body and the time, and is retried on failure. It is listed in the delivery log, where an admin with the permission can replay it. Changing the subscription's address makes a new secret, which is shown once.
 
 A piece of hardware has a subscription of its own, which nobody adds here: it is made with the hardware's key and shown on the hardware's page (W-32, `design.md` HW-7).
 
 **Goes wrong:** the address resolves to a private address, such as the server itself or something inside the building (refused, at every delivery and not only when it is saved); the address answers with a redirect (not followed).
-**Needs:** INT-7, INT-8, HW-7, REP-7, PRM-8, SEC-59, SEC-65.
+**Needs:** INT-7, INT-8, HW-7, PRM-12, SEC-59, SEC-65.
 
 ### W-68 A person asks to be forgotten
 1. The person asks for the deletion of their details.

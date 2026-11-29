@@ -284,21 +284,6 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->messagesOf($changer), 'The person who changed it is not told as the board is.');
     }
 
-    public function test_the_board_is_told_when_a_webhook_sends_personal_data_to_a_new_address_and_of_no_other_change(): void
-    {
-        $this->transport();
-        $boardMember = $this->boardMember();
-        $admin = $this->people->person(name: 'Sample Webhook Admin');
-        $about = fn (bool $toNewAddress): array => ['webhookSubscriptionId' => $this->ids->next()->value, 'added' => false, 'carriesPersonalData' => true, 'personalDataToNewAddress' => $toNewAddress];
-
-        $this->listen($this->hook(HookName::WebhookSubscriptionChanged, $about(false), ['hooks'], causedBy: $admin));
-        $this->assertSame([], $this->boardMessages($boardMember), 'A change that sends nothing to a new address tells the board nothing.');
-        $this->listen($this->hook(HookName::WebhookSubscriptionChanged, $about(true), ['address'], causedBy: $admin));
-
-        $this->assertSame(['board.personalDataToNewAddress'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
-        $this->assertStringContainsString('Sample Webhook Admin set the outgoing webhook ', $this->outbox->to($this->emailOf($boardMember))[0]->text);
-    }
-
     public function test_two_board_notices_of_one_person_in_one_minute_are_two_messages_each_naming_its_record(): void
     {
         $this->transport();

@@ -73,7 +73,7 @@ final class PermissionRows
             ['name' => 'broadcasts', 'title' => 'Broadcasts', 'area' => 'messages', 'group' => 'broadcasts', 'cells' => [], 'ticks' => [['name' => 'send', 'label' => 'Send', 'permissions' => ['messages.broadcast.send', 'messages.broadcast.cancelSend']]]],
             ['name' => 'announcements', 'title' => 'Announcements', 'area' => 'messages', 'group' => 'announcements', 'cells' => [], 'ticks' => []],
             ['name' => 'directorySyncs', 'title' => 'Directory syncs', 'area' => 'messages', 'group' => 'directorySyncs', 'cells' => [], 'ticks' => []],
-            ['name' => 'reports', 'title' => 'Reports', 'area' => 'reports', 'group' => 'reports', 'cells' => [], 'ticks' => [['name' => 'exportPersonalData', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key, a scheduled report or a webhook that carries personal data.']]],
+            ['name' => 'reports', 'title' => 'Reports', 'area' => 'reports', 'group' => 'reports', 'cells' => [], 'ticks' => [['name' => 'exportPersonalData', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key or a scheduled report that carries personal data.']]],
             ['name' => 'reportSchedules', 'title' => 'Report schedules', 'area' => 'reports', 'group' => 'reports', 'cells' => [], 'ticks' => []],
             ['name' => 'metrics', 'title' => 'Metrics', 'area' => 'reports', 'group' => 'metrics', 'cells' => [], 'ticks' => []],
             ['name' => 'roles', 'title' => 'Roles', 'area' => 'system', 'group' => 'roles', 'cells' => [], 'ticks' => []],

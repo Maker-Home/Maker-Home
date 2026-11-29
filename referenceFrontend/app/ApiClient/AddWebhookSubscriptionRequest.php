@@ -17,7 +17,6 @@ final readonly class AddWebhookSubscriptionRequest
     public function __construct(
         public string $address,
         public array $hooks,
-        public bool|Omitted $carriesPersonalData = Omitted::Field,
     ) {}
 
     /**
@@ -32,7 +31,6 @@ final readonly class AddWebhookSubscriptionRequest
         return new self(
             address: Decode::asString(Decode::field($data, 'address')),
             hooks: array_map(static fn (mixed $item): HookName => Decode::case(HookName::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'hooks'))),
-            carriesPersonalData: array_key_exists('carriesPersonalData', $data) ? (Decode::asBool($data['carriesPersonalData'])) : Omitted::Field,
         );
     }
 
@@ -46,9 +44,6 @@ final readonly class AddWebhookSubscriptionRequest
         $fields = [];
         $fields['address'] = $this->address;
         $fields['hooks'] = array_map(static fn (HookName $item): string => $item->value, $this->hooks);
-        if ($this->carriesPersonalData !== Omitted::Field) {
-            $fields['carriesPersonalData'] = $this->carriesPersonalData;
-        }
 
         return $fields;
     }

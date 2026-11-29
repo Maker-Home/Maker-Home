@@ -31,7 +31,6 @@ final class ChangeWebhookSubscriptionRequest extends ApiRequest
             'address' => ['sometimes', 'string', 'url', 'max:2000'],
             'hooks' => ['sometimes', 'list', 'min:1', 'max:200'],
             'hooks.*' => [Rule::enum(HookName::class)],
-            'carriesPersonalData' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -55,15 +54,5 @@ final class ChangeWebhookSubscriptionRequest extends ApiRequest
         $hooks = $this->validated('hooks');
 
         return is_array($hooks) ? HookNames::of($hooks) : null;
-    }
-
-    /**
-     * Whether it carries personal data from now; null when not sent.
-     */
-    public function carriesPersonalData(): ?bool
-    {
-        $carries = $this->validated('carriesPersonalData');
-
-        return is_bool($carries) ? $carries : null;
     }
 }

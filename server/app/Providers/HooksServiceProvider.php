@@ -38,7 +38,6 @@ use App\Support\Hooks\HookListeners;
 use App\Support\Hooks\HookLogSettings;
 use App\Support\Hooks\HookQueue;
 use App\Support\Hooks\OutboundHttpSettings;
-use App\Support\Notifications\RecordNames;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
@@ -93,12 +92,6 @@ final class HooksServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // A notice to the board names an outgoing webhook by the host it sends to, with its id beside it (D127).
-        $this->app->make(RecordNames::class)->add('webhookSubscriptionId', function (string $id): ?string {
-            $host = parse_url((string) $this->app->make(WebhookSubscriptions::class)->find($id)?->address, PHP_URL_HOST);
-
-            return is_string($host) && $host !== '' ? $host : null;
-        });
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (OutboundHttpSettings::declarations() as $declaration) {

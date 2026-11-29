@@ -72,10 +72,6 @@
                     <dt>Fields changed</dt>
                     <dd>{{ $delivery->body->changedFields === [] ? 'None' : implode(', ', $delivery->body->changedFields) }}</dd>
                 </dl>
-                @if ($delivery->body->facts !== null)
-                    <h3 class="h4">Personal data it included</h3>
-                    <pre class="mb-0" tabindex="0" data-testid="facts">{{ json_encode($delivery->body->facts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
-                @endif
             @endif
         </x-record-section>
     </div>

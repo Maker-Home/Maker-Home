@@ -26,11 +26,11 @@ trait HookAnswers
      */
     private static function subscription(array $overrides = []): array
     {
-        return ['etag' => '"ra5cd3fe860148521a1e8d7519b71cfd9"', ...[
+        return ['etag' => '"r61388ba32fdb7bae575307b9de7747eb"', ...[
             'id' => self::SUBSCRIPTION_ID,
+            'etag' => '"r61388ba32fdb7bae575307b9de7747eb"',
             'address' => 'https://hooks.example.org/in',
             'hooks' => ['person.created', 'membership.lapsed'],
-            'carriesPersonalData' => false,
             'createdAt' => self::at('-3 days'),
             'updatedAt' => self::at('-2 days'),
             'lastDeliveredAt' => self::at('-90 minutes'),
@@ -45,8 +45,9 @@ trait HookAnswers
      */
     private static function delivery(array $overrides = []): array
     {
-        return ['etag' => '"ra5c557b4807de386bac4c6c8116e9d43"', ...[
+        return ['etag' => '"r90017b3c3ad9c5dac932109d7826de51"', ...[
             'id' => self::DELIVERY_ID,
+            'etag' => '"r90017b3c3ad9c5dac932109d7826de51"',
             'webhookSubscriptionId' => self::SUBSCRIPTION_ID,
             'hookId' => 'HookId0000000000000001',
             'hookName' => 'person.created',
@@ -66,8 +67,9 @@ trait HookAnswers
      */
     private static function incoming(array $overrides = []): array
     {
-        return ['etag' => '"redf661b2a4b723e6731a6064bb1aca34"', ...[
+        return ['etag' => '"r47a96d4e917777fd5a6282022ab49f5a"', ...[
             'id' => self::INCOMING_ID,
+            'etag' => '"r47a96d4e917777fd5a6282022ab49f5a"',
             'pluginId' => 'PluginId00000000000001',
             'receivedAt' => self::at('-5 minutes'),
             'state' => 'refused',

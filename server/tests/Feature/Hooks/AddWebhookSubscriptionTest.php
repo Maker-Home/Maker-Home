@@ -36,9 +36,8 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $id = (string) $response->json('webhookSubscription.id');
         $secret = (string) $response->json('signingSecret');
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $secret);
-        $this->assertSame([$this->listener, ['person.created', 'role.granted'], false, null], [
-            $response->json('webhookSubscription.address'), $response->json('webhookSubscription.hooks'),
-            $response->json('webhookSubscription.carriesPersonalData'), $response->json('webhookSubscription.lastDeliveredAt'),
+        $this->assertSame([$this->listener, ['person.created', 'role.granted'], null], [
+            $response->json('webhookSubscription.address'), $response->json('webhookSubscription.hooks'), $response->json('webhookSubscription.lastDeliveredAt'),
         ]);
         $stored = (string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret');
         $this->assertStringStartsWith('{enc:', $stored, 'The secret is kept encrypted through the keyring.');
@@ -53,7 +52,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->workAll();
         $this->assertCount(1, $calls->callsTo($this->listener));
         $deliveries = $this->callOperation('GET', '/api/v1/webhookDeliveries?webhookSubscriptionId='.$id, headers: $as)->assertStatus(200);
-        $this->assertSame([], array_diff(array_keys((array) $read->json()), ['id', 'etag', 'address', 'hooks', 'carriesPersonalData', 'createdAt', 'updatedAt', 'lastDeliveredAt']));
+        $this->assertSame([], array_diff(array_keys((array) $read->json()), ['id', 'etag', 'address', 'hooks', 'createdAt', 'updatedAt', 'lastDeliveredAt']));
         foreach ([$read, $list, $deliveries] as $later) {
             $this->assertStringNotContainsString($secret, (string) $later->getContent(), 'No later answer carries the secret.');
         }
@@ -93,16 +92,6 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         }
 
         $this->assertSame($before, DB::table('webhook_subscriptions')->count());
-    }
-
-    public function test_carrying_personal_data_needs_the_permission_to_export_it(): void
-    {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        $body = ['address' => $this->listener, 'hooks' => ['membership.lapsed'], 'carriesPersonalData' => true];
-
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(201)->assertJsonPath('webhookSubscription.carriesPersonalData', true);
     }
 
     public function test_an_undeclared_input_field_and_an_unknown_hook_are_refused(): void

@@ -44,7 +44,7 @@ final class HookDeliveryContractTest extends TestCase
     {
         $body = $this->contract()['components']['schemas']['hookDelivery'];
 
-        $this->assertSame(['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields', 'facts'], array_keys($body['properties']));
+        $this->assertSame(['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields'], array_keys($body['properties']));
         $this->assertSame($body['required'], array_keys($body['properties']), 'Every field of the delivery is always there.');
         $this->assertFalse($body['additionalProperties']);
     }

@@ -179,32 +179,19 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         }
     }
 
-    public function test_a_subscription_that_carries_no_personal_data_is_sent_the_ids_alone(): void
+    public function test_an_outside_subscription_is_sent_the_ids_alone(): void
     {
-        [$plain, $personal] = DB::transaction(function (): array {
-            $subscriptions = $this->app->make(WebhookSubscriptions::class);
-
-            return [
-                $subscriptions->add('https://hooks.example.test/plain', [HookName::SessionStarted], false)->subscription->id,
-                $subscriptions->add('https://hooks.example.test/personal', [HookName::SessionStarted], true)->subscription->id,
-            ];
-        });
+        $subscription = DB::transaction(fn (): int => $this->app->make(WebhookSubscriptions::class)->add('https://hooks.example.test/plain', [HookName::SessionStarted])->subscription->id);
         $reader = $this->readerAt($this->tool());
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
         $hookId = (string) DB::table('hook_outbox')->where('name', HookName::SessionStarted->value)->where('ids->toolSessionId', $id)->value('public_id');
 
         $this->app->make(HookFanOut::class)->fanOut($hookId);
 
-        $bodies = [];
-        foreach ([$plain, $personal] as $subscription) {
-            $body = json_decode((string) DB::table('hook_deliveries')->where('webhook_subscription_id', $subscription)->value('body'), true);
-            $this->assertIsArray($body);
-            $bodies[] = $body;
-        }
-        $this->assertSame($id, $bodies[0]['ids']['toolSessionId'] ?? null);
-        $this->assertNull($bodies[0]['facts'], 'Ids and no facts.');
-        $this->assertSame($bodies[0]['ids'], $bodies[1]['ids']);
-        $this->assertEqualsCanonicalizing(['mode', 'startedAt', 'endsAt'], array_keys(is_array($bodies[1]['facts']) ? $bodies[1]['facts'] : []));
+        $body = json_decode((string) DB::table('hook_deliveries')->where('webhook_subscription_id', $subscription)->value('body'), true);
+        $this->assertIsArray($body);
+        $this->assertSame($id, $body['ids']['toolSessionId'] ?? null);
+        $this->assertArrayNotHasKey('facts', $body, 'Ids and no facts.');
     }
 
     public function test_the_jobs_statements_grow_by_the_chunk_and_not_by_the_session_but_for_each_hooks_own(): void

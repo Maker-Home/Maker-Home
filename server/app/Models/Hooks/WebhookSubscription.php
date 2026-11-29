@@ -17,8 +17,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An outgoing webhook subscription (docs/design.md INT-8): an outside address and the hooks it chose,
- * whether its deliveries carry personal data, and the secret each delivery is signed with. Made, changed,
+ * An outgoing webhook subscription (docs/design.md INT-8): an outside address, the hooks it chose and
+ * the secret each delivery is signed with. Made, changed,
  * listed and removed only through {@see WebhookSubscriptions}.
  *
  * The signing secret is kept encrypted through the keyring and is a secret to the audit trail, which
@@ -32,7 +32,6 @@ use Illuminate\Database\Eloquent\Model;
  *                            until it reports a port.
  * @property ?int $hardware_id The piece of hardware whose own subscription it is (HW-7); null for one an admin made.
  * @property list<string> $hooks The names of the hooks it chose.
- * @property bool $carries_personal_data Whether a delivery carries the hook's facts, and not only its ids.
  * @property ?string $encrypted_signing_secret The signing secret, encrypted for the purpose `webhookSigning`;
  *                                             null once the subscription was removed, which erases it.
  * @property ?CarbonImmutable $removed_at When it was removed; null while it holds.
@@ -40,7 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('webhook_subscriptions')]
-#[Fillable(['address', 'hardware_id', 'hooks', 'carries_personal_data', 'encrypted_signing_secret', 'removed_at'])]
+#[Fillable(['address', 'hardware_id', 'hooks', 'encrypted_signing_secret', 'removed_at'])]
 final class WebhookSubscription extends Model implements AuditedRecord
 {
     use Audited;
@@ -74,7 +73,6 @@ final class WebhookSubscription extends Model implements AuditedRecord
             'address' => AuditClass::Ordinary,
             'hardware_id' => AuditClass::Ordinary,
             'hooks' => AuditClass::Ordinary,
-            'carries_personal_data' => AuditClass::Ordinary,
             'encrypted_signing_secret' => AuditClass::Secret,
             'removed_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -104,7 +102,6 @@ final class WebhookSubscription extends Model implements AuditedRecord
         return [
             'hardware_id' => 'integer',
             'hooks' => 'array',
-            'carries_personal_data' => 'boolean',
             'removed_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -12,7 +12,6 @@ use App\ApiClient\IntegrationKeyList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
-use App\ApiClient\WebhookSubscriptionList;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RoleLimitChoices;
@@ -49,9 +48,7 @@ use Illuminate\Http\Response;
  *
  * Beside them, the other powers that reach past a role (PRM-8, PRM-12): for a person the API says may
  * read the keys, the keys not revoked that read personal data and those that have outlived their maker
- * (`listIntegrationKeys` with `readsPersonalData` and with `outlivesMaker`); and for one who may read the
- * outgoing webhooks, the subscriptions that carry personal data (`listWebhookSubscriptions` with
- * `carriesPersonalData`). Each list is the API's answer as it gives it, a page at a time under a cursor
+ * (`listIntegrationKeys` with `readsPersonalData` and with `outlivesMaker`). Each list is the API's answer as it gives it, a page at a time under a cursor
  * of its own, and a refusal of one is shown in its card alone. For a person the API says may see
  * certification holdings, every holding of a certification that carries permissions
  * (`listCertificationHoldings` with `carriesPermissions`, PRM-8), with the person, the certification, until
@@ -82,9 +79,6 @@ final readonly class ListGivenRoles
     /** The query field of the cursor of the keys that have outlived their maker. */
     public const string OUTLIVING_KEYS_CURSOR = 'outlivingKeysCursor';
 
-    /** The query field of the cursor of the subscriptions that carry personal data. */
-    public const string CARRYING_SUBSCRIPTIONS_CURSOR = 'carryingSubscriptionsCursor';
-
     /** The query field of the cursor of the holdings of certifications that carry permissions. */
     public const string CERTIFICATION_HOLDINGS_CURSOR = 'certificationHoldingsCursor';
 
@@ -101,7 +95,7 @@ final readonly class ListGivenRoles
     public const string SHELL = 'shellAccess';
 
     /** The query fields of the other cards' pages, which the list's reader does not read and a mended address keeps. */
-    private const array CARD_CURSORS = [self::READING_KEYS_CURSOR, self::OUTLIVING_KEYS_CURSOR, self::CARRYING_SUBSCRIPTIONS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
+    private const array CARD_CURSORS = [self::READING_KEYS_CURSOR, self::OUTLIVING_KEYS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -166,8 +160,6 @@ final readonly class ListGivenRoles
             'shell' => $shell,
             'readingKeys' => $mayReadKeys ? $this->keys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null,
             'outlivingKeys' => $mayReadKeys ? $this->keys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null,
-            'carryingSubscriptions' => $this->person->mayCall('listWebhookSubscriptions')
-                ? $this->subscriptions(FormInput::query($request, self::CARRYING_SUBSCRIPTIONS_CURSOR)) : null,
             'mayChangeShell' => $this->person->mayCall('changeSetting'),
             'certificationHoldings' => $this->person->mayCall('listCertificationHoldings')
                 ? $this->certificationHoldings(FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR)) : null,
@@ -281,22 +273,6 @@ final readonly class ListGivenRoles
         }
 
         return $keys instanceof Refusal ? $this->refusals->forPerson($keys, 'listIntegrationKeys') : $keys;
-    }
-
-    /**
-     * One page of the subscriptions that carry personal data, or the refusal of the read.
-     *
-     * @param  ?string  $cursor  The list's own cursor, from the page's query.
-     */
-    private function subscriptions(?string $cursor): WebhookSubscriptionList|ShownRefusal
-    {
-        try {
-            $subscriptions = $this->api->listWebhookSubscriptions(carriesPersonalData: true, cursor: $cursor, returnTotalSize: true);
-        } catch (UnexpectedAnswer $failure) {
-            $subscriptions = UnreadableAnswer::of($failure);
-        }
-
-        return $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'listWebhookSubscriptions') : $subscriptions;
     }
 
     /**

@@ -32,19 +32,17 @@ use Illuminate\Http\Response;
  * `PATCH /admin/webhooks/{webhookSubscriptionId}`: the Save of a subscription's page, which is its form
  * ({@see ShowWebhookSubscription}; docs/design.md INT-8, R70), by `changeWebhookSubscription`, which asks for a
  * reauthentication each time, in one call with the subscription's version tag the page was drawn with. Only
- * what the person changed is sent: the form carries the address, the hooks and the personal-data tick as the
- * page drew them (`drawn[...]`), and each is sent only where what was sent differs from that, never because
+ * what the person changed is sent: the form carries the address and the hooks as the page drew them (`drawn[...]`), and each is sent only where what was sent differs from that, never because
  * another admin changed the subscription since the page was drawn. A field the form drew no value for is
  * compared with the subscription as it stands. A form whose fields were drawn disabled sends none of them, and
- * changes nothing; a personal-data tick drawn disabled ({@see PersonalDataTick}) is never read, and stays
- * unticked as it was drawn. A form sent with nothing changed calls nothing.
+ * changes nothing. A form sent with nothing changed calls nothing.
  *
  * The form is sent as a page of its own, never in place, since its answer may show a secret. A new address
  * gets a new signing secret, which the answer shows this once, as when the subscription was added, on a page
  * drawn here and kept nowhere; a reload sends the change again with the tag it was drawn with, which the API
  * refuses, so it shows nothing again, and the page says the secret was already shown: where that refusal comes
  * to a form that sent a new address which the subscription already has. Saved otherwise, back to the subscription's page, which says so.
- * Refused, the page comes back with the address, the hooks and the personal-data tick as they were sent, or,
+ * Refused, the page comes back with the address and the hooks as they were sent, or,
  * for a reauthentication, its dialog is drawn over the page, and its one answer sends the form again whole.
  * Every answer keeps where the page was opened from, as the query carries it or, after the dialog, as the
  * form carries it ({@see OpenedFrom::keptOrSent()}).
@@ -73,9 +71,8 @@ final readonly class ChangeWebhookSubscription
     /**
      * Send what changed.
      *
-     * @param  Request  $request  The form, with `address`, `hooks[]`, `carriesPersonalData` and the
-     *                            values drawn: `drawn[address]`, `drawn[hooks]` (the names, a space
-     *                            between) and `drawn[carriesPersonalData]` (`1` or `0`).
+     * @param  Request  $request  The form, with `address`, `hooks[]` and the values drawn:
+     *                            `drawn[address]` and `drawn[hooks]` (the names, a space between).
      * @param  string  $webhookSubscriptionId  The subscription's id.
      */
     public function __invoke(Request $request, string $webhookSubscriptionId): View|Response|RedirectResponse
@@ -93,13 +90,12 @@ final readonly class ChangeWebhookSubscription
         $hookNames = FormInput::values($request, 'hooks');
         $drawn = FormInput::named($request, 'drawn');
         $before = self::drawnOrCurrent($current, $drawn);
-        $carriesPersonalData = PersonalDataTick::sent($request);
         $etag = RecordTags::sent($request);
-        $typed = ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0', RecordTags::FIELD => $etag ?? ''];
+        $typed = ['address' => $address, 'hooks' => $hookNames, RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
             return $this->answers->untagged('changeWebhookSubscription', $page, $typed);
         }
-        $body = self::changes($before, $address, $hookNames, $carriesPersonalData);
+        $body = self::changes($before, $address, $hookNames);
         if ($body === null) {
             return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
@@ -131,7 +127,7 @@ final readonly class ChangeWebhookSubscription
      *
      * @param  WebhookSubscription  $current  The subscription as it stands.
      * @param  array<string, string>  $drawn  The form's `drawn` values.
-     * @return array{address: string, hooks: list<string>, carriesPersonalData: bool}
+     * @return array{address: string, hooks: list<string>}
      */
     private static function drawnOrCurrent(WebhookSubscription $current, array $drawn): array
     {
@@ -142,20 +138,18 @@ final readonly class ChangeWebhookSubscription
             'hooks' => $drawnHooks === null
                 ? array_map(static fn (HookName|string $hook): string => $hook instanceof HookName ? $hook->value : $hook, $current->hooks)
                 : array_values(array_filter(explode(' ', $drawnHooks), static fn (string $name): bool => $name !== '')),
-            'carriesPersonalData' => isset($drawn['carriesPersonalData']) ? $drawn['carriesPersonalData'] === '1' : $current->carriesPersonalData,
         ];
     }
 
     /**
      * The operation's body: each field that differs from what it is compared with.
      *
-     * @param  array{address: string, hooks: list<string>, carriesPersonalData: bool}  $before  What each field is compared with.
+     * @param  array{address: string, hooks: list<string>}  $before  What each field is compared with.
      * @param  string  $address  The address sent.
      * @param  list<string>  $hookNames  The hooks chosen; a name not in the catalogue is left out.
-     * @param  bool  $carriesPersonalData  Whether it is to carry personal data.
      * @return ?ChangeWebhookSubscriptionRequest Null when nothing differs.
      */
-    public static function changes(array $before, string $address, array $hookNames, bool $carriesPersonalData): ?ChangeWebhookSubscriptionRequest
+    public static function changes(array $before, string $address, array $hookNames): ?ChangeWebhookSubscriptionRequest
     {
         $hooks = array_values(array_filter(array_map(HookName::tryFrom(...), $hookNames)));
         $beforeNames = $before['hooks'];
@@ -165,10 +159,9 @@ final readonly class ChangeWebhookSubscription
         $body = new ChangeWebhookSubscriptionRequest(
             $address === $before['address'] ? Omitted::Field : $address,
             $chosenNames === $beforeNames ? Omitted::Field : $hooks,
-            $carriesPersonalData === $before['carriesPersonalData'] ? Omitted::Field : $carriesPersonalData,
         );
 
-        return $body->address === Omitted::Field && $body->hooks === Omitted::Field && $body->carriesPersonalData === Omitted::Field ? null : $body;
+        return $body->address === Omitted::Field && $body->hooks === Omitted::Field ? null : $body;
     }
 
     /**

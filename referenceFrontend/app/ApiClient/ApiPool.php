@@ -6397,7 +6397,7 @@ final class ApiPool
     }
 
     /**
-     * Read one outgoing webhook delivery, with what was sent, behind a recent reauthentication, since a subscription that carries personal data sent it.
+     * Read one outgoing webhook delivery, with what was sent, behind a recent reauthentication, as the rest of the delivery log is read.
      *
      * `GET /api/v1/webhookDeliveries/{webhookDeliveryId}`, permission system.webhookDelivery.view.
      *
@@ -6443,18 +6443,14 @@ final class ApiPool
      *
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
      *
-     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WebhookSubscriptionList>
      */
-    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listWebhookSubscriptions(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($carriesPersonalData !== null) {
-            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -6489,17 +6485,11 @@ final class ApiPool
      * `GET /api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors`, permission system.webhookSubscription.view.
      *
      * @param  string  $webhookSubscriptionId  The webhook subscription's id.
-     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      * @return PendingCall<ListNeighbors>
      */
-    public function readWebhookSubscriptionNeighbors(string $webhookSubscriptionId, ?bool $carriesPersonalData = null): PendingCall
+    public function readWebhookSubscriptionNeighbors(string $webhookSubscriptionId): PendingCall
     {
-        $query = [];
-        if ($carriesPersonalData !== null) {
-            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('readWebhookSubscriptionNeighbors', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), $query, [],
+        return $this->waiting[] = new PendingCall('readWebhookSubscriptionNeighbors', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), [], [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 

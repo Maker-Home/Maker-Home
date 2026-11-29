@@ -28,18 +28,11 @@
             @if ($subscriptions === [])
                 <div class="card-body"><x-empty testid="noSubscriptions">No outgoing webhooks yet.</x-empty></div>
             @else
-                <x-table label="The outgoing webhooks" :headings="['URL', 'Told about', 'Personal data', 'Last delivered']" data-testid="subscriptions">
+                <x-table label="The outgoing webhooks" :headings="['URL', 'Told about', 'Last delivered']" data-testid="subscriptions">
                     @foreach ($subscriptions as $subscription)
                         <tr data-testid="subscription">
                             <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id, ...$from]) }}">{{ $subscription->address }}</a></td>
                             <td>{{ \App\Support\Admin\IntegrationWords::hookSummary($subscription->hooks) }}</td>
-                            <td>
-                                @if ($subscription->carriesPersonalData)
-                                    <x-status tone="warning">Includes personal data</x-status>
-                                @else
-                                    No: record ids and field names only
-                                @endif
-                            </td>
                             <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
                         </tr>
                     @endforeach

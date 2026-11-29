@@ -21,8 +21,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/webhookDeliveries/{webhookDeliveryId}`: one delivery to an outgoing webhook (docs/design.md
  * INT-8, ADM-5, ADM-1), by `readWebhookDelivery`, a record's page with no field of its own under its head:
- * what was sent, the hook's ids, the fields that changed and, on a subscription that carries personal data,
- * its facts; and its attempts. The operation asks for a recent reauthentication, as the log does, so the
+ * what was sent, the hook's ids and the fields that changed; and its attempts. The operation asks for a recent reauthentication, as the log does, so the
  * delivery is read first, and the dialog drawn where it is asked, before its neighbors. Opened from the
  * delivery log, whose address its link carries ({@see WebhookDeliveryList}), it steps through that log as it
  * was filtered, kept to one outgoing webhook where that webhook's page opened the log

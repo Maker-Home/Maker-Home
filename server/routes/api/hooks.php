@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Hooks\ReadWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ReadWebhookSubscriptionNeighbors;
 use App\Http\Controllers\Api\Hooks\RemoveWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ReplayWebhookDelivery;
-use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -40,11 +39,11 @@ Route::get('/webhookSubscriptions', [ListWebhookSubscriptions::class, '__invoke'
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/webhookSubscriptions', [AddWebhookSubscription::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('reports.reportRun.exportPersonalData'),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AddressRefused, RefusalCode::ExportPermissionNeeded),
+    DeclareRefusals::using(RefusalCode::AddressRefused),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
@@ -61,11 +60,11 @@ Route::get('/webhookSubscriptions/{webhookSubscriptionId}/neighbors', [ReadWebho
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/webhookSubscriptions/{webhookSubscriptionId}', [ChangeWebhookSubscription::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('reports.reportRun.exportPersonalData'),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AddressRefused, RefusalCode::ExportPermissionNeeded),
+    DeclareRefusals::using(RefusalCode::AddressRefused),
     RequireIfMatch::of('webhookSubscriptionId'),
 ]);
 Route::delete('/webhookSubscriptions/{webhookSubscriptionId}', [RemoveWebhookSubscription::class, '__invoke'])->middleware([

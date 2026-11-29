@@ -31,16 +31,14 @@ use Psr\Clock\ClockInterface;
  * and the status the address last answered. The one place the table is written and read.
  *
  * The body is written when the hook is fanned out, from {@see HookDelivery} by the answer writer, so it
- * is what the contract declares; every try and every replay sends the same bytes, but for one change:
- * a subscription that no longer carries personal data is sent, and keeps, the body without the hook's
- * facts from its next try on. When a
- * subscription last had a delivery taken is read from here, never stored on the subscription.
+ * is what the contract declares: the hook's ids and the names of the fields that changed, never a fact
+ * of it. Every try and every replay sends the same bytes. When a subscription last had a delivery taken
+ * is read from here, never stored on the subscription.
  *
  * The log is kept for the days a setting gives: a delivery that is not waiting and has not changed for
  * longer is purged, but for each subscription's newest delivery taken, so when a subscription last had
  * one still reads true after the purge. A waiting one is never purged, since its job will still send
- * it. What a delivery of personal data sent is recorded on the audit path as an export when it is
- * taken ({@see WebhookSender}), so the purge removes no record that the data left.
+ * it.
  */
 final readonly class WebhookDeliveries
 {
@@ -79,7 +77,7 @@ final readonly class WebhookDeliveries
     {
         $publicId = $this->ids->next()->value;
         $now = $this->now();
-        $body = json_encode((object) $this->writer->fields(HookDelivery::of($hook, $subscription->carries_personal_data), Caller::nobody()), AnswerWriter::JSON_FLAGS);
+        $body = json_encode((object) $this->writer->fields(HookDelivery::of($hook), Caller::nobody()), AnswerWriter::JSON_FLAGS);
         $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): bool => $deliveries->insert([
             'public_id' => $publicId,
             'webhook_subscription_id' => $subscription->id,
@@ -247,36 +245,6 @@ final readonly class WebhookDeliveries
                 'next_attempt_at' => null,
                 'updated_at' => $now,
             ]));
-    }
-
-    /**
-     * A delivery as its subscription may now be sent it: with the hook's facts left out of what is kept
-     * and sent when the subscription no longer carries personal data. The body is written again from its
-     * declaration, so every send after that is the same bytes, and the facts are no longer kept.
-     *
-     * @param  WebhookDeliveryRecord  $delivery  The delivery.
-     * @return WebhookDeliveryRecord The delivery, its body without facts.
-     *
-     * @throws \JsonException When the stored body is not JSON.
-     */
-    public function withoutFacts(WebhookDeliveryRecord $delivery): WebhookDeliveryRecord
-    {
-        $sent = HookDelivery::fromBody($delivery->body);
-        if ($sent->facts === null) {
-            return $delivery;
-        }
-        $without = new HookDelivery($sent->id, $sent->name, $sent->version, $sent->happenedAt, $sent->ids, $sent->changedFields, null);
-        $body = json_encode((object) $this->writer->fields($without, Caller::nobody()), AnswerWriter::JSON_FLAGS);
-        $now = $this->now();
-        $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $delivery->rowId)->update([
-            'body' => $body,
-            'updated_at' => $now,
-        ]));
-
-        return new WebhookDeliveryRecord(
-            $delivery->rowId, $delivery->publicId, $delivery->subscriptionRowId, $delivery->subscriptionId, $delivery->hookId, $delivery->hookName,
-            $delivery->state, $delivery->attempts, $delivery->lastAttemptAt, $delivery->nextAttemptAt, $delivery->lastStatus, $body,
-        );
     }
 
     /**

@@ -20,7 +20,6 @@ final readonly class HookDelivery
      * @param  \DateTimeImmutable  $happenedAt  When it happened.
      * @param  array<string, string>  $ids  The ids of the records the hook is about, by name.
      * @param  list<string>  $changedFields  The names of the fields that changed.
-     * @param  array<string, mixed>|null  $facts  A snapshot of the facts at that moment. Null unless the subscription is marked as carrying personal data.
      */
     public function __construct(
         public string $id,
@@ -29,7 +28,6 @@ final readonly class HookDelivery
         public \DateTimeImmutable $happenedAt,
         public array $ids,
         public array $changedFields,
-        public ?array $facts,
     ) {}
 
     /**
@@ -48,7 +46,6 @@ final readonly class HookDelivery
             happenedAt: Decode::asMoment(Decode::field($data, 'happenedAt')),
             ids: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'ids'))),
             changedFields: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'changedFields'))),
-            facts: (Decode::field($data, 'facts')) === null ? null : Decode::asObject(Decode::field($data, 'facts')),
         );
     }
 
@@ -66,7 +63,6 @@ final readonly class HookDelivery
         $fields['happenedAt'] = Decode::moment($this->happenedAt);
         $fields['ids'] = $this->ids;
         $fields['changedFields'] = $this->changedFields;
-        $fields['facts'] = $this->facts;
 
         return $fields;
     }

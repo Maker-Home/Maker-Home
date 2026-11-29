@@ -15570,7 +15570,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one outgoing webhook delivery, with what was sent, behind a recent reauthentication, since a subscription that carries personal data sent it.
+     * Read one outgoing webhook delivery, with what was sent, behind a recent reauthentication, as the rest of the delivery log is read.
      *
      * `GET /api/v1/webhookDeliveries/{webhookDeliveryId}`, permission system.webhookDelivery.view.
      *
@@ -15649,19 +15649,15 @@ final readonly class ApiClient
      *
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
      *
-     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listWebhookSubscriptions(?bool $carriesPersonalData = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): WebhookSubscriptionList|Refusal
+    public function listWebhookSubscriptions(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): WebhookSubscriptionList|Refusal
     {
         $query = [];
-        if ($carriesPersonalData !== null) {
-            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -15768,17 +15764,12 @@ final readonly class ApiClient
      * `GET /api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors`, permission system.webhookSubscription.view.
      *
      * @param  string  $webhookSubscriptionId  The webhook subscription's id.
-     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readWebhookSubscriptionNeighbors(string $webhookSubscriptionId, ?bool $carriesPersonalData = null): ListNeighbors|Refusal
+    public function readWebhookSubscriptionNeighbors(string $webhookSubscriptionId): ListNeighbors|Refusal
     {
-        $query = [];
-        if ($carriesPersonalData !== null) {
-            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), $query, null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

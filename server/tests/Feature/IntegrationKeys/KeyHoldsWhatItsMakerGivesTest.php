@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
-use App\Contracts\Hooks\HostResolver;
-use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\People\Suspensions;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
@@ -18,8 +16,6 @@ use App\Support\System\SystemSettings;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
-use Tests\Support\Hooks\FakeOutboundHttp;
-use Tests\Support\Hooks\FixedHostResolver;
 
 /**
  * An integration key holds what its maker gives it (docs/design.md PRM-12, PRM-14, API-22): no permission is
@@ -134,10 +130,8 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
     }
 
-    public function test_a_key_given_the_permission_to_export_personal_data_carries_an_end_and_a_key_without_it_sends_no_personal_data_to_a_webhook(): void
+    public function test_a_key_given_the_permission_to_export_personal_data_carries_an_end(): void
     {
-        $this->app->instance(HostResolver::class, new FixedHostResolver(['listener.example.org' => ['93.184.215.14']]));
-        $this->app->instance(OutboundHttp::class, new FakeOutboundHttp);
         $exporter = $this->admin([...self::everyPermissionOf([Area::System]), Permission::ReportsReportRunExportPersonalData]);
         $both = [Permission::SystemWebhookSubscriptionCreate->value, Permission::SystemWebhookSubscriptionDelete->value, Permission::SystemWebhookSubscriptionEdit->value, Permission::ReportsReportRunExportPersonalData->value];
 
@@ -145,12 +139,6 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded');
         $made = $this->makeKey($exporter['headers'], $both, ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $exporter['headers'])->assertStatus(200)->assertJsonPath('readsPersonalData', true);
-        $manager = $this->withKey($this->makeKey($exporter['headers'], [Permission::SystemWebhookSubscriptionCreate->value, Permission::SystemWebhookSubscriptionDelete->value, Permission::SystemWebhookSubscriptionEdit->value])['key']);
-        $before = DB::table('webhook_subscriptions')->count();
-
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => 'https://listener.example.org/hooks/'.$this->ids->next()->value, 'hooks' => ['membership.lapsed'], 'carriesPersonalData' => true], $manager)
-            ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $this->assertSame($before, DB::table('webhook_subscriptions')->count());
     }
 
     public function test_a_maker_who_holds_a_permission_only_by_good_standing_gives_it_to_no_key(): void

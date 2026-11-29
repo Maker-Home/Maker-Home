@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Hooks;
 
-use App\Http\Requests\Hooks\ListWebhookSubscriptionsRequest;
+use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Hooks\WebhookSubscription;
 use App\Http\Resources\Hooks\WebhookSubscriptionList;
 use App\Models\Hooks\WebhookSubscription as WebhookSubscriptionRecord;
@@ -13,9 +13,8 @@ use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Refusal;
 
 /**
- * List the outgoing webhook subscriptions (docs/design.md INT-8, ADM-5, PRM-8): those that hold, the
- * newest first, each with when a delivery on it was last taken. Filtered to those that carry personal
- * data, it gives a list of the report of who may do what.
+ * List the outgoing webhook subscriptions (docs/design.md INT-8, ADM-5): those that hold, the newest
+ * first, each with when a delivery on it was last taken. A piece of hardware's own is not among them.
  */
 final readonly class ListWebhookSubscriptions
 {
@@ -31,12 +30,12 @@ final readonly class ListWebhookSubscriptions
     /**
      * One page of the subscriptions.
      *
-     * @param  ListWebhookSubscriptionsRequest  $request  The filter and the page.
+     * @param  PagedListRequest  $request  The page.
      * @return WebhookSubscriptionList|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function __invoke(ListWebhookSubscriptionsRequest $request): WebhookSubscriptionList|Refusal
+    public function __invoke(PagedListRequest $request): WebhookSubscriptionList|Refusal
     {
-        $page = $this->subscriptions->page($request->page(), $request->carriesPersonalData());
+        $page = $this->subscriptions->page($request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

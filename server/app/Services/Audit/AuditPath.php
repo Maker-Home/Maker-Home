@@ -582,9 +582,9 @@ final readonly class AuditPath
     }
 
     /**
-     * Record that personal data left the system (AUD-2, REP-7, INT-8): an entry of the type
+     * Record that personal data left the system (AUD-2, REP-7): an entry of the type
      * `sensitiveRead` and the action `exported`, by whoever is acting, naming the record it was sent
-     * through or about (a webhook subscription, an integration key) and, as ordinary facts beside it,
+     * through or about (a report's export, an integration key) and, as ordinary facts beside it,
      * what was sent and where: how many people it held, the address it went to, and what else the caller
      * names. Each fact is written as a field with no value before, which is how an entry carries a value.
      * It is written at commit like any other entry, so an export whose transaction rolls back records

@@ -17,7 +17,6 @@ use App\Enums\CredentialType;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
-use App\Http\Requests\Hooks\ListWebhookSubscriptionsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Support\Api\Caller;
 use App\Support\Hooks\HookQueue;
@@ -104,7 +103,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, ListWebhookSubscriptionsRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -138,20 +137,14 @@ abstract class HooksTestCase extends ApiTestCase
      * @param  PublicId  $adminId  The person, who holds the permission to manage subscriptions.
      * @param  array<string, string>  $as  Their header.
      * @param  list<HookName>  $hooks  The hooks it chooses.
-     * @param  bool  $carriesPersonalData  Whether it carries personal data; the person is then given the
-     *                                     permission to export it.
      * @param  ?string  $address  The address; this test's own listener when null.
      * @return array{0: string, 1: string} The subscription's id and its signing secret.
      */
-    protected function subscribe(PublicId $adminId, array $as, array $hooks, bool $carriesPersonalData = false, ?string $address = null): array
+    protected function subscribe(PublicId $adminId, array $as, array $hooks, ?string $address = null): array
     {
-        if ($carriesPersonalData) {
-            $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
-        }
         $response = $this->callOperation('POST', '/api/v1/webhookSubscriptions', [
             'address' => $address ?? $this->listener,
             'hooks' => array_map(static fn (HookName $hook): string => $hook->value, $hooks),
-            'carriesPersonalData' => $carriesPersonalData,
         ], $as)->assertStatus(201);
         $id = (string) $response->json('webhookSubscription.id');
         $this->permissions->reach($adminId, $id);

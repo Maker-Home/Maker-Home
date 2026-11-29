@@ -41,8 +41,6 @@ final class OperationPermissionTest extends HolderWorldTestCase
      * @var array<string, array{0: string, 1: string}>
      */
     private const array SECOND_ASKS = [
-        'addWebhookSubscription#personalData' => ['reports.reportRun.exportPersonalData', '422:exportPermissionNeeded'],
-        'changeWebhookSubscription#personalData' => ['reports.reportRun.exportPersonalData', '422:exportPermissionNeeded'],
         'makeIntegrationKey#personalData' => ['reports.reportRun.exportPersonalData', '422:exportPermissionNeeded'],
         'sendBroadcastTest#toAnotherPerson' => ['messages.broadcast.send', '403:permissionMissing'],
     ];

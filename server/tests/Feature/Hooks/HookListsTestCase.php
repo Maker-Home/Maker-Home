@@ -9,9 +9,7 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\HookName;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
-use App\Http\Requests\Hooks\ListWebhookSubscriptionsRequest;
 use App\Http\Requests\Hooks\ReadWebhookDeliveryNeighborsRequest;
-use App\Http\Requests\Hooks\ReadWebhookSubscriptionNeighborsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\HookFanOut;
@@ -75,7 +73,7 @@ abstract class HookListsTestCase extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, ListWebhookSubscriptionsRequest::class, ReadWebhookSubscriptionNeighborsRequest::class, ListWebhookDeliveriesRequest::class, ReadWebhookDeliveryNeighborsRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, ListWebhookDeliveriesRequest::class, ReadWebhookDeliveryNeighborsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -86,13 +84,12 @@ abstract class HookListsTestCase extends ApiTestCase
      * A subscription of this test's own, made through the service as the operation makes it.
      *
      * @param  list<HookName>  $hooks  The hooks it chooses.
-     * @param  bool  $carriesPersonalData  Whether it carries personal data.
      */
-    protected function subscription(array $hooks, bool $carriesPersonalData = false): WebhookSubscription
+    protected function subscription(array $hooks): WebhookSubscription
     {
         $address = 'https://listener.example.org/hooks/'.$this->ids->next()->value;
 
-        return DB::transaction(fn (): WebhookSubscription => $this->app->make(WebhookSubscriptions::class)->add($address, $hooks, $carriesPersonalData)->subscription);
+        return DB::transaction(fn (): WebhookSubscription => $this->app->make(WebhookSubscriptions::class)->add($address, $hooks)->subscription);
     }
 
     /**

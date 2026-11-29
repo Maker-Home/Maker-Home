@@ -16,11 +16,15 @@ use Carbon\Exceptions\InvalidFormatException;
  * the body every outgoing webhook receives. The contract's `webhooks.hookDelivery` and its schema are
  * written from this class, and every delivery's body is written from it by the answer writer.
  *
- * A subscription that does not carry personal data receives the ids and the names of the fields that
- * changed, and `facts` is null.
+ * It carries the hook's ids and the names of the fields that changed, and never a fact of the hook: a
+ * receiver reads the details through the API with its own key, under that key's permissions. The facts a
+ * hook holds are for the server's own listeners alone.
  */
 final readonly class HookDelivery
 {
+    /** The fields of a body, and the only ones: a kept body that holds another, a fact among them, is never sent. */
+    private const array FIELDS = ['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields'];
+
     /**
      * @param  PublicId  $id  The hook's own id. The same on every delivery of it.
      * @param  HookName  $name  The hook.
@@ -28,8 +32,6 @@ final readonly class HookDelivery
      * @param  \DateTimeInterface  $happenedAt  When it happened.
      * @param  array<string, PublicId>  $ids  The ids of the records the hook is about, by name.
      * @param  list<string>  $changedFields  The names of the fields that changed.
-     * @param  array<string, mixed>|null  $facts  A snapshot of the facts at that moment. Null unless the
-     *                                            subscription is marked as carrying personal data.
      */
     public function __construct(
         public PublicId $id,
@@ -38,25 +40,24 @@ final readonly class HookDelivery
         public \DateTimeInterface $happenedAt,
         public array $ids,
         public array $changedFields,
-        public ?array $facts,
     ) {}
 
     /**
-     * The body of one hook for one subscription.
+     * The body of one hook, as every outside subscription is sent it: its ids and the names of the fields
+     * that changed, and none of its facts.
      *
      * @param  HookAnnouncement  $hook  The hook.
-     * @param  bool  $carriesPersonalData  Whether the subscription is marked as carrying personal data.
      *
      * @throws \LogicException When an id is not a public id, which the announcement already refused.
      */
-    public static function of(HookAnnouncement $hook, bool $carriesPersonalData): self
+    public static function of(HookAnnouncement $hook): self
     {
         $ids = [];
         foreach ($hook->ids as $name => $id) {
             $ids[$name] = self::publicId($id);
         }
 
-        return new self($hook->hookId, $hook->name, $hook->version, $hook->happenedAt, $ids, $hook->changedFields, $carriesPersonalData ? $hook->facts : null);
+        return new self($hook->hookId, $hook->name, $hook->version, $hook->happenedAt, $ids, $hook->changedFields);
     }
 
     /**
@@ -74,8 +75,9 @@ final readonly class HookDelivery
 
     /**
      * The body as it was sent, or null where what is kept no longer reads as a body of this declaration:
-     * not JSON, another shape, or a hook, an id or a time the code does not know, as a body kept from
-     * before its hook was renamed holds. Such a body is never sent again (docs/design.md INT-8).
+     * not JSON, another shape (a field this class does not declare, such as a hook's facts, among them), or
+     * a hook, an id or a time the code does not know, as a body kept from before its hook was renamed holds.
+     * Such a body is never sent again (docs/design.md INT-8).
      *
      * @param  string  $body  The body, as the delivery keeps it.
      */
@@ -88,7 +90,7 @@ final readonly class HookDelivery
         }
         if (! is_array($read) || ! is_string($read['id'] ?? null) || ! is_string($read['name'] ?? null) || ! is_int($read['version'] ?? null)
             || ! is_string($read['happenedAt'] ?? null) || ! is_array($read['ids'] ?? null) || ! is_array($read['changedFields'] ?? null)
-            || ! array_key_exists('facts', $read) || ! (is_array($read['facts']) || $read['facts'] === null)) {
+            || array_diff(array_keys($read), self::FIELDS) !== []) {
             return null;
         }
         $name = HookName::tryFrom($read['name']);
@@ -106,15 +108,8 @@ final readonly class HookDelivery
             $ids[(string) $idName] = $named;
         }
         $changed = array_values(array_map(static fn (mixed $field): string => is_string($field) ? $field : '', $read['changedFields']));
-        $facts = null;
-        if (is_array($read['facts'])) {
-            $facts = [];
-            foreach ($read['facts'] as $factName => $fact) {
-                $facts[(string) $factName] = $fact;
-            }
-        }
 
-        return new self($id, $name, $read['version'], $happenedAt, $ids, $changed, $facts);
+        return new self($id, $name, $read['version'], $happenedAt, $ids, $changed);
     }
 
     /**

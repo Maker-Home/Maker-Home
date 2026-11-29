@@ -9,11 +9,11 @@ use App\Support\Hooks\WebhookDeliveryRecord;
 
 /**
  * Read one outgoing webhook delivery (docs/design.md INT-8), with what was sent, behind a recent
- * reauthentication, since a subscription that carries personal data sent it.
+ * reauthentication, as the rest of the delivery log is read.
  *
  * A delivery is read whatever it stands at, one on a subscription since removed included. Deliveries are
- * kept for as long as a setting keeps them and are then removed with what they sent; one that sent
- * personal data stays recorded as an export in the audit trail.
+ * kept for as long as a setting keeps them and are then removed with what they sent: the hook's ids and
+ * the names of the fields that changed.
  */
 final readonly class ReadWebhookDelivery
 {

@@ -42,23 +42,6 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
         $this->assertNotSame($last, $next->json('items.0.id'));
     }
 
-    public function test_the_list_is_filtered_by_whether_a_subscription_carries_personal_data(): void
-    {
-        $this->app->instance(OutboundHttp::class, new FakeOutboundHttp);
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
-        [$carries] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet], true);
-        [$plain] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
-
-        $carrying = array_column((array) $this->callOperation('GET', '/api/v1/webhookSubscriptions?carriesPersonalData=true&limit=200', headers: $as)->assertStatus(200)->json('items'), 'id');
-        $notCarrying = array_column((array) $this->callOperation('GET', '/api/v1/webhookSubscriptions?carriesPersonalData=false&limit=200', headers: $as)->assertStatus(200)->json('items'), 'id');
-
-        $this->assertContains($carries, $carrying);
-        $this->assertNotContains($plain, $carrying);
-        $this->assertContains($plain, $notCarrying);
-        $this->assertNotContains($carries, $notCarrying);
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions?carriesPersonalData=sometimes', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['carriesPersonalData']]]);
-    }
-
     public function test_a_cursor_it_did_not_give_and_an_undeclared_field_are_refused(): void
     {
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionView]);

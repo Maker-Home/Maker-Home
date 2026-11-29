@@ -60,7 +60,6 @@ final class HardwareHookTest extends HardwareTestCase
 
         $subscription = $this->subscriptionOf($piece);
         $this->assertSame([HookName::HardwareChanged->value], $subscription->hooks);
-        $this->assertFalse($subscription->carries_personal_data);
         $this->assertNull($subscription->address);
         $subscriptions = $this->app->make(WebhookSubscriptions::class);
         $this->assertSame(HookSecretOfKey::of($made->text), $subscriptions->signingSecret($subscription));
@@ -100,7 +99,7 @@ final class HardwareHookTest extends HardwareTestCase
         $one = $this->pieceOf($this->reader($admin['headers'])['id']);
         $other = $this->pieceOf($this->reader($admin['headers'])['id']);
         $subscriptions = $this->app->make(WebhookSubscriptions::class);
-        $admins = DB::transaction(static fn (): WebhookSubscription => $subscriptions->add('https://hooks.example.test/hardware', [HookName::HardwareChanged], false)->subscription);
+        $admins = DB::transaction(static fn (): WebhookSubscription => $subscriptions->add('https://hooks.example.test/hardware', [HookName::HardwareChanged])->subscription);
 
         $listening = array_map(static fn (WebhookSubscription $subscription): int => $subscription->id, $subscriptions->listeningTo(HookName::HardwareChanged, $one->public_id));
 

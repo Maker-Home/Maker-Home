@@ -61,15 +61,14 @@ final readonly class IntegrationScreensFixture
     }
 
     /**
-     * An outgoing webhook subscription to one hook, at an address of its own under example.org, which
-     * carries no personal data.
+     * An outgoing webhook subscription to one hook, at an address of its own under example.org.
      *
      * @return array{subscription: WebhookSubscription, address: string}
      */
     public function subscription(): array
     {
         $address = 'https://hooks-'.$this->tail().'.example.org/in';
-        $added = $this->database->transaction(fn (): WebhookSubscription => $this->subscriptions->add($address, [HookName::PersonCreated], false)->subscription);
+        $added = $this->database->transaction(fn (): WebhookSubscription => $this->subscriptions->add($address, [HookName::PersonCreated])->subscription);
 
         return ['subscription' => $added, 'address' => $address];
     }

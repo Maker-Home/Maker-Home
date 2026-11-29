@@ -55,6 +55,13 @@ final class HolderWorld
     /** The columns that name a record's person, any of which a filter by person reads. */
     private const array SAME = ['person_id' => ['person_id', 'payer_person_id', 'for_person_id']];
 
+    /**
+     * The rows a table holds that no path of the API reaches, by the column that marks them when it holds a
+     * value: a piece of hardware's own webhook subscription, which the subscriptions' operations answer as not
+     * found for every caller (docs/design.md INT-8), so the world chooses one an admin made.
+     */
+    private const array UNREACHED = ['webhook_subscriptions' => 'hardware_id'];
+
     /** The columns a record is ordered by to choose one, the first a table has, before its key. */
     private const array NATURAL = ['name', 'title', 'display_name', 'key', 'queue_key', 'starts_at', 'created_at'];
 
@@ -426,6 +433,9 @@ final class HolderWorld
         }
         if (in_array('merged_into_person_id', $columns, true)) {
             $query->whereNull('merged_into_person_id');
+        }
+        if (isset(self::UNREACHED[$table])) {
+            $query->whereNull(self::UNREACHED[$table]);
         }
         $this->orderNaturally($query, $columns);
 

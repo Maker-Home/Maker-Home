@@ -14,35 +14,30 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * readWebhookSubscriptionNeighbors (docs/design.md ADM-1, INT-8): a subscription's place in the list of
- * outgoing webhook subscriptions, the newest first, as listing them gives it under the same filter. The
- * subscriptions on either side are those beside it on the list's own pages, with its place and the list's
- * total, each named by its URL and by nothing of its signing secret; one the filter leaves out keeps its place
- * between those it keeps and is not in the list; every caller the list answers steps through it, a personal
+ * outgoing webhook subscriptions, the newest first, as listing them gives it. The subscriptions on either
+ * side are those beside it on the list's own pages, with its place and the list's total, each named by its
+ * URL and by nothing of its signing secret; every caller the list answers steps through it, a personal
  * token and an integration key as a person holding the permission does; every caller the list refuses is
  * refused here in the same words and counted the same; and the call is refused for a removed subscription and
- * an id that names none, as reading one is, and for a field of a page.
+ * an id that names none, as reading one is, and for any field.
  */
 final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
 {
     private const string LIST = '/api/v1/webhookSubscriptions';
 
-    public function test_the_subscriptions_on_either_side_are_those_beside_it_on_the_lists_own_pages_under_the_same_filter(): void
+    public function test_the_subscriptions_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {
         $viewer = $this->holding([Permission::SystemWebhookSubscriptionView])['headers'];
         $added = [];
-        foreach ([false, true, false] as $carries) {
-            $added[] = DB::transaction(fn (): AddedSubscription => $this->app->make(WebhookSubscriptions::class)->add('https://listener.example.org/hooks/'.$this->ids->next()->value, [HookName::RoleEnded], $carries));
+        foreach ([1, 2, 3] as $made) {
+            $added[] = DB::transaction(fn (): AddedSubscription => $this->app->make(WebhookSubscriptions::class)->add('https://listener.example.org/hooks/'.$this->ids->next()->value, [HookName::RoleEnded]));
         }
-        [$first, $personal, $last] = array_map(static fn (AddedSubscription $made): string => $made->subscription->public_id, $added);
+        [$first, $middleId, $last] = array_map(static fn (AddedSubscription $made): string => $made->subscription->public_id, $added);
 
-        $walked = $this->assertStepsAsListed(self::LIST, [$first, $personal, $last], $viewer, '', 'no filter');
-        $kept = $this->assertStepsAsListed(self::LIST, [$first, $last], $viewer, 'carriesPersonalData=false', 'without personal data');
+        $walked = $this->assertStepsAsListed(self::LIST, [$first, $middleId, $last], $viewer, '', 'no filter');
 
-        $this->assertSame([$last, $personal, $first], array_slice($walked, 0, 3), 'The newest first.');
-        $this->assertSame([$last, $first], array_slice($kept, 0, 2), 'The filter leaves out the one that carries personal data.');
-        $out = $this->placeIn(self::LIST, $personal, $viewer, 'carriesPersonalData=false')->assertStatus(200);
-        $this->assertSame([$last, $first, null, false], [$out->json('previous.id'), $out->json('next.id'), $out->json('place'), $out->json('inList')], 'One the filter leaves out keeps its place between those it keeps.');
-        $middle = $this->placeIn(self::LIST, $personal, $viewer)->assertStatus(200);
+        $this->assertSame([$last, $middleId, $first], array_slice($walked, 0, 3), 'The newest first.');
+        $middle = $this->placeIn(self::LIST, $middleId, $viewer)->assertStatus(200);
         $this->assertSame([$added[2]->subscription->address, $added[0]->subscription->address], [$middle->json('previous.name'), $middle->json('next.name')], 'A neighbor is named by its URL, as the list gives it.');
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $middle->json()));
         $this->assertSame(['id', 'etag', 'name'], array_keys((array) $middle->json('previous')), 'A neighbor carries its id, its tag and its name, and nothing else.');
@@ -77,7 +72,7 @@ final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
         $this->placeIn(self::LIST, $made[0], $other['headers'])->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.webhookSubscription.view');
     }
 
-    public function test_a_removed_subscription_and_an_unknown_id_are_refused_as_reading_one_is_and_the_read_takes_the_lists_filter_alone(): void
+    public function test_a_removed_subscription_and_an_unknown_id_are_refused_as_reading_one_is_and_the_read_takes_no_field(): void
     {
         $viewer = $this->holding([Permission::SystemWebhookSubscriptionView])['headers'];
         $kept = $this->subscription([HookName::RoleEnded])->public_id;
@@ -91,7 +86,7 @@ final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
             $placed = $this->placeIn(self::LIST, $id, $viewer)->assertStatus(404);
             $this->assertSame($read->json('error'), $placed->json('error'), 'Refused as reading the subscription is.');
         }
-        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'carriesPersonalData' => 'maybe'] as $field => $value) {
+        foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'carriesPersonalData' => 'false'] as $field => $value) {
             $this->callOperation('GET', self::LIST.'/'.$kept."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }

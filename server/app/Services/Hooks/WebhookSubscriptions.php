@@ -7,7 +7,6 @@ namespace App\Services\Hooks;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\RefusalCode;
 use App\Models\Hooks\WebhookSubscription;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -33,15 +32,12 @@ use Psr\Clock\ClockInterface;
  * subscription is made or its address changed, which makes a new one, kept only encrypted through the
  * keyring, for its own purpose, and erased when the subscription is removed. Only a
  * subscription that holds is found, listed or changed: one that was removed is history, read in the audit
- * trail and its delivery log. Whether a caller may mark a subscription as carrying personal data, and
- * whether its address may be called, are asked before these are; they only write.
+ * trail and its delivery log. Whether its address may be called is asked before these are; they only
+ * write.
  *
  * Making a subscription, each change that changes something, and removing one are announced as
- * `webhookSubscription.changed` in the same transaction (D127, INT-8): the subscription's id, whether it
- * was just made, whether it was removed, whether it carries personal data now, and whether personal data
- * now goes to an address it did not go to before, which is when the board is told. That is a new
- * subscription that carries it, a new address for one that carries it, and one that starts to carry it;
- * never a removal. The fields that changed are named as the API names them. A change reads the row again
+ * `webhookSubscription.changed` in the same transaction (INT-8): the subscription's id, whether it was
+ * just made and whether it was removed. The fields that changed are named as the API names them. A change reads the row again
  * under its lock before it works out what changed, so two changes at once each see the other's.
  *
  * A piece of hardware's own subscription (HW-7) is kept here too, by its own three writes
@@ -56,7 +52,7 @@ final readonly class WebhookSubscriptions
     private const int SECRET_BYTES = 32;
 
     /** The API's name of each column a change can change, as a hook names the fields that changed. */
-    private const array CHANGED_FIELDS = ['address' => 'address', 'hooks' => 'hooks', 'carries_personal_data' => 'carriesPersonalData'];
+    private const array CHANGED_FIELDS = ['address' => 'address', 'hooks' => 'hooks'];
 
     /**
      * @param  Keyring  $keyring  Encrypts and decrypts each signing secret.
@@ -86,20 +82,18 @@ final readonly class WebhookSubscriptions
      *
      * @param  string  $address  The outside address, already checked.
      * @param  list<HookName>  $hooks  The hooks it chose, at least one.
-     * @param  bool  $carriesPersonalData  Whether its deliveries carry the hooks' facts.
      */
-    public function add(string $address, array $hooks, bool $carriesPersonalData): AddedSubscription
+    public function add(string $address, array $hooks): AddedSubscription
     {
         $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
         $subscription = new WebhookSubscription([
             'address' => $address,
             'hooks' => self::names($hooks),
-            'carries_personal_data' => $carriesPersonalData,
             'encrypted_signing_secret' => $this->keyring->encrypt(self::purpose(), $secret),
             'removed_at' => null,
         ]);
         $subscription->save();
-        $this->announce($subscription, true, $carriesPersonalData, []);
+        $this->announce($subscription, true, []);
 
         return new AddedSubscription($subscription, $secret);
     }
@@ -113,25 +107,14 @@ final readonly class WebhookSubscriptions
      * @param  WebhookSubscription  $subscription  A subscription that holds.
      * @param  ?string  $address  The new address, already checked; null to keep it.
      * @param  ?list<HookName>  $hooks  The new hooks; null to keep them.
-     * @param  ?bool  $carriesPersonalData  Whether it carries personal data from now; null to keep it.
-     * @param  bool  $mayExport  Whether the caller may export personal data. It is asked of the row as it
-     *                           stands under its lock, so another request marking the subscription as
-     *                           carrying personal data meanwhile cannot let a caller without it choose
-     *                           where that data goes (INT-8, SEC-59).
-     * @return ChangedSubscription|Refusal A refusal with code `exportPermissionNeeded` when the subscription
-     *                                     carries personal data after the change and the caller may not export it.
      */
-    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData, bool $mayExport): ChangedSubscription|Refusal
+    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks): ChangedSubscription
     {
         $subscription = WebhookSubscription::query()->whereKey($subscription->id)->lockForUpdate()->first() ?? $subscription;
         if ($subscription->removed_at !== null) {
             return new ChangedSubscription($subscription, null);
         }
-        if (($carriesPersonalData ?? $subscription->carries_personal_data) && ! $mayExport) {
-            return self::exportPermissionNeeded();
-        }
         $secret = null;
-        $carriedBefore = $subscription->carries_personal_data;
         if ($address !== null && $address !== $subscription->address) {
             $subscription->address = $address;
             $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
@@ -140,29 +123,13 @@ final readonly class WebhookSubscriptions
         if ($hooks !== null) {
             $subscription->hooks = self::names($hooks);
         }
-        if ($carriesPersonalData !== null) {
-            $subscription->carries_personal_data = $carriesPersonalData;
-        }
         if ($subscription->isDirty()) {
             $changed = array_values(array_intersect_key(self::CHANGED_FIELDS, $subscription->getDirty()));
             $subscription->save();
-            $this->announce($subscription, false, $subscription->carries_personal_data && (! $carriedBefore || $secret !== null), $changed);
+            $this->announce($subscription, false, $changed);
         }
 
         return new ChangedSubscription($subscription, $secret);
-    }
-
-    /**
-     * The refusal of a subscription that would carry personal data for a caller who may not export it.
-     */
-    public static function exportPermissionNeeded(): Refusal
-    {
-        return new Refusal(
-            RefusalCode::ExportPermissionNeeded,
-            'A subscription that carries personal data needs the permission to export personal data.',
-            'carriesPersonalData: true needs reports.reportRun.exportPersonalData (INT-8, REP-7).',
-            ['carriesPersonalData' => 'This needs the permission to export personal data.'],
-        );
     }
 
     /**
@@ -176,7 +143,7 @@ final readonly class WebhookSubscriptions
         $subscription->removed_at = CarbonImmutable::instance($this->clock->now())->utc();
         $subscription->encrypted_signing_secret = null;
         $subscription->save();
-        $this->announce($subscription, false, false, [], removed: true);
+        $this->announce($subscription, false, [], removed: true);
     }
 
     /**
@@ -191,8 +158,8 @@ final readonly class WebhookSubscriptions
 
     /**
      * Give a piece of hardware's own subscription the secret worked out from its key, making the
-     * subscription where the piece holds none: it chooses `hardware.changed` alone, carries no personal data
-     * and has no address until the piece reports one. Nothing of it is announced. The caller is inside the
+     * subscription where the piece holds none: it chooses `hardware.changed` alone and has no address
+     * until the piece reports one. Nothing of it is announced. The caller is inside the
      * transaction that makes or replaces the key, with its actor set.
      *
      * @param  int  $hardwareKey  The piece's row key.
@@ -204,7 +171,6 @@ final readonly class WebhookSubscriptions
             'address' => null,
             'hardware_id' => $hardwareKey,
             'hooks' => [HookName::HardwareChanged->value],
-            'carries_personal_data' => false,
             'removed_at' => null,
         ]);
         $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $secret);
@@ -307,31 +273,28 @@ final readonly class WebhookSubscriptions
      * One page of the subscriptions that hold, the newest first.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?bool  $carriesPersonalData  Only those that do, or do not, carry personal data; null for both.
      * @return Page<WebhookSubscription>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?bool $carriesPersonalData): Page|Refusal
+    public function page(PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($carriesPersonalData);
+        $query = $this->listQuery();
 
         /** @var Page<WebhookSubscription>|Refusal */
         return $this->pager->page($query, $page);
     }
 
     /**
-     * A subscription's neighbors in the list as the same filter keeps it, read from the same query as a page
-     * of it ({@see self::page()}): the subscriptions on either side of it, its place and the total. One the
-     * filter does not keep keeps its place by its row key and is answered as not in the list.
+     * A subscription's neighbors in the list, read from the same query as a page of it
+     * ({@see self::page()}): the subscriptions on either side of it, its place and the total.
      *
      * @param  WebhookSubscription  $subscription  The subscription, one that holds.
-     * @param  ?bool  $carriesPersonalData  Only those that do, or do not, carry personal data; null for both.
      * @return Neighbors<WebhookSubscription>
      */
-    public function neighbors(WebhookSubscription $subscription, ?bool $carriesPersonalData): Neighbors
+    public function neighbors(WebhookSubscription $subscription): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($carriesPersonalData);
+        $query = $this->listQuery();
 
         /** @var Neighbors<WebhookSubscription> */
         return $this->pager->neighbors($query, $subscription);
@@ -397,36 +360,27 @@ final readonly class WebhookSubscriptions
      *
      * @param  WebhookSubscription  $subscription  The subscription, saved.
      * @param  bool  $added  Whether it was just made.
-     * @param  bool  $personalDataToNewAddress  Whether personal data now goes to an address it did not go to before.
      * @param  list<string>  $changedFields  The API's names of the fields that changed.
      * @param  bool  $removed  Whether it was just removed.
      */
-    private function announce(WebhookSubscription $subscription, bool $added, bool $personalDataToNewAddress, array $changedFields, bool $removed = false): void
+    private function announce(WebhookSubscription $subscription, bool $added, array $changedFields, bool $removed = false): void
     {
         $this->hooks->announce(HookName::WebhookSubscriptionChanged, [
             'webhookSubscriptionId' => $subscription->public_id,
             'added' => $added,
             'removed' => $removed,
-            'carriesPersonalData' => $subscription->carries_personal_data,
-            'personalDataToNewAddress' => $personalDataToNewAddress,
         ], $changedFields);
     }
 
     /**
-     * The query of every subscription that holds and that the list's filter keeps, the newest first: the
-     * list pages it, and a subscription's place is read from it.
+     * The query of every subscription an admin made that holds, the newest first: the list pages it, and a
+     * subscription's place is read from it.
      *
-     * @param  ?bool  $carriesPersonalData  Only those that do, or do not, carry personal data; null for both.
      * @return Builder<WebhookSubscription>
      */
-    private function listQuery(?bool $carriesPersonalData): Builder
+    private function listQuery(): Builder
     {
-        $holding = $this->made();
-        if ($carriesPersonalData !== null) {
-            $holding->where('carries_personal_data', $carriesPersonalData);
-        }
-
-        return $holding->orderByDesc('id');
+        return $this->made()->orderByDesc('id');
     }
 
     /**

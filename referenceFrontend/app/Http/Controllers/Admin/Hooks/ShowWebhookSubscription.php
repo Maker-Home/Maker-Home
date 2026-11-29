@@ -28,11 +28,10 @@ use Illuminate\Http\Response;
  * ({@see OpenedFrom}); opened any other way, Back alone leads to Outgoing webhooks.
  *
  * Its one section holds its own fields, open and filled in, which the head's Save sends
- * ({@see ChangeWebhookSubscription}): its URL, the events it is told of and whether it carries personal data.
+ * ({@see ChangeWebhookSubscription}): its URL and the events it is told of.
  * When it was added, changed and last delivered to stand there as text, and a link to its deliveries, drawn
  * disabled with the kit's words for a person who may not read them. A person who may not change subscriptions
- * sees the fields and Save disabled with the kit's words; a person known not to hold the permission to export
- * personal data sees the personal-data tick so ({@see PersonalDataTick}). More holds Remove the webhook. The
+ * sees the fields and Save disabled with the kit's words. More holds Remove the webhook. The
  * signing secret is never here: the API shows it once, when it is made or the URL changes.
  */
 final readonly class ShowWebhookSubscription
@@ -57,7 +56,7 @@ final readonly class ShowWebhookSubscription
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
-     * @param  CurrentPerson  $person  Whether the person may change the subscription, and export personal data.
+     * @param  CurrentPerson  $person  Whether the person may change the subscription.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      */
@@ -94,7 +93,6 @@ final readonly class ShowWebhookSubscription
             'refusal' => $this->feedback->refusal(),
             'fieldsOpen' => $mayChange,
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
-            'exportNotPermitted' => PersonalDataTick::knownNotPermitted($this->person, 'changeWebhookSubscription'),
             'etag' => RecordTags::forForm($request, null, $subscription->etag),
             // The neighbors are read once the subscription is given, and only where the list opened it.
             'steps' => $this->stepping->steps($request, WebhookSubscriptionList::ROUTE, WebhookSubscriptionList::OPERATION, $webhookSubscriptionId, 'admin.webhooks.show', 'webhookSubscriptionId')

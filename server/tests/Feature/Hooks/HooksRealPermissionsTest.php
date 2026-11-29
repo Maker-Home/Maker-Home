@@ -15,7 +15,6 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
-use App\Http\Requests\Hooks\ListWebhookSubscriptionsRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\Permissions\RoleGrant;
@@ -100,7 +99,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, ListWebhookSubscriptionsRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class, MakeIntegrationKeyRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, AddWebhookSubscriptionRequest::class, ChangeWebhookSubscriptionRequest::class, ListWebhookDeliveriesRequest::class, MakeIntegrationKeyRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -113,17 +112,15 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $viewer = $this->withRole([Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
         $nobody = $this->callers->signedIn()['headers'];
 
-        $added = $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.granted'], 'carriesPersonalData' => false], $manager);
+        $added = $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.granted']], $manager);
         $added->assertStatus(201);
         $id = (string) $added->json('webhookSubscription.id');
 
         $this->assertContains($id, array_column((array) $this->callOperation('GET', '/api/v1/webhookSubscriptions?limit=200', headers: $viewer)->assertStatus(200)->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $viewer)->assertStatus(200)->assertJsonPath('address', $this->listener);
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $viewer)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.granted'], 'carriesPersonalData' => false], $viewer)->assertStatus(403);
+        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.granted']], $viewer)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/webhookSubscriptions', headers: $nobody)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.granted'], 'carriesPersonalData' => true], $manager)
-            ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $manager)->assertStatus(200)->assertJsonPath('webhookSubscription.hooks', ['role.ended']);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $viewer)->assertStatus(403);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $manager)->assertStatus(204);
@@ -132,7 +129,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
     public function test_a_delivery_replayed_twice_with_the_same_idempotency_key_is_queued_once(): void
     {
         $manager = $this->withRole(self::systemPermissions());
-        $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $manager)->assertStatus(201)->json('webhookSubscription.id');
+        $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended']], $manager)->assertStatus(201)->json('webhookSubscription.id');
         $personId = $this->ids->next()->value;
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(function () use ($personId): bool {
             $this->app->make(HookAnnouncer::class)->announce(HookName::RoleEnded, ['personId' => $personId]);
@@ -156,7 +153,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
     {
         $manager = $this->withRole(self::systemPermissions());
         $viewer = $this->withRole([Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
-        $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $manager)->assertStatus(201)->json('webhookSubscription.id');
+        $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended']], $manager)->assertStatus(201)->json('webhookSubscription.id');
         $personId = $this->ids->next()->value;
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(function () use ($personId): bool {
             $this->app->make(HookAnnouncer::class)->announce(HookName::RoleEnded, ['personId' => $personId]);
@@ -179,7 +176,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $viewKey = $this->makeKey($manager, ['system.webhookSubscription.view']);
         $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $replayKey)->assertStatus(202);
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $viewKey)->assertStatus(403);
+        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended']], $viewKey)->assertStatus(403);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $viewKey)->assertStatus(403);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $replayKey)->assertStatus(403);
         $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'), 'A key never manages a subscription.');

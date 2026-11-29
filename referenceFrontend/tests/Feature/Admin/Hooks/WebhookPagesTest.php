@@ -7,7 +7,6 @@ namespace Tests\Feature\Admin\Hooks;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Hooks\AddWebhookSubscription;
 use App\Http\Controllers\Admin\Hooks\ChangeWebhookSubscription;
-use App\Http\Controllers\Admin\Hooks\PersonalDataTick;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IdempotencyKeys;
@@ -26,7 +25,7 @@ use Tests\Support\MemoryLogger;
  * with its signing secret, shown once on a whole page kept nowhere, also after the dialog that confirms it is
  * you, which stands over the page; a refusal comes back to the page with what was typed; Remove the webhook
  * leads back to where the page was opened from; without a permission each control is disabled with the kit's
- * words, the personal-data tick too where the person is known not to hold the export permission. New webhook
+ * words. New webhook
  * opens in a modal that posts to its own address and shows the secret once. A delivery's page and an incoming
  * webhook's page step through their logs as filtered, a delivery's within its subscription, their acts keeping
  * where the page was opened from. No test prints a secret: each is a constant, compared by value.
@@ -39,12 +38,12 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     private const string SECRET = 'whsec_s3cretShownOnceAndNeverAgain';
 
     /** The subscription's version tag, as the sample answers it. */
-    private const string DRAWN_TAG = '"ra5cd3fe860148521a1e8d7519b71cfd9"';
+    private const string DRAWN_TAG = '"r61388ba32fdb7bae575307b9de7747eb"';
 
     /** Every permission the subscription's page and its acts ask. */
     private const array MANAGES = [
         PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionCreate, PermissionKey::SystemWebhookSubscriptionEdit,
-        PermissionKey::SystemWebhookSubscriptionDelete, PermissionKey::SystemWebhookDeliveryView, PermissionKey::ReportsReportRunExportPersonalData,
+        PermissionKey::SystemWebhookSubscriptionDelete, PermissionKey::SystemWebhookDeliveryView,
     ];
 
     /** The page of the sample subscription. */
@@ -88,7 +87,8 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('data-testid="save"', $head);
         $this->assertStringContainsString('Remove the webhook', $head);
         $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'One section: the head draws no links.');
-        $this->assertSame(1, substr_count($html, 'No personal data: record ids and field names only'), 'Whether it carries personal data is said once, in the head.');
+        $this->assertSame(1, substr_count($html, 'A message says which record changed and which fields, and never their values.'), 'The form says what a message holds.');
+        $this->assertStringNotContainsString('carriesPersonalData', $html, 'No tick for personal data.');
         $this->assertDoesNotMatchRegularExpression('#>\s*Edit\b#', $html, 'No Edit: the page is the form.');
         $details = InPlace::part($html, 'subscriptionDetails');
         $this->assertMatchesRegularExpression('#<form id="subscriptionForm" class="mh-record__form" method="post" action="'.preg_quote(url(self::PAGE).'?'.$kept, '#').'"\s+data-mh-shown-once#', $details, 'Save is sent as a page to the page\'s own address, keeping where it was opened from.');
@@ -97,7 +97,6 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('<h2 class="mh-record-section__title"', $details, 'One card, its own heading.');
         $fields = self::fieldsOf($html, 'subscriptionForm');
         $this->assertSame(['https://hooks.example.org/in', ['person.created', 'membership.lapsed']], [$fields['address'] ?? null, $fields['hooks'] ?? null]);
-        $this->assertArrayNotHasKey('carriesPersonalData', $fields, 'The tick is drawn as the subscription stands: not ticked.');
         $this->assertSeeInOrderOf($details, ['>Added<', '>Changed<', '>Last delivered<', self::shown('-90 minutes'), 'href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', 'See its deliveries']);
 
         $this->api->answer('GET', '/api/v1/webhookSubscriptions/'.self::SUBSCRIPTION_ID, 200, self::subscription());
@@ -131,7 +130,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['carriesPersonalData' => true, 'hooks' => ['person.created']]));
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['hooks' => ['person.created']]));
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
         $this->patch(self::PAGE, ['hooks' => ['membership.lapsed', 'person.created', 'person.updated']] + $drawn);
@@ -143,18 +142,18 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::MANAGES);
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 422, self::refusal('exportPermissionNeeded', 'Carrying personal data needs the permission to export it.', ['carriesPersonalData' => 'You may not export personal data.']));
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
 
-        $this->from(url(self::PAGE))->patch(self::PAGE, ['hooks' => ['membership.lapsed'], 'carriesPersonalData' => '1'] + $drawn)->assertRedirect(url(self::PAGE));
+        $this->from(url(self::PAGE))->patch(self::PAGE, ['address' => 'https://192.0.2.1/in', 'hooks' => ['membership.lapsed']] + $drawn)->assertRedirect(url(self::PAGE));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('Carrying personal data needs the permission to export it.', $html);
+        $this->assertStringContainsString('That address cannot be sent to.', $html);
         $details = InPlace::part($html, 'subscriptionDetails');
-        $this->assertStringContainsString('You may not export personal data.', $details);
+        $this->assertStringContainsString('It points inside the network.', $details);
+        $this->assertStringContainsString('class="form-control is-invalid" id="subscriptionAddress" name="address" value="https://192.0.2.1/in"', $details);
         $this->assertStringContainsString('value="membership.lapsed" checked', $details);
         $this->assertStringNotContainsString('value="person.created" checked', $details);
-        $this->assertStringContainsString('name="carriesPersonalData" value="1" checked', $details);
         $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, 'subscriptionHead'), 'The head starts with its changes not saved.');
     }
 
@@ -253,7 +252,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_without_a_permission_each_control_is_drawn_disabled_with_the_kits_words_and_a_form_drawn_disabled_sends_nothing(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView);
-        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['carriesPersonalData' => true]));
+        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -268,52 +267,9 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $new);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")?[^>]*title="'.preg_quote(NoPermission::WORDS, '/').'"[^>]*data-testid="modalSave">Add the webhook/', $new);
-        $this->assertStringNotContainsString('data-testid="subscriptionCarriesOffOnly"', $html, 'A person who may not change it is told nothing of turning it off.');
 
         $this->patch(self::PAGE, ['hooks' => ['person.created']] + self::fieldsOf($html, 'subscriptionForm'))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH), 'A form whose fields were drawn disabled changes nothing.');
-    }
-
-    public function test_a_person_known_not_to_hold_the_export_permission_sees_an_unticked_tick_disabled_with_the_kits_words_and_it_is_never_read(): void
-    {
-        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionEdit, PermissionKey::SystemWebhookSubscriptionCreate);
-        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-
-        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('#<input [^>]*name="carriesPersonalData"[^>]*disabled#', $page);
-        $this->assertDoesNotMatchRegularExpression('#<input [^>]*name="address"[^>]*disabled#', $page, 'The other fields stay open.');
-        $this->assertStringContainsString(NoPermission::WORDS, InPlace::part($page, 'subscriptionDetails'));
-        $this->assertStringNotContainsString('data-testid="subscriptionCarriesOffOnly"', $page);
-        $this->assertMatchesRegularExpression('#<input [^>]*name="carriesPersonalData"[^>]*disabled#', $new);
-        $this->assertDoesNotMatchRegularExpression('#<input [^>]*name="address"[^>]*disabled#', $new);
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['hooks' => ['person.created']])]);
-        $this->holding(...self::MANAGES);
-
-        $this->patch(self::PAGE, ['hooks' => ['person.created'], 'carriesPersonalData' => '1'] + self::fieldsOf($page, 'subscriptionForm'));
-
-        $this->assertSame(['hooks' => ['person.created']], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body'], 'A tick drawn disabled is not read: not when ticked by a tampered form, not when the permission came since.');
-    }
-
-    public function test_a_person_known_not_to_hold_the_export_permission_can_untick_a_ticked_tick_and_is_told_so(): void
-    {
-        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionEdit, PermissionKey::SystemWebhookDeliveryView);
-        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['carriesPersonalData' => true]));
-
-        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
-
-        $details = InPlace::part($page, 'subscriptionDetails');
-        $this->assertMatchesRegularExpression('#<input [^>]*name="carriesPersonalData" value="1" checked(="")? aria-describedby="subscriptionCarriesOffOnly subscriptionCarries-hint">#', $details, 'Drawn ticked, it stays open.');
-        $this->assertStringContainsString('<div class="form-hint mb-3" id="subscriptionCarriesOffOnly" data-testid="subscriptionCarriesOffOnly">'.PersonalDataTick::OFF_ONLY.'</div>', $details);
-        $this->assertStringNotContainsString(NoPermission::WORDS, $details);
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['hooks' => ['person.created']])]);
-        $drawn = self::fieldsOf($page, 'subscriptionForm');
-        unset($drawn['carriesPersonalData']);
-
-        $this->patch(self::PAGE, ['hooks' => ['person.created']] + $drawn);
-
-        $this->assertSame(['hooks' => ['person.created'], 'carriesPersonalData' => false], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body'], 'Unticked, it is sent off, with the other change.');
     }
 
     public function test_remove_sends_its_tag_once_and_goes_on_to_where_the_page_was_opened_from_and_never_elsewhere(): void
@@ -353,7 +309,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
 
         $list = (string) $this->get('/admin/webhooks')->assertOk()->getContent();
         $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
-        $made = $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => '1']);
+        $made = $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed']]);
 
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/webhooks/new" data-mh-modal[^>]*data-testid="newSubscription">Add a webhook#', $list, 'Add a webhook opens its form in a modal.');
         $this->assertStringContainsString('data-mh-modal-body', $new);
@@ -365,7 +321,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertSame(1, substr_count((string) $made->getContent(), 'value="'.self::SECRET.'"'));
         $made->assertSee(e(AddWebhookSubscription::AGAIN), false);
         $made->assertSee('href="'.url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode('/admin/webhooks').'" data-testid="copiedSecret"', false);
-        $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => true], $this->onlyCallTo('POST', '/api/v1/webhookSubscriptions')['body']);
+        $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed']], $this->onlyCallTo('POST', '/api/v1/webhookSubscriptions')['body']);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
         $this->assertStringNotContainsString(self::SECRET, serialize($log->entries()));
         $this->get('/admin/webhooks/new')->assertOk()->assertDontSee(self::SECRET);
@@ -376,14 +332,13 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->api->answer('POST', '/api/v1/webhookSubscriptions', 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
 
-        $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['address' => 'https://192.0.2.1/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => '1'])
+        $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['address' => 'https://192.0.2.1/in', 'hooks' => ['person.created', 'membership.lapsed']])
             ->assertRedirect('http://localhost/admin/webhooks/new');
         $page = $this->get('/admin/webhooks/new');
 
         $page->assertSee('That address cannot be sent to.')->assertSee('It points inside the network.');
         $page->assertSee('class="form-control is-invalid" id="subscriptionAddress" name="address" value="https://192.0.2.1/in"', false);
         $page->assertSee('value="person.created" checked', false)->assertSee('value="membership.lapsed" checked', false)->assertDontSee('value="person.updated" checked', false);
-        $page->assertSee('name="carriesPersonalData" value="1" checked', false);
     }
 
     public function test_new_webhook_meets_the_dialog_over_the_page_it_was_opened_on_and_its_answer_shows_the_secret_once(): void
@@ -403,7 +358,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertSame(1, substr_count((string) $made->getContent(), 'value="'.self::SECRET.'"'));
         $sent = $this->api->callsTo('POST', '/api/v1/webhookSubscriptions');
         $this->assertCount(2, $sent);
-        $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => false], $sent[1]['body']);
+        $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']], $sent[1]['body']);
     }
 
     public function test_a_delivery_steps_through_the_log_as_filtered_within_its_subscription_and_resend_keeps_where_it_was_opened_from(): void
@@ -444,7 +399,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/incomingWebhooks?state=failed&pluginId=PluginId00000000000001');
         $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r08ebf0b7d2e1ceb5b17b7f4c63ff7e9a"', 'state' => 'failed', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
         $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/neighbors', 200, self::neighbors('Incoming'));
 
         $list = (string) $this->get('/admin/incomingWebhooks?state=failed&pluginId=PluginId00000000000001')->assertOk()->getContent();

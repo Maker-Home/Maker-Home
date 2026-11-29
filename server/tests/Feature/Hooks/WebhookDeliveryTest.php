@@ -27,7 +27,6 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
-use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
@@ -81,8 +80,8 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertFalse(WebhookSignature::verify($secret, now()->addMinute()->utc()->format('Y-m-d\TH:i:s\Z'), $call['body'], $signature), 'Another time does not verify.');
         $body = json_decode($call['body'], true);
         $this->assertIsArray($body);
-        $this->assertSame(['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields', 'facts'], array_keys($body));
-        $this->assertSame([$hookId, 'person.created', 1, ['personId' => $personId], [], null], [$body['id'], $body['name'], $body['version'], $body['ids'], $body['changedFields'], $body['facts']]);
+        $this->assertSame(['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields'], array_keys($body));
+        $this->assertSame([$hookId, 'person.created', 1, ['personId' => $personId], []], [$body['id'], $body['name'], $body['version'], $body['ids'], $body['changedFields']]);
         $delivery = DB::table('hook_deliveries')->where('body', $call['body'])->first();
         $this->assertNotNull($delivery);
         $this->assertSame(['delivered', 1, 204], [$delivery->state, (int) $delivery->attempts, (int) $delivery->last_status]);
@@ -107,47 +106,33 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame([['phone', 'emergencyContact'], ['legalName', 'displayName']], $changed, 'The display name follows a legal name it was a copy of.');
     }
 
-    public function test_a_subscription_marked_as_carrying_personal_data_is_sent_the_facts_and_another_is_not(): void
+    public function test_every_outside_subscription_is_sent_a_hooks_ids_and_changed_fields_and_never_a_fact(): void
     {
-        $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], false);
-        $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], true, $this->otherListener);
+        $hooks = [HookName::MembershipSuspended, HookName::PaymentSucceeded, HookName::RegistrationConfirmed];
+        $this->subscribe($this->adminId, $this->admin, $hooks);
+        $this->subscribe($this->adminId, $this->admin, $hooks, $this->otherListener);
+        $exportsBefore = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->count();
 
-        $this->announce(HookName::MembershipSuspended, ['personId' => $this->ids->next()->value, 'reason' => 'Unpaid dues']);
+        $this->announce(HookName::MembershipSuspended, ['personId' => $this->ids->next()->value, 'reason' => 'Unpaid dues'], changedFields: ['suspended']);
+        $this->announce(HookName::PaymentSucceeded, ['paymentId' => $this->ids->next()->value, 'personId' => $this->ids->next()->value, 'amount' => 4500, 'currency' => 'USD']);
+        $this->announce(HookName::RegistrationConfirmed, ['registrationId' => $this->ids->next()->value, 'personId' => $this->ids->next()->value, 'seats' => 2]);
         $this->workAll();
 
-        $sent = [];
         foreach ([$this->listener, $this->otherListener] as $address) {
-            $this->assertCount(1, $this->calls->callsTo($address));
-            $sent[$address] = json_decode($this->calls->callsTo($address)[0]['body'], true);
+            $calls = $this->calls->callsTo($address);
+            $this->assertCount(3, $calls);
+            foreach ($calls as $call) {
+                $sent = json_decode($call['body'], true);
+                $this->assertIsArray($sent);
+                $this->assertSame(['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields'], array_keys($sent), 'Ids and the names of the fields that changed, and nothing else.');
+                foreach (['Unpaid dues', '4500', 'USD', '"seats"'] as $fact) {
+                    $this->assertStringNotContainsString($fact, $call['body'], 'No fact of the hook is sent.');
+                }
+            }
         }
-        $this->assertIsArray($sent[$this->listener]);
-        $this->assertArrayHasKey('facts', $sent[$this->listener]);
-        $this->assertNull($sent[$this->listener]['facts'], 'Ids and no personal values.');
-        $this->assertSame(['reason' => 'Unpaid dues'], $sent[$this->otherListener]['facts'] ?? null);
-    }
-
-    public function test_each_delivery_taken_by_a_subscription_carrying_personal_data_is_recorded_as_an_export_and_no_other(): void
-    {
-        [$plain] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], false);
-        [$personal] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], true, $this->otherListener);
-        $personId = $this->ids->next()->value;
-
-        $hookId = $this->announce(HookName::MembershipSuspended, ['personId' => $personId, 'reason' => 'Unpaid dues']);
-        $this->workAll();
-
-        $exports = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->whereIn('record_public_id', [$plain, $personal])->get();
-        $this->assertCount(1, $exports);
-        $export = $exports->first();
-        $this->assertNotNull($export);
-        $this->assertSame(['webhookSubscription', $personal, 'system'], [$export->record_type, $export->record_public_id, $export->actor_type]);
-        $facts = [];
-        foreach ((array) json_decode((string) $export->changes, true) as $change) {
-            $this->assertIsArray($change);
-            $facts[(string) $change['field']] = $change['after'] ?? null;
-        }
-        $deliveryId = DB::table('hook_deliveries')->where('hook_outbox_id', DB::table('hook_outbox')->where('public_id', $hookId)->value('id'))
-            ->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $personal))->value('public_id');
-        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->otherListener, 'hook' => 'membership.suspended', 'webhookDeliveryId' => $deliveryId], ApiTestCase::withoutTags($facts));
+        $suspended = json_decode($this->calls->callsTo($this->listener)[0]['body'], true);
+        $this->assertSame(['suspended'], is_array($suspended) ? $suspended['changedFields'] : null);
+        $this->assertSame($exportsBefore, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->count(), 'A delivery is no export.');
     }
 
     public function test_a_failed_delivery_is_tried_with_growing_delays_then_failed_and_a_replay_sends_the_same_body_again(): void
@@ -229,35 +214,27 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(404);
     }
 
-    public function test_a_subscription_unmarked_and_readdressed_is_sent_no_facts_on_a_retry_and_keeps_none(): void
+    public function test_a_kept_body_that_holds_a_fact_is_never_posted_nor_is_a_replay_of_it(): void
     {
-        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], true);
-        $this->calls->answer($this->listener, new OutboundAnswer(500));
-        $this->announce(HookName::MembershipSuspended, ['personId' => $this->ids->next()->value, 'reason' => 'Unpaid dues']);
-        $this->workAll();
-        $first = json_decode($this->calls->callsTo($this->listener)[0]['body'] ?? '', true);
-        $this->assertSame(['reason' => 'Unpaid dues'], is_array($first) ? $first['facts'] : null, 'Marked, the first try carries the facts.');
-        [$changerId, $changer] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        $this->permissions->reach($changerId, $subscriptionId);
-
-        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$subscriptionId, ['carriesPersonalData' => false, 'address' => $this->otherListener], $changer)->assertStatus(200);
-        $this->settle($subscriptionId);
-
-        $calls = $this->calls->callsTo($this->otherListener);
-        $this->assertCount(1, $calls);
-        $sent = json_decode($calls[0]['body'], true);
-        $this->assertIsArray($sent);
-        $this->assertArrayHasKey('facts', $sent);
-        $this->assertNull($sent['facts'], 'The retry to the new address carries ids and no personal values.');
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended]);
+        $hookId = $this->announce(HookName::MembershipSuspended, ['personId' => $this->ids->next()->value, 'reason' => 'Unpaid dues']);
+        $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
         $row = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($row);
-        $this->assertStringNotContainsString('Unpaid dues', (string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), 'The facts are no longer kept.');
+        $written = json_decode((string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), true);
+        $this->assertIsArray($written);
+        $this->assertArrayNotHasKey('facts', $written, 'What is kept holds no fact.');
+        $withFacts = json_encode([...$written, 'id' => $hookId, 'facts' => ['reason' => 'Unpaid dues']], JSON_THROW_ON_ERROR);
+        $this->app->make(WorkingStore::class)->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $row->id)->update(['body' => $withFacts]));
+
+        $this->settle($subscriptionId);
+
+        $this->assertSame([], $this->calls->callsTo($this->listener), 'Never posted.');
+        $this->assertSame('failed', $this->deliveryRow($subscriptionId)?->state);
         $this->permissions->reach($this->adminId, $row->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
-        $replayed = json_decode($this->calls->callsTo($this->otherListener)[1]['body'] ?? '', true);
-        $this->assertIsArray($replayed);
-        $this->assertNull($replayed['facts'], 'Nor does a replay.');
+        $this->assertSame([], $this->calls->callsTo($this->listener), 'Nor is a replay of it.');
     }
 
     public function test_a_try_that_throws_is_a_failed_try_and_after_the_last_the_delivery_is_failed_and_can_be_replayed(): void
@@ -348,7 +325,7 @@ final class WebhookDeliveryTest extends HooksTestCase
     {
         $log = new MemoryLogger;
         $this->app->when(WebhookSender::class)->needs(LoggerInterface::class)->give(static fn (): MemoryLogger => $log);
-        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::PluginChanged], true);
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::PluginChanged]);
         $pluginId = $this->ids->next()->value;
         $hookId = $this->announce(HookName::PluginChanged, ['pluginId' => $pluginId, 'capability' => 'messageTransportInterface', 'state' => 'off', 'installed' => false, 'keysChanged' => false], changedFields: ['state']);
         $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);

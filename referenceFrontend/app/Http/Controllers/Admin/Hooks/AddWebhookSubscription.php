@@ -49,22 +49,20 @@ final readonly class AddWebhookSubscription
     /**
      * Send the form.
      *
-     * @param  Request  $request  The form, with `address`, `hooks[]` and `carriesPersonalData`, never read
-     *                            where it was drawn disabled ({@see PersonalDataTick}).
+     * @param  Request  $request  The form, with `address` and `hooks[]`.
      */
     public function __invoke(Request $request): View|RedirectResponse
     {
         $address = FormInput::sent($request, 'address') ?? '';
         $hookNames = FormInput::values($request, 'hooks');
-        $carriesPersonalData = PersonalDataTick::sent($request);
 
         return self::answer(
-            $this->api->addWebhookSubscription(self::body($address, $hookNames, $carriesPersonalData)),
+            $this->api->addWebhookSubscription(self::body($address, $hookNames)),
             $this->answers,
             $this->views,
             $this->urls,
             new ReauthenticationFor([], $request),
-            ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0'],
+            ['address' => $address, 'hooks' => $hookNames],
         );
     }
 
@@ -74,13 +72,12 @@ final readonly class AddWebhookSubscription
      *
      * @param  string  $address  The address.
      * @param  list<string>  $hookNames  The hooks chosen.
-     * @param  bool  $carriesPersonalData  Whether its deliveries carry personal data.
      */
-    public static function body(string $address, array $hookNames, bool $carriesPersonalData): AddWebhookSubscriptionRequest
+    public static function body(string $address, array $hookNames): AddWebhookSubscriptionRequest
     {
         $hooks = array_values(array_filter(array_map(HookName::tryFrom(...), $hookNames)));
 
-        return new AddWebhookSubscriptionRequest($address, $hooks, $carriesPersonalData);
+        return new AddWebhookSubscriptionRequest($address, $hooks);
     }
 
     /**

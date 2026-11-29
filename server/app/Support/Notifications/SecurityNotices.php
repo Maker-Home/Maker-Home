@@ -32,15 +32,14 @@ use App\Support\Permissions\StartingRoles;
  * ({@see KeyMakerOfHook}).
  *
  * The board's role is told, after the fact, of the actions D127 names (NTF-5, SEC-59): someone made a
- * system admin, a key that reads personal data made, a plugin's keys changed, an outgoing webhook set to
- * send personal data to an address it did not go to before, a person's download of personal data, and a
- * schedule made that sends a report holding personal data to the holders of a role; and of a key made
+ * system admin, a key that reads personal data made, a plugin's keys changed, a person's download of
+ * personal data, and a schedule made that sends a report holding personal data to the holders of a role; and of a key made
  * that signs people in (API-13, SEC-28), which makes its client's site a place where passwords are rightly
  * typed, named with the client it serves, so that someone beside its maker is told. A schedule's each
  * sending and a key's each pull are not told: the board was told when the schedule and the key were made,
  * and a notice for each would bury the rest (NTF-7). Each holder is told
- * by name, with the name of the person it is about or, for a plugin or a webhook, of the person who
- * did it, and with the id of the role, key, plugin or webhook it is about, so two such actions of one
+ * by name, with the name of the person it is about or, for a plugin, of the person who did it, and with
+ * the id of the role, key or plugin it is about, so two such actions of one
  * person in one minute are two notices, each saying which. The board's role is found by the key it keeps
  * (R108), never by its name.
  */
@@ -116,8 +115,6 @@ final readonly class SecurityNotices
                 'Hello {name}. {person} created the API key {record}, which signs people in to {organization} on its client\'s own site, at {when}. Passwords typed there pass through that site. If this was not agreed, tell a system admin immediately.'),
             self::toBoard('board.pluginSettingsChanged', HookName::PluginChanged, ['keysChanged' => true], 'pluginId', 'A plugin\'s keys were changed',
                 'Hello {name}. {person} changed the keys of the plugin {record} of {organization} at {when}.'),
-            self::toBoard('board.personalDataToNewAddress', HookName::WebhookSubscriptionChanged, ['personalDataToNewAddress' => true], 'webhookSubscriptionId', 'Personal data goes to a new outside address',
-                'Hello {name}. {person} set the outgoing webhook {record} of {organization} to send personal data to an address it did not go to before, at {when}.'),
             self::toBoard('board.personalDataExported', HookName::ReportExported, ['personalDownload' => true], 'exportId', 'Personal data was downloaded',
                 'Hello {name}. {person} downloaded the personal data in the report {record} of {organization} at {when}.'),
             self::toBoard('board.personalReportScheduled', HookName::ReportScheduleCreated, ['sendsPersonalData' => true], 'reportScheduleId', 'A report of personal data was scheduled',

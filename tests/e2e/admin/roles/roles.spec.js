@@ -4,7 +4,7 @@
 // the step that shows the change and its holders; giving it to a person in a modal over their roles, limited
 // to a course, and changing what it is limited to, at a phone's width;
 // ending the holding and retiring the role from an "are you sure" box; the age bands page; the report's
-// cards of keys and webhooks; saving who has a shell, read back through the setting; and the roles not
+// cards of keys; saving who has a shell, read back through the setting; and the roles not
 // offered to a member who holds none.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -205,7 +205,7 @@ test('the age bands page lists the bands and the permissions a relationship unde
     await expect(page.getByRole('link', { name: 'Change the age groups in Settings' })).toBeVisible();
 });
 
-test('the report shows the cards of keys and webhooks, and a key whose maker lost the role is listed as outlived', async ({ page, request }) => {
+test('the report shows the cards of keys, and a key whose maker lost the role is listed as outlived', async ({ page, request }) => {
     test.slow();
     const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
@@ -228,7 +228,6 @@ test('the report shows the cards of keys and webhooks, and a key whose maker los
     await expect(page.getByTestId('keyPermissionsHeld')).toHaveText('Nothing');
     await openAdminPage(page, '/admin/roles/holdings');
     await expect(page.getByTestId('keysReadingPersonalData')).toBeVisible();
-    await expect(page.getByTestId('subscriptionsCarryingPersonalData')).toBeVisible();
     await expect(page.getByTestId('keysOutlivingMaker').getByRole('row').filter({ hasText: keyName })).toContainText('Has no permissions now');
 });
 

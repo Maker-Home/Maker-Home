@@ -119,7 +119,7 @@ enum RefusalCode: string
     /** The maker cannot give a key a permission they do not hold (PRM-12). */
     case PermissionNotHeld = 'permissionNotHeld';
 
-    /** This needs the permission to export personal data (PRM-12, INT-8). */
+    /** This needs the permission to export personal data (PRM-12, REP-7). */
     case ExportPermissionNeeded = 'exportPermissionNeeded';
 
     /** A key that reads personal data carries an end date (PRM-12). */
