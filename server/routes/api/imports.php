@@ -27,6 +27,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,8 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    // A second press with the same key is answered with the first run, and starts none.
+    KeepIdempotency::class,
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

@@ -28,7 +28,10 @@ use App\Support\Refusal;
  * sign-up from the public. A list outside the caller's sight is refused as reading it refuses it, before
  * anything of the list is read: a caller with no credential is asked to sign in, and anyone else is refused
  * the permission to view the lists in the permission function's words, counted as a refused permission is.
- * One the filter does not keep now holds its place.
+ * An id that names no list is answered as reading it answers it: refused in the same words to a caller who
+ * does not read every list, and not found to one who does, counted either way as reading it counts it, so
+ * nobody tells a list outside their sight from an id of none. One the filter does not keep now holds its
+ * place.
  */
 final readonly class ReadMailingListNeighbors
 {
@@ -63,6 +66,26 @@ final readonly class ReadMailingListNeighbors
         }
 
         return ListNeighbors::of($neighbors->map(static fn (MailingList $neighbor): ListNeighbor => new ListNeighbor($neighbor->publicId(), $neighbor->name)));
+    }
+
+    /**
+     * An id that names no list, answered as reading it answers it: the refusal of a list the caller may not
+     * read to a caller who does not read every list, and not found to one who does, counted as a security
+     * event either way. The route gives it as its answer to a missing record, which the step that resolves a
+     * path asks of a public operation.
+     *
+     * @param  Caller  $caller  Who is asking.
+     */
+    public function unknownId(Caller $caller): Refusal
+    {
+        if (! $this->lists->readsEvery($caller)) {
+            return $this->refused($caller);
+        }
+        $this->after->run(function () use ($caller): void {
+            $this->refusals->refusedPermission($caller->logName());
+        });
+
+        return StandardRefusals::notFound();
     }
 
     /**

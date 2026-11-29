@@ -89,7 +89,10 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
         $made = $this->fourAnnouncements();
         [, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
 
-        $this->neighborsOf($this->unknownId()->value, $reader)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $unknown = $this->unknownId()->value;
+        foreach ([[], $reader] as $headers) {
+            $this->assertSame($this->callOperation('GET', '/api/v1/announcements/'.$unknown, headers: $headers)->assertStatus(404)->json('error'), $this->neighborsOf($unknown, $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound')->json('error'), 'An unknown id is answered as reading it answers it.');
+        }
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
             $this->neighborsOf($made['currentEveryone'], $reader, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }

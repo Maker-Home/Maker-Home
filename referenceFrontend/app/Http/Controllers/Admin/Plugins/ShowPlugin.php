@@ -11,6 +11,7 @@ use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
 use App\ApiClient\PluginSetting;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Imports\StartImportRun;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
@@ -171,6 +172,7 @@ final readonly class ShowPlugin
             'formFaults' => FormFaults::fromSession($request->session()),
             'etag' => RecordTags::forForm($request, ChangePluginSettings::FORM, $plugin->etag),
             'testKey' => $this->keys->forForm($request, TestPlugin::FORM),
+            'startRunKey' => $this->keys->forFormSentBack($request, StartImportRun::FORM),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);

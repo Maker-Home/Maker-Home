@@ -42,7 +42,11 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Support\Api\Caller;
+use App\Support\Api\RefusalResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Response;
 
 $personal = [TokenScope::Everything];
 $view = static fn (string $permission): array => [
@@ -139,7 +143,8 @@ Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware
 ]);
 Route::get('/mailingLists/{mailingListId}', [ReadMailingList::class, '__invoke'])->middleware($view(CheckPermission::byPath()));
 // A list's place in the list of mailing lists, read as the list is: anyone steps through the lists the list gives
-// them, and a list outside the caller's sight is refused as reading it is (ADM-1).
+// them, and a list outside the caller's sight is refused as reading it is (ADM-1). An id that names no list is
+// answered as reading it answers it.
 Route::get('/mailingLists/{mailingListId}/neighbors', [ReadMailingListNeighbors::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
@@ -147,7 +152,7 @@ Route::get('/mailingLists/{mailingListId}/neighbors', [ReadMailingListNeighbors:
     CheckScope::none(),
     AlsoAsks::using('messages.mailingList.view', 'messages.mailingList.edit'),
     DeclareRefusals::using(RefusalCode::PermissionMissing),
-]);
+])->missing(static fn (Request $request): Response => new RefusalResponse(app(ReadMailingListNeighbors::class)->unknownId(Caller::of($request))));
 Route::patch('/mailingLists/{mailingListId}', [ChangeMailingList::class, '__invoke'])->middleware([
     ...$manage,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),

@@ -7,7 +7,12 @@ namespace Tests\Feature\Admin\Imports;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Imports\ShowImportRun;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\Reauthentications;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
@@ -18,7 +23,8 @@ use Tests\Support\PluginAnswers;
  * neither; the plain form starting only a dry run, and the real run started from a finished dry run's
  * page behind its confirm; a run read with its counts, why it failed, its comparison and the records it
  * could not place; each refusal in the API's words; the old addresses gone; and nothing offered to a
- * person without the permission.
+ * person without the permission. Each form that starts a run carries the idempotency key its page drew, kept
+ * after an unsure refusal and after the dialog that confirms it is the person was cancelled.
  */
 final class ImportsScreenTest extends IntegrationScreenTestCase
 {
@@ -176,9 +182,59 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/importRuns', 409, self::refusal('runInProgress', 'A run from this source is still going.'));
         $this->from('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->post('/admin/plugins/'.self::SOURCE_ID.'/runs/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionHas('admin.refusal', ['code' => 'runInProgress', 'message' => 'A run from this source is still going.', 'fields' => []]);
+            ->assertSessionHas('admin.refusal', ['code' => 'runInProgress', 'message' => 'A run from this source is still going.', 'fields' => [], 'form' => 'startRealImportRun']);
 
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'dryRun' => false], $this->api->callsTo('POST', '/api/v1/importRuns')[0]['body']);
+    }
+
+    public function test_each_form_that_starts_a_run_sends_the_key_its_page_drew_and_keeps_it_after_an_unsure_refusal_and_a_cancelled_dialog(): void
+    {
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source([], [self::runsSection(true)]));
+        $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/neighbors', 200, ['etag' => '"rf3bc321ade091197facebffa883f5a44"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
+        $source = '/admin/plugins/'.self::SOURCE_ID;
+        // Opened from the source's page, as its list of runs leads to it.
+        $run = $source.'/runs/'.self::RUN_ID.'?from='.urlencode($source);
+        $forms = ['the dry run' => [$source, $source.'/runs'], 'the real run' => [$run, $source.'/runs/real']];
+
+        foreach ($forms as $which => [$page, $action]) {
+            $key = $this->keyOn($this->get($page)->assertOk());
+            $this->assertNotSame($key, $this->keyOn($this->get($page)), "{$which}: each view of the page draws a key of its own.");
+
+            $this->api->answer('POST', '/api/v1/importRuns', 503, self::refusal('unavailable', 'The import cannot be started now. Try again shortly.'));
+            $this->from(url($page))->post($action, [IdempotencyKeys::FIELD => $key])->assertRedirect(url($page));
+            $this->assertSame($key, $this->keyOn($this->get($page)), "{$which}: after an unsure refusal the page keeps the key it sent.");
+
+            $this->api->answer('POST', '/api/v1/importRuns', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+            $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+            $this->from(url($page))->post($action, [IdempotencyKeys::FIELD => $key])->assertRedirect(url($page));
+            $state = session(Reauthentications::DIALOG_KEY.'.state');
+            $this->assertIsString($state, "{$which}: the dialog was drawn.");
+            $this->get('/confirm/cancel?state='.urlencode($state))->assertRedirect(url($page));
+            $this->assertSame($key, $this->keyOn($this->get($page)), "{$which}: cancelled, the page keeps the key it sent, so the next press repeats that sending.");
+        }
+
+        $sent = array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/importRuns'));
+        $this->assertCount(4, $sent);
+        $this->assertSame([$sent[0], $sent[0]], [$sent[1], $sent[1]], 'The dry run sent its key each time.');
+        $this->assertSame([$sent[2], $sent[2]], [$sent[3], $sent[3]], 'The real run sent its key each time.');
+        $this->assertNotSame($sent[0], $sent[2], 'The two forms carry keys of their own.');
+    }
+
+    /**
+     * The idempotency key the one form that starts a run carries on a page.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    private function keyOn(TestResponse $response): string
+    {
+        $this->assertSame(1, preg_match_all('/name="'.IdempotencyKeys::FIELD.'" value="([0-9a-f]{32})"/', (string) $response->getContent(), $found), 'The page carries one key.');
+
+        return $found[1][0];
     }
 
     public function test_a_run_shows_its_comparison_and_the_records_it_could_not_place(): void

@@ -7,7 +7,8 @@
     in place, as the runs' pager does, and the form that starts a dry run of this source, its submit drawn disabled, with the
     kit's sentence, where the API says the person may not start a run. A real run is started from a finished dry run's page, behind a confirm; one person is brought
     up to date from their own page. Start a dry run goes on to the run's page, so its form is a page of
-    its own (data-mh-page). On a phone the table stacks.
+    its own (data-mh-page), and it carries the idempotency key the page drew ($startRunKey), so a second
+    press is answered with the run the first started. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\ImportRunState;
@@ -24,6 +25,7 @@
     <div class="card-body">
         <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-mh-page data-testid="startForm" novalidate>
             @csrf
+            <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $startRunKey }}">
             <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
             <x-permitted-action operation="startImportRun" :when="$importRuns->mayStartRuns" label="Start a dry run" testid="startRun">
                 <x-button variant="primary" testid="startRun">Start a dry run</x-button>

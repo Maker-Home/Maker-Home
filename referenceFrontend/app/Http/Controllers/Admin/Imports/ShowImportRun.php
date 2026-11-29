@@ -15,6 +15,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -80,6 +81,7 @@ final readonly class ShowImportRun
      * @param  RefusalsForPeople  $refusals  A refused list of records as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Stepping  $stepping  The way to step through the runs the page was opened from.
+     * @param  IdempotencyKeys  $keys  The real run's idempotency key.
      */
     public function __construct(
         private ApiClient $api,
@@ -89,6 +91,7 @@ final readonly class ShowImportRun
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Stepping $stepping,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
@@ -131,6 +134,7 @@ final readonly class ShowImportRun
             'sourceName' => $sourceName,
             'steps' => $steps,
             'realRunReady' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished,
+            'realRunKey' => $this->keys->forFormSentBack($request, StartImportRun::REAL_FORM),
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
             'unplacedPage' => $unplaced instanceof UnplacedRecordList ? $unplaced : null,

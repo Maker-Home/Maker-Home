@@ -54,6 +54,24 @@ final readonly class IdempotencyKeys
     }
 
     /**
+     * The key one form of the page carries now, as {@see forForm()} gives it, and also the key it sent where
+     * the form was drawn again with what was typed and nothing sent ({@see AdminFeedback::sentBack()}), as a
+     * Cancel of the dialog that confirms it is the person draws it, so a press after it repeats that sending.
+     *
+     * @param  Request  $request  The request for the page, with what the last sending of the form left.
+     * @param  string  $form  The form's name on its page, as its refusal names it.
+     */
+    public function forFormSentBack(Request $request, string $form): string
+    {
+        $sent = $request->old(self::FIELD);
+        if ($request->session()->get(AdminFeedback::SENT_BACK) === $form && is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1) {
+            return $sent;
+        }
+
+        return $this->forForm($request, $form);
+    }
+
+    /**
      * A new key, for a form that sends something new.
      */
     public function fresh(): string

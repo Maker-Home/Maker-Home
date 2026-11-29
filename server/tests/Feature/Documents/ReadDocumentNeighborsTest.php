@@ -266,7 +266,8 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $path = '/api/v1/documents/'.$document->public_id.'/neighbors';
 
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('inList', true);
-        $this->callOperation('GET', '/api/v1/documents/'.$this->unknownId()->value.'/neighbors')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $unknown = $this->unknownId()->value;
+        $this->assertSame($this->callOperation('GET', '/api/v1/documents/'.$unknown)->assertStatus(404)->json('error'), $this->callOperation('GET', '/api/v1/documents/'.$unknown.'/neighbors')->assertStatus(404)->assertJsonPath('error.code', 'notFound')->json('error'), 'An unknown id is answered as reading it answers it.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'sort' => 'title'] as $field => $value) {
             $this->callOperation('GET', "{$path}?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }

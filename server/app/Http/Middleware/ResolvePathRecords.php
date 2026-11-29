@@ -33,7 +33,8 @@ use Symfony\Component\HttpFoundation\Response;
  * {@see RecordPermissions::missing()} says: not found only to a caller permitted to be told it, as one who holds
  * the operation's every-record key, or who reached the record a part is under; any other caller is refused
  * exactly as for a record that is not theirs, so nobody tells the two apart by the answer. A public operation
- * asks nothing of a record, and answers an id of none not found.
+ * asks nothing of a record, and answers an id of none not found, unless its route declares its own answer to a
+ * missing record (Laravel's `missing()`), as the record's own read answers it.
  *
  * An operation about the person its path names ({@see OperationDeclaration::$namesPathPerson}) is given only to
  * a caller who may see what its answer needs of that person (R129), before the input, the reauthentication and
@@ -68,7 +69,8 @@ final readonly class ResolvePathRecords
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      *
-     * @throws \LogicException When a path parameter has no resolver: the operation is not whole.
+     * @throws \LogicException When a path parameter has no resolver, or a route's answer to a missing record is
+     *                         no response: the operation is not whole.
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -82,6 +84,15 @@ final readonly class ResolvePathRecords
                 $value = $route->parameter($name);
                 $record = is_string($value) ? $this->resolvers->resolverFor($name)->resolve($value, $records) : null;
                 if ($record === null) {
+                    $missing = $declared !== null && $declared->isPublic() ? $route->getMissing() : null;
+                    if ($missing !== null) {
+                        $answer = $missing($request);
+                        if (! $answer instanceof Response) {
+                            throw new \LogicException('A route\'s answer to a missing record is not a response.');
+                        }
+
+                        return $answer;
+                    }
                     if ($declared === null || ! $declared->isPublic()) {
                         $this->refusals->refusedPermission($caller->logName());
                     }

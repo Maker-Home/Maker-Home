@@ -6,7 +6,8 @@
     would stand, a finished dry run of every record ($realRunReady) offers the real run of its plugin, behind an
     "are you sure" that names the plugin and says it writes, drawn disabled, with the kit's sentence, where the
     person may not start a run (startImportRun). The real run starts another run and goes to its page, so its
-    confirm is a page of its own. Then why it failed, and the sections: the run's facts with what it made,
+    confirm is a page of its own; it carries the idempotency key the page drew ($realRunKey), so a second
+    press is answered with the run the first started. Then why it failed, and the sections: the run's facts with what it made,
     changed, left and was refused (what it would do, for a dry run); its comparison with the outside system,
     which stacks into one block a line on a phone; and the records it could not place, a page at a time, each
     settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php, each drawn
@@ -38,6 +39,7 @@
             <x-slot:act>
                 <x-permitted-action operation="startImportRun" label="Start the real run" testid="realRunForm" small>
                     <x-confirm-action id="realRun" testid="realRunForm" tone="primary" small label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])" page>
+                        <x-slot:fields><input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $realRunKey }}"></x-slot:fields>
                         <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
                         <p class="mb-0">It starts immediately and runs in the background.</p>
                     </x-confirm-action>

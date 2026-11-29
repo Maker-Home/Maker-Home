@@ -84,7 +84,8 @@ final class ReadItemNeighborsTest extends ItemsTestCase
         }
         $this->neighborsOf($withdrawn->public_id, '', $asManager)->assertStatus(200);
 
-        $this->neighborsOf($this->unknownId()->value, '', [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $unknown = $this->unknownId()->value;
+        $this->assertSame($this->callOperation('GET', '/api/v1/items/'.$unknown)->assertStatus(404)->json('error'), $this->neighborsOf($unknown, '', [])->assertStatus(404)->assertJsonPath('error.code', 'notFound')->json('error'), 'An unknown id is answered as reading it answers it.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'undeclared' => '1', 'donation' => 'maybe'] as $field => $value) {
             $this->neighborsOf($withdrawn->public_id, "?{$field}={$value}", $asManager)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }

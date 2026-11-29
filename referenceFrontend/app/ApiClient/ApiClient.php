@@ -16425,12 +16425,17 @@ final readonly class ApiClient
      * `POST /api/v1/importRuns`, permission system.importRun.create.
      *
      * @param  StartImportRunRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function startImportRun(StartImportRunRequest $body): ImportRun|Refusal
+    public function startImportRun(StartImportRunRequest $body, ?string $idempotencyKey = null): ImportRun|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/importRuns', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/importRuns', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

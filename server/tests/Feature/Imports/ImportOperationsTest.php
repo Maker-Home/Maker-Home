@@ -99,6 +99,24 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->assertSame($runs + 1, $this->rows('import_runs'));
     }
 
+    public function test_a_second_press_with_the_same_key_is_answered_with_the_first_run_and_starts_none(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportRunCreate]);
+        $runs = $this->rows('import_runs');
+        $jobs = $this->rows('jobs');
+        $key = [...$as, 'Idempotency-Key' => 'start-'.bin2hex(random_bytes(12))];
+
+        $first = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $key)->assertStatus(202);
+        $again = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $key)->assertStatus(202);
+
+        $this->assertSame($first->json(), $again->json(), 'The second press is answered with the first run.');
+        $this->assertSame([$runs + 1, $jobs + 1], [$this->rows('import_runs'), $this->rows('jobs')], 'One run is started and handed to a worker.');
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], [...$as, 'Idempotency-Key' => 'start-'.bin2hex(random_bytes(12))])
+            ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
+        $this->assertSame($runs + 1, $this->rows('import_runs'), 'Another key while the run waits starts none.');
+    }
+
     public function test_the_runs_are_listed_newest_first_by_source_and_by_state_and_paged(): void
     {
         $source = $this->source();

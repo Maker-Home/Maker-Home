@@ -21,7 +21,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * name, and one the filter does not keep holds its place outside the list. A caller who views every list
  * steps through every list; anyone else, a role held under a limit to some lists among them, steps through the
  * lists that take a sign-up alone, and a list outside that sight is refused as reading it refuses it, and
- * counted the same.
+ * counted the same. An id that names no list is answered as reading it answers it, and counted the same.
  */
 final class ReadMailingListNeighborsTest extends MailingListsTestCase
 {
@@ -83,12 +83,30 @@ final class ReadMailingListNeighborsTest extends MailingListsTestCase
         }
     }
 
-    public function test_an_unknown_list_is_not_found_and_the_read_takes_no_field_of_a_page(): void
+    public function test_an_unknown_id_is_answered_as_reading_it_answers_it_alike_with_a_list_outside_sight_and_the_read_takes_no_field_of_a_page(): void
     {
         $list = $this->lists->subscribed()->public_id;
+        $closed = $this->lists->subscribed(openToPublic: false)->public_id;
         [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
-
-        $this->neighborsOf($this->unknownId()->value, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $callers = [
+            'no credential' => [[], 401],
+            'a person without the permission' => [$this->signedIn()[1], 403],
+            'a viewer of every list' => [$as, 404],
+        ];
+        foreach ($callers as $who => [$headers, $status]) {
+            foreach (['an unknown id' => $this->unknownId()->value, 'a list outside sight' => $closed] as $what => $id) {
+                if ($what === 'a list outside sight' && $status === 404) {
+                    continue;
+                }
+                $before = $this->refusalsCounted();
+                $read = $this->callOperation('GET', '/api/v1/mailingLists/'.$id, headers: $headers)->assertStatus($status);
+                $countedByRead = $this->refusalsCounted() - $before;
+                $placed = $this->neighborsOf($id, $headers)->assertStatus($status);
+                $this->assertSame($read->json('error'), $placed->json('error'), "{$who}, {$what}: answered as reading it answers it.");
+                $this->assertSame($countedByRead, $this->refusalsCounted() - $before - $countedByRead, "{$who}, {$what}: counted as reading it counts it.");
+            }
+        }
+        $this->assertSame($this->neighborsOf($closed, $callers['a person without the permission'][0])->json('error'), $this->neighborsOf($this->unknownId()->value, $callers['a person without the permission'][0])->json('error'), 'An unknown id and a list outside sight are answered alike.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
             $this->neighborsOf($list, $as, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
