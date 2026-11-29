@@ -6296,6 +6296,30 @@ final class ApiPool
     }
 
     /**
+     * Read where an incoming webhook stands in the log of incoming webhooks.
+     *
+     * `GET /api/v1/incomingWebhooks/{incomingWebhookId}/neighbors`, permission system.incomingWebhook.view.
+     *
+     * @param  string  $incomingWebhookId  The incoming webhook's id.
+     * @param  string|null  $pluginId  Only calls to this plugin.
+     * @param  IncomingWebhookState|null  $state  Only calls in this state.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readIncomingWebhookNeighbors(string $incomingWebhookId, ?string $pluginId = null, ?IncomingWebhookState $state = null): PendingCall
+    {
+        $query = [];
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readIncomingWebhookNeighbors', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/neighbors', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read the delivery log of outgoing webhooks.
      *
      * `GET /api/v1/webhookDeliveries`, permission system.webhookDelivery.view.
@@ -6349,6 +6373,34 @@ final class ApiPool
     }
 
     /**
+     * Read where a delivery stands in the delivery log of outgoing webhooks.
+     *
+     * `GET /api/v1/webhookDeliveries/{webhookDeliveryId}/neighbors`, permission system.webhookDelivery.view.
+     *
+     * @param  string  $webhookDeliveryId  The webhook delivery's id.
+     * @param  string|null  $webhookSubscriptionId  Only deliveries on this subscription.
+     * @param  WebhookDeliveryState|null  $state  Only deliveries in this state.
+     * @param  HookName|null  $hookName  Only deliveries of this hook.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readWebhookDeliveryNeighbors(string $webhookDeliveryId, ?string $webhookSubscriptionId = null, ?WebhookDeliveryState $state = null, ?HookName $hookName = null): PendingCall
+    {
+        $query = [];
+        if ($webhookSubscriptionId !== null) {
+            $query['webhookSubscriptionId'] = $webhookSubscriptionId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($hookName !== null) {
+            $query['hookName'] = $hookName->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readWebhookDeliveryNeighbors', strtr('/api/v1/webhookDeliveries/{webhookDeliveryId}/neighbors', ['{webhookDeliveryId}' => rawurlencode((string) $webhookDeliveryId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the outgoing webhook subscriptions.
      *
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
@@ -6391,6 +6443,26 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readWebhookSubscription', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), [], [],
             static fn (Response $response): WebhookSubscription => WebhookSubscription::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where an outgoing webhook subscription stands in the list of subscriptions.
+     *
+     * `GET /api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors`, permission system.webhookSubscription.view.
+     *
+     * @param  string  $webhookSubscriptionId  The webhook subscription's id.
+     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readWebhookSubscriptionNeighbors(string $webhookSubscriptionId, ?bool $carriesPersonalData = null): PendingCall
+    {
+        $query = [];
+        if ($carriesPersonalData !== null) {
+            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('readWebhookSubscriptionNeighbors', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

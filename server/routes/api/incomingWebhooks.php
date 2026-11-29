@@ -15,6 +15,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Hooks\ListIncomingWebhooks;
 use App\Http\Controllers\Api\Hooks\ReadIncomingWebhook;
+use App\Http\Controllers\Api\Hooks\ReadIncomingWebhookNeighbors;
 use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\RefuseIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\ReplayIncomingWebhook;
@@ -44,6 +45,12 @@ Route::get('/incomingWebhooks', [ListIncomingWebhooks::class, '__invoke'])->midd
 ]);
 Route::get('/incomingWebhooks/{incomingWebhookId}', [ReadIncomingWebhook::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/incomingWebhooks/{incomingWebhookId}/neighbors', [ReadIncomingWebhookNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'incomingWebhook'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

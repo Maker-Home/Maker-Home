@@ -2,7 +2,7 @@
 
 /*
  * The operations of the hooks tag that the hooks part builds (docs/design.md INT-8, ADM-5): the outgoing
- * webhook subscriptions and their delivery log. Loaded under /api/v1 in the api group.
+ * webhook subscriptions and their delivery log, each list with the read of a record's place in it. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -17,7 +17,9 @@ use App\Http\Controllers\Api\Hooks\ChangeWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ListWebhookDeliveries;
 use App\Http\Controllers\Api\Hooks\ListWebhookSubscriptions;
 use App\Http\Controllers\Api\Hooks\ReadWebhookDelivery;
+use App\Http\Controllers\Api\Hooks\ReadWebhookDeliveryNeighbors;
 use App\Http\Controllers\Api\Hooks\ReadWebhookSubscription;
+use App\Http\Controllers\Api\Hooks\ReadWebhookSubscriptionNeighbors;
 use App\Http\Controllers\Api\Hooks\RemoveWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ReplayWebhookDelivery;
 use App\Http\Middleware\AlsoAsks;
@@ -52,6 +54,12 @@ Route::get('/webhookSubscriptions/{webhookSubscriptionId}', [ReadWebhookSubscrip
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
+Route::get('/webhookSubscriptions/{webhookSubscriptionId}/neighbors', [ReadWebhookSubscriptionNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'webhookSubscription'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::patch('/webhookSubscriptions/{webhookSubscriptionId}', [ChangeWebhookSubscription::class, '__invoke'])->middleware([
     CheckPermission::byPath(), AlsoAsks::using('reports.reportRun.exportPersonalData'),
     RateLimit::using(RateLimitClass::Admin),
@@ -75,6 +83,12 @@ Route::get('/webhookDeliveries', [ListWebhookDeliveries::class, '__invoke'])->mi
 ]);
 Route::get('/webhookDeliveries/{webhookDeliveryId}', [ReadWebhookDelivery::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/webhookDeliveries/{webhookDeliveryId}/neighbors', [ReadWebhookDeliveryNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'webhookDelivery'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

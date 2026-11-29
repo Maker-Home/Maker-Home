@@ -8,7 +8,8 @@
     alone, with Show all deliveries, which clears that filter and keeps the others. $deliveries is null
     where the API refused, with $listRefusal then, shown above the deliveries. $filtered says whether a
     filter of the bar is set, and $kept is the address's filters, for the pager. A status and what happened
-    are worded by App\Support\Admin\IntegrationWords, as the bar's choices are. On a phone the table stacks.
+    are worded by App\Support\Admin\IntegrationWords, as the bar's choices are. Each row leads to its page with the list's address ($bar->from), so the page steps
+    through the list as it is filtered. On a phone the table stacks.
     The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
     that drops the filter redraws it in place with the list's bar and results.
 --}}
@@ -50,7 +51,7 @@
                     <x-table label="The deliveries" :headings="['What happened', 'Status', 'Attempts', 'Last attempt', 'Last response', 'Next attempt']" data-testid="deliveries">
                         @foreach ($items as $delivery)
                             <tr data-testid="delivery">
-                                <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>
+                                <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id, ...$bar->from]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>
                                 <td><x-status :tone="IntegrationWords::stateTone($delivery->state)">{{ IntegrationWords::deliveryState($delivery->state) }}</x-status></td>
                                 <td>{{ $delivery->attempts }}</td>
                                 <td><x-moment :at="$delivery->lastAttemptAt" /></td>

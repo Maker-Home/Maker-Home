@@ -1,6 +1,7 @@
 // The hooks and webhooks screens, driven as an admin does (docs/design.md ADM-5, INT-8, OPS-13): a
-// subscription added with the reauthentication given and its signing secret shown once, one changed with
-// what was not touched kept, one opened and removed behind its "are you sure", and the two logs opened,
+// subscription added in the modal with the reauthentication given and its signing secret shown once, one
+// changed on its page, which is its form, with what was not touched kept, one opened and removed from More
+// behind its "are you sure", and the two logs opened,
 // each under the list's bar, a built-in view opened from Views. Every page passes the shared checks under
 // the console watch.
 
@@ -26,9 +27,10 @@ test('adding a subscription asks for a reauthentication and shows its signing se
     await runFixture(request, 'setting', 'set', { name: PRIVATE_HOSTS, value: [host] });
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     const address = `https://${host}:9/in`;
-    await openPage(page, '/admin/webhooks/new');
+    await openPage(page, '/admin/webhooks');
+    await page.getByTestId('newSubscription').click();
 
-    await page.getByLabel('Web address', { exact: true }).fill(address);
+    await page.getByLabel('URL', { exact: true }).fill(address);
     await page.getByLabel('Person created', { exact: true }).check();
     await page.getByRole('button', { name: 'Add the webhook' }).click();
     await answerReauthentication(page, admin);
@@ -47,7 +49,8 @@ test('a subscription is removed behind its confirm and leaves the list', async (
     await openPage(page, '/admin/webhooks');
     await page.getByRole('link', { name: made.address }).click();
 
-    await page.getByTestId('removeSubscriptionForm').locator('summary').click();
+    await page.getByTestId('more').locator('summary').first().click();
+    await page.getByTestId('removeSubscription').locator('summary').click();
     const confirm = page.getByTestId('modalDialog');
     await expect(confirm.getByRole('heading', { name: 'Remove this webhook?' })).toBeVisible();
     await expect(confirm).toContainText(made.address);
@@ -65,7 +68,7 @@ test('a subscription changed through the reauthentication keeps what was not tou
     const subscriptionPage = new URL(page.url()).pathname;
 
     await page.getByLabel('Membership lapsed', { exact: true }).check();
-    await page.getByRole('button', { name: 'Save the webhook' }).click();
+    await page.getByTestId('save').click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('notice')).toHaveText('The webhook was saved.');

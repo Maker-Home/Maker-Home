@@ -11,6 +11,7 @@ use App\ApiClient\HookName;
 use App\ApiClient\Refusal;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -19,12 +20,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Sends the new subscription's form (docs/design.md INT-8, SEC-59), by `addWebhookSubscription`, which
- * asks for a reauthentication each time. Its answer carries the signing secret, shown on the page this once
- * and never kept: the page is drawn in answer to the form, and is not stored along the way.
+ * `POST /admin/webhooks/new`: sends the new subscription's form ({@see ShowNewWebhookSubscription};
+ * docs/design.md INT-8, SEC-59), by `addWebhookSubscription`, which asks for a reauthentication each time. The
+ * form posts to its own address, so the dialog that confirms it is you sends it again there, and a refusal
+ * comes back to the form with what was typed. Its answer carries the signing secret, shown on the page this
+ * once and never kept: the page is drawn in answer to the form, and is not stored along the way. The call
+ * takes no idempotency key, since a kept answer would keep the secret, so the page says that reloading it adds
+ * another webhook. "I have copied it" leads to the new subscription's page, stepping through the list.
  */
 final readonly class AddWebhookSubscription
 {
+    /** What the page that shows the secret says of a reload: the browser sends the form again, and nothing replays the first answer. */
+    public const string AGAIN = 'Don\'t reload this page: that can add another webhook.';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
@@ -41,13 +49,14 @@ final readonly class AddWebhookSubscription
     /**
      * Send the form.
      *
-     * @param  Request  $request  The form, with `address`, `hooks[]` and `carriesPersonalData`.
+     * @param  Request  $request  The form, with `address`, `hooks[]` and `carriesPersonalData`, never read
+     *                            where it was drawn disabled ({@see PersonalDataTick}).
      */
     public function __invoke(Request $request): View|RedirectResponse
     {
         $address = FormInput::sent($request, 'address') ?? '';
         $hookNames = FormInput::values($request, 'hooks');
-        $carriesPersonalData = FormInput::ticked($request, 'carriesPersonalData');
+        $carriesPersonalData = PersonalDataTick::sent($request);
 
         return self::answer(
             $this->api->addWebhookSubscription(self::body($address, $hookNames, $carriesPersonalData)),
@@ -92,6 +101,11 @@ final readonly class AddWebhookSubscription
                 'subscription' => $answer->webhookSubscription,
                 'signingSecret' => $answer->signingSecret,
                 'heading' => 'The webhook was added',
+                'again' => self::AGAIN,
+                'copied' => $urls->route('admin.webhooks.show', [
+                    'webhookSubscriptionId' => $answer->webhookSubscription->id,
+                    ListAddress::FIELD => $urls->route(WebhookSubscriptionList::ROUTE, [], false),
+                ]),
             ]);
         }
 

@@ -6,15 +6,18 @@ namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Removes a subscription, after the page's confirm (docs/design.md INT-8), by
- * `removeWebhookSubscription`: nothing more is delivered to its address. Done, the browser goes to the
- * list; refused, back to the subscription with the API's words.
+ * `DELETE /admin/webhooks/{webhookSubscriptionId}`: Remove the webhook, in More on the subscription's page,
+ * after its confirm (docs/design.md INT-8), by `removeWebhookSubscription`, with the version tag the box was
+ * drawn with: nothing more is delivered to its address. Done, the browser goes to where the page was opened
+ * from, where that is a page of the admin screens ({@see OpenedFrom::afterGone()}), and to the list otherwise;
+ * refused, back to the subscription's page with the API's words, keeping where it was opened from.
  */
 final readonly class RemoveWebhookSubscription
 {
@@ -37,14 +40,15 @@ final readonly class RemoveWebhookSubscription
      */
     public function __invoke(Request $request, string $webhookSubscriptionId): RedirectResponse
     {
+        $backTo = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('removeWebhookSubscription', $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]), [RecordTags::FIELD => '']);
+            return $this->answers->untagged('removeWebhookSubscription', $backTo, [RecordTags::FIELD => '']);
         }
         $answer = $this->api->removeWebhookSubscription($webhookSubscriptionId, $etag);
         $page = $answer === true
-            ? $this->urls->route('admin.webhooks')
-            : $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
+            ? $this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(WebhookSubscriptionList::ROUTE, [], false)))
+            : $backTo;
 
         return $this->answers->settle($answer, 'removeWebhookSubscription', $page, 'The webhook was removed. Nothing more is sent to its URL.', null, [RecordTags::FIELD => $etag]);
     }

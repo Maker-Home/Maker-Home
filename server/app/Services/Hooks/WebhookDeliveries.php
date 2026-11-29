@@ -13,6 +13,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Hooks\HookAnnouncement;
@@ -119,23 +120,29 @@ final readonly class WebhookDeliveries
      */
     public function page(WebhookDeliveryFilter $filter, PageRequest $page): Page|Refusal
     {
-        $query = $this->read();
-        if ($filter->subscriptionId !== null) {
-            $subscriptionId = $filter->subscriptionId;
-            $query->whereIn('webhook_subscription_id', static fn (Builder $subscriptions): Builder => $subscriptions->from('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId));
-        }
-        if ($filter->state !== null) {
-            $query->where('state', $filter->state->value);
-        }
-        if ($filter->hookName !== null) {
-            $query->where('hook_name', $filter->hookName->value);
-        }
-        $rows = $this->pager->page($query->orderByDesc('id'), $page);
+        $rows = $this->pager->page($this->listQuery($filter), $page);
         if ($rows instanceof Refusal) {
             return $rows;
         }
 
         return $rows->withItems(array_map(self::record(...), $rows->items));
+    }
+
+    /**
+     * A delivery's neighbors in the log as the same filter keeps it, read from the same query as a page of it
+     * ({@see self::page()}): the deliveries on either side of it, its place and the total. A delivery the
+     * filter does not keep keeps its place by its row key and is answered as not in the list.
+     *
+     * @param  WebhookDeliveryRecord  $delivery  The delivery.
+     * @param  WebhookDeliveryFilter  $filter  Which deliveries the list keeps.
+     * @return Neighbors<WebhookDeliveryRecord>
+     */
+    public function neighbors(WebhookDeliveryRecord $delivery, WebhookDeliveryFilter $filter): Neighbors
+    {
+        $row = new \stdClass;
+        $row->id = $delivery->rowId;
+
+        return $this->pager->neighbors($this->listQuery($filter), $row)->map(static fn (mixed $neighbor): WebhookDeliveryRecord => self::record((object) $neighbor));
     }
 
     /**
@@ -318,6 +325,29 @@ final readonly class WebhookDeliveries
         }
 
         return $last;
+    }
+
+    /**
+     * The query of every delivery a filter keeps, the newest first: the list pages it, and a delivery's place
+     * is read from it.
+     *
+     * @param  WebhookDeliveryFilter  $filter  Which deliveries.
+     */
+    private function listQuery(WebhookDeliveryFilter $filter): Builder
+    {
+        $query = $this->read();
+        if ($filter->subscriptionId !== null) {
+            $subscriptionId = $filter->subscriptionId;
+            $query->whereIn('webhook_subscription_id', static fn (Builder $subscriptions): Builder => $subscriptions->from('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId));
+        }
+        if ($filter->state !== null) {
+            $query->where('state', $filter->state->value);
+        }
+        if ($filter->hookName !== null) {
+            $query->where('hook_name', $filter->hookName->value);
+        }
+
+        return $query->orderByDesc('id');
     }
 
     /**

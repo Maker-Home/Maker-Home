@@ -12,6 +12,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\RollbackProofWrites;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
@@ -204,11 +205,7 @@ final readonly class IncomingWebhookRows
      */
     public function page(array $pluginRecordIds, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
     {
-        $query = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::LIST_COLUMNS)
-            ->whereIn('plugin_id', $pluginRecordIds)
-            ->when($state !== null, static fn (Builder $query): Builder => $query->where('state', $state?->value))
-            ->orderByDesc('id');
-        $rows = $this->pager->page($query, $page);
+        $rows = $this->pager->page($this->listQuery($pluginRecordIds, $state), $page);
         if ($rows instanceof Refusal) {
             return $rows;
         }
@@ -220,6 +217,41 @@ final readonly class IncomingWebhookRows
         }
 
         return $rows->withItems($items);
+    }
+
+    /**
+     * A call's neighbors in the log as the same filters keep it, read from the same query as a page of it
+     * ({@see self::page()}), without the bodies: the calls on either side of it, its place and the total. A
+     * call the filters do not keep keeps its place by its row key and is answered as not in the list.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     * @param  list<int>  $pluginRecordIds  Only these plugins' calls, by their records' row keys; none lists nothing.
+     * @param  ?IncomingWebhookState  $state  Only calls in this state.
+     * @return Neighbors<IncomingWebhookRow>
+     *
+     * @throws \LogicException When a stored id or state is not one this table writes.
+     */
+    public function neighbors(IncomingWebhookRow $row, array $pluginRecordIds, ?IncomingWebhookState $state): Neighbors
+    {
+        $placed = new \stdClass;
+        $placed->id = $row->id;
+
+        return $this->pager->neighbors($this->listQuery($pluginRecordIds, $state), $placed)->map(fn (mixed $neighbor): IncomingWebhookRow => $this->rowOf((object) $neighbor));
+    }
+
+    /**
+     * The query of every call the log's filters keep, the newest first, without the bodies: the log pages
+     * it, and a call's place is read from it.
+     *
+     * @param  list<int>  $pluginRecordIds  Only these plugins' calls, by their records' row keys; none lists nothing.
+     * @param  ?IncomingWebhookState  $state  Only calls in this state.
+     */
+    private function listQuery(array $pluginRecordIds, ?IncomingWebhookState $state): Builder
+    {
+        return $this->store->table(WorkingTable::IncomingWebhooks)->select(self::LIST_COLUMNS)
+            ->whereIn('plugin_id', $pluginRecordIds)
+            ->when($state !== null, static fn (Builder $query): Builder => $query->where('state', $state?->value))
+            ->orderByDesc('id');
     }
 
     /**

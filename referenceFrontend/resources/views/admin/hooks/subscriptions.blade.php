@@ -1,7 +1,9 @@
 {{--
     The outgoing webhook subscriptions (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptions), a
-    page at a time, with Add a webhook in the page's header, drawn disabled, with the kit's sentence, for a
-    person who may not add one. On a phone the table stacks.
+    page at a time, with Add a webhook in the page's header, which opens its form in a modal and is drawn
+    disabled, with the kit's sentence, for a person who may not add one. Each address leads to the
+    subscription's page with the list's address ($from), so the page steps through the list. On a phone the
+    table stacks.
 --}}
 <x-notices.from every-refusal />
 <x-layouts.admin title="Outgoing webhooks">
@@ -10,7 +12,7 @@
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Outgoing webhooks">URLs of other systems that are sent a message when something happens here.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.webhooks.new')" testid="newSubscription" operation="addWebhookSubscription">Add a webhook</x-button>
+            <x-button variant="primary" :href="route('admin.webhooks.new')" modal data-mh-page testid="newSubscription" operation="addWebhookSubscription">Add a webhook</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.hooks.pages', ['at' => 'outgoing'])
@@ -29,7 +31,7 @@
                 <x-table label="The outgoing webhooks" :headings="['URL', 'Told about', 'Personal data', 'Last delivered']" data-testid="subscriptions">
                     @foreach ($subscriptions as $subscription)
                         <tr data-testid="subscription">
-                            <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id]) }}">{{ $subscription->address }}</a></td>
+                            <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id, ...$from]) }}">{{ $subscription->address }}</a></td>
                             <td>{{ \App\Support\Admin\IntegrationWords::hookSummary($subscription->hooks) }}</td>
                             <td>
                                 @if ($subscription->carriesPersonalData)

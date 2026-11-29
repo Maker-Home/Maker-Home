@@ -45,16 +45,8 @@ final readonly class ListIncomingWebhooks
     public function __invoke(ListIncomingWebhooksRequest $request): IncomingWebhookList|Refusal
     {
         $ids = $this->records->publicIds();
-        $pluginRecordId = null;
-        if ($request->pluginId() !== null) {
-            $pluginRecordId = 0;
-            foreach ($ids as $recordId => $publicId) {
-                if ($publicId->value === $request->pluginId()) {
-                    $pluginRecordId = $recordId;
-                }
-            }
-        }
-        $page = $this->rows->page($pluginRecordId === null ? array_keys($ids) : [$pluginRecordId], $request->state(), $request->page());
+        $pluginRecordId = $request->pluginRecordId($ids);
+        $page = $this->rows->page($request->listedPlugins($ids), $request->state(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

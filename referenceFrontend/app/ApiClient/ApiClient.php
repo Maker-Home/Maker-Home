@@ -15341,6 +15341,34 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where an incoming webhook stands in the log of incoming webhooks.
+     *
+     * `GET /api/v1/incomingWebhooks/{incomingWebhookId}/neighbors`, permission system.incomingWebhook.view.
+     *
+     * @param  string  $incomingWebhookId  The incoming webhook's id.
+     * @param  string|null  $pluginId  Only calls to this plugin.
+     * @param  IncomingWebhookState|null  $state  Only calls in this state.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readIncomingWebhookNeighbors(string $incomingWebhookId, ?string $pluginId = null, ?IncomingWebhookState $state = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($pluginId !== null) {
+            $query['pluginId'] = $pluginId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/neighbors', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Give up a stored incoming webhook that failed, one that waits for a plugin that is off or does not fit, which nothing would work, or one that waits, unproven, for a sender that could not be asked in its tries.
      *
      * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refuse`, permission system.incomingWebhook.replay.
@@ -15466,6 +15494,38 @@ final readonly class ApiClient
         }
 
         return WebhookDelivery::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where a delivery stands in the delivery log of outgoing webhooks.
+     *
+     * `GET /api/v1/webhookDeliveries/{webhookDeliveryId}/neighbors`, permission system.webhookDelivery.view.
+     *
+     * @param  string  $webhookDeliveryId  The webhook delivery's id.
+     * @param  string|null  $webhookSubscriptionId  Only deliveries on this subscription.
+     * @param  WebhookDeliveryState|null  $state  Only deliveries in this state.
+     * @param  HookName|null  $hookName  Only deliveries of this hook.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readWebhookDeliveryNeighbors(string $webhookDeliveryId, ?string $webhookSubscriptionId = null, ?WebhookDeliveryState $state = null, ?HookName $hookName = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($webhookSubscriptionId !== null) {
+            $query['webhookSubscriptionId'] = $webhookSubscriptionId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($hookName !== null) {
+            $query['hookName'] = $hookName->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/webhookDeliveries/{webhookDeliveryId}/neighbors', ['{webhookDeliveryId}' => rawurlencode((string) $webhookDeliveryId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -15608,6 +15668,30 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * Read where an outgoing webhook subscription stands in the list of subscriptions.
+     *
+     * `GET /api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors`, permission system.webhookSubscription.view.
+     *
+     * @param  string  $webhookSubscriptionId  The webhook subscription's id.
+     * @param  bool|null  $carriesPersonalData  Only subscriptions that do, or do not, carry personal data.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readWebhookSubscriptionNeighbors(string $webhookSubscriptionId, ?bool $carriesPersonalData = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($carriesPersonalData !== null) {
+            $query['carriesPersonalData'] = $carriesPersonalData ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}/neighbors', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

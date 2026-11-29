@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\HookName;
+use App\ApiClient\ListNeighbors;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\WebhookDeliveryList as Deliveries;
 use App\ApiClient\WebhookDeliveryState;
@@ -14,18 +17,20 @@ use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
+use App\Support\Admin\Lists\NeighborsRead;
 
 /**
  * The delivery log of the outgoing webhooks as it declares itself (docs/design.md ADM-1, ADM-5, INT-8,
  * listWebhookDeliveries): where a delivery stands and what happened, shown from the start, each in the
  * words its rows read ({@see IntegrationWords}); and the outgoing webhook it went to, which a webhook's
- * page sets, so it has no pill and the page says it in a line of its own. It has no search, no orders,
- * no report and no stepping, since the operation takes no search or order and the server has no report
- * of it and no read of a delivery's neighbors. The contract names no permission on any of its filters.
- * Its built-in views: Waiting, Delivered and Failed. It asks the API for a page of the list with the query
- * as the list's reader kept it.
+ * page sets, so it has no pill and the page says it in a line of its own. It has no search, no orders and
+ * no report, since the operation takes no search or order and the server has no report of it. A
+ * delivery's page steps through it as it was filtered, kept to one outgoing webhook where a webhook's page
+ * set that (readWebhookDeliveryNeighbors). The contract names no permission on any of its filters. Its
+ * built-in views: Waiting, Delivered and Failed. It asks the API for a page of the list with the query as
+ * the list's reader kept it.
  */
-final readonly class WebhookDeliveryList
+final readonly class WebhookDeliveryList implements NeighborsRead
 {
     /** The named route of the list. */
     public const string ROUTE = 'admin.webhookDeliveries';
@@ -38,9 +43,11 @@ final readonly class WebhookDeliveryList
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together, for the read of a delivery's neighbors.
      */
     public function __construct(
         private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -62,6 +69,7 @@ final readonly class WebhookDeliveryList
         return new ListDeclaration(
             routeName: self::ROUTE,
             operation: self::OPERATION,
+            neighbors: self::class,
             filters: [
                 ListFilter::choice('state', 'Status', $states)->shownFromStart(),
                 ListFilter::choice('hookName', 'What happened', $hooks)->shownFromStart(),
@@ -84,6 +92,24 @@ final readonly class WebhookDeliveryList
             hookName: HookName::tryFrom($query->get('hookName') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
+        );
+    }
+
+    /**
+     * Ask for a delivery's neighbors in the list under the same filters, the outgoing webhook among them.
+     *
+     * @param  string  $recordId  The delivery's id.
+     * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return PendingCall<ListNeighbors>
+     */
+    #[\Override]
+    public function askNeighbors(string $recordId, ListQuery $query): PendingCall
+    {
+        return $this->pool->readWebhookDeliveryNeighbors(
+            $recordId,
+            webhookSubscriptionId: $query->get(self::WEBHOOK),
+            state: WebhookDeliveryState::tryFrom($query->get('state') ?? ''),
+            hookName: HookName::tryFrom($query->get('hookName') ?? ''),
         );
     }
 }

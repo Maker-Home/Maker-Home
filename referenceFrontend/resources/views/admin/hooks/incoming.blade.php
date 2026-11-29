@@ -8,7 +8,8 @@
     calls. How many wait for a sender that could not be asked, and since when, is said above the list.
     $names is each plugin's name by its id, from the same read as the bar's Plugin. $filtered says whether
     a filter is set, and $kept is the address's filters, for the pager. A status is worded by
-    App\Support\Admin\IntegrationWords, as the bar's choices are. On a phone the table stacks.
+    App\Support\Admin\IntegrationWords, as the bar's choices are. Each row leads to its page with the list's address ($bar->from), so the page steps
+    through the list as it is filtered. On a phone the table stacks.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -45,7 +46,7 @@
                     <x-table label="The messages" :headings="['Received', 'Plugin', 'Status', 'Attempts', 'Last error']" data-testid="calls">
                         @foreach ($items as $call)
                             <tr data-testid="call">
-                                <td><a href="{{ route('admin.incomingWebhooks.show', ['incomingWebhookId' => $call->id]) }}"><x-moment :at="$call->receivedAt" /></a></td>
+                                <td><a href="{{ route('admin.incomingWebhooks.show', ['incomingWebhookId' => $call->id, ...$bar->from]) }}"><x-moment :at="$call->receivedAt" /></a></td>
                                 <td><a href="{{ route('admin.plugins.show', ['pluginId' => $call->pluginId]) }}">{{ $names[$call->pluginId] ?? 'A plugin you may not see' }}</a></td>
                                 <td><x-status :tone="IntegrationWords::stateTone($call->state)">{{ IntegrationWords::incomingState($call->state) }}</x-status></td>
                                 <td>{{ $call->attempts }}</td>

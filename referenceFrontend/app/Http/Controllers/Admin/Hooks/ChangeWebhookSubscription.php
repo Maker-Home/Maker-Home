@@ -10,14 +10,17 @@ use App\ApiClient\ChangeWebhookSubscriptionRequest;
 use App\ApiClient\HookName;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\WebhookSubscription;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -26,19 +29,32 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Sends a subscription's changed form (docs/design.md INT-8, R70), by `changeWebhookSubscription`, which
- * asks for a reauthentication each time. Only what the person changed is sent: the form carries the address,
- * the hooks and the personal-data tick as the page drew them (`drawn[...]`), and each is sent only where
- * what was sent differs from that, never because another admin changed the subscription since the page
- * was drawn. A field the form drew no value for is compared with the subscription as it stands. A new
- * address gets a new signing secret,
- * which the page shows this once, as when the subscription was added. Saved otherwise, back to the
- * subscription's page, which says so. Refused, the form's own page ({@see ShowWebhookSubscriptionForm})
- * comes back with the address, the hooks and the personal-data tick as they were sent.
+ * `PATCH /admin/webhooks/{webhookSubscriptionId}`: the Save of a subscription's page, which is its form
+ * ({@see ShowWebhookSubscription}; docs/design.md INT-8, R70), by `changeWebhookSubscription`, which asks for a
+ * reauthentication each time, in one call with the subscription's version tag the page was drawn with. Only
+ * what the person changed is sent: the form carries the address, the hooks and the personal-data tick as the
+ * page drew them (`drawn[...]`), and each is sent only where what was sent differs from that, never because
+ * another admin changed the subscription since the page was drawn. A field the form drew no value for is
+ * compared with the subscription as it stands. A form whose fields were drawn disabled sends none of them, and
+ * changes nothing; a personal-data tick drawn disabled ({@see PersonalDataTick}) is never read, and stays
+ * unticked as it was drawn. A form sent with nothing changed calls nothing.
+ *
+ * The form is sent as a page of its own, never in place, since its answer may show a secret. A new address
+ * gets a new signing secret, which the answer shows this once, as when the subscription was added, on a page
+ * drawn here and kept nowhere; a reload sends the change again with the tag it was drawn with, which the API
+ * refuses, so it shows nothing again, and the page says the secret was already shown: where that refusal comes
+ * to a form that sent a new address which the subscription already has. Saved otherwise, back to the subscription's page, which says so.
+ * Refused, the page comes back with the address, the hooks and the personal-data tick as they were sent, or,
+ * for a reauthentication, its dialog is drawn over the page, and its one answer sends the form again whole.
+ * Every answer keeps where the page was opened from, as the query carries it or, after the dialog, as the
+ * form carries it ({@see OpenedFrom::keptOrSent()}).
  */
 #[AnswersWith(PageReason::ShownOnce)]
 final readonly class ChangeWebhookSubscription
 {
+    /** The refusal's words where the page that showed a new signing secret was reloaded: the change already stands. */
+    public const string SECRET_SHOWN = 'This URL was already saved, and its new signing secret was shown then. It can\'t be shown again.';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
@@ -68,24 +84,36 @@ final readonly class ChangeWebhookSubscription
         if (! $current instanceof WebhookSubscription) {
             return $this->answers->unreadable($current, 'readWebhookSubscription', 'Outgoing webhook');
         }
-        $page = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
-        $form = $this->urls->route('admin.webhooks.edit', ['webhookSubscriptionId' => $webhookSubscriptionId]);
+        $page = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
+        // Fields drawn disabled post nothing: a form that sent none of them changes nothing.
+        if (! $request->has('address')) {
+            return $this->outcome->done($request, $page, 'Nothing was changed.');
+        }
         $address = FormInput::sent($request, 'address') ?? $current->address;
         $hookNames = FormInput::values($request, 'hooks');
-        $carriesPersonalData = FormInput::ticked($request, 'carriesPersonalData');
         $drawn = FormInput::named($request, 'drawn');
+        $before = self::drawnOrCurrent($current, $drawn);
+        $carriesPersonalData = PersonalDataTick::sent($request);
         $etag = RecordTags::sent($request);
         $typed = ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0', RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changeWebhookSubscription', $form, $typed);
+            return $this->answers->untagged('changeWebhookSubscription', $page, $typed);
         }
-        $body = self::changes(self::drawnOrCurrent($current, $drawn), $address, $hookNames, $carriesPersonalData);
+        $body = self::changes($before, $address, $hookNames, $carriesPersonalData);
         if ($body === null) {
             return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
 
+        $answer = $this->api->changeWebhookSubscription($webhookSubscriptionId, $body, $etag);
+        // A reload of the page that showed the new secret sends the same new address with the tag it was drawn
+        // with: refused as changed since, while the subscription already has that address.
+        if ($answer instanceof Refusal && $answer->error->code === RefusalCode::ChangedSinceRead->value
+            && $address !== $before['address'] && $address === $current->address) {
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::ChangedSinceRead->value, self::SECRET_SHOWN), null, $page, []);
+        }
+
         return self::answer(
-            $this->api->changeWebhookSubscription($webhookSubscriptionId, $body, $etag),
+            $answer,
             $webhookSubscriptionId,
             $request,
             $this->answers,
@@ -145,7 +173,8 @@ final readonly class ChangeWebhookSubscription
 
     /**
      * The page for the operation's answer: a new secret shown once, the change said, or the browser
-     * sent back with the refusal or to give the reauthentication.
+     * sent back to the subscription's page with the refusal or to give the reauthentication over it, keeping
+     * where the page was opened from.
      *
      * @param  ChangedWebhookSubscription|Refusal  $answer  The answer.
      * @param  string  $webhookSubscriptionId  The subscription's id.
@@ -159,15 +188,17 @@ final readonly class ChangeWebhookSubscription
      */
     public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, Request $request, IntegrationScreenAnswers $answers, FormOutcome $outcome, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
     {
-        $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
+        $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
         if ($answer instanceof Refusal) {
-            return $answers->settle($answer, 'changeWebhookSubscription', $urls->route('admin.webhooks.edit', ['webhookSubscriptionId' => $webhookSubscriptionId]), '', $reauthentication, $typed);
+            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $reauthentication, $typed);
         }
         if ($answer->signingSecret !== null) {
             return $views->make('admin.hooks.secret', [
                 'subscription' => $answer->webhookSubscription,
                 'signingSecret' => $answer->signingSecret,
                 'heading' => 'The URL was changed. It has a new signing secret',
+                'again' => null,
+                'copied' => $page,
             ]);
         }
 

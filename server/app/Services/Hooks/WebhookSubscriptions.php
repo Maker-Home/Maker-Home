@@ -10,6 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Hooks\WebhookSubscription;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Hooks\AddedSubscription;
@@ -210,15 +211,29 @@ final readonly class WebhookSubscriptions
      */
     public function page(PageRequest $page, ?bool $carriesPersonalData): Page|Refusal
     {
-        $holding = $this->holding();
-        if ($carriesPersonalData !== null) {
-            $holding->where('carries_personal_data', $carriesPersonalData);
-        }
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $holding->orderByDesc('id');
+        $query = $this->listQuery($carriesPersonalData);
 
         /** @var Page<WebhookSubscription>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A subscription's neighbors in the list as the same filter keeps it, read from the same query as a page
+     * of it ({@see self::page()}): the subscriptions on either side of it, its place and the total. One the
+     * filter does not keep keeps its place by its row key and is answered as not in the list.
+     *
+     * @param  WebhookSubscription  $subscription  The subscription, one that holds.
+     * @param  ?bool  $carriesPersonalData  Only those that do, or do not, carry personal data; null for both.
+     * @return Neighbors<WebhookSubscription>
+     */
+    public function neighbors(WebhookSubscription $subscription, ?bool $carriesPersonalData): Neighbors
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->listQuery($carriesPersonalData);
+
+        /** @var Neighbors<WebhookSubscription> */
+        return $this->pager->neighbors($query, $subscription);
     }
 
     /**
@@ -294,6 +309,23 @@ final readonly class WebhookSubscriptions
             'carriesPersonalData' => $subscription->carries_personal_data,
             'personalDataToNewAddress' => $personalDataToNewAddress,
         ], $changedFields);
+    }
+
+    /**
+     * The query of every subscription that holds and that the list's filter keeps, the newest first: the
+     * list pages it, and a subscription's place is read from it.
+     *
+     * @param  ?bool  $carriesPersonalData  Only those that do, or do not, carry personal data; null for both.
+     * @return Builder<WebhookSubscription>
+     */
+    private function listQuery(?bool $carriesPersonalData): Builder
+    {
+        $holding = $this->holding();
+        if ($carriesPersonalData !== null) {
+            $holding->where('carries_personal_data', $carriesPersonalData);
+        }
+
+        return $holding->orderByDesc('id');
     }
 
     /**

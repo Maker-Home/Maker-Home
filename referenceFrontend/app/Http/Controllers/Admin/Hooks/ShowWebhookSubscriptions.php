@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\WebhookSubscriptionList;
+use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -17,21 +19,28 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The outgoing webhook subscriptions (docs/design.md ADM-5, INT-8), by `listWebhookSubscriptions`, a
- * page at a time: each address, the hooks it is sent, whether it carries personal data and when it was
- * last delivered to. A person the API says may manage them is offered a new one.
+ * `GET /admin/webhooks`: the outgoing webhook subscriptions (docs/design.md ADM-5, ADM-1, INT-8), by
+ * `listWebhookSubscriptions`, a page at a time, drawn from what the list declares
+ * ({@see WebhookSubscriptionList}): its address is read by the list's reader, which keeps its page and drops
+ * the rest. Each row is an address, the hooks it is sent, whether it carries personal data and when it was
+ * last delivered to; the address leads to the subscription's page with the list's address, so the page steps
+ * through the list. A person the API says may manage them is offered a new one, in a modal.
  */
 final readonly class ShowWebhookSubscriptions
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  WebhookSubscriptionList  $subscriptions  The list's call to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
-        private ApiClient $api,
+        private WebhookSubscriptionList $subscriptions,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
@@ -45,17 +54,24 @@ final readonly class ShowWebhookSubscriptions
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
-        $answer = $this->api->listWebhookSubscriptions(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
-        if (! $answer instanceof WebhookSubscriptionList) {
-            return $this->answers->unreadable($answer, 'listWebhookSubscriptions', 'Outgoing webhooks');
+        $list = $this->lists->named(WebhookSubscriptionList::ROUTE, WebhookSubscriptionList::OPERATION);
+        $query = ListReader::read($list, $request->query->all());
+        $mended = $this->bars->mended($list, $request->query->all(), $query, null);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $answer = $this->subscriptions->page($query);
+        if ($answer instanceof Refusal) {
+            return $this->answers->unreadable($answer, WebhookSubscriptionList::OPERATION, 'Outgoing webhooks');
         }
 
         return $this->views->make('admin.hooks.subscriptions', [
             'subscriptions' => $answer->items,
             'listPage' => $answer,
-            'firstPage' => $this->urls->route('admin.webhooks'),
-            'previousPage' => $answer->previousCursor === null ? null : $this->urls->route('admin.webhooks', ['cursor' => $answer->previousCursor]),
-            'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.webhooks', ['cursor' => $answer->nextCursor]),
+            'from' => $this->bars->from($list, $query),
+            'firstPage' => $this->urls->route(WebhookSubscriptionList::ROUTE),
+            'previousPage' => $answer->previousCursor === null ? null : $this->urls->route(WebhookSubscriptionList::ROUTE, [ListDeclaration::CURSOR => $answer->previousCursor]),
+            'nextPage' => $answer->nextCursor === null ? null : $this->urls->route(WebhookSubscriptionList::ROUTE, [ListDeclaration::CURSOR => $answer->nextCursor]),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);

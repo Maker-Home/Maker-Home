@@ -8,13 +8,15 @@ use App\ApiClient\ApiClient;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * Replays a delivery (docs/design.md INT-8, ADM-5), by `replayWebhookDelivery`: the same hook, with the
- * same id, is put on the job queue for the same address.
+ * same id, is put on the job queue for the same address. It acts in place, and keeps where the delivery's page
+ * was opened from.
  */
 final readonly class ReplayWebhookDelivery
 {
@@ -45,7 +47,7 @@ final readonly class ReplayWebhookDelivery
         return $this->answers->settle(
             $this->api->replayWebhookDelivery($webhookDeliveryId, $key),
             'replayWebhookDelivery',
-            $this->urls->route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $webhookDeliveryId]),
+            $this->urls->route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $webhookDeliveryId, ...OpenedFrom::kept($request)]),
             'The message will be resent shortly, with the same id as before.',
             null,
             $key === null ? [] : [IdempotencyKeys::FIELD => $key],

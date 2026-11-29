@@ -8,13 +8,15 @@ use App\ApiClient\ApiClient;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * Replays a stored incoming webhook (docs/design.md OPS-13, INT-9), by `replayIncomingWebhook`: the same
- * job that processes a call is pushed again. Processing the same call twice has no further effect.
+ * job that processes a call is pushed again. Processing the same call twice has no further effect. It acts in
+ * place, and keeps where the call's page was opened from.
  */
 final readonly class ReplayIncomingWebhook
 {
@@ -45,7 +47,7 @@ final readonly class ReplayIncomingWebhook
         return $this->answers->settle(
             $this->api->replayIncomingWebhook($incomingWebhookId, $key),
             'replayIncomingWebhook',
-            $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId]),
+            $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId, ...OpenedFrom::kept($request)]),
             'The message will be retried shortly.',
             null,
             $key === null ? [] : [IdempotencyKeys::FIELD => $key],
