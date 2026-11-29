@@ -4,48 +4,44 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Broadcasts;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\Capability;
-use App\ApiClient\CurrentToken;
-use App\ApiClient\MailingListView;
-use App\ApiClient\MailingListViewList;
-use App\ApiClient\PluginList;
-use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\Steps;
+use App\Support\Kit\NoPermission;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/broadcasts/new` and `GET /admin/broadcasts/{broadcastId}/edit`: the form that makes a broadcast or changes
- * one (docs/design.md MSG-4, MSG-5): its name; the channels it goes by; the subject and body an email
- * carries and the text version a text and a chat channel carry; the mailing lists it goes to, each list in
- * use that `listMailingLists` answers, with its recipients, one still kept by the import drawn disabled; and
- * for a chat channel, the rows of chat service and channel the notification page draws, a service chosen
- * by name where the person may list plugins and typed by its id otherwise. The lists are read only for a
- * person whose role views them, its powers live now, since the API's list is open to anyone. Where the lists are not read, or cannot be, the field is drawn disabled and says so, and a change then leaves the lists as they are. A new one
- * carries the idempotency key its save sends. The list and the broadcast's page open it in a modal, and it is a
- * page of its own with script off.
+ * `GET /admin/broadcasts/new`: New broadcast (docs/design.md MSG-4, MSG-5, D317), a new record's page that is
+ * its form, under the record head with Back alone to Broadcasts and Create where Save stands: the broadcast's
+ * sections Message and Send to, as a draft's page draws them, empty, with what they choose from
+ * ({@see BroadcastFormChoices}). Where the person may not make broadcasts the fields and Create are drawn
+ * disabled with the kit's words. It carries the idempotency key its Create sends ({@see SaveBroadcast}), so a
+ * second press makes no second broadcast; after a refusal the page is drawn again with what was typed and the
+ * key that was sent, so a press after an outcome not known repeats that sending.
  */
 final readonly class ShowBroadcastForm
 {
-    /** The most mailing lists and message transports offered: more than any installation has. */
-    private const int MOST = 200;
+    /** The id of the page's form, which the head's Create sends. */
+    public const string FORM_ID = 'broadcastNewForm';
+
+    /** The page's title. */
+    public const string TITLE = 'New broadcast';
 
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  Whether the mailing lists and the chat services can be listed.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
-     * @param  IdempotencyKeys  $keys  A new one's idempotency key.
+     * @param  BroadcastFormChoices  $choices  The mailing lists and the chat services the fields choose from.
+     * @param  CurrentPerson  $person  Whether the person may make broadcasts.
+     * @param  IdempotencyKeys  $keys  The page's idempotency key.
+     * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
-        private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private BroadcastFormChoices $choices,
+        private CurrentPerson $person,
         private IdempotencyKeys $keys,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -53,29 +49,14 @@ final readonly class ShowBroadcastForm
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  ?string  $broadcastId  The broadcast changed, from the path; null for a new one.
      */
-    public function __invoke(Request $request, ?string $broadcastId = null): Response
+    public function __invoke(Request $request): Response
     {
-        $broadcast = null;
-        if ($broadcastId !== null) {
-            $broadcast = $this->api->readBroadcast($broadcastId);
-            if ($broadcast instanceof Refusal) {
-                return $this->pages->refusedPage($broadcast, 'readBroadcast', 'Edit the broadcast');
-            }
-        }
-        $token = $this->access->token();
-        $readsLists = $this->access->mayCall('readMailingList') && $token instanceof CurrentToken && $token->rolePowersLive;
-        $lists = $readsLists ? $this->api->listMailingLists(limit: self::MOST) : null;
-        $transports = $this->access->mayCall('listPlugins')
-            ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)
-            : null;
-
-        return new Response($this->views->make('admin.broadcasts.form', [
-            'broadcast' => $broadcast,
-            'lists' => $lists instanceof MailingListViewList ? array_values(array_filter($lists->items, static fn (MailingListView $list): bool => $list->retiredAt === null)) : null,
-            'transports' => $transports instanceof PluginList ? $transports->items : null,
-            'idempotencyKey' => $broadcast === null ? $this->keys->forForm($request, SaveBroadcast::FORM) : null,
+        return new Response($this->views->make('admin.broadcasts.new', [
+            ...$this->choices->read(),
+            'steps' => Steps::backAlone($this->urls->route(BroadcastsList::ROUTE), ListBroadcasts::TITLE),
+            'saveWhyOff' => $this->person->mayCall('createBroadcast') ? null : NoPermission::WORDS,
+            'idempotencyKey' => $this->keys->forForm($request, SaveBroadcast::FORM),
         ])->render());
     }
 }

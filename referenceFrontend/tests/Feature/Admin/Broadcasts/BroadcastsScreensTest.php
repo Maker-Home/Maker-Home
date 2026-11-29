@@ -8,20 +8,27 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Broadcasts\BroadcastWords;
 use App\Http\Controllers\Admin\Broadcasts\ShowBroadcast;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
+use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The broadcast screens (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8), with the client faked, so nothing is sent
- * anywhere: the list with each status and its sums, filtered by status on the list's bar (ADM-1); a broadcast's page with the actions of
- * each status, each drawn disabled without its permission; the form for a new broadcast and for a change, with
- * the lists and the chat rows, and the lists' field where they cannot be read; Preview and each test,
- * each in place; the window that sends, which says how many each channel reaches from the server's counts
- * and asks when, sends now or at a set time, is sent again after the dialog that confirms it is you, and
- * draws each refusal; Cancel send before and after the start; the results while sending, as read; and
- * Delete with its refusal.
+ * The broadcast screens (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8, ADM-1), with the client faked, so nothing is
+ * sent anywhere: the list with each status and its sums, filtered by status on the list's bar, its rows leading
+ * to the pages with the list's address; a broadcast's page, which is its form while it is a draft, under the
+ * record head, stepping through the list, with the acts of each status in More or where Save would stand, each
+ * drawn disabled without its permission, and its fields drawn disabled where its status or an announcement rules
+ * them out; New broadcast, a page with its key; Save, which writes the draft whole with its tag and nothing else,
+ * a form sent unchanged, the lists' field where they cannot be read, and the chat rows with script off; Preview
+ * and each test of the saved text, each with its key; the window that sends, which says how many each channel
+ * reaches from the server's counts and asks when, sends now or at a set time, is sent again after the dialog
+ * that confirms it is you, keeping where the page was opened from, and draws each refusal; Cancel send before and
+ * after the start; the results while sending, as read; and Delete back to the list, with its refusal.
  */
 final class BroadcastsScreensTest extends AdminScreenTestCase
 {
@@ -57,7 +64,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Broadcasts');
         $page->assertSeeInOrder(['Name', 'Status', 'Sent by', 'Send time', 'Recipients', 'Delivered']);
         $page->assertSeeInOrder(['Spring open house', 'Draft', '—', '—', '—', 'Class news', 'Scheduled', '15 Jan 2030', '—', 'Shop closed', 'Sending', 'Sample Sender', '449', '297', 'Wrong date', 'Canceled', 'Winter news', 'Sent', 'Sample Sender', '15 Jan 2030', '449', '430']);
-        $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'"', false);
+        $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'?'.ListAddress::FIELD.'=%2Fadmin%2Fbroadcasts"', false);
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
         $page->assertSee('data-mh-target="'.ListBar::TARGET.'"', false);
         $this->assertMatchesRegularExpression('#data-testid="pill-status".*?<summary class="btn mh-btn--soft mh-pill">Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
@@ -72,28 +79,41 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['messages.broadcast.view']);
         $this->api->answer('GET', '/api/v1/broadcasts', 200, A::list([]));
 
-        $page = $this->get('/admin/broadcasts');
+        self::assertControlDisabled($this->get('/admin/broadcasts'), 'newBroadcast');
+        $page = (string) $this->get('/admin/broadcasts/new')->assertOk()->getContent();
 
-        self::assertControlDisabled($page, 'newBroadcast');
+        InPlace::assertDisabledIn(InPlace::part($page, 'broadcastNewHead'), 'save');
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', $page, 'The fields are drawn disabled.');
+        $this->assertStringContainsString('data-testid="broadcastNoPermission">'.NoPermission::WORDS.'</div>', $page);
     }
 
-    public function test_a_draft_shows_its_message_whom_it_goes_to_and_the_actions_of_a_draft(): void
+    public function test_a_draft_is_its_form_under_the_head_with_preview_the_tests_send_and_delete_in_more(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting'], ['pluginId' => A::id('chat'), 'place' => 'C0PLACE02', 'name' => null, 'state' => 'waiting']]]));
+        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting']]]));
+        $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412), self::mailingList('makers', 'Makers', 40)]));
 
         $page = $this->get(self::PAGE);
+        $html = (string) $page->getContent();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Spring open house', 'Draft'], false);
-        $page->assertSeeInOrder(['Name', 'Spring open house', 'Subject', 'Come see the shop', 'Body', 'Doors open at six &lt;sharp&gt;.', 'Text version', 'Open house tonight at six.'], false);
-        $page->assertSeeInOrder(['Mailing lists', 'Members', 'Send by', 'Email, Text, Chat channel', 'Chat channels', 'announcements', 'Waiting', 'C0PLACE02', 'Waiting']);
-        $page->assertDontSee('C0PLACE01');
-        $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('members').'"', false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/edit" data-mh-modal data-mh-target="'.ShowBroadcast::CHANGE.'" data-testid="editBroadcast"', false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/send" data-mh-modal data-mh-target="'.ShowBroadcast::SEND.'" data-testid="sendBroadcast"', false);
-        $page->assertSee('Send a test email')->assertSee('Send a test text')->assertSee('Delete Spring open house?');
-        $page->assertDontSee('data-testid="preview"', false)->assertDontSee('data-testid="results"', false)->assertDontSee('Cancel send');
+        $head = InPlace::part($html, 'broadcastHead');
+        $this->assertMatchesRegularExpression('#Spring open house.*data-testid="status">Draft<#s', $head);
+        $this->assertMatchesRegularExpression('#href="\#broadcastMessageSection"[^>]*>Message<.*href="\#broadcastSendToSection"[^>]*>Send to<#s', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/broadcasts" title="Back to Broadcasts" data-testid="back"', $head);
+        $this->assertStringContainsString('form="broadcastForm"', $head);
+        $this->assertMatchesRegularExpression('#These use the saved text.*data-testid="previewBroadcast">Preview<.*data-testid="sendTest-long">Send a test email<.*data-testid="sendTest-short">Send a test text<.*data-testid="sendBroadcast">Send<.*Delete Spring open house\?#s', $head, 'More holds the acts, under the words that the previews and tests use the saved text.');
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/send" data-mh-modal="" data-mh-target="'.ShowBroadcast::SEND.'"', $head, 'Send opens its window and names the part that holds the form.');
+        $this->assertSame(2, preg_match_all('#action="http://localhost'.self::PAGE.'/tests" data-mh-target="'.ShowBroadcast::SEND.'"#', $head), 'Each test names the parts Send names, so the page asks first over changes not saved.');
+        $form = InPlace::part($html, 'broadcastDetails');
+        $this->assertMatchesRegularExpression('#<form id="broadcastForm"[^>]*action="http://localhost'.self::PAGE.'"[^>]*data-mh-target="'.ShowBroadcast::SAVE.'"#', $form);
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form);
+        $this->assertMatchesRegularExpression('#value="Spring open house".*name="channels\[email\]" value="1" checked.*name="channels\[text\]" value="1" checked.*Come see the shop.*Doors open at six &lt;sharp&gt;\..*Open house tonight at six\.#s', $form);
+        $this->assertMatchesRegularExpression('#value="'.A::id('members').'" checked#', $form);
+        $this->assertDoesNotMatchRegularExpression('#value="'.A::id('makers').'" checked#', $form);
+        $this->assertStringContainsString('name="places[0][place]" value="C0PLACE01"', $form);
+        $this->assertStringNotContainsString('disabled class="mh-record__fields"', $form, 'A draft\'s fields are open.');
+        $page->assertDontSee('data-testid="editBroadcast"', false)->assertDontSee('data-testid="preview"', false)->assertDontSee('data-testid="results"', false)->assertDontSee('Cancel send');
         $page->assertDontSee('data-mh-read-again', false);
     }
 
@@ -102,14 +122,20 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['messages.broadcast.view']);
         $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
 
-        $actions = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastActions');
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        foreach (['editBroadcast', 'previewBroadcast', 'sendTest-long', 'sendTest-short', 'sendBroadcast', 'removeBroadcast'] as $testid) {
-            InPlace::assertDisabledIn($actions, $testid);
+        $head = InPlace::part($html, 'broadcastHead');
+        foreach (['save', 'previewBroadcast', 'sendTest-long', 'sendTest-short', 'sendBroadcast', 'removeBroadcast'] as $testid) {
+            InPlace::assertDisabledIn($head, $testid);
         }
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields" data-testid="broadcastFields">', $html);
+        $this->assertStringContainsString('data-testid="broadcastFieldsOff">'.NoPermission::WORDS.'</div>', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/mailingLists'), 'What the fields choose from is read only where they are open.');
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MessagesBroadcastView], function (): void {
             $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
-        });
+            $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/plugins', 200, A::list([]));
+        }, ['discard', 'discardItem']);
     }
 
     public function test_send_and_cancel_send_are_drawn_disabled_for_a_person_who_may_write_broadcasts_but_not_send_them(): void
@@ -118,66 +144,89 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
 
-        $draft = $this->get(self::PAGE)->assertOk();
-        $scheduled = $this->get(self::PAGE)->assertOk();
+        $draft = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastHead');
+        $scheduled = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastHead');
 
-        self::assertControlDisabled($draft, 'sendBroadcast');
-        self::assertControlDisabled($scheduled, 'cancelSend');
-        $draft->assertSee('data-testid="editBroadcast">Edit</a>', false)->assertSee('data-testid="sendTest-long">Send a test email</button>', false);
+        InPlace::assertDisabledIn($draft, 'sendBroadcast');
+        InPlace::assertDisabledIn($scheduled, 'cancelSend');
+        $this->assertStringContainsString('title="Only you get it. It is marked as a test." data-testid="sendTest-long">Send a test email</button>', $draft);
+        $this->assertMatchesRegularExpression('#<button[^>]*data-testid="save">Save</button>#', $draft);
     }
 
-    public function test_a_broadcast_an_announcement_holds_draws_edit_send_cancel_send_and_delete_disabled_and_links_to_the_announcement(): void
+    public function test_a_broadcast_an_announcement_holds_draws_its_fields_disabled_with_no_save_send_cancel_send_and_delete_disabled_and_links_to_the_announcement(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'announcementId' => A::id('notice')]));
         $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'announcementId' => A::id('notice')]));
 
-        $draft = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastActions');
-        $scheduled = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastActions');
+        $draft = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $scheduled = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        foreach (['editBroadcast', 'sendBroadcast', 'removeBroadcast'] as $testid) {
-            InPlace::assertDisabledIn($draft, $testid, BroadcastWords::OF_ANNOUNCEMENT);
+        $head = InPlace::part($draft, 'broadcastHead');
+        foreach (['sendBroadcast', 'removeBroadcast'] as $testid) {
+            InPlace::assertDisabledIn($head, $testid, BroadcastWords::OF_ANNOUNCEMENT);
         }
-        InPlace::assertDisabledIn($scheduled, 'cancelSend', BroadcastWords::OF_ANNOUNCEMENT);
-        $this->assertStringContainsString('data-testid="previewBroadcast">Preview</button>', $draft, 'Preview stays.');
-        $this->assertStringContainsString('data-testid="sendTest-long">Send a test email</button>', $draft, 'The tests stay.');
-        foreach ([$draft, $scheduled] as $actions) {
-            $this->assertStringContainsString('<a href="http://localhost/admin/announcements/'.A::id('notice').'">Open the announcement</a>', $actions);
+        $this->assertStringNotContainsString('data-testid="save"', $head, 'An announcement\'s broadcast is changed through the announcement.');
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields" data-testid="broadcastFields">', $draft);
+        $this->assertStringContainsString('data-testid="broadcastFieldsOff">'.BroadcastWords::OF_ANNOUNCEMENT.'</div>', $draft);
+        InPlace::assertDisabledIn(InPlace::part($scheduled, 'broadcastHead'), 'cancelSend', BroadcastWords::OF_ANNOUNCEMENT);
+        $this->assertStringContainsString('data-mh-shows-only="" data-testid="previewBroadcast">Preview</button>', $head, 'Preview stays, a press that only shows.');
+        $this->assertStringContainsString('>Send a test email</button>', $head, 'The tests stay.');
+        foreach ([$draft, $scheduled] as $page) {
+            $this->assertStringContainsString('<a href="http://localhost/admin/announcements/'.A::id('notice').'" data-testid="broadcastAnnouncement">Open the announcement</a>', InPlace::part($page, 'broadcastHead'));
         }
     }
 
-    public function test_a_scheduled_broadcast_says_when_and_offers_cancel_send_alone(): void
+    public function test_a_scheduled_broadcast_says_when_draws_its_fields_disabled_and_offers_cancel_send_where_save_would_stand(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender')]));
+        $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT, 'recipientCounts' => null, 'results' => [self::results('email', 412, delivered: 400)]]));
 
-        $page = $this->get(self::PAGE)->assertOk();
+        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $sent = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $page->assertSeeInOrder(['Scheduled for', '20 Jan 2030, 18:00'], false);
-        $page->assertSee('Cancel this send?')->assertSee('The broadcast goes back to a draft.');
-        $page->assertSee('action="http://localhost'.self::PAGE.'/send"', false)->assertSee('data-mh-target="'.ShowBroadcast::SEND.'"', false);
-        $page->assertDontSee('data-testid="editBroadcast"', false)->assertDontSee('Send a test')->assertDontSee('data-testid="sendBroadcast"', false)->assertDontSee('Delete Spring');
+        $head = InPlace::part($page, 'broadcastHead');
+        $this->assertMatchesRegularExpression('#Scheduled for <time[^>]*>20 Jan 2030, 18:00#', $head);
+        $this->assertStringContainsString('Cancel this send?', $head);
+        $this->assertStringContainsString('The broadcast goes back to a draft.', $head);
+        $this->assertStringContainsString('action="http://localhost'.self::PAGE.'/send"', $head);
+        $this->assertStringContainsString('data-mh-target="'.ShowBroadcast::SEND.'"', $head);
+        $this->assertStringNotContainsString('data-testid="save"', $head);
+        $this->assertStringNotContainsString('data-testid="more"', $head, 'Cancel send is its one act.');
+        $this->assertStringContainsString('data-testid="broadcastFieldsOff">Its send is set. Cancel the send to change it.</div>', $page);
+        $this->assertStringContainsString('<fieldset disabled class="mh-record__fields" data-testid="broadcastFields">', $page);
+        $sentHead = InPlace::part($sent, 'broadcastHead');
+        $this->assertMatchesRegularExpression('#Sent\. It finished <time#', $sentHead);
+        $this->assertStringNotContainsString('data-testid="save"', $sentHead);
+        $this->assertStringNotContainsString('cancelSend', $sentHead, 'A sent one has no act.');
+        $this->assertStringNotContainsString('data-testid="more"', $sentHead);
+        $this->assertMatchesRegularExpression('#href="\#broadcastResultsSection"[^>]*>Results<#', $sentHead);
     }
 
     public function test_a_sending_broadcast_shows_its_results_as_read_and_offers_to_stop(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::sending());
+        $this->api->answer('GET', self::API, 200, self::sending(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'sent']]]));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $results = InPlace::part($page, 'broadcastResults');
+        $head = InPlace::part($page, 'broadcastHead');
         $this->assertStringNotContainsString('data-mh-read-again', $results, 'The results do not read themselves again.');
-        $this->assertStringContainsString('Sending now. Reload the page to see the latest results.', InPlace::part($page, 'broadcastActions'));
+        $this->assertStringContainsString('Sending now. Reload the page to see the latest results.', $head);
+        $this->assertStringContainsString('data-testid="broadcastFieldsOff">It is being sent.</div>', $page);
         $this->assertMatchesRegularExpression('#Recipients.*Sent.*Delivered.*Bounced.*Complaints.*Unsubscribed.*Failed#s', $results);
         $this->assertMatchesRegularExpression('#Email</td>\s*<td[^>]*>412</td>\s*<td[^>]*>300</td>\s*<td[^>]*>290</td>\s*<td[^>]*>4</td>\s*<td[^>]*>1</td>\s*<td[^>]*>2</td>\s*<td[^>]*>3</td>#', $results);
         $this->assertMatchesRegularExpression('#Text</td>(\s*<td[^>]*>[^<]*</td>){5}\s*<td[^>]*>—</td>#', $results, 'Unsubscribed is for email alone.');
         $this->assertStringContainsString('Waiting: 139', $results);
-        $this->assertStringContainsString('Stop this send?', InPlace::part($page, 'broadcastActions'));
-        $this->assertStringContainsString('Those not yet sent to are not sent to.', InPlace::part($page, 'broadcastActions'));
+        $this->assertMatchesRegularExpression('#data-testid="resultPlace">announcements <span[^>]*>Sent<#', $results, 'Each chat channel\'s post stands in Results.');
+        $this->assertStringNotContainsString('data-testid="broadcastPlaces"', InPlace::part($page, 'broadcastDetails'), 'The chat channels are drawn once, in Results.');
+        $this->assertStringContainsString('Stop this send?', $head);
+        $this->assertStringContainsString('Those not yet sent to are not sent to.', $head);
     }
 
-    public function test_the_new_broadcast_form_offers_the_lists_in_use_with_their_recipients_and_the_chat_rows(): void
+    public function test_the_new_broadcast_page_offers_the_lists_in_use_with_their_recipients_and_the_chat_rows(): void
     {
         $this->signInHolding([...self::ALL, 'system.plugin.view', 'system.pluginFault.view', 'system.pluginSetting.view']);
         $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([
@@ -188,38 +237,45 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'etag' => '"re217dd9fb0209f45dab81694c9617a18"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => [], 'filesMissing' => false]]));
 
         $page = $this->get('/admin/broadcasts/new');
+        $html = (string) $page->getContent();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['New broadcast', 'Name', 'Send by', 'Email', 'Text', 'Chat channel', 'Subject', 'Body', 'Text version', 'Texts end with Reply STOP to end texts.', 'Mailing lists', 'Members', '412 recipients', 'Imported announcements', 'Managed by the import', 'Chat channels', 'Chat service', 'Sample chat', 'Channel']);
-        $page->assertDontSee('Old list');
+        $head = InPlace::part($html, 'broadcastNewHead');
+        $this->assertStringContainsString('href="http://localhost/admin/broadcasts" title="Back to Broadcasts" data-testid="back"', $head);
+        $this->assertMatchesRegularExpression('#form="broadcastNewForm"[^>]*data-testid="save">Create</button>#', $head);
+        $this->assertStringNotContainsString('data-testid="discard"', $head);
+        $this->assertMatchesRegularExpression('#<form id="broadcastNewForm"[^>]*action="http://localhost/admin/broadcasts" data-mh-page#', $html);
+        $page->assertSeeInOrder(['New broadcast', 'It is kept as a draft.', 'Name', 'Send by', 'Email', 'Text', 'Chat channel', 'Subject', 'Body', 'Text version', 'Texts end with Reply STOP to end texts.', 'Mailing lists', 'Members', '412 recipients', 'Imported announcements', 'Managed by the import', 'Chat channels', 'Chat service', 'Sample chat', 'Channel']);
+        $page->assertDontSee('Old list')->assertDontSee('mh-modal-page', false);
         $page->assertSee('name="channels[chatChannel]" value="1"', false)->assertSee('data-mh-shown-when="channels[chatChannel]:1"', false);
-        $this->assertMatchesRegularExpression('#value="'.A::id('imported').'"[^>]*disabled#', (string) $page->getContent());
-        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#value="'.A::id('imported').'"[^>]*disabled#', $html);
+        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
         $this->assertSame(['capability' => 'messageTransportInterface', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
     }
 
     public function test_a_new_broadcast_is_sent_whole_with_its_key_and_goes_to_its_page(): void
     {
         $this->signInHolding(self::ALL);
-        $list = url('/admin/broadcasts');
         $this->api->answer('POST', '/api/v1/broadcasts', 201, self::broadcast());
-
-        $this->call('POST', '/admin/broadcasts', [
+        $this->api->answer('POST', '/api/v1/broadcasts', 201, self::broadcast());
+        $form = [
             'name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
             'channels' => ['email' => '1', 'chatChannel' => '1'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => ['body' => ''],
             'listsShown' => '1', 'lists' => [A::id('members')],
             'places' => [['pluginId' => A::id('chat'), 'place' => 'announcements'], ['pluginId' => '', 'place' => '']],
-        ], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+        ];
 
-        $call = $this->api->callsTo('POST', '/api/v1/broadcasts')[0];
+        $this->from(url('/admin/broadcasts/new'))->post('/admin/broadcasts', $form)->assertRedirect(url(self::PAGE))->assertSessionHas(AdminFeedback::DONE, 'Spring open house was saved as a draft.');
+        $this->from(url('/admin/broadcasts/new'))->post('/admin/broadcasts', $form)->assertRedirect(url(self::PAGE));
+
+        $calls = $this->api->callsTo('POST', '/api/v1/broadcasts');
         $this->assertSame([
             'name' => 'Spring open house', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'],
             'lists' => [A::id('members')], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements']],
-        ], $call['body']);
-        $this->assertSame('0123456789abcdef0123456789abcdef', $call['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame('Spring open house was saved as a draft.', session('admin.done'));
+        ], $calls[0]['body']);
+        $this->assertSame(['0123456789abcdef0123456789abcdef', '0123456789abcdef0123456789abcdef'], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'A second press sends the same key, so one broadcast is made.');
     }
 
     public function test_after_a_save_whose_outcome_is_not_known_the_new_broadcast_form_draws_the_key_that_was_sent(): void
@@ -238,32 +294,80 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('value="Spring open house"', $again);
     }
 
-    public function test_an_edit_saves_the_broadcast_whole_and_redraws_its_page_in_place(): void
+    public function test_save_writes_the_draft_whole_with_its_tag_and_redraws_the_page_in_place_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('GET', self::API, 200, self::broadcast(['name' => 'Summer open house']));
-        $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412)]));
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412)]));
         $this->api->answer('PATCH', self::API, 200, self::broadcast(['name' => 'Summer open house']));
-        $form = $this->get(self::PAGE.'/edit')->assertOk();
+        $page = url(self::PAGE).'?'.self::kept();
 
-        $this->call('PATCH', self::PAGE, ['etag' => self::TAG,
+        $this->call('PATCH', self::PAGE.'?'.self::kept(), ['etag' => self::TAG, 'drawn' => 'what the page drew',
             'name' => 'Summer open house', 'channels' => ['email' => '1'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => ['body' => ''],
             'listsShown' => '1', 'lists' => [A::id('members')],
-        ], [], [], InPlace::fromModal(url(self::PAGE)))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
-        $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::CHANGE))->assertOk()->getContent(), ShowBroadcast::CHANGE);
+        ], [], [], InPlace::pressed(ShowBroadcast::SAVE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $done = session(AdminFeedback::DONE);
+        $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::SAVE))->assertOk()->getContent(), ShowBroadcast::SAVE);
 
-        $form->assertSeeInOrder(['Edit Spring open house', 'value="Spring open house"', 'name="channels[email]" value="1" checked', 'Come see the shop', 'Doors open at six &lt;sharp&gt;.', 'Open house tonight at six.'], false);
-        $this->assertMatchesRegularExpression('#value="'.A::id('members').'" checked#', (string) $form->getContent());
-        $form->assertDontSee('name="idempotencyKey"', false);
+        $call = $this->api->callsTo('PATCH', self::API)[0];
         $this->assertSame([
             'name' => 'Summer open house', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => null,
             'lists' => [A::id('members')], 'sharedPlaces' => [],
-        ], $this->api->callsTo('PATCH', self::API)[0]['body']);
+        ], $call['body']);
+        $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
+        $this->assertSame('Summer open house was saved.', $done);
         $this->assertStringContainsString('Summer open house', $parts['broadcastHead']);
-        $this->assertStringContainsString('Summer open house', $parts['broadcastMessage']);
+        $this->assertStringContainsString('value="Summer open house"', $parts['broadcastDetails']);
+        $this->assertSame([], $this->api->callsTo('POST', self::API.'/send'), 'Save sends nothing.');
+        $this->assertSame([], $this->api->callsTo('POST', self::API.'/sendTest'));
+    }
+
+    public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come see the shop', 'body' => "Doors open at six.\nBring a friend."],
+            'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members'], ['id' => A::id('old'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Old list']],
+            'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements', 'name' => 'announcements', 'state' => 'waiting']]]));
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('makers', 'Makers', 40), self::mailingList('members', 'Members', 412)]));
+        $this->api->answer('PATCH', self::API, 200, self::broadcast());
+        $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
+
+        $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::PAGE, [...$fields, 'name' => 'Summer open house'])->assertRedirect(url(self::PAGE));
+
+        $calls = $this->api->callsTo('PATCH', self::API);
+        $this->assertCount(1, $calls, 'A form sent as drawn sends nothing; a changed one is sent once.');
+        $this->assertSame(['name' => 'Summer open house', 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come see the shop', 'body' => "Doors open at six.\r\nBring a friend."],
+            'shortVersion' => ['body' => 'Open house tonight at six.'], 'lists' => [A::id('members'), A::id('old')], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements']]], $calls[0]['body'],
+            'What the old form sent, a list the answer does not hold kept by its name.');
+    }
+
+    public function test_a_page_opened_from_the_list_steps_through_it_under_its_status_and_every_press_keeps_the_list(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email']]));
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
+        $this->api->answer('GET', self::API.'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('newer'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Class news'],
+            'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Winter news'],
+            'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
+
+        $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'broadcastHead');
+        $this->assertStringContainsString('href="/admin/broadcasts?status=draft" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/broadcasts/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/broadcasts/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('2 of 3', $head);
+        $this->assertSame(['status' => 'draft'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
+        foreach (['/previews', '/tests', '/send', ''] as $press) {
+            $this->assertStringContainsString('http://localhost'.self::PAGE.$press.'?'.$kept.'"', $head.InPlace::part($html, 'broadcastDetails'), 'Each press keeps the list: '.$press);
+        }
     }
 
     public function test_where_the_lists_cannot_be_read_the_field_is_disabled_and_a_change_leaves_them_as_they_are(): void
@@ -272,11 +376,12 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('PATCH', self::API, 200, self::broadcast());
 
-        $form = $this->get(self::PAGE.'/edit')->assertOk();
+        $form = $this->get(self::PAGE)->assertOk();
         $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'name' => 'Spring open house', 'channels' => ['email' => '1'], 'longVersion' => ['subject' => 'S', 'body' => 'B']]);
 
         $form->assertSee('You can\'t see mailing lists.', false);
         $this->assertMatchesRegularExpression('#<fieldset[^>]*data-testid="broadcastLists"[^>]*disabled#', (string) $form->getContent());
+        $this->assertMatchesRegularExpression('#value="'.A::id('members').'" checked#', (string) $form->getContent(), 'The lists it goes to are shown, disabled.');
         $form->assertDontSee('name="listsShown"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists are not asked of a person whose role does not view them.');
         $body = $this->api->callsTo('PATCH', self::API)[0]['body'];
@@ -284,21 +389,27 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertArrayNotHasKey('lists', $body);
     }
 
-    public function test_with_script_off_add_channel_saves_nothing_and_draws_the_form_full_width_with_the_rows_typed_and_one_more(): void
+    public function test_with_script_off_add_channel_saves_nothing_and_draws_the_page_with_the_rows_typed_and_one_more(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
+        $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['chatChannel']]));
 
         $this->post('/admin/broadcasts', ['name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef', 'channels' => ['chatChannel' => '1'],
             'places' => [['pluginId' => 'SomePlugin', 'place' => 'general']], 'mhRepeater' => 'add places'])->assertRedirect(url('/admin/broadcasts/new'));
+        $new = (string) $this->get('/admin/broadcasts/new')->assertOk()->getContent();
+        $this->patch(self::PAGE.'?'.self::kept(), ['etag' => self::TAG, 'name' => 'Spring open house', 'channels' => ['chatChannel' => '1'],
+            'places' => [['pluginId' => 'SomePlugin', 'place' => 'general']], 'mhRepeater' => 'add places'])->assertRedirect(url(self::PAGE).'?'.self::kept());
+        $draft = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/broadcasts'), 'Add saves nothing.');
-        $form = (string) $this->get('/admin/broadcasts/new')->assertOk()->getContent();
-        $this->assertStringContainsString('<section class="mh-modal-page mh-modal-page--full"', $form);
-        $this->assertStringContainsString('name="places[0][place]" value="general"', $form);
-        $this->assertStringContainsString('name="places[1][place]" value=""', $form);
-        $this->assertStringContainsString('value="Spring open house"', $form);
-        $this->assertStringNotContainsString('Leave a row empty', $form);
+        $this->assertSame([], $this->api->callsTo('PATCH', self::API));
+        foreach ([$new, $draft] as $page) {
+            $this->assertStringContainsString('name="places[0][place]" value="general"', $page);
+            $this->assertStringContainsString('name="places[1][place]" value=""', $page);
+            $this->assertStringContainsString('value="Spring open house"', $page);
+        }
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part($draft, 'broadcastHead'));
     }
 
     public function test_a_refused_save_marks_the_chat_row_it_came_from_and_keeps_what_was_typed(): void
@@ -318,46 +429,55 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="broadcastPlacePlugin1" name="places\[1\]\[pluginId\]" value="NoSuchPlugin"#', (string) $form->getContent());
     }
 
-    public function test_preview_redraws_each_channels_message_and_its_count_under_the_message(): void
+    public function test_preview_of_the_saved_text_redraws_the_head_and_the_preview_section_after_the_form(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
         $this->api->answer('POST', self::API.'/preview', 200, ['messages' => [
             ['channel' => 'email', 'subject' => 'Come see the shop', 'body' => 'Hello Sample Person, doors open at six.', 'recipients' => 412],
             ['channel' => 'text', 'subject' => null, 'body' => 'Open house tonight at six. Reply STOP to end texts.', 'recipients' => 0],
         ]]);
+        $page = url(self::PAGE).'?'.self::kept();
 
-        $this->call('POST', self::PAGE.'/previews', [], [], [], InPlace::pressed(ShowBroadcast::PREVIEW, url(self::PAGE)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE).'#preview');
-        $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::PREVIEW))->assertOk()->getContent(), ShowBroadcast::PREVIEW);
+        $this->call('POST', self::PAGE.'/previews?'.self::kept(), [], [], [], InPlace::pressed(ShowBroadcast::PREVIEW, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#broadcastPreviewSection');
+        $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::PREVIEW))->assertOk()->getContent(), ShowBroadcast::PREVIEW);
 
         $this->assertSame([], $this->api->callsTo('POST', self::API.'/preview')[0]['body'] ?? [], 'The saved versions are previewed.');
+        $this->assertMatchesRegularExpression('#From the saved text|from the saved text#', $parts['broadcastPreview']);
         $this->assertMatchesRegularExpression('#Email.*Goes to 412 now.*Come see the shop.*Hello Sample Person, doors open at six\..*Text.*Goes to 0 now.*Reply STOP to end texts\.#s', $parts['broadcastPreview']);
         $this->assertStringContainsString('data-mh-reveal', $parts['broadcastPreview']);
+        $this->assertMatchesRegularExpression('#href="\#broadcastPreviewSection"[^>]*>Preview<#', $parts['broadcastHead'], 'The head links to the preview once it is drawn.');
     }
 
-    public function test_each_test_is_sent_to_the_person_alone_with_its_own_key_and_a_refusal_stands_beside_its_press(): void
+    public function test_each_test_is_sent_to_the_person_alone_with_its_own_key_and_a_refusal_is_the_pages_notice_keeping_the_key(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
+        $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
         $this->api->answer('POST', self::API.'/sendTest', 202);
-        $this->api->answer('POST', self::API.'/sendTest', 422, A::refusal('noWorkingChannel', 'You have no number that takes texts.'));
-        $page = url(self::PAGE);
+        $this->api->answer('POST', self::API.'/sendTest', 202);
+        $this->api->answer('POST', self::API.'/sendTest', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $page = url(self::PAGE).'?'.self::kept();
 
-        $drawn = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->call('POST', self::PAGE.'/tests', ['version' => 'long', 'idempotencyKey' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $sent = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::TEST))->assertOk()->getContent();
-        $this->call('POST', self::PAGE.'/tests', ['version' => 'short', 'idempotencyKey' => 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))->assertRedirect($page);
-        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::TEST))->assertOk()->getContent(), 'broadcastActions');
-
+        $drawn = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
         $this->assertSame(2, preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', $drawn, $keys));
+        $this->call('POST', self::PAGE.'/tests?'.self::kept(), ['version' => 'long', 'idempotencyKey' => $keys[1][0]], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $sent = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::TEST))->assertOk()->getContent();
+        // A second press of the same test, as a double click sends it: the same key, so the server sends once.
+        $this->call('POST', self::PAGE.'/tests?'.self::kept(), ['version' => 'long', 'idempotencyKey' => $keys[1][0]], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))->assertNoContent();
+        $this->call('POST', self::PAGE.'/tests?'.self::kept(), ['version' => 'short', 'idempotencyKey' => $keys[1][1]], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))->assertRedirect($page);
+        $refused = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::TEST))->assertOk()->getContent();
+
         $this->assertNotSame($keys[1][0], $keys[1][1], 'Each test carries a key of its own.');
         $calls = $this->api->callsTo('POST', self::API.'/sendTest');
-        $this->assertSame([['version' => 'long'], ['version' => 'short']], array_column($calls, 'body'), 'No call names another person.');
-        $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', $calls[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame([['version' => 'long'], ['version' => 'long'], ['version' => 'short']], array_column($calls, 'body'), 'No call names another person.');
+        $this->assertSame([$keys[1][0], $keys[1][0], $keys[1][1]], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Sent to you.</div>', $sent);
-        $this->assertMatchesRegularExpression('#data-testid="sendTest-short">Send a test text</button>\s*</form>\s*<div[^>]*>.*You have no number that takes texts\.#s', $refused, 'The refusal stands beside its press.');
+        $this->assertMatchesRegularExpression('#data-mh-notice.*The member system is busy\. Try again in a minute\.#s', $refused, 'The refusal is the page\'s notice.');
+        $this->assertStringContainsString('name="idempotencyKey" value="'.$keys[1][1].'"', $refused, 'After an outcome not known the press repeats that sending.');
     }
 
     public function test_the_send_window_says_from_the_servers_counts_how_many_each_channel_reaches(): void
@@ -447,10 +567,10 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast());
 
-        $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
-            ['when' => 'now', 'etag' => self::TAG], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
+        $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send').'?'.self::kept(), 'PUT', self::PAGE.'/send',
+            ['when' => 'now', 'etag' => self::TAG, ListAddress::FIELD => '/admin/announcements/'.A::id('notice')], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
-        $again->assertRedirect(url(self::PAGE));
+        $again->assertRedirect(url(self::PAGE).'?'.self::kept());
         $this->assertSame('Sent.', session('admin.done'));
         $this->assertSame(['sendAt' => null], $this->api->callsTo('POST', self::API.'/send')[1]['body']);
     }
@@ -517,36 +637,94 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_cancel_send_before_the_start_makes_a_draft_and_after_it_stops_the_send(): void
     {
         $this->signInHolding(self::ALL);
-        $page = url(self::PAGE);
+        $page = url(self::PAGE).'?'.self::kept();
         $this->api->answer('POST', self::API.'/cancelSend', 200, self::broadcast());
         $this->api->answer('POST', self::API.'/cancelSend', 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
         $this->api->answer('POST', self::API.'/cancelSend', 409, A::refusal('alreadySent', 'This send has finished.'));
         $this->api->answer('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
 
-        $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $draft = session('admin.done');
-        $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent();
-        $stopped = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
-        $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertRedirect($page);
+        $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $draft = session(AdminFeedback::DONE);
+        $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent();
+        $stopped = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
+        $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertRedirect($page);
 
         $this->assertSame('The send was canceled. The broadcast is a draft again.', $draft);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The send was stopped.</div>', $stopped);
         $this->assertStringContainsString('Canceled', InPlace::part($stopped, 'broadcastHead'));
+        $this->assertSame([self::TAG, self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('POST', self::API.'/cancelSend')));
         $this->assertSame('This send has finished.', session('admin.refusal')['message'] ?? null);
     }
 
-    public function test_delete_goes_back_to_the_list_and_a_refusal_stands_beside_it(): void
+    public function test_delete_goes_back_to_the_list_it_was_opened_from_and_a_refusal_is_the_pages_notice(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('DELETE', self::API, 204);
+        $this->api->answer('DELETE', self::API, 204);
         $this->api->answer('DELETE', self::API, 409, A::refusal('alreadySent', 'A broadcast with a test on record is kept.'));
-        $this->api->answer('GET', self::API, 200, self::broadcast());
+        $this->api->fallback('GET', self::API, 200, self::broadcast());
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
+        $list = ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
 
-        $this->delete(self::PAGE, ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts'))->assertSessionHas('admin.done', 'Deleted.');
-        $this->from(self::PAGE)->delete(self::PAGE, ['etag' => self::TAG])->assertRedirect(url(self::PAGE));
-        $actions = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastActions');
+        $this->delete(self::PAGE.'?'.$list, ['etag' => self::TAG])->assertRedirect('/admin/broadcasts?status=draft')->assertSessionHas(AdminFeedback::DONE, 'Deleted.');
+        $this->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts'));
+        $this->from(self::PAGE)->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url(self::PAGE).'?'.self::kept());
+        $html = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="removeBroadcast".*A broadcast with a test on record is kept\.#s', $actions);
+        $this->assertSame([self::TAG, self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('DELETE', self::API)));
+        $this->assertMatchesRegularExpression('#data-mh-notice.*A broadcast with a test on record is kept\.#s', $html);
+    }
+
+    public function test_delete_never_follows_a_place_it_was_opened_from_that_is_not_a_page_of_the_admin_screens(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('DELETE', self::API, 204);
+        $untrusted = ['https://elsewhere.example/admin/broadcasts', '//elsewhere.example/admin/broadcasts', '/admin/broadcasts/../../elsewhere', '/broadcasts'];
+
+        foreach ($untrusted as $from) {
+            $location = $this->delete(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($from), ['etag' => self::TAG])->assertStatus(303)->headers->get('Location');
+            $this->assertSame(url('/admin/broadcasts'), $location, $from);
+        }
+        $this->delete(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=sent'), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts?status=sent'));
+    }
+
+    /**
+     * The place the page was opened from, an announcement's page, as an address's query carries it.
+     */
+    private static function kept(): string
+    {
+        return ListAddress::FIELD.'='.rawurlencode('/admin/announcements/'.A::id('notice'));
+    }
+
+    /**
+     * What the page's form sends as it is drawn, as a browser sends it: each field that is not disabled, a box
+     * only where it is ticked, and a text area's line breaks as two characters.
+     *
+     * @param  string  $html  The page.
+     * @return array<string, mixed>
+     */
+    private static function fieldsOf(string $html): array
+    {
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form[data-testid="broadcastForm"]');
+        self::assertNotNull($form, 'The page draws the form.');
+        $pairs = [];
+        foreach ($form->querySelectorAll('input, select, textarea') as $field) {
+            $type = $field->getAttribute('type') ?? 'text';
+            if (! $field->hasAttribute('name') || in_array($field->getAttribute('name'), ['_method', '_token'], true) || $field->hasAttribute('disabled') || $field->closest('fieldset[disabled]') !== null || $field->closest('template') !== null
+                || $type === 'submit' || (in_array($type, ['checkbox', 'radio'], true) && ! $field->hasAttribute('checked'))) {
+                continue;
+            }
+            $value = match ($field->tagName) {
+                'TEXTAREA' => str_replace("\n", "\r\n", (string) $field->textContent),
+                'SELECT' => (string) (($field->querySelector('option[selected]') ?? $field->querySelector('option'))?->getAttribute('value') ?? ''),
+                default => (string) ($field->getAttribute('value') ?? ''),
+            };
+            $pairs[] = rawurlencode((string) $field->getAttribute('name')).'='.rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $fields);
+
+        /** @var array<string, mixed> $fields Each field by its name, nested as PHP reads a form. */
+        return $fields;
     }
 
     /**

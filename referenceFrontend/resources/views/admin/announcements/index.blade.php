@@ -4,8 +4,9 @@
     it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Announcements\AnnouncementList): the Status filter and Clear all. Each row
     names the announcement, a link to its page; when it starts and when it ends, in the organization's time;
-    and its status. New announcement opens its form in a modal, whose confirm goes on to
-    the new announcement's page, and is drawn disabled where the person may not post one (postAnnouncement). On a phone the table is a stack of blocks.
+    and its status; the link carries the list's address ($from), so that page steps through the list. New
+    announcement leads to its page, whose review goes on to the new announcement's page, and is drawn
+    disabled where the person may not post one (postAnnouncement). On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 <x-layouts.admin title="Announcements">
@@ -15,7 +16,7 @@
     <x-page-header title="Announcements">
         Shown on the homepage, and sent where you tick when you post one.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.announcements.create')" modal :target="\App\Support\Admin\Lists\ListBar::TARGET" testid="newAnnouncement" operation="postAnnouncement">New announcement</x-button>
+            <x-button variant="primary" :href="route('admin.announcements.create')" testid="newAnnouncement" operation="postAnnouncement">New announcement</x-button>
         </x-slot:actions>
     </x-page-header>
 
@@ -29,7 +30,7 @@
                 <x-table label="Announcements" :headings="['Title', 'Starts', 'Ends', 'Status']">
                     @foreach ($announcements->items as $announcement)
                         <tr data-testid="announcementRow">
-                            <td><a href="{{ route('admin.announcements.show', ['announcementId' => $announcement->id]) }}" data-testid="announcementLink">{{ $announcement->title }}</a></td>
+                            <td><a href="{{ route('admin.announcements.show', ['announcementId' => $announcement->id, ...$from]) }}" data-testid="announcementLink">{{ $announcement->title }}</a></td>
                             <td data-testid="announcementStarts"><x-moment :at="$announcement->startsAt" /></td>
                             <td data-testid="announcementEnds"><x-moment :at="$announcement->endsAt" /></td>
                             <td><x-status :tone="AnnouncementWords::tone($announcement->status)" data-testid="announcementStatus">{{ AnnouncementWords::status($announcement->status) }}</x-status></td>

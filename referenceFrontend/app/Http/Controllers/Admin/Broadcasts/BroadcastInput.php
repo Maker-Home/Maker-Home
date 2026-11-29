@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Broadcasts;
 
+use App\ApiClient\Broadcast;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\BroadcastLongVersionInput;
 use App\ApiClient\BroadcastShortVersionInput;
 use App\ApiClient\ChangeBroadcastRequest;
 use App\ApiClient\CreateBroadcastRequest;
+use App\ApiClient\MailingListSummary;
 use App\ApiClient\Omitted;
 use App\ApiClient\SharedPlaceInput;
 use App\Support\Admin\FormInput;
@@ -22,6 +24,8 @@ use Illuminate\Http\Request;
  * (`listsShown`), so a person who may not see the lists changes none; and the chat channels' rows, each
  * by its row of the form, a row left empty left out and a row half filled sent as it is, for the API to
  * say what is missing. The whole broadcast is sent each time: a draft is one admin's work until it is sent.
+ * What was sent is written as one text ({@see written()}), as a draft's page writes the broadcast it drew
+ * ({@see drawn()}), so a form sent as it was drawn changes nothing.
  */
 final readonly class BroadcastInput
 {
@@ -113,6 +117,58 @@ final readonly class BroadcastInput
     public function placeRows(): array
     {
         return array_keys($this->places);
+    }
+
+    /**
+     * What was sent, written as one text to compare with what a draft's page drew ({@see drawn()}): the name,
+     * the channels, each version's text with its line breaks as one, since a browser sends a text area's breaks
+     * as two characters, the lists in one order, where the form drew them, and the chat channels.
+     */
+    public function written(): string
+    {
+        return self::write($this->name, array_map(static fn (BroadcastChannel $channel): string => $channel->value, $this->channels),
+            $this->longVersion === null ? null : [$this->longVersion->subject, $this->longVersion->body], $this->shortVersion?->body, $this->lists,
+            array_values(array_map(static fn (array $place): array => [$place['pluginId'], $place['place']], $this->places)));
+    }
+
+    /**
+     * A broadcast as a draft's page draws it in its fields, written as {@see written()} writes what the form
+     * sends.
+     *
+     * @param  Broadcast  $broadcast  The broadcast as read.
+     * @param  bool  $listsShown  Whether the page drew the boxes of the mailing lists, so the form sends them.
+     */
+    public static function drawn(Broadcast $broadcast, bool $listsShown): string
+    {
+        $channels = array_map(static fn (BroadcastChannel|string $channel): string => $channel instanceof BroadcastChannel ? $channel->value : $channel, $broadcast->channels);
+        $places = [];
+        foreach ($broadcast->sharedPlaces ?? [] as $place) {
+            $places[] = [trim($place->pluginId), trim($place->place)];
+        }
+
+        return self::write($broadcast->name, $channels, $broadcast->longVersion === null ? null : [$broadcast->longVersion->subject, $broadcast->longVersion->body],
+            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (MailingListSummary $list): string => $list->id, $broadcast->lists ?? []) : null, $places);
+    }
+
+    /**
+     * The fields written as one text.
+     *
+     * @param  string  $name  The name.
+     * @param  list<string>  $channels  The channels, by value.
+     * @param  ?array{0: string, 1: string}  $long  The long version's subject and body; null where it is not written.
+     * @param  ?string  $short  The short version's body; null where it is not written.
+     * @param  ?list<string>  $lists  The mailing lists' ids; null where the form does not send them.
+     * @param  list<array{0: string, 1: string}>  $places  Each chat channel's plugin and place.
+     */
+    private static function write(string $name, array $channels, ?array $long, ?string $short, ?array $lists, array $places): string
+    {
+        $breaks = static fn (string $text): string => str_replace("\r\n", "\n", $text);
+        sort($channels);
+        if ($lists !== null) {
+            sort($lists);
+        }
+
+        return json_encode([$name, $channels, $long === null ? null : array_map($breaks, $long), $short === null ? null : $breaks($short), $lists, $places], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /**

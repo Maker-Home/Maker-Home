@@ -12,6 +12,7 @@ use App\ApiClient\WordingVersion;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * `POST /admin/broadcasts/{broadcastId}/tests`: Send a test email or Send a test text on a broadcast's page
  * (docs/design.md MSG-4, MSG-8, sendBroadcastTest): one version of the saved broadcast, sent at once to the person
  * alone and recorded as a test, with the idempotency key the page drew. The page names nobody else, so the
- * call names no person. A test that could not be sent is the API's refusal, drawn beside its press, and is
+ * call names no person. It sends the saved text, not what is typed and not saved, as More says over it. A
+ * test that could not be sent is the API's refusal, said under the page's head, and is
  * never said to be sent; the refusal keeps the key that was sent, so after an answer whose outcome is not
  * known the press repeats that sending ({@see IdempotencyKeys}).
  */
@@ -56,7 +58,7 @@ final readonly class SendBroadcastTest
      */
     public function __invoke(Request $request, string $broadcastId): RedirectResponse
     {
-        $page = $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId]);
+        $page = $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId, ...OpenedFrom::kept($request)]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'version') ?? '');
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
         if ($version === null || $key === null) {

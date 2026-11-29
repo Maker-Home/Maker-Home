@@ -2,14 +2,17 @@
 
 /*
  * The admin screens of broadcasts (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8), under /admin/broadcasts behind the
- * sign-in door: the list, the form that makes or changes one, a broadcast's page with its preview, its tests,
- * the window that sends it, its cancel and its delete. Whether the person may use them is the API's
- * answer. The send asks for a recent reauthentication, and its form is sent again after it.
+ * sign-in door: the list; New broadcast, a page that is its form, and its Create; a broadcast's page, which is
+ * its form while it is a draft, and its Save; its preview, its tests, the window that sends it, its cancel and
+ * its delete. Whether the person may use them is the API's answer. The send asks for a recent
+ * reauthentication: the window's form is sent to the window's own address, so the dialog is drawn over the
+ * window, and its answer sends the form again.
  */
 
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Broadcasts\CancelBroadcastSend;
+use App\Http\Controllers\Admin\Broadcasts\ChangeBroadcast;
 use App\Http\Controllers\Admin\Broadcasts\ListBroadcasts;
 use App\Http\Controllers\Admin\Broadcasts\PreviewBroadcast;
 use App\Http\Controllers\Admin\Broadcasts\RemoveBroadcast;
@@ -29,8 +32,7 @@ Route::prefix('admin/broadcasts')->middleware(RequireSignIn::ALIAS)->name('admin
     Route::get('/new', ShowBroadcastForm::class)->name('create');
     Route::post('/', SaveBroadcast::class)->name('store');
     Route::get('/{broadcastId}', ShowBroadcast::class)->where('broadcastId', $id)->name('show');
-    Route::get('/{broadcastId}/edit', ShowBroadcastForm::class)->where('broadcastId', $id)->name('edit');
-    Route::patch('/{broadcastId}', SaveBroadcast::class)->where('broadcastId', $id)->name('change');
+    Route::patch('/{broadcastId}', ChangeBroadcast::class)->where('broadcastId', $id)->name('change');
     Route::delete('/{broadcastId}', RemoveBroadcast::class)->where('broadcastId', $id)->name('remove');
     Route::post('/{broadcastId}/previews', PreviewBroadcast::class)->where('broadcastId', $id)->name('preview');
     Route::post('/{broadcastId}/tests', SendBroadcastTest::class)->where('broadcastId', $id)->name('test');

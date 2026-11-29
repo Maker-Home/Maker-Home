@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * what the list declares ({@see BroadcastsList}): its address is read by the list's reader, and the API is
  * asked with that. Over the list stands the list's bar ({@see ListBars}) with Status, sent by its Apply,
  * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended.
- * New broadcast opens its form in a modal and is drawn disabled for a person who may not write broadcasts.
+ * Each row leads to its page with the list's address, so that page steps through the list. New broadcast leads to its page and is drawn disabled for a person who may not write broadcasts.
  */
 final readonly class ListBroadcasts
 {
@@ -73,6 +73,7 @@ final readonly class ListBroadcasts
         return new Response($this->views->make('admin.broadcasts.index', [
             'broadcasts' => $broadcasts,
             'bar' => $bar,
+            'from' => $this->bars->from($list, $query),
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,

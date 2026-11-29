@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Announcements;
 
-use App\Contracts\RateLimits\RefusedPermissions;
-use App\Enums\Announcements\AnnouncementStatus;
-use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Announcements\ListAnnouncementsRequest;
 use App\Http\Resources\Announcements\Announcement;
-use App\Services\Announcements\AnnouncementAnswers;
-use App\Services\Announcements\AnnouncementBook;
-use App\Services\RateLimits\AfterTransactions;
+use App\Services\Announcements\AnnouncementList;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -30,17 +24,9 @@ use App\Support\Refusal;
 final readonly class ListAnnouncements
 {
     /**
-     * @param  AnnouncementBook  $announcements  The announcements.
-     * @param  AnnouncementAnswers  $answers  Who reads which, and the answer for each.
-     * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  AnnouncementList  $list  The list as the caller is given it.
      */
-    public function __construct(
-        private AnnouncementBook $announcements,
-        private AnnouncementAnswers $answers,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
-    ) {}
+    public function __construct(private AnnouncementList $list) {}
 
     /**
      * One page of them.
@@ -52,22 +38,6 @@ final readonly class ListAnnouncements
      */
     public function __invoke(ListAnnouncementsRequest $request): Page|Refusal
     {
-        $caller = Caller::of($request);
-        $readsAll = $this->answers->readsAll($caller);
-        $status = $request->status();
-        if ($status !== null && $status !== AnnouncementStatus::Current && ! $readsAll) {
-            $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
-            });
-
-            return StandardRefusals::permissionMissing(Permission::MessagesBroadcastView);
-        }
-        $everyoneOnly = ! $readsAll && ! $caller->isSomebody(AddressFacts::of($request));
-        $page = $this->announcements->page($request->page(), $readsAll ? $status : AnnouncementStatus::Current, $everyoneOnly);
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return $page->withItems($this->answers->of($page->items, $caller, $readsAll));
+        return $this->list->page($request->status(), Caller::of($request), AddressFacts::of($request), $request->page());
     }
 }

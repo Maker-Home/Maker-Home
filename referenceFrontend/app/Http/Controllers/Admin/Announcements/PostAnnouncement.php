@@ -16,15 +16,17 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/announcements`: post an announcement, from its confirm (docs/design.md MSG-12,
- * postAnnouncement), and go to its page. Starts and Ends are read again as the confirm read them
- * ({@see AnnouncementInput::toPost()}). The form's one idempotency key goes with it, so a second press,
- * or the form sent again after the dialog that confirms it is you, is answered as the first and sends
- * nothing twice. The API asks for a recent reauthentication: the browser then goes to that dialog, whose
- * one answer sends this form again as it was ({@see FormOutcome::refused()}). A refusal goes back to the
- * form in the API's words, with what was typed and ticked put back, and nothing is posted. The confirm's
- * Back is sent here too (`press` = {@see self::BACK}), so the modal, which sends a form to its own address,
- * takes it: it posts nothing, and draws the form again with what was typed and the same key.
+ * `POST /admin/announcements/new`: post an announcement, from its review (docs/design.md MSG-12,
+ * postAnnouncement), and go to its page. It is the New page's own address, which GET opens as that page, so
+ * the dialog that confirms it is the person is drawn over the New page, and its Cancel draws that page with
+ * what was typed and the same key. Starts and Ends are read again as the review read them
+ * ({@see AnnouncementInput::toPost()}). The form's one idempotency key goes with it, so a second press, a
+ * reload of the review, or the form sent again after the dialog, is answered as the first and sends nothing
+ * twice. The API asks for a recent reauthentication: the browser then goes to that dialog, whose one answer
+ * sends this form again as it was ({@see FormOutcome::refused()}). A refusal goes back to the New page in the
+ * API's words, with what was typed and ticked put back, and nothing is posted. The review's Back is sent
+ * here too (`press` = {@see self::BACK}): it posts nothing, and draws the New page again with what was typed
+ * and the same key.
  */
 final readonly class PostAnnouncement
 {

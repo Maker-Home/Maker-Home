@@ -5408,6 +5408,26 @@ final class ApiPool
     }
 
     /**
+     * Read where a broadcast stands in the list of broadcasts.
+     *
+     * `GET /api/v1/broadcasts/{broadcastId}/neighbors`, permission messages.broadcast.view.
+     *
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readBroadcastNeighbors(string $broadcastId, ?BroadcastStatus $status = null): PendingCall
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readBroadcastNeighbors', strtr('/api/v1/broadcasts/{broadcastId}/neighbors', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the announcements, the newest start first.
      *
      * `GET /api/v1/announcements`, public.
@@ -5450,6 +5470,26 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readAnnouncement', strtr('/api/v1/announcements/{announcementId}', ['{announcementId}' => rawurlencode((string) $announcementId)]), [], [],
             static fn (Response $response): Announcement => Announcement::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read where an announcement stands in the list of announcements.
+     *
+     * `GET /api/v1/announcements/{announcementId}/neighbors`, public.
+     *
+     * @param  string  $announcementId  The announcement's id.
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readAnnouncementNeighbors(string $announcementId, ?AnnouncementStatus $status = null): PendingCall
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readAnnouncementNeighbors', strtr('/api/v1/announcements/{announcementId}/neighbors', ['{announcementId}' => rawurlencode((string) $announcementId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

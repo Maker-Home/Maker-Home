@@ -16,8 +16,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of announcements (docs/design.md MSG-12): the list, an announcement's page, the form
- * of a new one with its confirm, and the form that changes one, in routes/web/adminAnnouncements.php. The
+ * The admin screens of announcements (docs/design.md MSG-12): the list, an announcement's page, which is its
+ * form, and New announcement with its review, in routes/web/adminAnnouncements.php. The
  * menu offers the Announcements page in the Communications group, after Broadcasts, to every admin, since
  * its read, listAnnouncements, answers the current announcements to anyone; what only a reader of every
  * broadcast is shown (another status, where one went) is drawn disabled; the list registers its declaration

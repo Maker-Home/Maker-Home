@@ -106,7 +106,8 @@ final class OpenedFrom
 
     /**
      * The place a page was opened from, as its query carries it, to keep in the address of each link and
-     * press of the page: a list's address or another page's, where given.
+     * press of the page: a list's address or another page's, where given. Nothing checks it but its length, so
+     * it is only a query value: the address a press goes to is {@see self::afterGone()}.
      *
      * @param  Request  $request  The page's or the press's request.
      * @return array<string, string>
@@ -122,7 +123,7 @@ final class OpenedFrom
      * The place a page was opened from, as {@see kept()} gives it from the query, or, where the query carries
      * none, as the form carries it among its fields: a form sent again after the dialog that confirms it is the
      * person comes to the bare address, its fields kept. It is passed on only as a query value, and believed
-     * only where a page reads it as its way back.
+     * only where a page reads it as its way back. It is never an address to go to: that is {@see self::afterGone()}.
      *
      * @param  Request  $request  The press, or the form sent again after the dialog.
      * @return array<string, string>
@@ -136,6 +137,24 @@ final class OpenedFrom
         }
 
         return [ListAddress::FIELD => $sent];
+    }
+
+    /**
+     * Where the browser goes once the record a press was made on is gone (deleted, retired), so its page can
+     * be no way back: the place the record's page was opened from, as the press's query carries it, where it
+     * is believed ({@see self::believed()}: a path of this site under `/admin/`, with no `.` or `..` step,
+     * never a scheme or a host); the fallback given otherwise. The one way a press reads that place as an
+     * address to go to: everywhere else it is passed on only as a query value ({@see self::kept()}).
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $fallback  Where to go where the place is not believed or not given, as a path of this site.
+     * @return string The place, a path of this site with its query, or the fallback.
+     */
+    public static function afterGone(Request $request, string $fallback): string
+    {
+        $from = FormInput::query($request, ListAddress::FIELD);
+
+        return $from !== null && self::believed($from) ? $from : $fallback;
     }
 
     /**

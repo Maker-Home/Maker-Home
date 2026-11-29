@@ -930,6 +930,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>The space is open\.</textarea>#', $html, 'What was typed comes back.');
         $this->assertStringContainsString('name="channels[text]" value="1" checked', $html);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $html, 'With the tag it was sent with.');
+        $this->assertStringContainsString('name="'.IdempotencyKeys::FIELD.'" value="'.self::KEY.'"', $html, 'With the key it was sent with, so a second press lifts once.');
         $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, 'liftHead'));
         $this->assertStringContainsString('href="'.self::page().'?'.self::kept().'" title="Back to the closure" data-testid="back"', InPlace::part($html, 'liftHead'));
         $this->assertCount(1, $this->api->callsTo('POST', self::liftPath()), 'Nothing is sent again.');

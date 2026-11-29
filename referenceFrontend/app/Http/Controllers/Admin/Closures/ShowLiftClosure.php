@@ -33,8 +33,8 @@ use Illuminate\Http\Response;
  * ({@see AnnouncementTransports}). It carries the closure's version tag and one idempotency key, which its
  * review carries on to the press that lifts it ({@see ReviewLiftClosure}), and is drawn disabled with the
  * words of {@see ClosurePermission} where the person may not lift it. A closure lifted already goes to its
- * page. The review's Back, a fault the review found in Ends, and a refusal draw it again with what was typed
- * and the key it had.
+ * page. The review's Back, a fault the review found in Ends, a refusal, and the dialog that confirms it is the
+ * person cancelled, draw it again with what was typed and the key it had.
  */
 final readonly class ShowLiftClosure
 {
@@ -102,7 +102,8 @@ final readonly class ShowLiftClosure
             return new RedirectResponse($page, 303);
         }
         $refused = $request->session()->get(AdminFeedback::REFUSAL);
-        $again = $request->isMethod('POST') || AdminFeedback::formOf(is_array($refused) ? $refused : null) === LiftClosure::FORM;
+        $again = $request->isMethod('POST') || AdminFeedback::formOf(is_array($refused) ? $refused : null) === LiftClosure::FORM
+            || $request->session()->get(AdminFeedback::SENT_BACK) === LiftClosure::FORM;
         $keptKey = $typed !== null && preg_match('/^[0-9a-f]{32}$/', $typed->idempotencyKey) === 1 && $again ? $typed->idempotencyKey : null;
         $transports = $this->transports->read();
 

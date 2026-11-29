@@ -79,8 +79,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FORMS_NOT_MOVED = [
-        'admin/announcements/form.blade.php',
-        'admin/broadcasts/form.blade.php',
         'admin/directorySyncs/form.blade.php',
         'admin/keys/new.blade.php',
         'admin/mailingLists/form.blade.php',
@@ -95,8 +93,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array HEAD_NOT_MOVED = [
-        'admin/announcements/show.blade.php',
-        'admin/broadcasts/show.blade.php',
         'admin/clients/show.blade.php',
         'admin/feedback/show.blade.php',
         'admin/hooks/delivery.blade.php',
@@ -118,8 +114,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array FIELDS_NOT_MOVED = [
-        'admin/announcements/show.blade.php',
-        'admin/broadcasts/show.blade.php',
         'admin/clients/show.blade.php',
         'admin/hooks/subscription.blade.php',
         'admin/keys/show.blade.php',
@@ -135,8 +129,6 @@ final class RecordPagesTest extends TestCase
      * @var list<string>
      */
     private const array STEPS_NOT_MOVED = [
-        'admin/announcements/show.blade.php',
-        'admin/broadcasts/show.blade.php',
         'admin/clients/show.blade.php',
         'admin/feedback/show.blade.php',
         'admin/hooks/delivery.blade.php',

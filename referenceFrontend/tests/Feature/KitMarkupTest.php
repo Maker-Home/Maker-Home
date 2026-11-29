@@ -85,7 +85,7 @@ final class KitMarkupTest extends TestCase
         ],
         'field' => [
             'admin/announcements/fields.blade.php',
-            'admin/broadcasts/form.blade.php',
+            'admin/broadcasts/fields.blade.php',
             'admin/certifications/fields.blade.php',
             'admin/clients/registered.blade.php',
             'admin/courses/fields.blade.php',

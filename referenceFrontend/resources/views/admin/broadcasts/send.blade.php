@@ -7,9 +7,10 @@
     Now or At a set time, with the date and time in the organization's time, as the event form takes a
     start. The press is Send now (the window's Save) or Schedule, as When is chosen; formFits.js shows the
     one that fits, and with script off both are drawn and the server takes only the one When asks for. A
-    refusal is drawn at the top in the server's words, the field it names marked. It is a form's own page
-    (<x-modal-page>): the broadcast's page opens it in a modal, whose save redraws the page's status, actions
-    and results; where the send asks the person to confirm it is them, the one dialog takes over and its
+    refusal is drawn at the top in the server's words, the field it names marked. It sends the saved text, and
+    says so. It is a form's own page (<x-modal-page>): Send in More on the broadcast's page opens it in a modal,
+    whose save redraws the page's head, fields and results; its addresses keep the place the broadcast's page was
+    opened from ($kept), which it also carries among its fields; where the send asks the person to confirm it is them, the one dialog takes over and its
     answer sends this form again.
 --}}
 @use('App\ApiClient\BroadcastStatus')
@@ -27,9 +28,12 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="sendBroadcast" testid="sendForm" save="Send now" save-shown-when="when:now" method="put"
-                  :back="route('admin.broadcasts.show', ['broadcastId' => $broadcast->id])" :action="route('admin.broadcasts.order', ['broadcastId' => $broadcast->id])"
+                  :back="route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$kept])" :action="route('admin.broadcasts.order', ['broadcastId' => $broadcast->id, ...$kept])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Broadcasts\SendBroadcast::FORM, $broadcast->etag)">
-        <x-slot:line>Nothing is sent until you press Send now or Schedule.</x-slot:line>
+        <x-slot:line>Nothing is sent until you press Send now or Schedule. It sends the saved text.</x-slot:line>
+        @foreach ($kept as $name => $value)
+            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+        @endforeach
         <dl class="row mb-3" data-testid="sendFacts">
             <dt class="col-4">Subject</dt>
             <dd class="col-8" data-testid="sendSubject">{{ $broadcast->longVersion?->subject ?? '—' }}</dd>

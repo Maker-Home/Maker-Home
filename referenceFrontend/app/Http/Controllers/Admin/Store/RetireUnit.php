@@ -61,7 +61,8 @@ final readonly class RetireUnit
      * The item's page the browser goes to once the unit is gone, with the way back the unit's page was opened
      * with: that address itself where it is this item's page, which carries the item page's own way back (the
      * Store and its stepping); the item's page with it as its way back where it is another page; the item's
-     * page stepping through the Store where the unit's page was opened from nowhere. The address always
+     * page stepping through the Store where the unit's page was opened from nowhere, or from a place not
+     * believed ({@see OpenedFrom::afterGone()}). The address always
      * carries a way back, so the item's page never takes the deleted unit's page, its Referer, for one.
      *
      * @param  Request  $request  The press, with where the unit's page was opened from.
@@ -70,12 +71,8 @@ final readonly class RetireUnit
     private function itemPage(Request $request, string $itemId): string
     {
         $item = $this->urls->route('admin.store.show', ['itemId' => $itemId], false);
-        $from = OpenedFrom::kept($request)[ListAddress::FIELD] ?? null;
-        $parts = ListAddress::parts($from);
-        if ($from !== null && $parts !== null && ($parts['path'] ?? '') === $item) {
-            return $this->urls->to($from);
-        }
+        $back = OpenedFrom::afterGone($request, $this->urls->route('admin.store.index', [], false));
 
-        return $this->urls->to($item).'?'.http_build_query([ListAddress::FIELD => $parts !== null ? $from : $this->urls->route('admin.store.index', [], false)]);
+        return parse_url($back, PHP_URL_PATH) === $item ? $this->urls->to($back) : $this->urls->to($item).'?'.http_build_query([ListAddress::FIELD => $back]);
     }
 }

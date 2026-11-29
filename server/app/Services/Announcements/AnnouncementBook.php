@@ -31,6 +31,7 @@ use App\Support\Announcements\AnnouncementText;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Announcements\CheckedAnnouncement;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
@@ -363,8 +364,7 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * One page of the announcements, the newest start first. Where each stands is
-     * {@see Announcement::status()}'s rule, kept here as query conditions.
+     * One page of the announcements, the newest start first.
      *
      * @param  PageRequest  $request  The page asked for.
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
@@ -372,6 +372,37 @@ final readonly class AnnouncementBook
      * @return Page<Announcement>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(PageRequest $request, ?AnnouncementStatus $status, bool $everyoneOnly): Page|Refusal
+    {
+        /** @var Page<Announcement>|Refusal */
+        return $this->pager->page($this->listQuery($status, $everyoneOnly), $request);
+    }
+
+    /**
+     * An announcement's place in the list as {@see self::page()} gives it, from the same query: the
+     * announcements on either side, its place and the total. One the filters do not keep holds its place by
+     * its start and its row key and is not in the list.
+     *
+     * @param  Announcement  $announcement  The announcement.
+     * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
+     * @return Neighbors<Announcement>
+     */
+    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $everyoneOnly): Neighbors
+    {
+        /** @var Neighbors<Announcement> */
+        return $this->pager->neighbors($this->listQuery($status, $everyoneOnly), $announcement);
+    }
+
+    /**
+     * The list of announcements, as a page of it and an announcement's neighbors both read it: the newest
+     * start first, then the newest made, a total order of columns that hold no null. Where each stands is
+     * {@see Announcement::status()}'s rule, kept here as query conditions.
+     *
+     * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
+     * @return Builder<Model> The pager takes any model's query.
+     */
+    private function listQuery(?AnnouncementStatus $status, bool $everyoneOnly): Builder
     {
         $now = $this->now();
         /** @var Builder<Model> $query The pager takes any model's query. */
@@ -388,8 +419,7 @@ final readonly class AnnouncementBook
             $query->where('website_visibility', AnnouncementWebsiteVisibility::Everyone->value);
         }
 
-        /** @var Page<Announcement>|Refusal */
-        return $this->pager->page($query, $request);
+        return $query;
     }
 
     /**

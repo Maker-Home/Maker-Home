@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Announcements\ChangeAnnouncement;
 use App\Http\Controllers\Api\Announcements\ListAnnouncements;
 use App\Http\Controllers\Api\Announcements\PostAnnouncement;
 use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
+use App\Http\Controllers\Api\Announcements\ReadAnnouncementNeighbors;
 use App\Http\Controllers\Api\Announcements\RetireAnnouncement;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
@@ -68,6 +69,13 @@ Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware
 Route::get('/announcements/{announcementId}', [ReadAnnouncement::class, '__invoke'])->middleware([
     ...$read, AlsoAsks::using('messages.broadcast.view'),
     // One the caller may not read is refused naming the permission to read every broadcast.
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
+// An announcement's place in the list of announcements, read as the list is: anyone steps through what the list
+// gives them, the scheduled or the ended ones alone refused as the list refuses them, and an announcement the
+// caller may not read is refused as reading it is (ADM-1).
+Route::get('/announcements/{announcementId}/neighbors', [ReadAnnouncementNeighbors::class, '__invoke'])->middleware([
+    ...$read, AlsoAsks::using('messages.broadcast.view'),
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::patch('/announcements/{announcementId}', [ChangeAnnouncement::class, '__invoke'])->middleware([

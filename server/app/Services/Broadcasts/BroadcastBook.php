@@ -19,6 +19,7 @@ use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\PostPlaces;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Broadcasts\BroadcastChange;
@@ -351,6 +352,35 @@ final readonly class BroadcastBook
      */
     public function page(PageRequest $request, ?BroadcastStatus $status): Page|Refusal
     {
+        /** @var Page<Broadcast>|Refusal */
+        return $this->pager->page($this->listQuery($status), $request);
+    }
+
+    /**
+     * A broadcast's place in the list as {@see self::page()} gives it, from the same query: the broadcasts on
+     * either side, its place and the total. One the filter does not keep holds its place by its row key and is
+     * not in the list.
+     *
+     * @param  Broadcast  $broadcast  The broadcast.
+     * @param  ?BroadcastStatus  $status  Only broadcasts that stand so; null for all.
+     * @return Neighbors<Broadcast>
+     */
+    public function neighbors(Broadcast $broadcast, ?BroadcastStatus $status): Neighbors
+    {
+        /** @var Neighbors<Broadcast> */
+        return $this->pager->neighbors($this->listQuery($status), $broadcast);
+    }
+
+    /**
+     * The list of broadcasts, as a page of it and a broadcast's neighbors both read it: the newest first, by
+     * row key, which is total and holds no null. Where each stands is {@see Broadcast::status()}'s rule, kept
+     * here as query conditions.
+     *
+     * @param  ?BroadcastStatus  $status  Only broadcasts that stand so; null for all.
+     * @return Builder<Model> The pager takes any model's query.
+     */
+    private function listQuery(?BroadcastStatus $status): Builder
+    {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Broadcast::query()->orderByDesc('id');
         match ($status) {
@@ -362,8 +392,7 @@ final readonly class BroadcastBook
             BroadcastStatus::Draft => $query->whereNull('send_at'),
         };
 
-        /** @var Page<Broadcast>|Refusal */
-        return $this->pager->page($query, $request);
+        return $query;
     }
 
     /**

@@ -11,6 +11,7 @@ use App\ApiClient\SendBroadcastRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -23,9 +24,11 @@ use Illuminate\Http\Request;
  * the date and time typed read in the organization's time. The press must be the one When asks for, so
  * with script off, where both presses are drawn, Schedule never sends at once and Send now never waits.
  * The API asks for a recent reauthentication: the browser then goes to the dialog that confirms it is
- * you, whose one answer sends this form again as it was typed ({@see FormOutcome::refused()}). Done, the
- * browser goes back to the broadcast's page, which the modal redraws in place, saying it was sent or when it
- * is scheduled for. Refused, the window is drawn again with the refusal in the API's words beside its
+ * you, drawn over the window, whose one answer sends this form again as it was typed
+ * ({@see FormOutcome::refused()}). Done, the browser goes back to the broadcast's page, which the modal redraws
+ * in place, saying it was sent or when it is scheduled for. It sends the saved broadcast, which the window
+ * names. Every answer keeps the place the page was opened from, from the query or, after the dialog, from the
+ * form's fields ({@see OpenedFrom::keptOrSent()}). Refused, the window is drawn again with the refusal in the API's words beside its
  * form, and the time typed put back.
  */
 final readonly class SendBroadcast
@@ -61,7 +64,8 @@ final readonly class SendBroadcast
      */
     public function __invoke(Request $request, string $broadcastId): RedirectResponse
     {
-        $window = $this->urls->route('admin.broadcasts.send', ['broadcastId' => $broadcastId]);
+        $kept = OpenedFrom::keptOrSent($request);
+        $window = $this->urls->route('admin.broadcasts.send', ['broadcastId' => $broadcastId, ...$kept]);
         $when = FormInput::text($request, 'when');
         $press = FormInput::sent($request, 'press') ?? self::NOW;
         if (! in_array($when, [self::NOW, self::LATER], true)) {
@@ -89,7 +93,7 @@ final readonly class SendBroadcast
             return $this->outcome->refused($request, $ordered, 'sendBroadcast', self::FORM, $window, ['broadcastId' => $broadcastId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId]), $sendAt === null
+        return $this->outcome->done($request, $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId, ...$kept]), $sendAt === null
             ? 'Sent.'
             : 'Scheduled for '.$this->time->show($ordered->sendAt ?? $sendAt).'.');
     }

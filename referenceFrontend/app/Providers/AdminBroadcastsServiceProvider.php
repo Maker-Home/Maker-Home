@@ -16,8 +16,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of broadcasts (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8): the list, a broadcast's page, its
- * form and the window that sends it, in routes/web/adminBroadcasts.php. The menu offers the Broadcasts page in
+ * The admin screens of broadcasts (docs/design.md MSG-4, MSG-5, MSG-7, MSG-8): the list, a broadcast's page, which
+ * is its form while it is a draft, New broadcast and the window that sends it, in routes/web/adminBroadcasts.php. The menu offers the Broadcasts page in
  * the Communications group, after the mailing lists, to a person who may read broadcasts, and the list of
  * broadcasts registers its declaration (docs/design.md ADM-1).
  */

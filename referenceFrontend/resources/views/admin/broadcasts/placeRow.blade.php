@@ -1,5 +1,5 @@
 {{--
-    One row of a broadcast's chat channels (admin.broadcasts.form, drawn by <x-repeater>): the chat service, a
+    One row of a broadcast's chat channels (admin.broadcasts.fields, drawn by <x-repeater>): the chat service, a
     choice of $transports by name, or its plugin's id typed where they cannot be listed ($transports null),
     and the channel. $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template of an
     empty row; $row its values (`pluginId`, `place`); a fault the refusal names on the row's fields is drawn

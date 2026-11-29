@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\Broadcasts\CreateBroadcast;
 use App\Http\Controllers\Api\Broadcasts\ListBroadcasts;
 use App\Http\Controllers\Api\Broadcasts\PreviewBroadcast;
 use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
+use App\Http\Controllers\Api\Broadcasts\ReadBroadcastNeighbors;
 use App\Http\Controllers\Api\Broadcasts\RemoveBroadcast;
 use App\Http\Controllers\Api\Broadcasts\SendBroadcast;
 use App\Http\Controllers\Api\Broadcasts\SendBroadcastTest;
@@ -62,6 +63,14 @@ Route::post('/broadcasts', [CreateBroadcast::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/broadcasts/{broadcastId}', [ReadBroadcast::class, '__invoke'])->middleware($view);
+// A broadcast's place in the list of broadcasts, read as the list is, under its permission, which is never held
+// under a limit (ADM-1).
+Route::get('/broadcasts/{broadcastId}/neighbors', [ReadBroadcastNeighbors::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'broadcast'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::patch('/broadcasts/{broadcastId}', [ChangeBroadcast::class, '__invoke'])->middleware([
     ...$write,
     DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement, RefusalCode::UnknownReference),

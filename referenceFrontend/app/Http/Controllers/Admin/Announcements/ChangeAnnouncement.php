@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
+use App\ApiClient\Announcement;
 use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeAnnouncementRequest;
@@ -13,6 +14,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,15 +22,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/announcements/{announcementId}`: save an announcement from its form (docs/design.md MSG-12,
- * changeAnnouncement), with the version tag the form was drawn with, and go back to its page, which the
- * modal redraws in place. It sends the title, the body, the website's choice and Ends, and Starts only
- * where the form drew it to be changed and it was changed; each moment sent back as the form showed it
- * keeps that moment ({@see OrganizationTime::fromFieldKeeping()}). An empty Ends, or a moment that cannot be
- * read, goes back to the form beside its field and nothing is sent. The API asks for a recent
- * reauthentication: the browser then goes to that dialog, whose one answer sends this form again as it was
- * ({@see FormOutcome::refused()}). A refusal, one for an announcement that has ended and a save made since
- * by someone else among them, goes back to the form in the API's words, with what was typed put back.
+ * `PATCH /admin/announcements/{announcementId}`: save an announcement from its page, which is its form, by the
+ * head's Save (docs/design.md MSG-12, changeAnnouncement), with the version tag the form was drawn with, and
+ * go back to its page, which the press redraws in place. A form sent as it was drawn (the hidden field
+ * {@see self::DRAWN}, as {@see self::drawn()} writes it) calls nothing. Otherwise it sends the title, the
+ * body, the website's choice and Ends, and Starts only where the form drew it to be changed and it was
+ * changed; each moment sent back as the form showed it keeps that moment
+ * ({@see OrganizationTime::fromFieldKeeping()}). An empty Ends, or a moment that cannot be read, goes back
+ * to the page beside its field and nothing is sent. The API asks for a recent reauthentication: the form is
+ * sent to the page's own address, which GET opens as the page, so the dialog is drawn over the page, and its
+ * one answer sends this form again as it was ({@see FormOutcome::refused()}). A refusal, one for an
+ * announcement that has ended and a save made since by someone else among them, goes back to the page in
+ * the API's words, with what was typed put back. Every answer keeps the place the page was opened from,
+ * from its query or, after the dialog, from the form's fields ({@see OpenedFrom::keptOrSent()}).
  */
 final readonly class ChangeAnnouncement
 {
@@ -37,6 +43,9 @@ final readonly class ChangeAnnouncement
 
     /** The suffix of the field that carries the moment a moment's field showed. */
     public const string SHOWN = 'Shown';
+
+    /** The hidden field of the fields as the form was drawn, as {@see self::drawn()} writes them. */
+    public const string DRAWN = 'drawn';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -55,12 +64,16 @@ final readonly class ChangeAnnouncement
      * Save it.
      *
      * @param  Request  $request  The form: `title`, `body`, `websiteVisibility`, `endsAt`, `startsAt` where it
-     *                            was drawn to be changed, each moment's `…Shown`, and the tag it was drawn with.
+     *                            was drawn to be changed, each moment's `…Shown`, the fields as drawn, and the
+     *                            tag it was drawn with.
      * @param  string  $announcementId  The announcement's id, from the path.
      */
     public function __invoke(Request $request, string $announcementId): RedirectResponse
     {
-        $form = $this->urls->route('admin.announcements.edit', ['announcementId' => $announcementId]);
+        $form = $this->urls->route('admin.announcements.show', ['announcementId' => $announcementId, ...OpenedFrom::keptOrSent($request)]);
+        if (self::typed($request) === FormInput::text($request, self::DRAWN)) {
+            return $this->outcome->done($request, $form, 'Nothing was changed.');
+        }
         $endsAt = $this->moment($request, AnnouncementInput::ENDS);
         if ($endsAt === null) {
             $endsAt = new ShownRefusal(RefusalCode::Malformed->value, AnnouncementInput::NO_END, [AnnouncementInput::ENDS => AnnouncementInput::NO_END]);
@@ -82,7 +95,50 @@ final readonly class ChangeAnnouncement
             return $this->outcome->refused($request, $saved, 'changeAnnouncement', self::FORM, $form, ['announcementId' => $announcementId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.announcements.show', ['announcementId' => $announcementId]), 'Saved.');
+        return $this->outcome->done($request, $form, 'Saved.');
+    }
+
+    /**
+     * The fields of an announcement as its page draws them, written as {@see typed()} writes what a form sends:
+     * its title, its body, its website's choice, Ends, and Starts where the page draws it to be changed, each
+     * moment as its field shows it in the organization's time.
+     *
+     * @param  Announcement  $announcement  The announcement as read.
+     * @param  OrganizationTime  $time  The organization's time, in which the moments are drawn.
+     * @param  bool  $startEditable  Whether Starts is drawn to be changed.
+     */
+    public static function drawn(Announcement $announcement, OrganizationTime $time, bool $startEditable): string
+    {
+        $website = $announcement->websiteVisibility instanceof AnnouncementWebsiteVisibility ? $announcement->websiteVisibility->value : (string) $announcement->websiteVisibility;
+
+        return self::written($announcement->title, $announcement->body, $website, $time->forField($announcement->endsAt), $startEditable ? $time->forField($announcement->startsAt) : null);
+    }
+
+    /**
+     * What the form sends, written as {@see drawn()} writes the fields as drawn.
+     *
+     * @param  Request  $request  The form.
+     */
+    private static function typed(Request $request): string
+    {
+        $starts = $request->request->has(AnnouncementInput::STARTS) ? FormInput::text($request, AnnouncementInput::STARTS) : null;
+
+        return self::written(FormInput::text($request, 'title'), FormInput::text($request, 'body'), FormInput::text($request, AnnouncementInput::WEBSITE), FormInput::text($request, AnnouncementInput::ENDS), $starts);
+    }
+
+    /**
+     * The fields written as one text to compare, the body's line breaks as one, since a browser sends a text
+     * area's breaks as two characters.
+     *
+     * @param  string  $title  The title.
+     * @param  string  $body  The body.
+     * @param  string  $website  The website's choice.
+     * @param  string  $ends  Ends, as its field holds it.
+     * @param  ?string  $starts  Starts, as its field holds it; null where it is not drawn to be changed.
+     */
+    private static function written(string $title, string $body, string $website, string $ends, ?string $starts): string
+    {
+        return json_encode([$title, str_replace("\r\n", "\n", $body), $website, $ends, $starts], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /**

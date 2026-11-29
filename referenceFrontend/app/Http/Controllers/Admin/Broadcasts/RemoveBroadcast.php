@@ -7,15 +7,18 @@ namespace App\Http\Controllers\Admin\Broadcasts;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/broadcasts/{broadcastId}`: Delete a draft, from the box on its page that asks first
- * (docs/design.md MSG-4, removeBroadcast), and go back to the list. A broadcast with a message on record, a test
- * among them, is kept: the API's refusal is drawn beside Delete on the broadcast's page, in its words.
+ * `DELETE /admin/broadcasts/{broadcastId}`: Delete a draft, from the box in More on its page that asks first
+ * (docs/design.md MSG-4, removeBroadcast), and go back to the list: to the list as the page was opened from it,
+ * its filter kept, where it was, or else to Broadcasts, never to the page of the broadcast deleted. A broadcast
+ * with a message on record, a test among them, is kept: the API's refusal is said under the page's head, in
+ * its words, the page keeping the place it was opened from.
  */
 final readonly class RemoveBroadcast
 {
@@ -41,7 +44,7 @@ final readonly class RemoveBroadcast
      */
     public function __invoke(Request $request, string $broadcastId): RedirectResponse
     {
-        $page = $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId]);
+        $page = $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'removeBroadcast', self::FORM, $page);
@@ -51,6 +54,9 @@ final readonly class RemoveBroadcast
             return $this->outcome->refused($request, $removed, 'removeBroadcast', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.broadcasts.index'), 'Deleted.');
+        $list = $this->urls->route(BroadcastsList::ROUTE, [], false);
+        $back = OpenedFrom::afterGone($request, $list);
+
+        return $this->outcome->done($request, $this->urls->to(parse_url($back, PHP_URL_PATH) === $list ? $back : $list), 'Deleted.');
     }
 }

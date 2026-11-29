@@ -13431,6 +13431,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a broadcast stands in the list of broadcasts.
+     *
+     * `GET /api/v1/broadcasts/{broadcastId}/neighbors`, permission messages.broadcast.view.
+     *
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readBroadcastNeighbors(string $broadcastId, ?BroadcastStatus $status = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/broadcasts/{broadcastId}/neighbors', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Preview a broadcast as its recipients will get it.
      *
      * `POST /api/v1/broadcasts/{broadcastId}/preview`, permission messages.broadcast.edit.
@@ -13617,6 +13641,30 @@ final readonly class ApiClient
         }
 
         return Announcement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read where an announcement stands in the list of announcements.
+     *
+     * `GET /api/v1/announcements/{announcementId}/neighbors`, public.
+     *
+     * @param  string  $announcementId  The announcement's id.
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readAnnouncementNeighbors(string $announcementId, ?AnnouncementStatus $status = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/announcements/{announcementId}/neighbors', ['{announcementId}' => rawurlencode((string) $announcementId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

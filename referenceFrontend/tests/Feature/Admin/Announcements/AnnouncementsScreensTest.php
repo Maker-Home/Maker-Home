@@ -9,21 +9,28 @@ use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
 use App\Http\Controllers\Admin\Announcements\AnnouncementWords;
 use App\Http\Controllers\Admin\Announcements\ShowAnnouncement;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Reauthentications;
+use App\Support\Admin\Lists\ListAddress;
 use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The announcement screens (docs/design.md MSG-12), with the client faked, so nothing is posted or sent
- * anywhere: the menu entry and who is offered it; the list with its columns and its status filter; the
- * form's Starts, Ends and Website, its ticks from the transports, their places and their persistent places,
- * a transport whose places cannot be read, and transports that cannot be read; the confirm, which says when
- * and names each tick and calls nothing, and a fault in Starts or Ends drawn on the form; the post, sent with
- * the form's one key, the same on a second press, again after the dialog that confirms it is you, and
- * refused in place; the announcement's page with where it went and each persistent place's state; Edit with
- * its moments, its version tag, an ended one and a stale save; Retire; and each control drawn disabled for a
- * person who may not post announcements, or because it has ended.
+ * The announcement screens (docs/design.md MSG-12, ADM-1), with the client faked, so nothing is posted or sent
+ * anywhere: the menu entry and who is offered it; the list with its columns and its status filter, its rows
+ * leading to the pages with the list's address; New announcement, a page under the record head with Back
+ * alone and Post, its Starts, Ends and Website, its ticks from the transports, their places and their
+ * persistent places, a transport whose places cannot be read, and transports that cannot be read; the review,
+ * a page of its own, which says when and names each tick and calls nothing, a fault in Starts or Ends drawn on
+ * the New page, and a review posted by a person who may not post; the post, sent with the form's one key, the
+ * same on every press, again after the dialog that confirms it is you drawn over the New page, the dialog
+ * cancelled, and refused on the New page; the announcement's page, which is its form, with where it went and
+ * each persistent place's state, stepping through the list; its Save with its moments, its version tag, a form
+ * sent unchanged, the dialog, an ended one and a stale save; Delete in More; and each control drawn disabled for
+ * a person who may not post or change announcements, or left out because it has ended.
  */
 final class AnnouncementsScreensTest extends AdminScreenTestCase
 {
@@ -98,10 +105,9 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['<th scope="col">Title</th>', '<th scope="col">Starts</th>', '<th scope="col">Ends</th>', '<th scope="col">Status</th>'], false);
         $page->assertSeeInOrder(['Open house', '20 Jan 2030, 18:00', '27 Jan 2030, 18:00', 'Scheduled', 'Shop closed Saturday', '15 Jan 2030, 09:30', '22 Jan 2030, 09:30', 'Current', 'Old news', 'Ended']);
         $page->assertDontSee('Sample Poster')->assertDontSee('<th scope="col">Posted</th>', false)->assertDontSee('<th scope="col">Where</th>', false);
-        $page->assertSee('href="http://localhost/admin/announcements/'.A::id('sent').'"', false);
+        $page->assertSee('href="http://localhost/admin/announcements/'.A::id('sent').'?'.ListAddress::FIELD.'=%2Fadmin%2Fannouncements"', false);
         $page->assertSee('cursor=nextAnnouncements', false);
-        $page->assertSee('data-testid="newAnnouncement">New announcement</a>', false);
-        $page->assertSeeInOrder(['Scheduled', 'Current', 'Ended']);
+        $page->assertSee('href="http://localhost/admin/announcements/new" data-testid="newAnnouncement">New announcement</a>', false);
         $filtered->assertSee('No announcements');
         $this->assertSame(['status' => 'ended', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/announcements')[1]['query']);
     }
@@ -110,8 +116,14 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.broadcast.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/announcements')->assertOk(), 'newAnnouncement');
+        $page = (string) $this->get('/admin/announcements/new')->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($page, 'announcementNewHead'), 'save');
+        $this->assertMatchesRegularExpression('#<fieldset disabled class="mh-record__fields">#', $page, 'The fields are drawn disabled.');
+        $this->assertStringContainsString('data-testid="announcementNoPermission">'.NoPermission::WORDS.'</div>', $page);
     }
 
     public function test_the_form_asks_starts_filled_with_now_ends_and_the_website_and_offers_each_channel_place_and_persistent_place(): void
@@ -132,7 +144,13 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['New announcement', 'Title', 'Body', '*text*', 'Starts', 'Ends', 'Website', 'Everyone', 'Signed in only', 'Send to',
+        $head = InPlace::part($html, 'announcementNewHead');
+        $this->assertStringContainsString('href="http://localhost/admin/announcements" title="Back to Announcements" data-testid="back"', $head, 'Back alone leads to Announcements.');
+        $this->assertMatchesRegularExpression('#form="announcementNewForm"[^>]*data-testid="save">Post</button>#', $head);
+        $this->assertStringNotContainsString('data-testid="discard"', $head, 'A new record\'s page has no Discard.');
+        $this->assertMatchesRegularExpression('#<form id="announcementNewForm"[^>]*action="http://localhost/admin/announcements/review" data-mh-page#', $html);
+        $this->assertStringNotContainsString('mh-modal-page', $html, 'It is a page, not a modal.');
+        $page->assertSeeInOrder(['New announcement', 'Nothing is posted or sent until you confirm.', 'Title', 'Body', '*text*', 'Starts', 'Ends', 'Website', 'Everyone', 'Signed in only', 'Send to',
             'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts',
             'Sample chat', '#general', '#shop-news', 'Persistent places', '#general description (added after what it holds, 250 characters in all)',
             'Sample chat three', '#random', 'Sample chat two', 'The chat service did not answer. Try again in a minute.'], false);
@@ -148,7 +166,6 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="persistentPlaces[]" value="'.e((new AnnouncementPlace(A::id('chat'), 'C0001', '#general', 'Sample chat'))->value()).'"', $html);
         $this->assertSame(1, substr_count($html, 'name="persistentPlaces[]"'));
         $this->assertSame(1, preg_match_all('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html), 'The form carries one key.');
-        $this->assertStringContainsString('action="http://localhost/admin/announcements/review"', $html);
     }
 
     public function test_where_the_transports_cannot_be_read_the_form_says_so_and_still_asks_the_rest(): void
@@ -174,15 +191,16 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'It is shown from now until 22 Jan 2030, 09:30 UTC.', 'It is shown on the website to everyone, visitors included.',
             'It is sent by email to every member in good standing.', 'It is sent by text to every member who agreed to texts.',
             'It is posted to #general on Sample chat.', 'It is kept in #general description on Sample chat until it ends.', 'What is sent can&#039;t be taken back.'], false);
-        $page->assertDontSee('homepage');
+        $page->assertDontSee('homepage')->assertDontSee('mh-modal-page', false);
         $later->assertSeeInOrder(['It is shown from 16 Jan 2030, 18:00 UTC until 22 Jan 2030, 09:30 UTC.', 'It is shown on the website to everyone signed in.']);
         $page->assertSee('<input type="hidden" name="idempotencyKey" value="'.self::KEY.'">', false);
-        $page->assertSee('action="http://localhost/admin/announcements"', false);
+        $page->assertSee('action="http://localhost/admin/announcements/new" data-mh-page', false);
+        $page->assertSee('data-testid="reviewPost">Post</button>', false)->assertSee('name="press" value="back"', false);
         $page->assertSee('<input type="hidden" name="channels[text]" value="1">', false);
         $page->assertSee('<input type="hidden" name="endsAt" value="'.self::ENDS_TYPED.'">', false);
         $page->assertSee('<input type="hidden" name="websiteVisibility" value="everyone">', false);
         $page->assertSee('name="persistentPlaces[]"', false);
-        $this->assertSame([], array_filter(array_slice($this->api->calls, $calls), static fn (array $call): bool => str_contains($call['path'], 'announcements') || str_contains($call['path'], 'messageTransports')), 'The confirm asks nothing of the API.');
+        $this->assertSame([], array_filter(array_slice($this->api->calls, $calls), static fn (array $call): bool => str_contains($call['path'], 'announcements') || str_contains($call['path'], 'messageTransports')), 'The review asks nothing of the API.');
     }
 
     public function test_an_empty_ends_or_a_moment_that_cannot_be_read_is_drawn_on_the_form_with_what_was_typed_and_no_confirm(): void
@@ -191,15 +209,16 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
         $form = url('/admin/announcements/new');
 
-        $this->post('/admin/announcements/review', [...self::typed(), 'endsAt' => ''], InPlace::fromModal(url('/admin/announcements')))->assertRedirect($form);
+        $this->from($form)->post('/admin/announcements/review', [...self::typed(), 'endsAt' => ''])->assertRedirect($form);
         $noEnd = (string) $this->get($form)->assertOk()->getContent();
-        $this->post('/admin/announcements/review', [...self::typed(), 'startsAt' => 'Saturday'], InPlace::fromModal(url('/admin/announcements')))->assertRedirect($form);
+        $this->from($form)->post('/admin/announcements/review', [...self::typed(), 'startsAt' => 'Saturday'])->assertRedirect($form);
         $unread = (string) $this->get($form)->assertOk()->getContent();
-        $this->post('/admin/announcements', [...self::typed(), 'endsAt' => ''])->assertRedirect($form);
+        $this->post('/admin/announcements/new', [...self::typed(), 'endsAt' => ''])->assertRedirect($form);
 
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="announcement-endsAt".*Give the date and time it ends\.#s', $noEnd);
         $this->assertStringContainsString('value="Shop closed Saturday"', $noEnd);
         $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $noEnd, 'The form keeps its key.');
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part($noEnd, 'announcementNewHead'));
         $this->assertStringNotContainsString('Post this announcement?', $noEnd);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="announcement-startsAt" name="startsAt"\s+value="Saturday"#', $unread);
         $this->assertStringContainsString('Give a date and a time, or leave it empty.', $unread);
@@ -210,13 +229,16 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->travelTo(new \DateTimeImmutable(A::MOMENT));
-        $list = url('/admin/announcements');
+        $review = url('/admin/announcements/review');
+        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
         $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
         $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
 
-        $this->call('POST', '/admin/announcements', self::typed(), [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+        $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE))->assertSessionHas(AdminFeedback::DONE, 'Posted.');
         $this->travelTo(new \DateTimeImmutable('2030-01-15T21:10:07Z'));
-        $this->call('POST', '/admin/announcements', self::typed(), [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+        $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE));
+        // Back to the review and press again, or a reload of the review that sends its form again: the same fields, the same key.
+        $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE));
 
         $calls = $this->api->callsTo('POST', '/api/v1/announcements');
         $this->assertSame([
@@ -225,10 +247,29 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001']],
             'persistentPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001']],
         ], $calls[0]['body']);
-        $this->assertSame(self::KEY, $calls[0]['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame(self::KEY, $calls[1]['headers']['Idempotency-Key'] ?? null, 'A second press sends the same key, so the server sends nothing again.');
+        $this->assertSame([self::KEY, self::KEY, self::KEY], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'Every press sends the same key, so the server posts once.');
         $this->assertSame($calls[0]['body'], $calls[1]['body']);
-        $this->assertSame('Posted.', session('admin.done'));
+        $this->assertSame($calls[0]['body'], $calls[2]['body']);
+    }
+
+    public function test_the_key_the_new_page_draws_is_carried_by_the_review_into_every_post(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
+        $this->api->fallback('POST', '/api/v1/announcements', 201, self::announcement());
+        $review = url('/admin/announcements/review');
+
+        $keyOf = static fn (string $html): string => preg_match('/name="idempotencyKey" value="([^"]+)"/', $html, $found) === 1 ? $found[1] : '';
+        $drawn = $keyOf((string) $this->get('/admin/announcements/new')->assertOk()->getContent());
+        $carried = $keyOf((string) $this->post('/admin/announcements/review', [...self::typed(), 'idempotencyKey' => $drawn])->assertOk()->getContent());
+        $this->from($review)->post('/admin/announcements/new', [...self::typed(), 'idempotencyKey' => $carried])->assertRedirect(url(self::PAGE));
+        // A second press of Post, as a double click or a reload of the review sends it.
+        $this->from($review)->post('/admin/announcements/new', [...self::typed(), 'idempotencyKey' => $carried])->assertRedirect(url(self::PAGE));
+
+        $this->assertNotSame('', $drawn, 'The New page draws its key.');
+        $this->assertNotSame(self::KEY, $drawn);
+        $this->assertSame([$drawn, $drawn], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/announcements')),
+            'Each post sends the key the New page drew, so the server posts once.');
     }
 
     public function test_a_post_with_a_changed_start_and_no_tick_sends_the_start_and_no_channel_or_place(): void
@@ -236,7 +277,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL, 'America/New_York');
         $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement());
 
-        $this->post('/admin/announcements', ['title' => 'Open late', 'body' => 'Open until ten.', 'idempotencyKey' => self::KEY,
+        $this->post('/admin/announcements/new', ['title' => 'Open late', 'body' => 'Open until ten.', 'idempotencyKey' => self::KEY,
             'startsAt' => '2030-01-16T18:00', 'startsAtShown' => self::NOW_TYPED, 'endsAt' => self::ENDS_TYPED])->assertRedirect(url(self::PAGE));
 
         $this->assertSame(['title' => 'Open late', 'body' => 'Open until ten.', 'endsAt' => '2030-01-22T14:30:00Z', 'websiteVisibility' => 'signedIn', 'startsAt' => '2030-01-16T23:00:00Z'],
@@ -249,9 +290,10 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/messageTransports', 200, A::list([self::transport('mail', 'Sample mail', ['email', 'text']), self::transport('chat', 'Sample chat', ['chatChannel'])]));
         $this->api->answer('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
 
-        $form = (string) $this->post('/admin/announcements', [...self::typed(), 'startsAt' => '2030-01-16T18:00', 'press' => 'back'])->assertOk()->getContent();
+        $form = (string) $this->post('/admin/announcements/new', [...self::typed(), 'startsAt' => '2030-01-16T18:00', 'press' => 'back'])->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/announcements'));
+        $this->assertStringContainsString('data-testid="announcementForm"', $form, 'The New page is drawn again.');
         $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $form);
         $this->assertStringContainsString('value="Shop closed Saturday"', $form);
         $this->assertMatchesRegularExpression('#name="startsAt"\s+value="2030-01-16T18:00"#', $form);
@@ -267,12 +309,19 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_post_is_sent_again_after_the_dialog_that_confirms_it_is_you_once_with_the_same_key(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
+        $this->scriptReauthentication('POST', '/api/v1/announcements', 201, self::announcement());
+        $typed = ['title' => 'Open late', 'body' => 'Open until ten.', 'idempotencyKey' => self::KEY, 'endsAt' => self::ENDS_TYPED, 'channels' => ['email' => '1']];
 
-        $again = $this->sendThroughReauthentication('POST', '/api/v1/announcements', 201, self::announcement(), url('/admin/announcements'), 'POST', '/admin/announcements',
-            ['title' => 'Open late', 'body' => 'Open until ten.', 'idempotencyKey' => self::KEY, 'endsAt' => self::ENDS_TYPED, 'channels' => ['email' => '1']], 'postAnnouncement', []);
+        // The review is a page of its own, posted to, so its address is the Referer a browser sends with Post.
+        $this->from(url('/admin/announcements/review'))->post('/admin/announcements/new', $typed)->assertRedirect(url('/admin/announcements/new'));
+        $this->get('/admin/announcements/new')->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="announcementForm"', false);
+        $sendTo = session(Reauthentications::DIALOG_KEY.'.sendTo');
+        $this->assertSame('/admin/announcements/new', $sendTo, 'The dialog is drawn over the New page, and its answer goes to that address.');
+        $this->from(url('/admin/announcements/new'))->post($sendTo, $this->confirmed())->assertRedirect(url(self::PAGE))->assertSessionHas(AdminFeedback::DONE, 'Posted.');
 
-        $again->assertRedirect(url(self::PAGE));
+        $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
+        $this->assertSame(['operationId' => 'postAnnouncement', 'pathParameters' => []], $begun);
         $calls = $this->api->callsTo('POST', '/api/v1/announcements');
         $this->assertSame([self::KEY, self::KEY], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls));
         $this->assertSame($calls[0]['body'], $calls[1]['body']);
@@ -294,13 +343,14 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
         $drawn = [];
         foreach ($refusals as $ignored) {
-            $this->from(url('/admin/announcements'))->post('/admin/announcements', self::typed(), InPlace::fromModal(url('/admin/announcements')))->assertRedirect(url('/admin/announcements/new'));
+            $this->from(url('/admin/announcements/review'))->post('/admin/announcements/new', self::typed())->assertRedirect(url('/admin/announcements/new'));
             $drawn[] = (string) $this->get('/admin/announcements/new')->assertOk()->getContent();
         }
 
         foreach ($refusals as $index => [$status, $refusal]) {
-            $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*'.preg_quote(htmlspecialchars($refusal['error']['message'], ENT_QUOTES), '#').'#s', $drawn[$index]);
+            $this->assertMatchesRegularExpression('#data-testid="announcementRefused".*'.preg_quote(htmlspecialchars($refusal['error']['message'], ENT_QUOTES), '#').'#s', $drawn[$index]);
             $this->assertStringContainsString('value="Shop closed Saturday"', $drawn[$index]);
+            $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $drawn[$index]);
             $this->assertStringContainsString('name="websiteVisibility" value="everyone" checked', $drawn[$index]);
             $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPlace"#', $drawn[$index]);
             $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPersistent"#', $drawn[$index]);
@@ -310,30 +360,44 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertCount(3, $this->api->callsTo('POST', '/api/v1/announcements'), 'Each press is sent once, and nothing more.');
     }
 
-    public function test_the_page_shows_the_text_drawn_with_its_marks_and_where_it_went_with_its_period_each_place_and_state_read_again_while_sending(): void
+    public function test_the_page_is_its_form_under_the_head_with_where_it_went_after_it_and_delete_in_more(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast'),
-            'body' => "# Clean-up\nThe shop is closed for a *clean-up*.\n<script>alert(1)</script> [Details](https://example.org/news) [Bad](javascript:alert(1))",
+            'body' => "# Clean-up\nThe shop is closed for a *clean-up*.",
             'persistentPlaces' => [self::persistent('C0001', '#general', 'shown')]]));
         $this->api->answer('GET', '/api/v1/broadcasts/'.A::id('broadcast'), 200, self::broadcast());
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $text = InPlace::part($page, 'announcementText');
-        $this->assertStringContainsString('<h3 class="mt-3">Clean-up</h3>', $text);
-        $this->assertStringContainsString('<em>clean-up</em>', $text);
-        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $text);
-        $this->assertStringContainsString('<a href="https://example.org/news" rel="noopener noreferrer">Details</a>', $text);
-        $this->assertStringNotContainsString('href="javascript', $text);
+        $head = InPlace::part($page, 'announcementHead');
+        $this->assertStringContainsString('Shop closed Saturday', $head);
+        $this->assertMatchesRegularExpression('#data-testid="status">Current<.*Posted <time[^>]*>15 Jan 2030, 09:30 UTC</time>\s*by Sample Poster#s', $head);
+        $this->assertMatchesRegularExpression('#href="\#announcementSection"[^>]*>Announcement<.*href="\#whereSection"[^>]*>Where it went<#s', $head, 'The head links to both sections.');
+        $this->assertStringContainsString('href="http://localhost/admin/announcements" title="Back to Announcements" data-testid="back"', $head, 'Opened any other way, Back alone leads to Announcements.');
+        $this->assertStringContainsString('form="announcementForm"', $head);
+        $this->assertStringContainsString('Delete Shop closed Saturday?', $head, 'Delete is in More.');
+        $this->assertStringContainsString(AnnouncementWords::RETIRE, $head);
+        $form = InPlace::part($page, 'announcementDetails');
+        $this->assertMatchesRegularExpression('#<form id="announcementForm"[^>]*action="http://localhost'.self::PAGE.'"[^>]*data-mh-target="'.ShowAnnouncement::SAVE.'"#', $form);
+        $this->assertStringContainsString('<input type="hidden" name="_method" value="PATCH">', $form);
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form);
+        $this->assertStringContainsString('value="Shop closed Saturday"', $form);
+        $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>\# Clean-up\nThe shop is closed for a \*clean-up\*\.</textarea>#', $form);
+        $this->assertMatchesRegularExpression('#name="startsAt"\s+value="'.self::NOW_TYPED.'"[^>]*disabled#', $form, 'A current one has started.');
+        $this->assertMatchesRegularExpression('#name="endsAt"\s+value="'.self::ENDS_TYPED.'"#', $form);
+        $this->assertStringContainsString('name="websiteVisibility" value="everyone" checked', $form);
+        $this->assertStringNotContainsString('type="checkbox"', $form, 'Where it went is not a field: its ticks are fixed.');
+        $this->assertStringNotContainsString('<em>clean-up</em>', $page, 'No copy of the body is drawn beside its field.');
+        $this->assertStringNotContainsString('data-testid="editAnnouncement"', $page, 'The fields are open: there is no Edit.');
         $where = InPlace::part($page, 'announcementWhere');
         $this->assertStringNotContainsString('data-mh-read-again', $where, 'Where it went does not read itself again.');
-        $this->assertMatchesRegularExpression('#Starts.*15 Jan 2030, 09:30.*Ends.*22 Jan 2030, 09:30.*Website.*Everyone.*Email.*300 of 412 sent, 3 failed.*\#general.*Sent.*C0002.*Waiting.*\#general description.*badge bg-success-lt[^>]*>Shown<.*Sending#s', $where);
-        $this->assertStringNotContainsString('Homepage', $where);
+        $this->assertStringNotContainsString('data-mh-read-again', $page);
+        $this->assertMatchesRegularExpression('#Where it went.*Email.*300 of 412 sent, 3 failed.*\#general.*Sent.*C0002.*Waiting.*\#general description.*badge bg-success-lt[^>]*>Shown<.*Sending#s', $where);
+        $this->assertStringNotContainsString('Starts', $where, 'Starts, Ends and Website are fields, not facts drawn again.');
         $this->assertStringNotContainsString('C0001', $where, 'A place with a name shows its name, not its id.');
         $this->assertStringContainsString('href="http://localhost/admin/broadcasts/'.A::id('broadcast').'"', $where);
-        $this->assertStringContainsString('Delete Shop closed Saturday?', InPlace::part($page, 'announcementActions'));
-        $this->assertStringContainsString('What was sent stays sent.', InPlace::part($page, 'announcementActions'));
+        $this->assertSame(1, substr_count($page, '>Where it went</h2>'), 'The section is one card of its own name, drawn once.');
     }
 
     public function test_each_persistent_places_state_is_said_in_words(): void
@@ -370,127 +434,283 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/broadcasts')));
     }
 
-    public function test_edit_and_retire_are_drawn_disabled_for_a_person_who_may_not_post_and_for_an_ended_one_with_when_it_ended(): void
+    public function test_the_fields_save_and_delete_are_drawn_disabled_without_the_permission_and_an_ended_one_has_no_save_and_no_more(): void
     {
         $this->signInHolding(['messages.broadcast.view']);
         $this->api->answer('GET', self::API, 200, self::announcement());
         $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => '2030-01-18T12:00:00Z']));
         $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended']));
 
-        $actions = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementActions');
-        $retired = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementActions');
-        $ended = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementActions');
+        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $retired = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $ended = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        InPlace::assertDisabledIn($actions, 'editAnnouncement');
-        InPlace::assertDisabledIn($actions, 'retireAnnouncement');
+        InPlace::assertDisabledIn(InPlace::part($page, 'announcementHead'), 'save');
+        InPlace::assertDisabledIn(InPlace::part($page, 'announcementHead'), 'retireAnnouncement');
+        $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="announcementFields">\s*<div class="form-hint mb-3" data-testid="announcementNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#', $page);
         foreach ([$retired, $ended] as $over) {
-            InPlace::assertDisabledIn($over, 'editAnnouncement', 'It has ended.');
-            InPlace::assertDisabledIn($over, 'retireAnnouncement', 'It has ended.');
+            $head = InPlace::part($over, 'announcementHead');
+            $this->assertStringNotContainsString('data-testid="save"', $head, 'An ended one has no Save.');
+            $this->assertStringNotContainsString('retireAnnouncement', $head, 'Delete does not apply to an ended one.');
+            $this->assertStringContainsString('<fieldset disabled data-testid="announcementFields">', $over);
         }
-        $this->assertMatchesRegularExpression('#Retired <time datetime="2030-01-18T12:00:00Z">18 Jan 2030, 12:00 UTC</time>\s*\.#', $retired);
-        $this->assertMatchesRegularExpression('#Ended <time datetime="2030-01-22T09:30:00Z">22 Jan 2030, 09:30 UTC</time>\s*\.#', $ended);
+        $this->assertMatchesRegularExpression('#data-testid="retiredAt">Retired <time datetime="2030-01-18T12:00:00Z">18 Jan 2030, 12:00 UTC</time>\s*\.#', $retired);
+        $this->assertMatchesRegularExpression('#data-testid="endedAt">Ended <time datetime="2030-01-22T09:30:00Z">22 Jan 2030, 09:30 UTC</time>\s*\.#', $ended);
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MessagesBroadcastView], function (): void {
             $this->api->answer('GET', self::API, 200, self::announcement());
-        });
+        }, ['discard', 'discardItem']);
     }
 
-    public function test_edit_of_a_scheduled_one_sends_a_changed_start_the_end_and_the_website_with_the_version_tag_and_redraws_the_page_in_place(): void
+    public function test_save_of_a_scheduled_one_sends_a_changed_start_the_end_and_the_website_with_the_version_tag_and_redraws_the_page_in_place(): void
     {
         $this->signInHolding(self::ALL);
         $scheduled = self::announcement(['status' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z']);
         $this->api->answer('GET', self::API, 200, $scheduled);
         $this->api->answer('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
         $this->api->answer('GET', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
+        $page = url(self::PAGE).'?'.self::kept();
 
-        $form = (string) $this->get(self::PAGE.'/edit')->assertOk()->getContent();
-        $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'title' => 'Shop closed Sunday', 'body' => 'Closed all day.', 'websiteVisibility' => 'everyone',
-            'startsAt' => '2030-01-17T18:00', 'startsAtShown' => '2030-01-16T18:00:00+00:00', 'endsAt' => '2030-01-24T09:30', 'endsAtShown' => self::ENDS_AT], [], [], InPlace::fromModal(url(self::PAGE)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
-        $done = session('admin.done');
-        $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(ShowAnnouncement::CHANGE))->assertOk()->getContent(), ShowAnnouncement::CHANGE);
+        $form = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
+        $this->call('PATCH', self::PAGE.'?'.self::kept(), ['etag' => self::TAG, 'title' => 'Shop closed Sunday', 'body' => 'Closed all day.', 'websiteVisibility' => 'everyone',
+            'startsAt' => '2030-01-17T18:00', 'startsAtShown' => '2030-01-16T18:00:00+00:00', 'endsAt' => '2030-01-24T09:30', 'endsAtShown' => self::ENDS_AT], [], [], InPlace::pressed(ShowAnnouncement::SAVE, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $done = session(AdminFeedback::DONE);
+        $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowAnnouncement::SAVE))->assertOk()->getContent(), ShowAnnouncement::SAVE);
 
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form);
-        $this->assertStringContainsString('value="Shop closed Saturday"', $form);
-        $this->assertMatchesRegularExpression('#id="announcementChange-startsAt" name="startsAt"\s+value="2030-01-16T18:00"\s+data-testid="announcementStarts"\s*>#', $form);
-        $this->assertMatchesRegularExpression('#name="endsAt"\s+value="'.self::ENDS_TYPED.'"#', $form);
+        $this->assertMatchesRegularExpression('#id="announcementChange-startsAt" name="startsAt"\s+value="2030-01-16T18:00"\s+data-testid="announcementStarts"\s*>#', $form, 'A scheduled one\'s start is open.');
         $this->assertStringContainsString('<input type="hidden" name="startsAtShown" value="2030-01-16T18:00:00+00:00">', $form);
         $this->assertStringContainsString('name="websiteVisibility" value="signedIn" checked', $form);
-        $this->assertStringNotContainsString('type="checkbox"', $form, 'No tick is offered.');
+        $this->assertStringNotContainsString('announcementSaveLine', $form, 'Nothing of a scheduled one is shown or sent yet.');
         $call = $this->api->callsTo('PATCH', self::API)[0];
         $this->assertSame(['title' => 'Shop closed Sunday', 'body' => 'Closed all day.', 'websiteVisibility' => 'everyone', 'startsAt' => '2030-01-17T18:00:00Z', 'endsAt' => '2030-01-24T09:30:00Z'], $call['body']);
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertStringContainsString('Shop closed Sunday', $parts['announcementHead']);
+        $this->assertStringContainsString('value="Shop closed Sunday"', $parts['announcementDetails']);
         $this->assertSame('Saved.', $done);
     }
 
-    public function test_edit_of_a_current_one_draws_starts_disabled_and_sends_no_start(): void
+    public function test_save_of_a_current_one_draws_starts_disabled_and_sends_no_start(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::announcement());
         $this->api->answer('PATCH', self::API, 200, self::announcement());
 
-        $form = (string) $this->get(self::PAGE.'/edit')->assertOk()->getContent();
+        $form = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'Closed.', 'websiteVisibility' => 'signedIn',
-            'startsAtShown' => A::MOMENT, 'endsAt' => self::ENDS_TYPED, 'endsAtShown' => self::ENDS_AT], [], [], InPlace::fromModal(url(self::PAGE)))->assertNoContent();
+            'startsAtShown' => A::MOMENT, 'endsAt' => self::ENDS_TYPED, 'endsAtShown' => self::ENDS_AT], [], [], InPlace::pressed(ShowAnnouncement::SAVE, url(self::PAGE)))->assertNoContent();
 
         $this->assertMatchesRegularExpression('#name="startsAt"\s+value="'.self::NOW_TYPED.'"[^>]*disabled[^>]*>\s*<div class="form-hint" id="announcementChange-startsAt-hint">It has started\.</div>#', $form);
+        $this->assertMatchesRegularExpression('#data-testid="announcementFields">\s*<div class="form-hint mb-3" data-testid="announcementSaveLine">The homes show the change\. What was sent stays sent\.</div>\s*<div#', $form, 'The line stands above the fields.');
         $this->assertSame(['title' => 'Shop closed Saturday', 'body' => 'Closed.', 'websiteVisibility' => 'signedIn', 'endsAt' => self::ENDS_AT], $this->api->callsTo('PATCH', self::API)[0]['body'],
             'An end sent back as it showed keeps its moment, and no start is sent.');
     }
 
-    public function test_the_save_is_sent_again_after_the_dialog_that_confirms_it_is_you(): void
+    public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
     {
         $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', self::API, 200, self::announcement(['status' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z', 'body' => "Line one.\nLine two."]));
+        $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
+        $this->api->answer('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
 
-        $again = $this->sendThroughReauthentication('PATCH', self::API, 200, self::announcement(), url(self::PAGE.'/edit'), 'PATCH', '/admin/announcements/'.self::NOTICE,
-            ['etag' => self::TAG, 'title' => 'Open late', 'body' => 'Open until ten.', 'websiteVisibility' => 'signedIn', 'endsAt' => self::ENDS_TYPED, 'endsAtShown' => self::ENDS_AT], 'changeAnnouncement', ['announcementId' => self::NOTICE]);
+        $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::PAGE, [...$fields, 'title' => 'Shop closed Sunday'])->assertRedirect(url(self::PAGE).'?'.self::kept());
 
-        $again->assertRedirect(url(self::PAGE));
+        $calls = $this->api->callsTo('PATCH', self::API);
+        $this->assertCount(1, $calls, 'A form sent as drawn sends nothing; a changed one is sent once.');
+        $this->assertSame(['title' => 'Shop closed Sunday', 'body' => "Line one.\r\nLine two.", 'websiteVisibility' => 'signedIn', 'endsAt' => self::ENDS_AT], $calls[0]['body'], 'What the old form sent: the start left out as it showed.');
+    }
+
+    public function test_the_save_is_sent_again_after_the_dialog_that_confirms_it_is_you_over_the_page_keeping_where_it_was_opened_from(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', self::API, 200, self::announcement());
+        $this->scriptReauthentication('PATCH', self::API, 200, self::announcement());
+        $page = url(self::PAGE).'?'.self::kept();
+        $typed = ['etag' => self::TAG, 'title' => 'Open late', 'body' => 'Open until ten.', 'websiteVisibility' => 'signedIn', 'endsAt' => self::ENDS_TYPED, 'endsAtShown' => self::ENDS_AT, ListAddress::FIELD => '/admin/closures/'.A::id('closure')];
+
+        $this->from($page)->patch(self::PAGE.'?'.self::kept(), $typed)->assertRedirect($page);
+        $this->get(self::PAGE.'?'.self::kept())->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="announcementForm"', false);
+        $sendTo = session(Reauthentications::DIALOG_KEY.'.sendTo');
+        $this->assertSame('/admin/announcements/'.self::NOTICE, $sendTo, 'The dialog\'s answer goes to the bare address, as a browser sends it.');
+        $this->from($page)->patch($sendTo, $this->confirmed())->assertRedirect($page)->assertSessionHas(AdminFeedback::DONE, 'Saved.');
+
         $calls = $this->api->callsTo('PATCH', self::API);
         $this->assertCount(2, $calls);
         $this->assertSame($calls[0]['body'], $calls[1]['body']);
+        $this->assertSame([self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $calls));
     }
 
     public function test_a_refusal_of_the_save_an_ended_one_and_one_made_since_by_someone_else_among_them_is_drawn_in_the_form_with_what_was_typed(): void
     {
         $this->signInHolding(self::ALL);
-        $form = url(self::PAGE.'/edit');
+        $page = url(self::PAGE).'?'.self::kept();
         $this->api->answer('PATCH', self::API, 409, A::refusal('announcementEnded', 'This announcement has ended. Post a new one instead.'));
-        $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended']));
+        $this->api->answer('GET', self::API, 200, self::announcement());
         $this->api->answer('PATCH', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::API, 200, self::announcement(['etag' => '"r0000000000000000000000000000beef"', 'title' => 'Shop closed all weekend']));
         $typed = ['etag' => self::TAG, 'title' => 'Shop closed Sunday', 'body' => 'Closed all day.', 'websiteVisibility' => 'everyone', 'endsAt' => '2030-01-24T09:30', 'endsAtShown' => self::ENDS_AT];
 
-        $this->call('PATCH', self::PAGE, $typed, [], [], InPlace::fromModal(url(self::PAGE)))->assertRedirect($form);
-        $ended = $this->get($form)->assertOk();
-        $this->call('PATCH', self::PAGE, $typed, [], [], InPlace::fromModal(url(self::PAGE)))->assertRedirect($form);
-        $again = $this->get($form)->assertOk();
+        $this->call('PATCH', self::PAGE.'?'.self::kept(), $typed, [], [], InPlace::pressed(ShowAnnouncement::SAVE, $page))->assertRedirect($page);
+        $ended = $this->get(self::PAGE.'?'.self::kept())->assertOk();
+        $this->call('PATCH', self::PAGE.'?'.self::kept(), $typed, [], [], InPlace::pressed(ShowAnnouncement::SAVE, $page))->assertRedirect($page);
+        $again = $this->get(self::PAGE.'?'.self::kept())->assertOk();
 
-        $ended->assertSeeInOrder(['data-testid="refusal"', 'This announcement has ended. Post a new one instead.'], false);
+        $ended->assertSeeInOrder(['data-testid="announcementRefused"', 'This announcement has ended. Post a new one instead.'], false);
         $ended->assertSee('value="2030-01-24T09:30"', false)->assertSee('name="websiteVisibility" value="everyone" checked', false);
-        $again->assertSeeInOrder(['Edit Shop closed all weekend', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part((string) $ended->getContent(), 'announcementHead'));
+        $again->assertSeeInOrder(['Shop closed all weekend', 'data-testid="announcementRefused"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
         $again->assertSee('value="Shop closed Sunday"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $this->assertCount(2, $this->api->callsTo('PATCH', self::API));
     }
 
-    public function test_retire_sends_the_version_tag_and_redraws_the_page_in_place_and_a_refusal_stands_beside_it(): void
+    public function test_delete_sends_the_version_tag_and_redraws_the_page_ended_keeping_where_it_was_opened_from_and_a_refusal_is_the_pages_notice(): void
     {
         $this->signInHolding(self::ALL);
-        $page = url(self::PAGE);
+        $page = url(self::PAGE).'?'.self::kept();
+        $this->api->answer('GET', self::API, 200, self::announcement());
         $this->api->answer('DELETE', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
         $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
         $this->api->answer('DELETE', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::API, 200, self::announcement());
 
-        $this->call('DELETE', self::PAGE, ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::CHANGE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(ShowAnnouncement::CHANGE))->assertOk()->getContent(), ShowAnnouncement::CHANGE);
-        $this->call('DELETE', self::PAGE, ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::CHANGE, $page))->assertRedirect($page);
-        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowAnnouncement::CHANGE))->assertOk()->getContent(), 'announcementActions');
+        $drawn = InPlace::part((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent(), 'announcementHead');
+        $this->call('DELETE', self::PAGE.'?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::WHOLE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowAnnouncement::WHOLE))->assertOk()->getContent(), ShowAnnouncement::WHOLE);
+        $this->call('DELETE', self::PAGE.'?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::WHOLE, $page))->assertRedirect($page);
+        $refused = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowAnnouncement::WHOLE))->assertOk()->getContent();
 
+        $this->assertStringContainsString('action="http://localhost'.self::PAGE.'?'.self::kept().'"', $drawn, 'Delete keeps where the page was opened from.');
+        $this->assertStringContainsString('data-mh-target="'.ShowAnnouncement::WHOLE.'"', $drawn, 'Delete names the part that holds the form, so the page asks first.');
         $this->assertSame([self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('DELETE', self::API)));
         $this->assertStringContainsString('Ended', $parts['announcementHead']);
-        $this->assertStringContainsString('data-testid="retiredAt"', $parts['announcementActions']);
-        $this->assertMatchesRegularExpression('#data-testid="retireAnnouncement".*Someone changed this since you opened it\.#s', $refused);
+        $this->assertStringContainsString('data-testid="retiredAt"', $parts['announcementDetails']);
+        $this->assertMatchesRegularExpression('#data-mh-notice.*Someone changed this since you opened it\.#s', $refused);
+    }
+
+    public function test_the_page_opened_from_the_list_steps_through_it_under_its_status_and_every_press_keeps_the_list(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', self::API, 200, self::announcement());
+        $this->api->answer('GET', self::API.'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => A::id('newer'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open house'],
+            'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Old news'],
+            'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
+        ]);
+        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/announcements?status=current');
+
+        $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'announcementHead');
+        $this->assertStringContainsString('href="/admin/announcements?status=current" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/announcements/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/announcements/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('2 of 3', $head);
+        $this->assertSame(['status' => 'current'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
+        $this->assertStringContainsString('action="http://localhost'.self::PAGE.'?'.$kept.'"', InPlace::part($html, 'announcementDetails'), 'Save keeps the list.');
+        $this->assertStringContainsString('<input type="hidden" name="'.ListAddress::FIELD.'" value="/admin/announcements?status=current">', $html, 'and carries it across the dialog.');
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'?'.$kept.'"', $head, 'Discard keeps the list.');
+    }
+
+    public function test_the_dialog_cancelled_draws_the_new_page_with_what_was_typed_and_the_same_key_and_posts_nothing_more(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
+        $this->scriptReauthentication('POST', '/api/v1/announcements', 201, self::announcement());
+
+        $this->from(url('/admin/announcements/review'))->post('/admin/announcements/new', self::typed())->assertRedirect(url('/admin/announcements/new'));
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
+        $this->assertIsString($state, 'The dialog was drawn.');
+        $this->get('/confirm/cancel?state='.urlencode($state))->assertRedirect(url('/admin/announcements/new'));
+        $html = (string) $this->get('/admin/announcements/new')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="confirmDialog"', $html);
+        $this->assertStringContainsString('value="Shop closed Saturday"', $html, 'What was typed comes back.');
+        $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $html, 'With the same key, so a second Post posts once.');
+        $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, 'announcementNewHead'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/announcements'), 'Nothing is sent again.');
+    }
+
+    public function test_a_review_posted_by_a_person_who_may_not_post_goes_back_to_the_new_page_with_the_kits_words_and_draws_no_review(): void
+    {
+        $this->signInHolding(['messages.broadcast.view']);
+        $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
+
+        $this->post('/admin/announcements/review', self::typed())->assertRedirect(url('/admin/announcements/new'));
+        $html = (string) $this->get('/admin/announcements/new')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="announcementRefused".*'.preg_quote(NoPermission::WORDS, '#').'#s', $html);
+        $this->assertStringNotContainsString('Post this announcement?', $html);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/announcements'));
+    }
+
+    /**
+     * The place the page was opened from, a closure's page, as an address's query carries it.
+     */
+    private static function kept(): string
+    {
+        return ListAddress::FIELD.'='.rawurlencode('/admin/closures/'.A::id('closure'));
+    }
+
+    /**
+     * Script an action refused once for a reauthentication and then done, with the reauthentication begun and
+     * answered.
+     *
+     * @param  string  $method  The action's method at the API.
+     * @param  string  $path  The action's path at the API.
+     * @param  int  $status  Its success's status.
+     * @param  array<string, mixed>  $success  Its success's body.
+     */
+    private function scriptReauthentication(string $method, string $path, int $status, array $success): void
+    {
+        $this->api->answer($method, $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer($method, $path, $status, $success);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+    }
+
+    /**
+     * The dialog's answer, as its form sends it.
+     *
+     * @return array<string, string>
+     */
+    private function confirmed(): array
+    {
+        $state = session(Reauthentications::DIALOG_KEY.'.state');
+        $this->assertIsString($state, 'The dialog was drawn.');
+
+        return [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'];
+    }
+
+    /**
+     * What the page's form sends as it is drawn, as a browser sends it: each field that is not disabled, a box
+     * only where it is ticked, and a text area's line breaks as two characters.
+     *
+     * @param  string  $html  The page.
+     * @return array<string, mixed>
+     */
+    private static function fieldsOf(string $html): array
+    {
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form[data-testid="announcementForm"]');
+        self::assertNotNull($form, 'The page draws the form.');
+        $pairs = [];
+        foreach ($form->querySelectorAll('input, select, textarea') as $field) {
+            $type = $field->getAttribute('type') ?? 'text';
+            if (! $field->hasAttribute('name') || in_array($field->getAttribute('name'), ['_method', '_token'], true) || $field->hasAttribute('disabled') || $field->closest('fieldset[disabled]') !== null || $field->closest('template') !== null
+                || $type === 'submit' || (in_array($type, ['checkbox', 'radio'], true) && ! $field->hasAttribute('checked'))) {
+                continue;
+            }
+            $value = match ($field->tagName) {
+                'TEXTAREA' => str_replace("\n", "\r\n", (string) $field->textContent),
+                'SELECT' => (string) (($field->querySelector('option[selected]') ?? $field->querySelector('option'))?->getAttribute('value') ?? ''),
+                default => (string) ($field->getAttribute('value') ?? ''),
+            };
+            $pairs[] = rawurlencode((string) $field->getAttribute('name')).'='.rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $fields);
+
+        /** @var array<string, mixed> $fields Each field by its name, nested as PHP reads a form. */
+        return $fields;
     }
 
     /**

@@ -1,6 +1,6 @@
 // The admin screens of broadcasts (docs/design.md MSG-4, MSG-5), driven as an admin does, so that nothing is
-// sent anywhere: a draft made through the modal over the list, which goes on to its page; its Preview,
-// drawn under the message in place; and the window that sends it, opened to read how many each channel
+// sent anywhere: a draft made on New broadcast's page, whose Create goes on to its page, which is its form;
+// its Preview in More, drawn after the form in place; and the window that sends it, opened from More, opened to read how many each channel
 // reaches, from the server's counts, with When and its presses, and closed with Cancel. The spec never
 // presses Send now, Schedule or a test, so no message leaves the stage, nor any site it is run on.
 //
@@ -25,21 +25,25 @@ test('a draft is previewed and its send window says how many it reaches and clos
     });
 
     await page.getByRole('link', { name: 'New broadcast' }).click();
-    await expect(modal).toBeVisible();
-    await modal.getByLabel('Name', { exact: true }).fill(name);
-    await modal.getByLabel('Email', { exact: true }).check();
-    await modal.getByLabel('Subject').fill('Come see the shop');
-    await modal.getByLabel('Body', { exact: true }).fill('Doors open at six.');
+    const form = page.getByTestId('broadcastForm');
+    await expect(form).toBeVisible();
+    await form.getByLabel('Name', { exact: true }).fill(name);
+    await form.getByLabel('Email', { exact: true }).check();
+    await form.getByLabel('Subject').fill('Come see the shop');
+    await form.getByLabel('Body', { exact: true }).fill('Doors open at six.');
     await checkAccessibility(page);
-    await modal.getByRole('button', { name: 'Save' }).click();
+    await page.getByTestId('save').click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(page.getByTestId('status')).toHaveText('Draft');
+    await expect(page.getByTestId('broadcastForm').getByLabel('Name', { exact: true })).toHaveValue(name);
 
-    await page.getByRole('button', { name: 'Preview' }).click();
+    await page.getByTestId('more').click();
+    await page.getByTestId('previewBroadcast').click();
     await expect(page.getByTestId('preview')).toContainText('Come see the shop');
     await expect(page.getByTestId('previewGoesTo')).toHaveText(/^Goes to \d+ now$/);
 
-    await page.getByRole('link', { name: 'Send', exact: true }).click();
+    await page.getByTestId('more').click();
+    await page.getByTestId('sendBroadcast').click();
     await expect(modal).toBeVisible();
     await expect(modal.getByTestId('reach')).toHaveText(/^(This broadcast goes to (nobody|\d[\d,]* (person|people)) by email\.|How many people this broadcast goes to could not be counted\.)$/);
     await expect(modal.getByTestId('reachAgain')).toHaveText('Who it goes to is worked out again when the send starts.');

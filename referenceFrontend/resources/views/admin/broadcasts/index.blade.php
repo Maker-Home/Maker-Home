@@ -3,9 +3,9 @@
     list, the newest first, and $cursor the page's cursor. Over it stands the list's bar (<x-list-bar>, $bar),
     drawn from what the list declares (App\Http\Controllers\Admin\Broadcasts\BroadcastsList): Status, sent by
     its Apply, then Clear all; the bar and the list redraw in place and the address follows. Each row names the broadcast, a link to
-    its page, its status, who ordered its send, when it is sent, in the organization's time, and how many it
+    its page carrying the list's address ($from), so that page steps through the list, its status, who ordered its send, when it is sent, in the organization's time, and how many it
     went to and reached, summed over its channels (BroadcastWords::total), a dash before its send starts. New
-    broadcast opens its form in a modal, whose save goes on to the new broadcast's page, and is drawn disabled where
+    broadcast leads to its page, whose Create goes on to the new broadcast's page, and is drawn disabled where
     the person may not make one (createBroadcast). On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Broadcasts\BroadcastWords')
@@ -13,12 +13,11 @@
 <x-layouts.admin :title="ListBroadcasts::TITLE">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
-        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="ListBroadcasts::TITLE">
         Messages written once and sent to mailing lists, by email, by text to those who agreed, or to a chat channel.
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.broadcasts.create')" modal target="broadcastsList" testid="newBroadcast" operation="createBroadcast">New broadcast</x-button>
+            <x-button variant="primary" :href="route('admin.broadcasts.create')" testid="newBroadcast" operation="createBroadcast">New broadcast</x-button>
         </x-slot:actions>
     </x-page-header>
 
@@ -32,7 +31,7 @@
                 <x-table label="Broadcasts" :headings="['Name', 'Status', 'Sent by', 'Send time', 'Recipients', 'Delivered']">
                     @foreach ($broadcasts->items as $broadcast)
                         <tr data-testid="broadcastRow">
-                            <td><a href="{{ route('admin.broadcasts.show', ['broadcastId' => $broadcast->id]) }}" data-testid="broadcastLink">{{ $broadcast->name }}</a></td>
+                            <td><a href="{{ route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$from]) }}" data-testid="broadcastLink">{{ $broadcast->name }}</a></td>
                             <td><x-status :tone="BroadcastWords::tone($broadcast->status)" data-testid="broadcastStatus">{{ BroadcastWords::status($broadcast->status) }}</x-status></td>
                             <td>{{ $broadcast->sendOrderedBy?->name ?? '—' }}</td>
                             <td><x-moment :at="$broadcast->sendAt" /></td>

@@ -9,6 +9,7 @@ use App\ApiClient\BroadcastChannel;
 use App\ApiClient\BroadcastPreview;
 use App\ApiClient\PreviewBroadcastRequest;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +17,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/broadcasts/{broadcastId}/previews`: Preview on a broadcast's page (docs/design.md MSG-4, previewBroadcast):
  * for each channel, the message as it will arrive from the saved versions and how many it goes to now.
- * Nothing is sent and nothing is stored. The preview is kept for the page, which draws it under the
- * message; a refusal stands beside the press.
+ * It previews the saved text, not what is typed and not saved, as its line in More says. Nothing is sent and
+ * nothing is stored. The preview is kept for the page, which draws it in its section Preview after the form;
+ * a refusal is said under the page's head. The page keeps the place it was opened from.
  */
 final readonly class PreviewBroadcast
 {
@@ -43,7 +45,7 @@ final readonly class PreviewBroadcast
      */
     public function __invoke(Request $request, string $broadcastId): RedirectResponse
     {
-        $page = $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId]);
+        $page = $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId, ...OpenedFrom::kept($request)]);
         $preview = $this->api->previewBroadcast($broadcastId, new PreviewBroadcastRequest);
         if (! $preview instanceof BroadcastPreview) {
             return $this->outcome->refused($request, $preview, 'previewBroadcast', self::FORM, $page);
@@ -60,7 +62,7 @@ final readonly class PreviewBroadcast
         $kept['channels'] = implode(' ', $channels);
         $this->outcome->keep(ShowBroadcast::PREVIEW_KEPT, $kept);
 
-        return $this->outcome->showKept($page.'#preview');
+        return $this->outcome->showKept($page.'#broadcastPreviewSection');
     }
 
     /**
