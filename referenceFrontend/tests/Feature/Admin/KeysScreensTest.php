@@ -479,7 +479,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_range_the_api_refuses_by_its_place_is_drawn_beside_the_box_of_ranges(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'ranges' => "203.0.113.7\nnowhere"])->assertRedirect('/admin/keys/new');
         $form = $this->get('/admin/keys/new')->assertOk();

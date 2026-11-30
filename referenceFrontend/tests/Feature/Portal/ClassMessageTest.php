@@ -223,7 +223,7 @@ final class ClassMessageTest extends PortalTestCase
         return [
             'canceled' => [409, A::refusal('eventCanceled', 'You can\'t message the people of a canceled class.'), 'You can\'t message the people of a canceled class.', false],
             'no working channel' => [422, A::refusal('noWorkingChannel', 'Email is not set up, so messages can\'t be sent yet.'), 'Email is not set up, so messages can\'t be sent yet.', false],
-            'a field' => [400, A::refusal('malformed', 'Some of what was sent is not right.', ['subject' => 'The subject must be one line.']), 'The subject must be one line.', true],
+            'a field' => [400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['subject' => 'The subject must be one line.']), 'The subject must be one line.', true],
         ];
     }
 

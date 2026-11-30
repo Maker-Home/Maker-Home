@@ -110,7 +110,7 @@ final readonly class OfferToTeach
             $faults['starts.'.(array_key_first($typed) ?? 0)] = 'Give a date and a time you can teach.';
         }
         if ($faults !== []) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the first date is missing or a date is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: the first date is missing or a date is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return new OfferToTeachRequest(courseId: $courseId, starts: $starts, note: self::note($request));

@@ -162,7 +162,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_another_refusal_is_shown_in_the_servers_words_at_its_field(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
+        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect(self::FORM);
 

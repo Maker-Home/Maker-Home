@@ -358,7 +358,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.create', 'system.integrationKey.replace']);
         $legacy = ['state' => 'notSetUp'] + $this->legacy();
         $this->api->answer('GET', '/api/v1/hardware/'.$legacy['id'], 200, $legacy);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['sendTo' => $said]));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['sendTo' => $said]));
         $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertRedirect('/admin/hardware/'.$legacy['id']);
 
         $page = HTMLDocument::createFromString((string) $this->piecePage($legacy)->getContent(), LIBXML_NOERROR);

@@ -287,14 +287,14 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $matrix = ['recurringCharges' => [], 'singlePayments' => [], 'adminCharges' => []];
-        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['value' => 'Only a payment plugin that takes payments at checkout can be offered to customers.']));
+        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['value' => 'Only a payment plugin that takes payments at checkout can be offered to customers.']));
         $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings([self::plugin('first', 'First Pay', [false, false, false])], $matrix));
 
         $this->call('POST', '/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'singlePayments', 'pluginId' => A::id('first'), 'change' => 'yes'], [], [], InPlace::pressed(ShowPaymentSettings::USES, self::PAGE))
             ->assertRedirect(self::PAGE);
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPaymentSettings::USES))->assertOk()->getContent(), ShowPaymentSettings::USES);
 
-        $this->assertMatchesRegularExpression('#data-testid="refusal".*Some of what was sent is not right\..*Only a payment plugin that takes payments at checkout can be offered to customers\..*data-testid="paymentPlugin"#s', $card, 'The refusal stands in the card, above the table.');
+        $this->assertMatchesRegularExpression('#data-testid="refusal".*Some fields aren.{1,6}t valid\. Check them and try again\..*Only a payment plugin that takes payments at checkout can be offered to customers\..*data-testid="paymentPlugin"#s', $card, 'The refusal stands in the card, above the table.');
     }
 
     public function test_a_tag_that_no_longer_matches_draws_the_servers_words_over_the_card_as_it_now_stands(): void
@@ -369,7 +369,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $sources = [self::source('Old Books', null, [self::choice('first', 'First Pay', null)]), self::source('Other Books', null, [self::choice('first', 'First Pay', null)])];
         $this->api->fallback('GET', '/api/v1/paymentSettings', 200, self::settings([], ['recurringCharges' => [], 'singlePayments' => [], 'adminCharges' => []], $sources));
-        $this->api->answer('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['patch' => 'First Pay can\'t refund charges made elsewhere.']));
+        $this->api->answer('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['patch' => 'First Pay can\'t refund charges made elsewhere.']));
 
         $this->call('POST', '/admin/paymentSettings/importedPayments', ['etag' => self::REFUNDS_TAG, 'source' => 'Other Books', 'pluginId' => A::id('first')], [], [], InPlace::pressed(ShowPaymentSettings::REFUNDS, self::PAGE))
             ->assertRedirect(self::PAGE);
@@ -380,7 +380,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertNull($rows[0]->querySelector('[data-testid="refusal"]'), 'The other source\'s row draws no refusal.');
         $refusal = $rows[1]->querySelector('[data-testid="refusal"]');
         $this->assertInstanceOf(Element::class, $refusal);
-        $this->assertStringContainsString('Some of what was sent is not right.', self::spoken($refusal->textContent));
+        $this->assertStringContainsString('Some fields aren\'t valid. Check them and try again.', self::spoken($refusal->textContent));
         $this->assertStringContainsString('First Pay can\'t refund charges made elsewhere.', self::spoken($refusal->textContent));
     }
 

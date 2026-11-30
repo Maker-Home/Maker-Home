@@ -27,7 +27,7 @@ final class StandardRefusals
      */
     public static function malformed(array $fields = [], string $devMessage = 'The request does not match the specification of the operation; fields names what is at fault.'): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'Some of what was sent is not right.', $devMessage, $fields);
+        return new Refusal(RefusalCode::Malformed, 'Some fields aren\'t valid. Check them and try again.', $devMessage, $fields);
     }
 
     /**
@@ -296,7 +296,7 @@ final class StandardRefusals
     {
         return new Refusal(
             RefusalCode::IdempotencyKeyNeeded,
-            'Some of what was sent is not right.',
+            'Some fields aren\'t valid. Check them and try again.',
             'The operation is refused without an Idempotency-Key header, so that a repeat of the call does it once. Send a new key with each new request, and the same key with a repeat of it.',
             [KeepIdempotency::HEADER => 'The operation takes an idempotency key.'],
         );

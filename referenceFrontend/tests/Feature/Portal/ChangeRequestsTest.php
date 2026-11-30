@@ -289,7 +289,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->signInTeaching(false);
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $words = 'A meeting of Sample course is 2 hours long.';
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.1.endsAt' => $words]));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.endsAt' => $words]));
         $sent = $this->moveSent();
         $sent['meetings'][1]['endTime'] = '21:00';
 
@@ -332,7 +332,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
         $sent = $this->moveSent();
         $sent['meetings'][1]['startTime'] = '07:00';
 

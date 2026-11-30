@@ -832,7 +832,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('shop', 'Shop safety')]));
-        $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('malformed', 'Some of what was sent is not right.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
+        $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
 
         $this->from('/admin/courses/'.A::id('members'))->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'requiredCertificationIds' => [A::id('shop')], 'drawn' => [...self::edited([])['drawn'], 'requiredCertificationIds' => '']]);
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();

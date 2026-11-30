@@ -323,7 +323,7 @@ final class ClassLinksTest extends PortalTestCase
     {
         $this->signInTeaching();
         $words = 'Enter a web address that starts with http:// or https://.';
-        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['links.1.address' => $words]));
+        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => $words]));
 
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [
             5 => ['title' => 'Notes', 'address' => 'slides.example.org/notes', 'position' => '2'],
@@ -341,7 +341,7 @@ final class ClassLinksTest extends PortalTestCase
     public function test_more_than_the_server_takes_is_drawn_under_the_rows(): void
     {
         $this->signInTeaching();
-        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['links' => 'A class can have 20 links at most.']));
+        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'A class can have 20 links at most.']));
 
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1']]]);
 
