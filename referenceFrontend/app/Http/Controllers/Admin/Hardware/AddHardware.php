@@ -71,7 +71,7 @@ final readonly class AddHardware
             FormInput::text($request, 'name'),
             $type,
             $location === null ? Omitted::Field : new AddHardwareRequestLocation($location->type, $location->id),
-            self::changedTicks($request),
+            self::changedTicks($request, $type),
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addHardware', self::FORM, $backTo, []);
@@ -81,17 +81,20 @@ final readonly class AddHardware
     }
 
     /**
-     * The types ticked, where they differ from those drawn to start; left out where they do not.
+     * The types ticked, where they differ from those drawn to start that the type may read; left out where
+     * they do not. A tick the type may not read is drawn disabled while it is chosen, and so is not sent: a
+     * legacy reader's form left as drawn sends none, and takes its type's own starting list.
      *
      * @param  Request  $request  The form.
+     * @param  HardwareType  $type  The type chosen.
      * @return list<AccessCredentialType>|Omitted
      */
-    private static function changedTicks(Request $request): array|Omitted
+    private static function changedTicks(Request $request, HardwareType $type): array|Omitted
     {
         $ticked = ChangeHardware::ticked($request);
-        $values = array_map(static fn (AccessCredentialType $type): string => $type->value, $ticked);
+        $values = array_map(static fn (AccessCredentialType $credential): string => $credential->value, $ticked);
         sort($values);
-        $start = self::STARTING_TICKS;
+        $start = array_values(array_intersect(self::STARTING_TICKS, $type->credentialTypes()));
         sort($start);
 
         return $values === $start ? Omitted::Field : $ticked;

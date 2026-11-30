@@ -30,6 +30,12 @@
     redraw the card, the list and the head, and a Delete's refusal is drawn in the card. Add release is
     drawn disabled with the kit's sentence, and Delete and Install all updates with
     ListHardware::MANAGE_NOT_HELD, where the person may not make the call each makes.
+
+    Plain HTTP for legacy hardware (SEC-68). $plainHttpOn is the setting as read, null where the person may not
+    read settings: while it is true a red banner of words alone stands above the list, outside every part a
+    press redraws, and the head offers Plain HTTP setting, which leads to the setting's page, drawn disabled
+    with the kit's sentence for a person who may not change settings. Each legacy piece's Status carries a red Plain HTTP for everyone who sees it, and where the
+    setting was read and is off, HardwareWords::PLAIN_HTTP_OFF.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -53,9 +59,17 @@
                     <x-button :href="route('admin.hardware.updateAll')" modal target="hardwareList hardwareHead" testid="updateAll">Install all updates</x-button>
                 </x-permitted-action>
             </x-permitted-action>
+            @if ($plainHttpOn === true)
+                <x-button :href="route('admin.settings.show', ['settingKey' => HardwareWords::PLAIN_HTTP_SETTING])" operation="setSetting" testid="plainHttpSetting">Plain HTTP setting</x-button>
+            @endif
             <x-button variant="primary" :href="route('admin.hardware.new')" modal target="hardwareList" testid="addHardware" operation="addHardware">Add hardware</x-button>
         </x-slot:actions>
     </x-page-header>
+    @if ($plainHttpOn === true)
+        <x-alert tone="danger" icon="alert-triangle" title="Plain HTTP is on for legacy hardware" data-testid="plainHttpBanner">
+            Legacy hardware calls the server over plain HTTP. This is not secure: anyone on the building network can read its key and the card numbers it sends, and can answer in the server's place. It is kept only until the legacy hardware is removed, and it turns itself off when none is left.
+        </x-alert>
+    @endif
     <div id="hardwareList" data-mh-part>
         <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
             @if ($hardware === [])
@@ -91,6 +105,9 @@
                                 @foreach ($piece->faults as $fault)
                                     <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
                                 @endforeach
+                                @if (HardwareWords::plainHttp($piece))
+                                    <div data-testid="hardwarePlainHttp"><x-status tone="danger">Plain HTTP</x-status>@if ($plainHttpOn === false) {{ HardwareWords::PLAIN_HTTP_OFF }}@endif</div>
+                                @endif
                             </td>
                             <td data-testid="hardwareKey">
                                 @if ($piece->key !== null)

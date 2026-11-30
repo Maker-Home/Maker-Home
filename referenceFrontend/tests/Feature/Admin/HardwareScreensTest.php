@@ -11,6 +11,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\HardwareWords;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Dom\Element;
@@ -30,7 +31,9 @@ use Tests\Support\InPlace;
  * permission to make keys and while the building network is empty; Replace key showing the new key once;
  * Revoke key's box reading the key for its tag; adding a piece, through the dialog that confirms it is
  * you, redrawing the list with the new row, Add hardware sending the types ticked only where they were
- * changed; retiring; starting a demonstration and ending one; the page drawn with no part that reads itself again; the entry of the Access group; and the
+ * changed; retiring; starting a demonstration and ending one; plain HTTP for legacy hardware, a red banner while
+ * it is on for whoever may read settings and a red status on each legacy piece for everyone, a legacy piece's
+ * page with no Screen and the ticks of access cards alone, and Add hardware fitting the legacy reader; the page drawn with no part that reads itself again; the entry of the Access group; and the
  * Readers page gone. A system admin and an area's steward each see what the server answers them. A
  * viewer is drawn every change disabled, and the page drawn with its view permission alone leaves out no
  * control. Each press but Set up and Replace key, and each modal of the page, acts in place: its answer
@@ -144,6 +147,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/hardware', [PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView], function (): void {
             $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
             $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
+            // The banner and Plain HTTP setting are the setting's, read only for a person who may read settings, as a field they may not see is left out whole; Plain HTTP setting drawn disabled is held by its own test.
+            $this->api->fallback('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING, 200, self::plainHttp(false));
         });
         foreach ($this->pieces() as $piece) {
             $this->assertControlsDisabledNotLeftOut('/admin/hardware/'.$piece['id'], [PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView], function () use ($piece): void {
@@ -875,6 +880,106 @@ final class HardwareScreensTest extends AdminScreenTestCase
         return $this->from('http://localhost/admin/hardware/'.$piece['id'])->get('/admin/hardware/'.$piece['id'])->assertOk();
     }
 
+    public function test_while_plain_http_is_on_a_banner_stands_above_the_list_the_head_leads_to_the_setting_and_each_legacy_piece_is_marked(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.setting.view', 'system.setting.edit']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->legacy(), $this->piece('front', 'Front door')]));
+        $this->api->answer('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING, 200, self::plainHttp(true));
+
+        $page = $this->get('/admin/hardware')->assertOk();
+
+        $html = (string) $page->getContent();
+        $banner = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="plainHttpBanner"]');
+        $this->assertNotNull($banner, 'The banner is drawn.');
+        $this->assertStringContainsString('alert-danger', (string) $banner->getAttribute('class'));
+        $this->assertSeeInOrderIn($html, ['Plain HTTP setting', 'Plain HTTP is on for legacy hardware', 'This is not secure', 'it turns itself off when none is left', 'id="hardwareList"']);
+        $this->assertStringNotContainsString('plainHttpBanner', substr($html, (int) strpos($html, 'id="hardwareList"')), 'It stands outside the part a press redraws.');
+        $this->assertNull($banner->querySelector('a, button'), 'The banner holds words alone.');
+        $link = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="plainHttpSetting"]');
+        $this->assertSame(['A', 'http://localhost/admin/settings/'.HardwareWords::PLAIN_HTTP_SETTING], [$link?->tagName, $link?->getAttribute('href')], 'The head leads to the setting.');
+        $marks = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('[data-testid="hardwarePlainHttp"]');
+        $this->assertCount(1, $marks, 'The legacy piece alone is marked.');
+        $this->assertStringNotContainsString(HardwareWords::PLAIN_HTTP_OFF, $html);
+    }
+
+    public function test_while_plain_http_is_off_no_banner_is_drawn_and_a_legacy_piece_says_its_calls_are_refused(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.setting.view', 'system.setting.edit']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->legacy()]));
+        $this->api->answer('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING, 200, self::plainHttp(false));
+
+        $page = $this->get('/admin/hardware')->assertOk();
+
+        $page->assertDontSee('Plain HTTP is on for legacy hardware');
+        $page->assertSeeInOrder(['Side door', 'Legacy reader', 'Access card', 'Plain HTTP', HardwareWords::PLAIN_HTTP_OFF]);
+    }
+
+    public function test_a_person_who_may_not_read_settings_is_shown_the_red_status_and_no_banner_and_the_setting_is_not_read(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->legacy()]));
+
+        $page = $this->get('/admin/hardware')->assertOk();
+
+        $page->assertDontSee('Plain HTTP is on for legacy hardware')->assertDontSee(HardwareWords::PLAIN_HTTP_OFF);
+        $page->assertSee('Plain HTTP');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING));
+        $this->piecePage($this->legacy())->assertSee('Plain HTTP')->assertDontSee(HardwareWords::PLAIN_HTTP_OFF);
+        $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING), 'Nor on the piece\'s page.');
+    }
+
+    public function test_the_heads_way_to_the_setting_is_drawn_disabled_for_a_person_who_may_not_change_settings(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.setting.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->legacy()]));
+        $this->api->answer('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING, 200, self::plainHttp(true));
+
+        self::assertDisabledWith($this->get('/admin/hardware')->assertOk(), 'plainHttpSetting', NoPermission::WORDS);
+    }
+
+    public function test_a_legacy_pieces_page_is_marked_draws_no_screen_and_reads_access_cards_alone(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.setting.view']);
+        $this->api->answer('GET', '/api/v1/settings/'.HardwareWords::PLAIN_HTTP_SETTING, 200, self::plainHttp(false));
+        $this->choices();
+
+        $page = $this->piecePage($this->legacy());
+
+        $page->assertSeeInOrder(['Plain HTTP', HardwareWords::PLAIN_HTTP_OFF]);
+        $html = (string) $page->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $this->assertNull($document->querySelector('[data-testid="hardwareScreenGroup"]'), 'No Screen is drawn.');
+        foreach (['badge', 'classPass'] as $credential) {
+            $tick = $document->querySelector('[data-testid="credentialType-'.$credential.'"]');
+            $this->assertNotNull($tick);
+            $this->assertTrue($tick->hasAttribute('disabled'), $credential.' is drawn disabled.');
+            $this->assertStringContainsString('A legacy reader reads access cards only.', (string) $tick->textContent);
+        }
+        $this->assertFalse((bool) $document->querySelector('[data-testid="credentialType-accessCard"]')?->hasAttribute('disabled'));
+    }
+
+    public function test_add_hardware_offers_the_legacy_reader_with_areas_alone_and_the_ticks_it_may_read(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.edit']);
+        $this->choices();
+
+        $page = $this->get('/admin/hardware/new')->assertOk();
+
+        $page->assertSee('Legacy reader');
+        $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
+        $this->assertSame('type:reader wallDisplay', $document->querySelector('option[value="tool:'.A::id('spare').'"]')?->getAttribute('data-mh-enabled-when'), 'A tool is not offered to a legacy reader.');
+        $this->assertFalse((bool) $document->querySelector('option[value="area:'.A::id('main').'"]')?->hasAttribute('data-mh-enabled-when'), 'An area is offered to every type.');
+        $badge = $document->querySelector('[data-testid="credentialType-badge"]');
+        $this->assertNotNull($badge);
+        $this->assertSame('type:reader wallDisplay checkInTablet', $badge->getAttribute('data-mh-enabled-when'));
+        $this->assertStringContainsString('A legacy reader reads access cards only.', (string) $badge->textContent);
+        $this->assertFalse((bool) $document->querySelector('[data-testid="credentialType-accessCard"]')?->hasAttribute('data-mh-enabled-when'));
+
+        $this->api->answer('POST', '/api/v1/hardware', 201, $this->legacy());
+        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Side door', 'type' => 'legacyReader', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware');
+        $this->assertSame(['name' => 'Side door', 'type' => 'legacyReader'], $this->api->callsTo('POST', '/api/v1/hardware')[0]['body'], 'The ticks it may not read, drawn disabled, are not sent, and the server starts its own.');
+    }
+
     /**
      * The pieces the list answers: two online, one of them never seen, the other with its key shown; one
      * offline in a demonstration; one not set up; one revoked; one retired.
@@ -910,6 +1015,27 @@ final class HardwareScreensTest extends AdminScreenTestCase
             'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
+    }
+
+    /**
+     * A legacy reader as the API answers it (SEC-68).
+     *
+     * @return array<string, mixed>
+     */
+    private function legacy(): array
+    {
+        return ['type' => 'legacyReader', 'credentialTypes' => ['accessCard']] + $this->piece('side', 'Side door');
+    }
+
+    /**
+     * The setting of plain HTTP for legacy hardware as the API answers it.
+     *
+     * @param  bool  $on  Whether it is on.
+     * @return array<string, mixed>
+     */
+    private static function plainHttp(bool $on): array
+    {
+        return ['key' => HardwareWords::PLAIN_HTTP_SETTING, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d6"', 'secret' => false, 'isSet' => $on, 'type' => 'boolean', 'keyed' => false, 'value' => $on, 'updatedAt' => null, 'default' => false];
     }
 
     /**

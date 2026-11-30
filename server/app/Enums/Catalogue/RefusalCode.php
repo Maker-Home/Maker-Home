@@ -871,6 +871,14 @@ enum RefusalCode: string
     case AddressNotAllowed = 'addressNotAllowed';
 
     /**
+     * The request came over plain HTTP, where the server takes three calls and no other: the access check,
+     * the read of who is calling and the health report, each only from a working key of legacy hardware,
+     * alone, from the building's network, while the setting `legacyHardwarePlainHttpEnabled` is on
+     * (SEC-68). Call over HTTPS.
+     */
+    case HttpsRequired = 'httpsRequired';
+
+    /**
      * Another run is bringing the search copy in step with the records now, a rebuild or the hourly catch-up,
      * so no rebuild is ordered (ADM-13, R602). Order it again once that run ends.
      */
@@ -1281,7 +1289,8 @@ enum RefusalCode: string
             // The job queue part.
             self::NotRunnable => RefusalType::Rule,
             // The hardware part.
-            self::AddressNotAllowed => RefusalType::Forbidden,
+            self::AddressNotAllowed,
+            self::HttpsRequired => RefusalType::Forbidden,
             // The search part.
             self::SearchRunInProgress => RefusalType::Conflict,
             // The tools and areas part.

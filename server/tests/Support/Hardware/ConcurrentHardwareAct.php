@@ -13,10 +13,13 @@ use App\Models\People\Person;
 use App\Services\Hardware\HardwarePointing;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Settings\SettingsStore;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
+use App\Support\Hardware\HardwareSettings;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
+use App\Support\Settings\SettingView;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
@@ -27,8 +30,9 @@ use Tests\Support\FakeActorContext;
  * run together against the run's database, each booting the application afresh, so their transactions
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
- * `done` for a demonstration set or cleared, a piece pointed or its key revoked, `key` for a key made tied
- * to the piece, and the code of a refusal of a key, a move or a pointing.
+ * `done` for a demonstration set or cleared, a piece pointed or its key revoked, or plain HTTP turned on,
+ * `key` for a key made tied to the piece, and the code of a refusal of a key, a move, a pointing or the
+ * setting.
  */
 final class ConcurrentHardwareAct
 {
@@ -49,6 +53,9 @@ final class ConcurrentHardwareAct
 
     /** Revoke the piece's working key through the keys' own revoke. */
     public const string REVOKE_KEY = 'revokeKey';
+
+    /** Turn on plain HTTP for legacy hardware, as an admin's write of the setting does (SEC-68). */
+    public const string TURN_ON_PLAIN_HTTP = 'turnOnPlainHttp';
 
     /**
      * Point the piece at an event, the subject being the piece's id, the event's and the id of the person
@@ -120,6 +127,14 @@ final class ConcurrentHardwareAct
             $key = (new IntegrationKey)->newQuery()->where('hardware_id', $piece->id)->whereNull('revoked_at')->sole();
             $app->make(IntegrationKeyService::class)->revoke($key);
             fwrite(STDOUT, 'done');
+
+            return;
+        }
+        if ($act === self::TURN_ON_PLAIN_HTTP) {
+            $settings = $app->make(SettingsStore::class);
+            $declaration = $settings->declared(HardwareSettings::PLAIN_HTTP_ENABLED) ?? throw new \RuntimeException('The setting is not declared.');
+            $set = $app->make(ConnectionInterface::class)->transaction(static fn (): SettingView|Refusal => $settings->set($declaration, true));
+            fwrite(STDOUT, $set instanceof Refusal ? $set->code->value : 'done');
 
             return;
         }

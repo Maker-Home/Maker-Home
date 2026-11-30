@@ -199,6 +199,7 @@ final class RefusalCodes
         'notRunnable' => 422,
         // The hardware part.
         'addressNotAllowed' => 403,
+        'httpsRequired' => 403,
         // The search part.
         'searchRunInProgress' => 409,
         'stillInUse' => 422,

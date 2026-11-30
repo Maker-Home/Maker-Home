@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\NamedLock;
+use App\Support\Api\PlainHttp;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
@@ -53,7 +54,7 @@ final class ConcurrentAccessCheck
             [],
             [],
             [],
-            ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_MH_INTEGRATION_KEY' => $given['key']],
+            ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_MH_INTEGRATION_KEY' => $given['key']],
             $path === null ? json_encode(['credential' => $given['code'], 'action' => 'start'], JSON_THROW_ON_ERROR) : '{}',
         );
         $locks = $app->make(NamedLock::class);

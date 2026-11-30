@@ -14,6 +14,7 @@ use App\Services\Events\EventBook;
 use App\Services\Hardware\HardwareService;
 use App\Services\Places\NamedPlaces;
 use App\Services\Tools\Tools;
+use App\Support\Api\PlainHttp;
 use App\Support\Areas\AreaChange;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
@@ -188,7 +189,7 @@ final class ConcurrentAreaRetire
                 $rolledBack++;
             }
         });
-        $server = [];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER];
         foreach ($headers as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', $name))] = $value;
         }

@@ -202,6 +202,20 @@ final class StandardRefusals
     }
 
     /**
+     * A request over plain HTTP that is not one the server takes there (SEC-68): not one of the three
+     * calls, or one of them from a caller that is not a working key of legacy hardware, alone, from the
+     * building's network, while the setting allows it.
+     */
+    public static function httpsRequired(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::HttpsRequired,
+            'This can\'t be done over plain HTTP.',
+            'Over plain HTTP the server takes three calls and no other: the access check, the read of who is calling and the health report. It takes them only from a working key of legacy hardware, alone, from the building\'s network, while the setting legacyHardwarePlainHttpEnabled is on.',
+        );
+    }
+
+    /**
      * A key called from outside the networks it may be used from (API-22, SEC-60).
      */
     public static function addressNotAllowed(): Refusal

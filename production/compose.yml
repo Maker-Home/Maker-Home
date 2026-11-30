@@ -28,7 +28,9 @@
 #   any other committed file (OPS-26, SEC-4).
 # - The database publishes no port; its superuser is postgres, with its password from the host, and the
 #   server connects as an account of its own that is not a superuser.
-# - The web server publishes HTTPS only, with the real host names and certificates from the host. The
+# - The web server publishes HTTPS, with the real host names and certificates from the host, and plain
+#   HTTP on port 80 for legacy hardware's three calls alone (docs/design.md SEC-68), until the legacy
+#   hardware is gone. Port 80 of the container is not that port: it stays inside the stack. The
 #   tunnel's connector stays under its profile, so no later up -d starts it again once it is stopped to
 #   take the system off the internet: it is started by name, once the server believes the front's header
 #   (production/README.md, step 10), and stopped by name.
@@ -77,10 +79,13 @@ services:
     # The web server: the same nginx, with production's site file, which the image fills in at start from
     # the host names in web.env (its templates folder), and the real certificates.
     # Depends on: mh-server and mh-frontend.
-    # Trips a newcomer: only HTTPS is published, on every address of the host, for the building's own
+    # Trips a newcomer: HTTPS is published, on every address of the host, for the building's own
     # network (readers call the server straight, SEC-60); people outside come through the tunnel's
-    # sockets. Port 80 stays inside the stack, where the frontend calls the API as http://mh-web. A renewed
-    # certificate is read after docker compose exec mh-web nginx -s reload.
+    # sockets. The host's port 80 is the container's 8080, plain HTTP for legacy hardware's three calls
+    # alone (SEC-68): not secure, and kept only until the legacy hardware is gone. The container's own
+    # port 80 carries the whole API in plain HTTP and stays inside the stack, where the frontend calls it
+    # as http://mh-web: never publish it. A renewed certificate is read after docker compose exec mh-web
+    # nginx -s reload.
     mh-web:
         env_file: /etc/makerhome/web.env
         networks:
@@ -103,6 +108,7 @@ services:
                   size: 469762048
         ports:
             - "443:443"
+            - "80:8080"
         logging: *journal
 
     # The API server under PHP-FPM, from the base stage.

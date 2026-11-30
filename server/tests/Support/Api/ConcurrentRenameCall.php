@@ -11,6 +11,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Support\Api\Caller;
+use App\Support\Api\PlainHttp;
 use App\Support\PublicIdGenerator;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -72,7 +73,7 @@ final class ConcurrentRenameCall
             [],
             [],
             [],
-            ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer memberToken', 'HTTP_IDEMPOTENCY_KEY' => $given['key']],
+            ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer memberToken', 'HTTP_IDEMPOTENCY_KEY' => $given['key']],
             json_encode(['name' => $given['name']], JSON_THROW_ON_ERROR),
         );
         $locks = $app->make(NamedLock::class);

@@ -7,6 +7,7 @@ namespace Tests\Support\Registrations;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Services\Integrations\PluginFolders;
+use App\Support\Api\PlainHttp;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
@@ -63,7 +64,7 @@ final class ConcurrentRegistrationCall
         $app->instance(SettingsReader::class, new StaticSettings($values));
         $app->instance(PluginFolders::class, new PluginFolders([$given['folders'], dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         $app->instance(PaymentsQueue::class, new PaymentsQueue($given['queue']));
-        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }

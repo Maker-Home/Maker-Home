@@ -11,6 +11,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Settings\SettingsStore;
+use App\Support\Api\PlainHttp;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -97,7 +98,7 @@ final class ConcurrentPluginWork
      */
     private static function call(Application $app, array $given): string
     {
-        $server = ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach (is_array($given['headers'] ?? null) ? $given['headers'] : [] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }

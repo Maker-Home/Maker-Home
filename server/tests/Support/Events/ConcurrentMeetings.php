@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Events;
 
 use App\Contracts\NamedLock;
+use App\Support\Api\PlainHttp;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
@@ -46,7 +47,7 @@ final class ConcurrentMeetings
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(ConsoleKernel::class)->bootstrap();
-        $server = ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }

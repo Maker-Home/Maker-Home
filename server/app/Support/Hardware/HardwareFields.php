@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hardware;
 
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Catalogue\HardwareType;
 use Illuminate\Validation\Rule;
 
 /**
@@ -47,5 +48,29 @@ final readonly class HardwareFields
         }
 
         return array_values(array_map(static fn (mixed $type): AccessCredentialType => AccessCredentialType::from(is_string($type) ? $type : ''), $validated));
+    }
+
+    /**
+     * What is wrong with the types of credential sent for a piece of a type: each must be one its type may
+     * read (ACC-24, HW-2). Values that are not of the catalogue
+     * are the rules' to refuse, and are not looked at here.
+     *
+     * @param  array<array-key, mixed>|scalar|null  $sent  The field as sent.
+     * @param  HardwareType  $type  The piece's type.
+     * @return ?string Null where every type sent may be read.
+     */
+    public static function credentialTypesFault(mixed $sent, HardwareType $type): ?string
+    {
+        if (! is_array($sent)) {
+            return null;
+        }
+        foreach ($sent as $value) {
+            $sentType = is_string($value) ? AccessCredentialType::tryFrom($value) : null;
+            if ($sentType !== null && ! in_array($sentType, $type->credentialTypes(), true)) {
+                return 'This type of hardware can\'t read that type of credential.';
+            }
+        }
+
+        return null;
     }
 }

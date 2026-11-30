@@ -7,6 +7,7 @@ namespace Tests\Support\Memberships;
 use App\Contracts\NamedLock;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
+use App\Support\Api\PlainHttp;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -60,7 +61,7 @@ final class ConcurrentAssignment
             }
             $app->instance(SettingsReader::class, new StaticSettings([...$values, ...$given['settings']]));
         }
-        $server = ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }

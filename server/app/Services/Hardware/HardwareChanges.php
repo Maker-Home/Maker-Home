@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
  * offline, a delivery and a health report are never announced, and nothing here is called for them.
  *
  * A revoked key ends what it made possible in the same change (HW-6, HW-16): the piece's own subscription,
- * and an admin's unlock of the piece.
+ * and an admin's unlock of the piece; and the last legacy piece's, plain HTTP for legacy hardware (SEC-68).
  */
 final readonly class HardwareChanges
 {
@@ -52,11 +52,13 @@ final readonly class HardwareChanges
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  HardwareSubscriptions  $subscriptions  Removes the subscription of a piece whose key is revoked.
      * @param  ClockInterface  $clock  The moment an unlock is ended at.
+     * @param  LegacyHardware  $legacy  Turns plain HTTP off when the last legacy piece's key is revoked.
      */
     public function __construct(
         private HookAnnouncer $hooks,
         private HardwareSubscriptions $subscriptions,
         private ClockInterface $clock,
+        private LegacyHardware $legacy,
     ) {}
 
     /**
@@ -153,7 +155,8 @@ final readonly class HardwareChanges
 
     /**
      * A key tied to a piece was revoked: the piece's subscription is removed, an admin's unlock of it ends,
-     * and the change is announced. The caller is inside the revoke's transaction, with its actor set.
+     * and the change is announced; where it leaves no legacy hardware, plain HTTP for it is turned off
+     * (SEC-68), last, after the piece's row. The caller is inside the revoke's transaction, with its actor set.
      *
      * @param  int  $hardwareKey  The piece's row key.
      */
@@ -170,5 +173,6 @@ final readonly class HardwareChanges
             $piece->save();
         }
         $this->announce($piece, $fields);
+        $this->legacy->keyRevoked($piece);
     }
 }

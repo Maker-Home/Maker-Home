@@ -68,12 +68,12 @@ final class ClientGenerator
     /**
      * The marks of a catalogue's rows that a client reads, each a method of the catalogue's enum that
      * answers whether a value's row carries it (R190, R283): a screen then tells a permission held by
-     * standing alone from one a role gives, and offers releases only for a type of hardware that takes them
-     * (HW-15).
+     * standing alone from one a role gives, offers releases only for a type of hardware that takes them
+     * (HW-15), and marks legacy hardware, which may call over plain HTTP (SEC-68).
      */
     private const array MARKS = [
         'permissions' => ['heldInGoodStanding'],
-        'hardwareTypes' => ['takesReleases'],
+        'hardwareTypes' => ['takesReleases', 'plainHttp'],
     ];
 
     /**
@@ -88,15 +88,16 @@ final class ClientGenerator
     /**
      * The fields of a catalogue's rows that a client reads whole, each a method of the catalogue's enum
      * that answers a value's field as the catalogue gives it, a text as a string and an object as an array:
-     * Set up then sends a type of hardware's preset with no read of the contract (HW-4), and the permission
-     * screens name an area, a relationship, a built-in holder and a verb by their words (PRM-1).
+     * Set up then sends a type of hardware's preset with no read of the contract (HW-4), Add hardware offers
+     * only the types of credential a type may read and the places it may be located at (ACC-24), and the permission screens name an area, a
+     * relationship, a built-in holder and a verb by their words (PRM-1).
      */
     private const array FIELDS = [
         'areas' => ['title'],
         'relationships' => ['title'],
         'builtInHolders' => ['title'],
         'verbs' => ['label'],
-        'hardwareTypes' => ['preset'],
+        'hardwareTypes' => ['preset', 'credentialTypes', 'locationTypes'],
     ];
 
     /**

@@ -5,7 +5,9 @@
     a tool's or an area's page opened it. The area it belongs to follows from where it is. It is a form's own page (<x-modal-page>): the Hardware page
     opens it in a modal, whose save redraws the list in place with the new piece and its Set up, and it is
     a page of its own with script off. Reads ticks the types of credential it
-    reads, AddHardware::STARTING_TICKS to start, and they are sent only where the person changed them. $idempotencyKey is the key the form sends,
+    reads, AddHardware::STARTING_TICKS to start, and they are sent only where the person changed them. A
+    tick and a place that the type chosen does not fit are disabled while it is chosen, as a legacy reader
+    reads access cards alone and is located at an area alone. $idempotencyKey is the key the form sends,
     so a second press adds nothing more.
 --}}
 @use('App\Http\Controllers\Admin\Hardware\AddHardware')
@@ -22,6 +24,9 @@
         : AddHardware::STARTING_TICKS;
 @endphp
 <x-layouts.admin title="Add hardware" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-modal-page title="Add hardware" id="addHardware" testid="hardwareForm" save="Add it"
                   :back="route('admin.hardware.index')"
                   :action="route('admin.hardware.add')"
@@ -33,7 +38,7 @@
                    :choices="collect($types)->mapWithKeys(static fn (\App\ApiClient\HardwareType $type): array => [$type->value => HardwareWords::type($type)])->all()" :error="$refused?->fields['type'] ?? null" />
         @include('admin.hardware.credentialTypeTicks', ['ticked' => $reads, 'refused' => $refused, 'idPrefix' => 'hardware'])
         <x-field field="location" id="hardwareLocation" label="Location" type="select" hint="The area it is in, or the tool it is on. It can be moved later." :error="$refused?->fields['location.id'] ?? null">
-            @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at])
+            @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at, 'fitType' => true])
         </x-field>
     </x-modal-page>
 </x-layouts.admin>

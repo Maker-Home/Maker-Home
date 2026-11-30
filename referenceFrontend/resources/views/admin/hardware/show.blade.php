@@ -35,7 +35,8 @@
     tools beneath it, with where it is now chosen, and a place the list does not hold drawn first so it stays
     chosen; Reads (admin.hardware.credentialTypeTicks); Screen, the name of a screen the hardware knows and up
     to $lines named lines, or, for a type that states its layouts ($layouts; null for any other type), one
-    select of None and each layout, and no lines. The words of the screen are read by whoever stands near.
+    select of None and each layout, and no lines, and for a type that states it draws none, no Screen at
+    all. The words of the screen are read by whoever stands near.
     Changing Location or Reads asks the person to confirm it is them, and only where it changed. Reads is drawn
     disabled where the piece reads a type this client does not know, saying so, since the types go whole; a
     save then keeps it. Every group is drawn disabled with the kit's sentence where $fieldsOpen is false, and
@@ -49,7 +50,8 @@
     may be used from, where the piece holds a working key the person may see; its version, with an update
     pending or not taken; its hooks, the address its own subscription delivers to and when one was last taken;
     and the demonstration it is in, with its title and when it ends. The head and the status say until when it
-    is unlocked, and by whom or for which event.
+    is unlocked, and by whom or for which event. A legacy piece's status carries a red Plain HTTP (SEC-68), and
+    where $plainHttpOn, the setting as read, is false, HardwareWords::PLAIN_HTTP_OFF.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -201,11 +203,12 @@
                             @endif
                         </fieldset>
                         <fieldset @disabled($readsOff !== null) data-testid="hardwareReadsGroup">
-                            @include('admin.hardware.credentialTypeTicks', ['ticked' => $ticked, 'refused' => $refused, 'idPrefix' => 'hardwareEdit'])
+                            @include('admin.hardware.credentialTypeTicks', ['ticked' => $ticked, 'refused' => $refused, 'idPrefix' => 'hardwareEdit', 'type' => $piece->type instanceof \App\ApiClient\HardwareType ? $piece->type : null])
                             @if ($readsOff !== null && $readsOff !== '')
                                 <div class="form-hint mb-3">{{ $readsOff }}</div>
                             @endif
                         </fieldset>
+                        @if ($layouts !== [])
                         <fieldset @disabled(! $fieldsOpen) data-testid="hardwareScreenGroup">
                             @if ($layouts !== null)
                                 @php($layoutChosen = $typed ? (string) old('layout', '') : $piece->screen->layout)
@@ -238,6 +241,7 @@
                                 <div class="form-hint mb-3">{{ $whyOff }}</div>
                             @endif
                         </fieldset>
+                        @endif
                     </x-card>
                     <x-slot:side>
                         <x-card title="About it" id="hardwareFactsTitle" testid="hardwareFacts" :level="3">
@@ -262,6 +266,9 @@
                                     @foreach ($piece->faults as $fault)
                                         <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
                                     @endforeach
+                                    @if (HardwareWords::plainHttp($piece))
+                                        <div data-testid="hardwarePlainHttp"><x-status tone="danger">Plain HTTP</x-status>@if ($plainHttpOn === false) {{ HardwareWords::PLAIN_HTTP_OFF }}@endif</div>
+                                    @endif
                                 </dd>
                                 <dt>Key</dt>
                                 <dd data-testid="hardwareKey">

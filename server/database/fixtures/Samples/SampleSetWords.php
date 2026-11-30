@@ -77,6 +77,15 @@ final class SampleSetWords
     ];
 
     /**
+     * The sample legacy reader (SEC-68): a door's reader in place that cannot speak HTTPS, by the name of the
+     * sample area it is located at. It is added and never set up, so it has no key, and plain HTTP stays off
+     * ({@see DoorSamples}).
+     */
+    public const array LEGACY_DOORS = [
+        self::EVENT_AREAS['woodShop'] => 'Wood shop side door',
+    ];
+
+    /**
      * The certification the machine shop's door requires, granted by hand by a steward or an admin and by
      * no course: its name and its description.
      */

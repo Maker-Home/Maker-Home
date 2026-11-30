@@ -56,7 +56,10 @@ use Psr\Clock\ClockInterface;
  * Each is drawn disabled with its words where the person may not make its call, Set up also while the
  * building network's setting is empty ({@see self::BUILDING_NETWORK}, read only where Set up is offered and
  * the person may read settings), and Install update while no release of the piece's type is on file (read
- * only where Install update is offered). Each press that moves the piece's version tag redraws the head and
+ * only where Install update is offered). A legacy piece (SEC-68) carries a red status, Plain HTTP, for
+ * everyone who sees it, with the words that its calls are refused where the setting was read and is off,
+ * read only for such a piece and a person who may read settings; its type draws no layout, so the page
+ * draws no Screen for it. Each press that moves the piece's version tag redraws the head and
  * the part that holds the form ({@see self::DETAILS}), so the page asks first where the form holds a change.
  */
 final readonly class ShowHardware
@@ -177,6 +180,7 @@ final readonly class ShowHardware
             'saveWhyOff' => $fieldsOpen || $retired ? null : NoPermission::WORDS,
             'buildingNetworkEmpty' => ! $retired && $this->buildingNetworkEmpty($piece),
             'releaseOnFile' => $retired ? true : $this->releaseOnFile($piece),
+            'plainHttpOn' => $this->plainHttpOn($piece),
             'now' => $this->clock->now(),
         ])->render());
     }
@@ -196,6 +200,23 @@ final readonly class ShowHardware
         $setting = $this->api->readSetting(self::BUILDING_NETWORK);
 
         return ! $setting instanceof Refusal && ($setting->value === null || $setting->value === []);
+    }
+
+    /**
+     * Whether plain HTTP for legacy hardware is on (SEC-68), read only for a legacy piece and a person who
+     * may read settings.
+     *
+     * @param  Hardware  $piece  The piece.
+     * @return ?bool Null where it is not read, or its read is refused.
+     */
+    private function plainHttpOn(Hardware $piece): ?bool
+    {
+        if (! HardwareWords::plainHttp($piece) || ! $this->access->mayCall('readSetting')) {
+            return null;
+        }
+        $setting = $this->api->readSetting(HardwareWords::PLAIN_HTTP_SETTING);
+
+        return $setting instanceof Refusal ? null : $setting->value === true;
     }
 
     /**

@@ -12,7 +12,7 @@ final readonly class SetHardwareCredentialTypesRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more, each once, sent whole: what its maker says it reads. A credential of another type shown to it is answered as one that belongs to nobody, so a reader that has no card reader never reads an access card's number.
+     * @param  list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more, each once, sent whole: what its maker says it reads, each one its type may read (x-catalogues.hardwareTypes, credentialTypes). A credential of another type shown to it is answered as one that belongs to nobody, so a reader that has no card reader never reads an access card's number.
      */
     public function __construct(
         public array $credentialTypes,

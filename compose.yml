@@ -44,7 +44,8 @@ services:
     # :8192 with MH_DEV_ADDRESS set, dev/README.md); over HTTP on 8190 a host name the site file does not
     # know is answered 404.
     # Production: the same nginx with the real host names and certificates, in production's own site file
-    # (production/site.conf.template), HTTPS only.
+    # (production/site.conf.template), HTTPS, and plain HTTP on the host's port 80 for legacy hardware's
+    # three calls alone (SEC-68), until the legacy hardware is gone. Development takes those on 8193.
     mh-web:
         image: nginx:1.30.6
         depends_on:

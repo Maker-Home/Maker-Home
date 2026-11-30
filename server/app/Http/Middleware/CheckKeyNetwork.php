@@ -16,7 +16,6 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Api\VerifiedIntegrationKey;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PublicId;
-use App\Support\RateLimits\IpAddress;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -104,31 +103,11 @@ final readonly class CheckKeyNetwork
         if ($held !== null && $networks->rangesHold($held)) {
             return null;
         }
-        if ($networks->buildingNetwork && $straight !== null && $this->insideBuilding($straight)) {
+        if ($networks->buildingNetwork && $straight !== null && IntegrationKeySettings::insideBuilding($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES), $straight)) {
             return null;
         }
         $this->events->countRefusal(SecurityEventType::KeyAddressNotAllowed, $keyId->value.' '.$counted);
 
         return new RefusalResponse(StandardRefusals::addressNotAllowed());
-    }
-
-    /**
-     * Whether an address is inside a range of the building's network.
-     *
-     * @param  string  $text  The address held, canonical, or the word for a connection's that is not a network address.
-     */
-    private function insideBuilding(string $text): bool
-    {
-        $address = IpAddress::parse($text);
-        if ($address === null) {
-            return false;
-        }
-        foreach (IntegrationKeySettings::buildingNetwork($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES)) as $range) {
-            if ($range->contains($address)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

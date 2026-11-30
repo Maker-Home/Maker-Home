@@ -114,9 +114,8 @@
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
-        @unless ($tools)
-            <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        @endunless
+        {{-- An area's own fields, and on either page the Add hardware form its modal opens, fit their choices. --}}
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     @if ($new)

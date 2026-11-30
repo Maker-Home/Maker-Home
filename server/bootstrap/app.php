@@ -15,11 +15,14 @@
  *
  * The layer is middleware, and its order is fixed here and nowhere else. Every request first: a
  * request on the connector's listener marked secure (it came to the front over HTTPS), the
- * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, the size limit, and the connection. Laravel's middleware that
+ * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, for a
+ * request that came with no TLS on a listener not named `direct` the refusal of anything but the three
+ * calls of legacy hardware (App\Support\Api\PlainHttp, SEC-68), which is answered as every answer is, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
  * of the priority list: for an operation called with a safe method the request's memo of what it reads
- * (App\Support\Api\RequestMemo), who the caller is, the caller's address, the rate limit by the call's source,
+ * (App\Support\Api\RequestMemo), who the caller is, the caller's address, for a key that has allowed networks
+ * those networks, for a request held to the rule of legacy hardware that rule, the rate limit by the call's source,
  * for an operation that is first-party only the first-party step (which holds the browser's session for
  * the rest), the scope, for an operation that changes how its caller's own person signs in or makes a
  * credential the closure of a personal token and a key alone, the permission, for an operation that does
@@ -47,6 +50,7 @@ use App\Http\Middleware\CheckConnection;
 use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckPlainHttpCaller;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
@@ -57,6 +61,7 @@ use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\KeepRequestMemo;
 use App\Http\Middleware\KeepsOwnTransactions;
+use App\Http\Middleware\LimitPlainHttp;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Http\Middleware\MarkNoStore;
@@ -106,6 +111,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             AnswerOrigins::class,
             LimitRequestTime::class,
             MarkNoStore::class,
+            LimitPlainHttp::class,
             LimitRequestSize::class,
             CheckConnection::class,
             ValidatePathEncoding::class,
@@ -117,6 +123,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             CheckKeyNetwork::class,
+            CheckPlainHttpCaller::class,
             ResolvePathRecords::class,
             CheckRecordPermission::class,
             CheckInput::class,
@@ -127,6 +134,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             CheckKeyNetwork::class,
+            CheckPlainHttpCaller::class,
             RateLimit::class,
             FirstPartyOnly::class,
             CheckScope::class,

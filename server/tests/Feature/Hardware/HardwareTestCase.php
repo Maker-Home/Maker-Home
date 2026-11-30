@@ -23,6 +23,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Uri;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
@@ -37,6 +38,9 @@ use Tests\Support\Hardware\DeviceKeys;
  */
 abstract class HardwareTestCase extends IntegrationKeysTestCase
 {
+    /** Whether the test's calls are sent over plain HTTP, with no TLS; null until the test says. */
+    private ?bool $plain = null;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -106,6 +110,54 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
         $added = $this->addReader($as, $name);
 
         return ['id' => $added['id'], 'key' => $this->keyFor($added['id'])];
+    }
+
+    /**
+     * A legacy reader added through the operation at an area of its own, and set up with a key tied to it,
+     * given its type's preset (SEC-68): its id, its key and the key's id.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @return array{id: string, key: string, keyId: string}
+     */
+    protected function legacyReader(array $as): array
+    {
+        $areaId = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value, 'parentId' => null], $as)->assertStatus(201)->json('id');
+        $id = (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Door '.$this->ids->next()->value, 'type' => 'legacyReader', 'location' => ['type' => 'area', 'id' => $areaId]], $as)->assertStatus(201)->json('id');
+        $made = DeviceKeys::make($this->app, $this->stored(Hardware::class)->where('public_id', $id)->sole(), $this->app->make(PersonFixture::class)->person()->publicId());
+
+        return ['id' => $id, 'key' => $made->text->text(), 'keyId' => $made->key->public_id];
+    }
+
+    /**
+     * Send the test's later calls on a listener the web server names, or on none, with no TLS unless asked
+     * (SEC-68): the plain listener of legacy hardware where none is given.
+     *
+     * @param  ?string  $listener  What the web server names the listener; null for no name.
+     * @param  ?string  $address  The connection's address; the test's own where none is given.
+     * @param  bool  $tls  Whether the calls come with TLS.
+     */
+    protected function onPlainListener(?string $listener = 'legacyHardware', ?string $address = null, bool $tls = false): void
+    {
+        $this->plain = ! $tls;
+        $this->withServerVariables(['REMOTE_ADDR' => $address ?? $this->address, 'MH_LISTENER' => $listener]);
+    }
+
+    /**
+     * The address a call is sent to: over plain HTTP, or over HTTPS, once the test has said which
+     * ({@see onPlainListener()}); the scheme of the address is what marks a test's request as come with TLS.
+     *
+     * @param  string|Uri  $uri  The address as the test gave it.
+     */
+    #[\Override]
+    protected function prepareUrlForRequest(mixed $uri): string
+    {
+        $url = (string) parent::prepareUrlForRequest($uri);
+
+        return match ($this->plain) {
+            true => (string) preg_replace('#^https://#', 'http://', $url),
+            false => (string) preg_replace('#^http://#', 'https://', $url),
+            null => $url,
+        };
     }
 
     /**

@@ -2,8 +2,8 @@
 #
 # It adds what only development has: the shared environment block with development values, the image's
 # development stage (the debugger and Composer), the repository mounted so an edit shows at once, and the
-# published ports (web 8190 HTTP, 8191 HTTPS for the reference frontend and 8192 HTTPS for the server,
-# PostgreSQL 8432; the debugger calls the host on 9103).
+# published ports (web 8190 HTTP, 8191 HTTPS for the reference frontend, 8192 HTTPS for the server and
+# 8193 plain HTTP for legacy hardware's three calls, PostgreSQL 8432; the debugger calls the host on 9103).
 # Every value here is a development value and none is a secret.
 #
 # One variable of Docker Compose's own, MH_DEV_ADDRESS, from the shell or from Compose's .env file beside
@@ -90,6 +90,8 @@ services:
         # the sample admin's known password with it, and on MH_DEV_SECOND_ADDRESS too when it is set. Each
         # second line repeats the first when it is not, and Compose publishes it once. Each HTTPS port is the
         # same inside the container, where the site file tells the two apps apart by it (dev/site.conf).
+        # 8193 is plain HTTP for legacy hardware's three calls and nothing else, published on the same
+        # addresses (docs/design.md SEC-68): not secure, and kept only until the legacy hardware is removed.
         ports:
             - "${MH_DEV_ADDRESS:-127.0.0.1}:8190:80"
             - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8190:80"
@@ -97,6 +99,8 @@ services:
             - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8191:8191"
             - "${MH_DEV_ADDRESS:-127.0.0.1}:8192:8192"
             - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8192:8192"
+            - "${MH_DEV_ADDRESS:-127.0.0.1}:8193:8193"
+            - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8193:8193"
 
     mh-server:
         build:

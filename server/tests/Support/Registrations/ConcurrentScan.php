@@ -6,6 +6,7 @@ namespace Tests\Support\Registrations;
 
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Support\Api\PlainHttp;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -54,7 +55,7 @@ final class ConcurrentScan
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }

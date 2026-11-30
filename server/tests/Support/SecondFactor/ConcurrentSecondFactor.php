@@ -11,6 +11,7 @@ use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Support\Api\PlainHttp;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -144,7 +145,7 @@ final class ConcurrentSecondFactor
             $form,
             [(string) ($given['cookieName'] ?? '') => (string) ($given['cookie'] ?? '')],
             [],
-            ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'HTTP_ACCEPT' => 'text/html', 'HTTP_SEC_FETCH_SITE' => 'same-origin'],
+            ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'HTTP_ACCEPT' => 'text/html', 'HTTP_SEC_FETCH_SITE' => 'same-origin'],
         );
         $response = $app->make(HttpKernel::class)->handle($request);
         $location = $response->headers->get('Location');

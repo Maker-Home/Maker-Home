@@ -25,6 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\DeviceKeys;
+use Tests\Support\Hardware\PlainHttpSetting;
 use Tests\Support\Hooks\FakeBuildingHttp;
 
 /**
@@ -36,7 +37,8 @@ use Tests\Support\Hooks\FakeBuildingHttp;
  * hook gets every piece's; its address placed by the piece's report at the address it called from, cleared
  * by a report with no port and refused outside the building; sent through the call into the building, signed
  * with the key's secret, failed unsent with no address or while the piece is not online, tried twice at
- * most, and never an item of the system faults; and shown on the hardware's answer.
+ * most, and never an item of the system faults; and shown on the hardware's answer. A legacy reader's report
+ * over plain HTTP places its address as any straight connection's (SEC-68).
  */
 final class HardwareHookTest extends HardwareTestCase
 {
@@ -147,6 +149,21 @@ final class HardwareHookTest extends HardwareTestCase
         $this->assertNotNull($text);
         $this->assertTrue(WebhookSignature::verify(HookSecretOfKey::of($text), $call['headers'][WebhookSignature::TIMESTAMP_HEADER], $call['body'], $call['headers'][WebhookSignature::SIGNATURE_HEADER]));
         $this->assertSame('delivered', DB::table('hook_deliveries')->where('public_id', $delivery)->value('state'));
+    }
+
+    public function test_a_legacy_readers_report_over_plain_http_places_the_address_it_came_from_and_its_hook_is_delivered_there(): void
+    {
+        $legacy = $this->legacyReader($this->manager()['headers']);
+        $piece = $this->pieceOf($legacy['id']);
+        PlainHttpSetting::set(true);
+        $this->onPlainListener();
+
+        $this->report($legacy['key'], 8437)->assertStatus(204);
+
+        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->address);
+        $delivery = $this->deliveryTo($piece);
+        $this->assertNull($this->app->make(WebhookSender::class)->attempt($delivery, 1));
+        $this->assertSame(['http://['.$this->address.']:8437/hook', 'delivered'], [$this->building->calls[0]['address'] ?? null, DB::table('hook_deliveries')->where('public_id', $delivery)->value('state')]);
     }
 
     public function test_a_delivery_is_failed_unsent_with_no_address_or_offline_and_tried_twice_at_most_and_is_no_system_fault(): void

@@ -235,6 +235,7 @@ final readonly class SecurityEventsReport implements WholeReport
             SecurityEventType::PermissionRefused => 'Permission refused',
             SecurityEventType::KeyNewAddress => 'Integration key from a new address',
             SecurityEventType::KeyAddressNotAllowed => 'Integration key from a network not allowed',
+            SecurityEventType::PlainHttpRefused => 'Integration key sent over plain HTTP: replace it',
             SecurityEventType::KeyUnusualVolume => 'Integration key with unusual volume',
             SecurityEventType::KeyPasswordChecksOverLimit => 'Frontend over its password checks',
             SecurityEventType::KeyLinkRequestsOverLimit => 'Frontend over its sign-in links',

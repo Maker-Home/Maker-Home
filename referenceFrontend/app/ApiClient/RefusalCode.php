@@ -204,6 +204,7 @@ enum RefusalCode: string
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
     case AddressNotAllowed = 'addressNotAllowed';
+    case HttpsRequired = 'httpsRequired';
     case SearchRunInProgress = 'searchRunInProgress';
     case StillInUse = 'stillInUse';
     case LocationFull = 'locationFull';

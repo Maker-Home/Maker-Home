@@ -91,7 +91,8 @@ final class RateLimitSettings
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
      * a source reaching a failure limit at once, since it is counted once a minute; a challenge
      * that could not be checked at once, since it is written once a minute and public checkout waits on it; a key called from
-     * outside its allowed networks at once, since it is not meant to work from there; the rest when
+     * outside its allowed networks at once, since it is not meant to work from there; a working key refused
+     * over plain HTTP at once, since it crossed the network in the clear; the rest when
      * a window holds more than a mistake would make.
      *
      * @param  SecurityEventType  $type  The type.
@@ -99,7 +100,7 @@ final class RateLimitSettings
     public static function defaultAlertAt(SecurityEventType $type): int
     {
         return match ($type) {
-            SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume, SecurityEventType::KeyAddressNotAllowed => 1,
+            SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume, SecurityEventType::KeyAddressNotAllowed, SecurityEventType::PlainHttpRefused => 1,
             SecurityEventType::PermissionRefused => 10,
             SecurityEventType::OverLimit, SecurityEventType::BadCredential, SecurityEventType::WrongPassword, SecurityEventType::WrongPasswordForAddress => 20,
             SecurityEventType::AddressBlocked => 100,

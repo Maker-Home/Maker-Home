@@ -17,10 +17,12 @@ use App\Support\IntegrationKeys\AllowedNetworks;
  * Hardware is what the organization attaches or places, and each piece is of one type. A type is the one
  * place its facts are said: its own permissions; the types of thing it may be located at; the layouts it
  * draws, where it states them (HW-9); the types of credential a new piece reads; the preset of its
- * device's key ({@see preset()}), which a page sends to make that key as for any key; and whether it takes
- * releases from the server, with what its releases are signed as ({@see releases()}, HW-15). An operation never
- * names a type, so a type added here is served by every operation as it is. A path that names a type, as
- * the upload of a release does, names no record.
+ * device's key ({@see preset()}), which a page sends to make that key as for any key; whether it takes
+ * releases from the server, with what its releases are signed as ({@see releases()}, HW-15); the types of
+ * credential a piece of it may read ({@see credentialTypes()}); and whether it may call over plain HTTP
+ * ({@see plainHttp()}, SEC-68), which makes it legacy hardware. An operation never names a type, so a type
+ * added here is served by every operation as it is. A path that names a type, as the upload of a release
+ * does, names no record.
  */
 enum HardwareType: string implements CatalogueEntryInPath
 {
@@ -42,6 +44,13 @@ enum HardwareType: string implements CatalogueEntryInPath
     case CheckInTablet = 'checkInTablet';
 
     /**
+     * A reader in place at a door that cannot speak HTTPS (ACC-21, SEC-68): legacy hardware. It reads an
+     * access card and asks the access check over plain HTTP, while the setting allows it, and is answered
+     * yes or no and nothing else. It is not secure, and it is kept only until it is replaced.
+     */
+    case LegacyReader = 'legacyReader';
+
+    /**
      * The type's own permissions, what its device does (ACC-24). A key reads its own state with no
      * permission.
      *
@@ -51,6 +60,7 @@ enum HardwareType: string implements CatalogueEntryInPath
     {
         return match ($this) {
             self::Reader => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd],
+            self::LegacyReader => [Permission::AccessAccessCheck],
             self::WallDisplay => [],
             self::CheckInTablet => [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate],
         };
@@ -67,7 +77,8 @@ enum HardwareType: string implements CatalogueEntryInPath
         return match ($this) {
             self::Reader,
             self::WallDisplay => [HardwareLocationType::Tool, HardwareLocationType::Area],
-            self::CheckInTablet => [HardwareLocationType::Area],
+            self::CheckInTablet,
+            self::LegacyReader => [HardwareLocationType::Area],
         };
     }
 
@@ -80,7 +91,8 @@ enum HardwareType: string implements CatalogueEntryInPath
     {
         $pace = match ($this) {
             // A reader calls at least twice in its pace, so once a minute; a change between reaches it by its hook (HW-7).
-            self::Reader => 120,
+            self::Reader,
+            self::LegacyReader => 120,
             self::WallDisplay,
             self::CheckInTablet => 60,
         };
@@ -93,7 +105,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * reader starts from the codes a camera reads, and reads cards once an admin says it does. A wall
      * display and a check-in tablet ask no access check, so what they read is used by nothing, a check-in
      * reading a badge and a class pass whatever reads them; every piece reads one type at least, and they
-     * start as a reader does.
+     * start as a reader does. A legacy reader reads the access card, the one type it may read.
      *
      * @return list<AccessCredentialType>
      */
@@ -103,6 +115,38 @@ enum HardwareType: string implements CatalogueEntryInPath
             self::Reader,
             self::WallDisplay,
             self::CheckInTablet => AccessCredentialType::codes(),
+            self::LegacyReader => [AccessCredentialType::AccessCard],
+        };
+    }
+
+    /**
+     * The types of credential a piece of this type may read (ACC-24): adding a piece, and setting what it
+     * reads, take none outside them. A legacy reader reads access cards only.
+     *
+     * @return list<AccessCredentialType> In the order of the cases.
+     */
+    public function credentialTypes(): array
+    {
+        return match ($this) {
+            self::Reader,
+            self::WallDisplay,
+            self::CheckInTablet => AccessCredentialType::cases(),
+            self::LegacyReader => [AccessCredentialType::AccessCard],
+        };
+    }
+
+    /**
+     * Whether a piece of this type may call over plain HTTP while the setting allows it (SEC-68), which
+     * makes it legacy hardware: its key is taken there for the three calls and no other, and is answered
+     * the bare answer to an access check wherever it calls from (ACC-8). Nothing asks a type by name.
+     */
+    public function plainHttp(): bool
+    {
+        return match ($this) {
+            self::LegacyReader => true,
+            self::Reader,
+            self::WallDisplay,
+            self::CheckInTablet => false,
         };
     }
 
@@ -118,14 +162,16 @@ enum HardwareType: string implements CatalogueEntryInPath
         return match ($this) {
             self::CheckInTablet => true,
             self::Reader,
-            self::WallDisplay => false,
+            self::WallDisplay,
+            self::LegacyReader => false,
         };
     }
 
     /**
      * The layouts a piece of this type draws (HW-9, HW-14), each with the permissions it needs; null for a
      * type that states none, whose screen may name any layout of the right shape, which the server does
-     * not know.
+     * not know. A legacy reader states that it draws none, so its screen takes no layout and its key holds
+     * its type's own permissions alone, whatever it was given ({@see shapeShowing()}).
      *
      * @return ?list<HardwareLayout>
      */
@@ -133,6 +179,7 @@ enum HardwareType: string implements CatalogueEntryInPath
     {
         return match ($this) {
             self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents],
+            self::LegacyReader => [],
             self::Reader,
             self::CheckInTablet => null,
         };
@@ -202,7 +249,8 @@ enum HardwareType: string implements CatalogueEntryInPath
         return match ($this) {
             self::Reader => new ReleaseFacts('makerhome-reader release', 'MAKERHOME READER RELEASE PUBLIC KEY'),
             self::WallDisplay,
-            self::CheckInTablet => null,
+            self::CheckInTablet,
+            self::LegacyReader => null,
         };
     }
 

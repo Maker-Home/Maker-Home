@@ -37,6 +37,12 @@ enum SecurityEventType: string
      */
     case KeyAddressNotAllowed = 'keyAddressNotAllowed';
 
+    /**
+     * A working integration key refused over plain HTTP (SEC-68), counted against the key and the
+     * connection's address: the key crossed the network in the clear, so replace it.
+     */
+    case PlainHttpRefused = 'plainHttpRefused';
+
     /** A caller the permission function refused an operation (SEC-28), counted against the caller. */
     case PermissionRefused = 'permissionRefused';
 

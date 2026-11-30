@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hardware;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareRelease;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
@@ -32,6 +35,13 @@ use Psr\Clock\ClockInterface;
  * the head, and an order of an update redraws the list and the head, so Update all follows what the
  * pieces state. A refusal of the read of the releases is drawn in the
  * card, and leaves the pieces drawn.
+ *
+ * While plain HTTP for legacy hardware is on (SEC-68), a red banner of words at the top of the page, above
+ * the list and outside every part a press redraws, says so to a person who may read settings, and the head
+ * offers Plain HTTP setting, which leads to the setting's page and is drawn disabled for one who may not
+ * change settings; the setting is read only for a person who may read it. Each legacy piece carries a red status, Plain HTTP, for everyone who sees it, from its type's
+ * entry in the client's catalogue, and where the setting was read and is off, the words that its calls are
+ * refused.
  */
 final readonly class ListHardware
 {
@@ -64,6 +74,8 @@ final readonly class ListHardware
      * @param  ListBars  $bars  The list's address that a row's link carries.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  Factory  $views  Blade.
+     * @param  ApiClient  $api  The setting of plain HTTP for legacy hardware.
+     * @param  CurrentPerson  $access  Whether the person may read settings.
      */
     public function __construct(
         private HardwareReads $reads,
@@ -73,6 +85,8 @@ final readonly class ListHardware
         private ListBars $bars,
         private ClockInterface $clock,
         private Factory $views,
+        private ApiClient $api,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -95,6 +109,22 @@ final readonly class ListHardware
             'updateAllOffered' => ! $releases instanceof Refusal && array_filter($releases, static fn (HardwareRelease $release): bool => $release->inUse) !== [],
             'now' => $this->clock->now(),
             'from' => $this->bars->from($list, ListReader::read($list, [])),
+            'plainHttpOn' => $this->plainHttpOn(),
         ])->render());
+    }
+
+    /**
+     * Whether plain HTTP for legacy hardware is on, read only for a person who may read settings.
+     *
+     * @return ?bool Null where it is not read, or its read is refused.
+     */
+    private function plainHttpOn(): ?bool
+    {
+        if (! $this->access->mayCall('readSetting')) {
+            return null;
+        }
+        $setting = $this->api->readSetting(HardwareWords::PLAIN_HTTP_SETTING);
+
+        return $setting instanceof Refusal ? null : $setting->value === true;
     }
 }

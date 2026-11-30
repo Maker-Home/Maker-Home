@@ -18,6 +18,7 @@ use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePathResolver;
 use App\Services\Hardware\HardwareReferenceHolder;
 use App\Services\Hardware\HardwareService;
+use App\Services\Hardware\LegacyHardware;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
 use App\Services\HardwareReleases\HardwareReleasePathResolver;
 use App\Services\HardwareReleases\HardwareReleases;
@@ -30,9 +31,12 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
+use App\Support\Hardware\HardwareSettings;
 use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
@@ -46,8 +50,9 @@ use Illuminate\Support\ServiceProvider;
  * `releaseVersion`, a type and a version, declaring the two that are not ids;
  * registers its holder of references to people, so a merge moves who added a piece, who pointed it and who
  * ordered its release, and who uploaded each release, to the person kept; declares the purpose a release's
- * program is kept under (HW-15); and registers the keys releases are signed with as a re-encryptable store,
- * made by {@see MakeReleaseKeyCommand}.
+ * program is kept under (HW-15); declares its setting, which lets legacy hardware call over plain HTTP
+ * (SEC-68), with its check and the lock taken before it; and registers the keys releases are signed with as
+ * a re-encryptable store, made by {@see MakeReleaseKeyCommand}.
  */
 final class HardwareServiceProvider extends ServiceProvider
 {
@@ -71,8 +76,8 @@ final class HardwareServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameter with its record's answer, the holder, the releases' purpose and the store of
-     * their keys.
+     * Add the path parameter with its record's answer, the holder, the releases' purpose, the setting of
+     * plain HTTP for legacy hardware with its check and its first lock, and the store of their keys.
      */
     public function boot(): void
     {
@@ -87,6 +92,14 @@ final class HardwareServiceProvider extends ServiceProvider
         $schemas->declare('releaseVersion', 'A release\'s version: numbers with dots, such as 0.4.0, at most '.ReleaseVersion::MOST_CHARACTERS.' characters.', pattern: '^[0-9]+(\\.[0-9]+)*$', maxLength: ReleaseVersion::MOST_CHARACTERS);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(HardwareReferenceHolder::class));
         $this->app->make(FilePurposes::class)->declare(HardwareReleases::purpose());
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (HardwareSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        // Turned on only while legacy hardware is left, asked under the lock a revoke of its key takes too.
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(HardwareSettings::PLAIN_HTTP_ENABLED, HardwareSettings::plainHttpCheck(fn (): bool => $this->app->make(LegacyHardware::class)->anyLeft()));
+        $checks->lockFirst(HardwareSettings::PLAIN_HTTP_ENABLED, HardwareSettings::LEGACY_LOCK);
         // Added once the application has booted, so the settings' store, which every other store's walk
         // follows, is ahead of it whatever order the parts boot in.
         $this->app->booted(function (): void {

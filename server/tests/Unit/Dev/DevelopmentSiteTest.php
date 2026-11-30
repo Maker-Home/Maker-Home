@@ -28,7 +28,7 @@ final class DevelopmentSiteTest extends TestCase
     {
         $compose = DevelopmentFiles::composeOverride();
 
-        $this->assertSame(['127.0.0.1:8190:80', '127.0.0.1:8191:8191', '127.0.0.1:8192:8192', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose), 'No other port is published.');
+        $this->assertSame(['127.0.0.1:8190:80', '127.0.0.1:8191:8191', '127.0.0.1:8192:8192', '127.0.0.1:8193:8193', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose), 'No other port is published.');
         $this->assertStringContainsString("    MH_SERVER_URL: https://server.localhost:8192\n", $compose);
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend never sends a browser to the server.');
         $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://frontend.localhost:8191,https://frontend.localhost:8191\n", $compose);
@@ -42,7 +42,7 @@ final class DevelopmentSiteTest extends TestCase
     {
         $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
 
-        $this->assertSame(['192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8192:8192', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose));
+        $this->assertSame(['192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8192:8192', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose));
         $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
         $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://192.0.2.1:8191,https://frontend.localhost:8191\n", $compose);
         $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose);
@@ -55,7 +55,7 @@ final class DevelopmentSiteTest extends TestCase
 
         $this->assertSame([
             '192.0.2.1:8190:80', '192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8191:8191',
-            '192.0.2.1:8192:8192', '192.0.2.1:8192:8192', '127.0.0.1:8432:5432',
+            '192.0.2.1:8192:8192', '192.0.2.1:8192:8192', '192.0.2.1:8193:8193', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432',
         ], DevelopmentFiles::publishedPorts($compose));
         $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend never sends a browser to the server.');
@@ -72,7 +72,7 @@ final class DevelopmentSiteTest extends TestCase
         // (WebCertificateTest), and nothing answers on the ports.
         $this->assertSame([
             '127.0.0.1:8190:80', '192.0.2.1:8190:80', '127.0.0.1:8191:8191', '192.0.2.1:8191:8191',
-            '127.0.0.1:8192:8192', '192.0.2.1:8192:8192', '127.0.0.1:8432:5432',
+            '127.0.0.1:8192:8192', '192.0.2.1:8192:8192', '127.0.0.1:8193:8193', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432',
         ], DevelopmentFiles::publishedPorts($compose));
         $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-web'));
         $this->assertStringContainsString("    MH_SERVER_URL: https://server.localhost:8192\n", $compose);
@@ -133,7 +133,7 @@ final class DevelopmentSiteTest extends TestCase
     {
         $blocks = DevelopmentFiles::serverBlocks(DevelopmentFiles::read('dev/site.conf'));
 
-        $this->assertCount(3, $blocks, 'A catch-all and one block for each app: no second copy of either app\'s rules.');
+        $this->assertCount(4, $blocks, 'A catch-all, one block for each app and the listener of legacy hardware (SEC-68): no second copy of either app\'s rules.');
         foreach ([DevelopmentSite::FRONTEND_PORT, DevelopmentSite::SERVER_PORT] as $port) {
             $this->assertCount(1, array_filter($blocks, static fn (array $block): bool => isset($block['ports'][$port])), "One site listens on {$port}.");
         }

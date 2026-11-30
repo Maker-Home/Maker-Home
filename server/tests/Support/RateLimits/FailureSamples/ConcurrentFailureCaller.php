@@ -8,6 +8,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
+use App\Support\Api\PlainHttp;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -85,7 +86,7 @@ final class ConcurrentFailureCaller
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         self::pass($locks, $gate);
-        $request = Request::create(FailureSamples::path(RateLimitClass::PublicReading), 'POST', server: ['REMOTE_ADDR' => $address, 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: '{"word":"any"}');
+        $request = Request::create(FailureSamples::path(RateLimitClass::PublicReading), 'POST', server: ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => $address, 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: '{"word":"any"}');
         fwrite(STDOUT, (string) $app->make(HttpKernel::class)->handle($request)->getStatusCode());
     }
 

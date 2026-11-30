@@ -6,16 +6,20 @@ namespace Tests\Feature\Hardware;
 
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\Settings\SettingsStore;
+use App\Support\Hardware\HardwareSettings;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Hardware\ConcurrentHardwareAct;
+use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
  * Two acts on one piece of hardware at the same moment, each in a process of its own, released together
  * from a gate (docs/design.md HW-4, R576, AUD-1). Two makings of a key tied to one piece make one key:
  * one is made and the other is refused as the piece holds a working key. Putting a reader in a demonstration and taking it out at
  * once leave it whole, either in the demonstration or in none, with one audit entry for each change made.
- * Two moves at once to a place with room for one more piece locate one of them (R605).
+ * Two moves at once to a place with room for one more piece locate one of them (R605). Turning plain HTTP
+ * for legacy hardware on as the last legacy key is revoked ends with it off, whichever goes first (SEC-68).
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -70,6 +74,22 @@ final class TwoHardwareActsAtOnceTest extends HardwareTestCase
             sort($outcomes);
             $this->assertSame(['done', 'locationFull'], $outcomes, 'One piece takes the last room, round '.$round.'.');
             $this->assertCount(8, (array) $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->json('hardware'));
+        }
+    }
+
+    public function test_turning_plain_http_on_as_the_last_legacy_key_is_revoked_ends_with_it_off(): void
+    {
+        $admin = $this->manager();
+        foreach (range(1, 3) as $round) {
+            PlainHttpSetting::noneLeft();
+            $legacy = $this->legacyReader($admin['headers']);
+
+            $outcomes = $this->together([[ConcurrentHardwareAct::REVOKE_KEY, $legacy['id']], [ConcurrentHardwareAct::TURN_ON_PLAIN_HTTP, $legacy['id']]]);
+
+            sort($outcomes);
+            $this->assertContains($outcomes, [['done', 'done'], ['done', 'malformed']], 'Round '.$round.'.');
+            $settings = $this->app->make(SettingsStore::class);
+            $this->assertFalse($settings->storedValue($settings->declared(HardwareSettings::PLAIN_HTTP_ENABLED) ?? throw new \LogicException('Declared.')), 'It ends off, round '.$round.'.');
         }
     }
 

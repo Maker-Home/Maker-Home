@@ -15,7 +15,7 @@ final readonly class AddHardwareRequest
      * @param  string  $name  What the hardware is called, as people there know it.
      * @param  HardwareType  $type  Its type, which says what its key may do and where it may be located. It is not changed afterwards.
      * @param  AddHardwareRequestLocation|Omitted  $location  Where it is located, a tool or an area its type allows, which the caller must reach. The area it belongs to follows from it: the area itself, or the tool's area. Left out for nowhere, which makes it a system admin's alone.
-     * @param  list<AccessCredentialType>|Omitted  $credentialTypes  The types of credential it reads, one or more, each once: what its maker says it reads. A credential of another type shown to it is answered as one that belongs to nobody. Left out for what its type starts from, which for a reader is every type but the access card.
+     * @param  list<AccessCredentialType>|Omitted  $credentialTypes  The types of credential it reads, one or more, each once: what its maker says it reads, each one its type may read (x-catalogues.hardwareTypes, credentialTypes). A credential of another type shown to it is answered as one that belongs to nobody. Left out for what its type starts from, which for a reader is every type but the access card.
      */
     public function __construct(
         public string $name,

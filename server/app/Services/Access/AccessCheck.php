@@ -222,20 +222,20 @@ final readonly class AccessCheck
         if ($scanOff && $lockedTool !== null) {
             $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
 
-            return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id);
+            return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id, 0, $hardware?->typeOf());
         }
         $lines = AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at));
         if ($lockedTool === null || $person === null || ! $answer->allowed) {
-            return new AccessCheckOutcome($answer, $lines);
+            return new AccessCheckOutcome($answer, $lines, hardwareType: $hardware?->typeOf());
         }
         if ($session === null) {
             $opened = $this->sessions->open($lockedTool, $person, $key, $record, $at);
 
-            return new AccessCheckOutcome($answer, $lines, $opened->public_id, $lockedTool->sessionSeconds());
+            return new AccessCheckOutcome($answer, $lines, $opened->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
         }
         $this->sessions->extend($session, $lockedTool, $key, $person, $at);
 
-        return new AccessCheckOutcome($answer, $lines, $session->public_id, $lockedTool->sessionSeconds());
+        return new AccessCheckOutcome($answer, $lines, $session->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
     }
 
     /**
@@ -292,7 +292,7 @@ final readonly class AccessCheck
         }
         $this->record(AccessAction::Ask, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)));
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)), hardwareType: $hardware?->typeOf());
     }
 
     /**

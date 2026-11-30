@@ -14,6 +14,7 @@ enum HardwareType: string
     case Reader = 'reader';
     case WallDisplay = 'wallDisplay';
     case CheckInTablet = 'checkInTablet';
+    case LegacyReader = 'legacyReader';
 
     /**
      * Whether its row of x-catalogues.hardwareTypes carries the mark takesReleases.
@@ -27,6 +28,17 @@ enum HardwareType: string
     }
 
     /**
+     * Whether its row of x-catalogues.hardwareTypes carries the mark plainHttp.
+     */
+    public function plainHttp(): bool
+    {
+        return match ($this) {
+            self::LegacyReader => true,
+            default => false,
+        };
+    }
+
+    /**
      * Its row's layouts in x-catalogues.hardwareTypes, as cases of HardwareLayout; null where its row has none.
      *
      * @return ?list<HardwareLayout>
@@ -35,6 +47,7 @@ enum HardwareType: string
     {
         return match ($this) {
             self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents],
+            self::LegacyReader => [],
             default => null,
         };
     }
@@ -50,6 +63,37 @@ enum HardwareType: string
             self::Reader => ['permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 120, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::WallDisplay => ['permissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::CheckInTablet => ['permissions' => ['events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+            self::LegacyReader => ['permissions' => ['access.access.check'], 'heartbeatIntervalSeconds' => 120, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+        };
+    }
+
+    /**
+     * Its row's credentialTypes in x-catalogues.hardwareTypes, as the catalogue gives it.
+     *
+     * @return list<string>
+     */
+    public function credentialTypes(): array
+    {
+        return match ($this) {
+            self::Reader => ['badge', 'classPass', 'accessCard'],
+            self::WallDisplay => ['badge', 'classPass', 'accessCard'],
+            self::CheckInTablet => ['badge', 'classPass', 'accessCard'],
+            self::LegacyReader => ['accessCard'],
+        };
+    }
+
+    /**
+     * Its row's locationTypes in x-catalogues.hardwareTypes, as the catalogue gives it.
+     *
+     * @return list<string>
+     */
+    public function locationTypes(): array
+    {
+        return match ($this) {
+            self::Reader => ['tool', 'area'],
+            self::WallDisplay => ['tool', 'area'],
+            self::CheckInTablet => ['area'],
+            self::LegacyReader => ['area'],
         };
     }
 }

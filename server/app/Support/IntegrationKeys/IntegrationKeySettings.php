@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\IntegrationKeys;
 
 use App\Enums\SettingType;
+use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\IpRange;
 use App\Support\SettingDeclaration;
 use Closure;
@@ -127,5 +128,26 @@ final readonly class IntegrationKeySettings
         }
 
         return $ranges;
+    }
+
+    /**
+     * Whether an address is inside a range of the building's network.
+     *
+     * @param  array<array-key, mixed>  $value  The setting's value.
+     * @param  string  $text  The address, canonical, or the word for a connection's that is not a network address.
+     */
+    public static function insideBuilding(array $value, string $text): bool
+    {
+        $address = IpAddress::parse($text);
+        if ($address === null) {
+            return false;
+        }
+        foreach (self::buildingNetwork($value) as $range) {
+            if ($range->contains($address)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

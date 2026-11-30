@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\AccessCredentialType;
 use App\ApiClient\CannotUnlockReason;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLayout;
@@ -23,6 +24,12 @@ final readonly class HardwareWords
     /** What Edit says under Reads where the piece reads a type this page does not know, so Reads is not sent. */
     public const string UNKNOWN_READS = 'It reads a type this page does not know, so what it reads cannot be changed here.';
 
+    /** What a legacy piece's status says beside it where the setting was read and is off (SEC-68). */
+    public const string PLAIN_HTTP_OFF = 'Plain HTTP is off, so its calls are refused.';
+
+    /** The setting that lets legacy hardware call over plain HTTP (SEC-68). */
+    public const string PLAIN_HTTP_SETTING = 'legacyHardwarePlainHttpEnabled';
+
     /** How a time of day reads, as "6:04 PM". */
     private const string TIME = 'g:i A';
 
@@ -39,8 +46,63 @@ final readonly class HardwareWords
         return match ($type) {
             HardwareType::Reader => 'Reader',
             HardwareType::WallDisplay => 'Wall display',
+            HardwareType::LegacyReader => 'Legacy reader',
             default => Words::of($type),
         };
+    }
+
+    /**
+     * Whether a piece is of a type that states plain HTTP, which makes it legacy hardware (SEC-68), as the
+     * client's catalogue says; false for a type this frontend does not know.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function plainHttp(Hardware $hardware): bool
+    {
+        return $hardware->type instanceof HardwareType && $hardware->type->plainHttp();
+    }
+
+    /**
+     * The values of the types that may read a type of credential (ACC-24), as the client's catalogue says,
+     * for a tick of Reads that fits only some types.
+     *
+     * @param  AccessCredentialType  $credential  The type of credential.
+     * @return list<string>
+     */
+    public static function typesReading(AccessCredentialType $credential): array
+    {
+        return array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => in_array($credential->value, $type->credentialTypes(), true))));
+    }
+
+    /**
+     * The values of the types that may be located at a type of place, as the client's catalogue says, for
+     * a choice of Location that fits only some types.
+     *
+     * @param  HardwareLocationType  $location  The type of place.
+     * @return list<string>
+     */
+    public static function typesAt(HardwareLocationType $location): array
+    {
+        return array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => in_array($location->value, $type->locationTypes(), true))));
+    }
+
+    /**
+     * Why a tick of Reads is off for the types that may not read it: what each such type reads, as "A
+     * legacy reader reads access cards only."; empty where every type may read it.
+     *
+     * @param  AccessCredentialType  $credential  The type of credential.
+     */
+    public static function readsOnly(AccessCredentialType $credential): string
+    {
+        $sentences = [];
+        foreach (HardwareType::cases() as $type) {
+            if (! in_array($credential->value, $type->credentialTypes(), true)) {
+                $read = array_map(static fn (string $value): string => mb_strtolower(AccessRecordWords::credentialType($value)).'s', $type->credentialTypes());
+                $sentences[] = 'A '.mb_strtolower(self::type($type)).' reads '.implode(' and ', $read).' only.';
+            }
+        }
+
+        return implode(' ', $sentences);
     }
 
     /**

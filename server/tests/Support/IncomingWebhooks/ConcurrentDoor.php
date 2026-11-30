@@ -6,6 +6,7 @@ namespace Tests\Support\IncomingWebhooks;
 
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Support\Api\PlainHttp;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
@@ -49,7 +50,7 @@ final class ConcurrentDoor
         $app->make(ConsoleKernel::class)->bootstrap();
         $app->instance(PluginFolders::class, new PluginFolders([$given['folders']], $app->make(LoggerInterface::class)));
         $app->forgetInstance(PluginRegistry::class);
-        $server = ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        $server = ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }

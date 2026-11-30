@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\NamedLock;
+use App\Support\Api\PlainHttp;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
@@ -50,7 +51,7 @@ final class ConcurrentStateRead
             [],
             [],
             [],
-            ['REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'HTTP_ACCEPT' => 'application/json', 'HTTP_MH_INTEGRATION_KEY' => $given['key']],
+            ['MH_LISTENER' => PlainHttp::DIRECT_LISTENER, 'REMOTE_ADDR' => (string) ($given['address'] ?? ''), 'HTTP_ACCEPT' => 'application/json', 'HTTP_MH_INTEGRATION_KEY' => $given['key']],
         );
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

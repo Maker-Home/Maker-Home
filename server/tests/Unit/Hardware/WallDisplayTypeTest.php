@@ -37,7 +37,7 @@ final class WallDisplayTypeTest extends TestCase
         $this->assertSame([HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents], $type->layouts());
         $this->assertSame([Permission::AccessPresenceView], HardwareLayout::WhosHere->permissions());
         $this->assertSame([], HardwareLayout::UpcomingEvents->permissions());
-        $this->assertSame([HardwareType::WallDisplay], array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->layouts() !== null)));
+        $this->assertSame([HardwareType::WallDisplay], array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->layouts() !== null && $type->layouts() !== [])));
     }
 
     public function test_its_shape_follows_its_layout_and_a_type_that_states_none_keeps_its_own(): void

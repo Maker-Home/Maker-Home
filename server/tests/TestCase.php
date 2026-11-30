@@ -10,6 +10,7 @@ use App\Contracts\Permissions\RecordReach;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PlainHttp;
 use App\Support\Api\RecordTag;
 use App\Support\Contract\OutgoingWebhooks;
 use Carbon\CarbonImmutable;
@@ -18,8 +19,11 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Uri;
+use Illuminate\Testing\TestResponse;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Database\TableCounts;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
 use Tests\Support\People\FakeGravatarLookup;
@@ -92,6 +96,32 @@ abstract class TestCase extends LaravelTestCase
         $app->singleton(GravatarLookup::class, static fn (): GravatarLookup => new FakeGravatarLookup);
 
         return $app;
+    }
+
+    /**
+     * Send a request as Laravel's test does, naming the listener `direct` where the test named none
+     * (docs/design.md SEC-54, SEC-68): a test's request is plain HTTP, and the server holds a plain request
+     * on any other listener, or on none, to the rule for legacy hardware. A test that names a listener of
+     * its own, in the server variables it sends or set, is sent on it.
+     *
+     * @param  string  $method  The method.
+     * @param  string|Uri  $uri  The address.
+     * @param  array<array-key, mixed>  $parameters  The parameters.
+     * @param  array<string, mixed>  $cookies  The cookies.
+     * @param  array<string, mixed>  $files  The files.
+     * @param  array<string, mixed>  $server  The server variables.
+     * @param  ?string  $content  The body, or none.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    public function call(mixed $method, mixed $uri, mixed $parameters = [], mixed $cookies = [], mixed $files = [], mixed $server = [], mixed $content = null): TestResponse
+    {
+        $server = (array) $server;
+        if (! array_key_exists('MH_LISTENER', $server) && ! array_key_exists('MH_LISTENER', $this->serverVariables)) {
+            $server['MH_LISTENER'] = PlainHttp::DIRECT_LISTENER;
+        }
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
     }
 
     /**

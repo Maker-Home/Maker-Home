@@ -58,6 +58,10 @@ use App\Support\Refusal;
  * standing, their pass or their phone, a place out of service, a tool in use, a scan off, and every check of a key in a
  * demonstration is a real answer to a real credential and is never marked. The mark changes nothing of
  * what the decider answers.
+ *
+ * A key tied to hardware whose type states plain HTTP is given the bare answer, for a start and for an
+ * ask, wherever it calls from: whether it was allowed and nothing else (ACC-8, SEC-68). Which answer a key
+ * gets is fixed by its hardware's type, and is not chosen when it is made.
  */
 final readonly class CheckAccess
 {
@@ -120,6 +124,11 @@ final readonly class CheckAccess
         }
         if ($outcome->answer->reason() === AccessReason::CredentialUnknown) {
             FailedAnswer::mark($request);
+        }
+
+        // Decided where the answer is written, by the type of the hardware the key stands for (ACC-8, SEC-68).
+        if ($outcome->hardwareType?->plainHttp() === true) {
+            return AccessCheckAnswer::bare($outcome);
         }
 
         return AccessCheckAnswer::of($outcome);

@@ -16,3 +16,9 @@ Nothing in this folder has been run on a real host yet. Tests read the files, an
 | Plain HTTP is turned away | `http://<the server's host name>/signIn` and `http://<the frontend's host name>/`, opened from outside, get a redirect to https from the front itself (install step 10); with the front's redirect off for a moment, from the server and the frontend, with the status 308. No page is answered 200 over plain HTTP |
 | An update resumed with no container | An update made to fail where mh-server is made again, then mended, is finished by `mh update` run again, with mh-server down when it starts |
 | The scheduler's stream | With `/proc/1/fd/2` made unwritable to the service account, mh-scheduler stops at start, saying why, and is shown restarting |
+| The plain port serves three calls and no page | From the building's network, `http://<the server's host name>/signIn` and `http://<the server's host name>/api/v1/people` are answered 404 by the web server, and a GET of `/api/v1/access/check` 403. A HEAD of `/api/v1/integrationKeys/current` is answered 403 `httpsRequired` by the server |
+| Plain HTTP is off until it is turned on | With the setting off, a legacy reader's state read on port 80 is answered 403 `httpsRequired`, and the refusal alerts |
+| Only legacy hardware is taken | With the setting on, a reader's key sent to port 80 is answered 403 `httpsRequired` and alerts, and a legacy reader's is answered |
+| An HTTP/1.0 call is answered whole | A legacy reader's state read sent as HTTP/1.0 is answered in one piece, with a `Date` line, and the connection closes |
+| The server sees a legacy reader's own address | Its state read on port 80 leaves the reader's own address in `mh-web`'s log, and its hook subscription on the hardware's page names that address |
+| The plain port is not on the internet | No request through the tunnel reaches it: the three paths asked over `http://` from outside get the front's redirect |

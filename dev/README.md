@@ -16,6 +16,7 @@ docker compose restart mh-server      Once, after the signing pair was made, so 
 | The reference frontend | <https://frontend.localhost:8191> |
 | The server: the API and its own sign-in pages | <https://server.localhost:8192> |
 | Both, by name, over plain HTTP | Port 8190 |
+| Legacy hardware's three calls, over plain HTTP | Port 8193. Not secure, and kept only until the legacy hardware is removed (`docs/design.md` SEC-68) |
 | PostgreSQL | Port 8432 |
 | The debugger | It calls the host on port 9103 |
 
@@ -52,7 +53,7 @@ docker compose restart mh-web         Last, after the apps
 
 What it changes:
 
-- The site is <https://192.0.2.1:8191> and <https://192.0.2.1:8192>, from this machine and from every machine that can reach the address. The ports listen on that address alone and no longer on loopback, so the localhost names stop answering.
+- The site is <https://192.0.2.1:8191> and <https://192.0.2.1:8192>, from this machine and from every machine that can reach the address. The four web ports listen on that address alone and no longer on loopback, so the localhost names stop answering.
 - **Everyone who can reach it can sign in as the sample admin,** whose password everyone knows, and can try passwords through the development key. It is a development site with sample data only. Keep it so, set the address only on a network you trust, and take it out when you are done. `mh db load-samples` and `mh dev check-sign-in` say so in one line each time they run.
 - The web server makes the certificate again, so that it covers the address as well as the localhost names, and the browser warns once more.
 - PostgreSQL stays on loopback whatever is set: its development account is the cluster's superuser, with a committed password.

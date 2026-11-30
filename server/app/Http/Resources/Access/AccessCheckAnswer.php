@@ -13,7 +13,9 @@ use App\Support\Contract\Example;
  * The answer of the access check (docs/design.md ACC-8, API-11): one small flat answer, every field
  * always present, for every decision, allowed or refused. A caller branches on whether it was allowed
  * alone, and may show the two lines. It never holds the credential sent, a person's id, legal name,
- * contact details or plan, or anything of another person; a refusal never names the person.
+ * contact details or plan, or anything of another person; a refusal never names the person. A key of
+ * legacy hardware is given the bare answer ({@see bare()}): its answer crosses the building's network in
+ * the clear (SEC-68).
  */
 #[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => 'Tq3vXm8KpR2nLw6ZcY4sHb', 'seconds' => 14400, 'missingAgreements' => []])]
 final readonly class AccessCheckAnswer
@@ -23,9 +25,10 @@ final readonly class AccessCheckAnswer
      * @param  AccessReason  $reason  Empty when allowed; otherwise why not, one fixed code. A caller
      *                                that does not know a code treats it as any refusal and shows the
      *                                two lines.
-     * @param  string  $line1  The first line to show, never empty, at most 20 characters: for an
-     *                         allowed answer the person's display name, cut to fit with … at its
-     *                         end; for a refusal what is wrong, naming nobody.
+     * @param  string  $line1  The first line to show, at most 20 characters: for an allowed answer
+     *                         the person's display name, cut to fit with … at its end; for a refusal
+     *                         what is wrong, naming nobody. Empty only in the bare answer, which a
+     *                         key of legacy hardware is given.
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a
      *                         notice such as a payment overdue.
      * @param  string  $sessionId  The id of the session at a tool the check opened, extended or ended. An
@@ -65,5 +68,18 @@ final readonly class AccessCheckAnswer
     public static function of(AccessCheckOutcome $outcome): self
     {
         return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds, $outcome->answer->reason() === AccessReason::AgreementMissing ? array_map(MissingAgreement::of(...), $outcome->answer->missingAgreements) : []);
+    }
+
+    /**
+     * The bare answer (ACC-8, ACC-21, SEC-68), for a key of hardware whose type states plain HTTP, for a
+     * start and for an ask, wherever it calls from: whether it was allowed, and every other field present
+     * and empty, so nothing about the person crosses the network in the clear. The access record keeps
+     * the whole decision all the same.
+     *
+     * @param  AccessCheckOutcome  $outcome  What the check came to.
+     */
+    public static function bare(AccessCheckOutcome $outcome): self
+    {
+        return new self($outcome->answer->allowed, AccessReason::None, '', '', '', 0, []);
     }
 }

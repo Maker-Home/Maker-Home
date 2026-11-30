@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\CredentialChange;
@@ -207,6 +208,8 @@ final readonly class CatalogueBlock
                 'layouts' => $hardwareType->layouts() === null ? null : array_map(static fn (HardwareLayout $layout): string => $layout->value, $hardwareType->layouts()),
                 'preset' => $hardwareType->preset()->toCatalogue(),
                 'takesReleases' => $hardwareType->releases() !== null,
+                'credentialTypes' => array_map(static fn (AccessCredentialType $type): string => $type->value, $hardwareType->credentialTypes()),
+                'plainHttp' => $hardwareType->plainHttp(),
             ]),
             'hardwareLayouts' => fn (): array => $this->each(HardwareLayout::class, static fn (HardwareLayout $layout): array => [
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $layout->permissions()),

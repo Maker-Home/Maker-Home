@@ -25,7 +25,9 @@ use App\Support\Refusal;
  * area {@see SampleSetWords::DOORS} names, the building's main entrance, the wood shop's rear door and the
  * machine shop's own door. Each is added by the sample admin as hardware of the reader's type, located at
  * its area, reading the access card alone, as a card reader does, and not set up: a reader is set up on
- * its own device with a key an admin makes for it then (HW-4), so no key of a sample door is made.
+ * its own device with a key an admin makes for it then (HW-4), so no key of a sample door is made. One
+ * door more has a legacy reader ({@see SampleSetWords::LEGACY_DOORS}, SEC-68), added the same way and not
+ * set up, so plain HTTP for legacy hardware stays off.
  *
  * The machine shop's door requires a certification granted by hand, by a steward or an admin, and by no
  * course ({@see SampleSetWords::MACHINE_SHOP_ACCESS}), beside the metal lathe that the lathe course grants
@@ -177,8 +179,8 @@ final readonly class DoorSamples implements SampleChapter
     }
 
     /**
-     * Add each door reader, located at its area and reading the access card, where no reader of its name
-     * is there, retired or not.
+     * Add each door reader, and each legacy reader, located at its area and reading the access card, where
+     * none of its type and name is there, retired or not.
      *
      * @param  Person  $admin  The sample admin, who adds them.
      * @return int How many were added.
@@ -186,12 +188,14 @@ final readonly class DoorSamples implements SampleChapter
     private function doors(Person $admin): int
     {
         $added = 0;
-        foreach (SampleSetWords::DOORS as $areaName => $name) {
-            if ((new Hardware)->newQuery()->where('type', HardwareType::Reader->value)->where('name', $name)->exists()) {
-                continue;
+        foreach ([[HardwareType::Reader, SampleSetWords::DOORS], [HardwareType::LegacyReader, SampleSetWords::LEGACY_DOORS]] as [$type, $doors]) {
+            foreach ($doors as $areaName => $name) {
+                if ((new Hardware)->newQuery()->where('type', $type->value)->where('name', $name)->exists()) {
+                    continue;
+                }
+                self::accepted($this->hardware->add($name, $type, ActedBy::person($admin), $this->area($areaName), [AccessCredentialType::AccessCard]));
+                $added++;
             }
-            self::accepted($this->hardware->add($name, HardwareType::Reader, ActedBy::person($admin), $this->area($areaName), [AccessCredentialType::AccessCard]));
-            $added++;
         }
 
         return $added;

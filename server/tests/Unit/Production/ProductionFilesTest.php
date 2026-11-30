@@ -8,6 +8,7 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
+use App\Support\Api\PlainHttp;
 use App\Support\Hooks\HookQueue;
 use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
@@ -18,7 +19,8 @@ use Tests\Unit\Search\TypesenseLiveEngineTest;
 /**
  * What can be known of production's files without a host (production/): no secret is committed, each
  * block of the environment carries every variable development's does, every service is set up as the
- * production file says, and the site file fills in only the host names. The frontend's numbers of time
+ * production file says, and the site file fills in only the host names. Both site files take plain HTTP from
+ * legacy hardware on a listener of their own for the server's three calls alone (SEC-68). The frontend's numbers of time
  * are held here to the site files and to the server's own limit, since this test reads every file of the
  * checkout, on a host and in the server's container alike, and the frontend's container mounts only the
  * frontend.
@@ -80,7 +82,7 @@ final class ProductionFilesTest extends TestCase
         if (preg_match('/^        ports:\n((?:            .*\n)*)/m', $services['mh-web'], $ports) !== 1) {
             $this->fail('mh-web publishes no port.');
         }
-        $this->assertSame(['- "443:443"'], array_map(trim(...), array_values(array_filter(explode("\n", $ports[1]), static fn (string $line): bool => trim($line) !== ''))), 'HTTPS alone, on one port: a second line would publish plain HTTP on the host.');
+        $this->assertSame(['- "443:443"', '- "80:8080"'], array_map(trim(...), array_values(array_filter(explode("\n", $ports[1]), static fn (string $line): bool => trim($line) !== ''))), 'HTTPS, and the host\'s port 80 to the listener of legacy hardware alone: never the container\'s own port 80, which carries the whole API.');
         foreach ($services as $service => $text) {
             $this->assertStringContainsString('logging: *journal', $text, "{$service} logs to the host's journal.");
             if (preg_match_all('#env_file: (\S+)#', $text, $files) > 0) {
@@ -323,7 +325,7 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame(['/run/mhServer/fpm.sock'], $listens[1], 'PHP-FPM of the server listens on its socket, once, and on no port.');
         foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
             $text = (string) file_get_contents(self::root().'/'.$site);
-            $this->assertSame(1, preg_match_all('#fastcgi_pass unix:/run/mhServer/fpm\.sock;#', $text), "{$site} hands the server's PHP to the socket.");
+            $this->assertSame(4, preg_match_all('#fastcgi_pass unix:/run/mhServer/fpm\.sock;#', $text), "{$site} hands the server's PHP to the socket: from its own block, and from each of legacy hardware's three calls.");
             $this->assertStringNotContainsString('mh-server:9000', $text, $site);
         }
         foreach ($files as $name => $text) {
@@ -514,6 +516,47 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString('"$request_method $uri"', $format[1], 'The path alone is logged.');
     }
 
+    public function test_each_site_file_takes_plain_http_from_legacy_hardware_for_the_three_calls_alone_and_names_every_other_plain_listener_direct(): void
+    {
+        $expected = PlainHttp::CALLS;
+        sort($expected);
+        foreach (['production/site.conf.template' => '8080', 'dev/site.conf' => '8193'] as $file => $port) {
+            $site = (string) file_get_contents(self::root().'/'.$file);
+            $blocks = self::serverBlocks($site);
+            $legacy = array_values(array_filter($blocks, static fn (string $block): bool => str_contains($block, 'legacyHardware')));
+            $this->assertCount(1, $legacy, $file.' has one listener of legacy hardware.');
+            $block = $legacy[0];
+            preg_match_all('/^\s*listen ([^;]+);/m', $block, $listens);
+            $this->assertSame([$port], $listens[1], $file.': it listens on its own port alone, with no TLS.');
+            $this->assertSame(1, count(array_filter($blocks, static fn (string $other): bool => preg_match('/^\s*listen '.$port.'\b/m', $other) === 1)), $file.': it is the one server of its port.');
+            $this->assertStringNotContainsString('ssl', $block, $file);
+            $this->assertSame(1, preg_match_all('/fastcgi_param MH_LISTENER legacyHardware;/', $block), $file.': the listener is named once.');
+            preg_match_all('/location = (\S+)\s*\{\s*limit_except (\w+)\s*\{ deny all; \}\s*fastcgi_pass [^;]+; \}/', $block, $locations, PREG_SET_ORDER);
+            $taken = array_map(static fn (array $location): array => [$location[2], $location[1]], $locations);
+            sort($taken);
+            $this->assertSame($expected, $taken, $file.': the three calls of the server\'s own list, each with its one method.');
+            $this->assertSame(4, preg_match_all('/^\s*location /m', $block), $file.': the three and the fallback, and no other.');
+            $this->assertMatchesRegularExpression('#location / \{ return 404; \}#', $block, $file);
+            $this->assertSame(0, preg_match('/\{[^{}]*fastcgi_param/', (string) preg_replace('/^server \{/', '', $block)), $file.': no location writes a fastcgi_param, so those of the server\'s level stand.');
+            foreach ($blocks as $other) {
+                if ($other === $block || ! str_contains($other, 'fastcgi_pass') || preg_match('/^\s*listen (80|\d+)(?: default_server)?;/m', $other) !== 1) {
+                    continue;
+                }
+                $this->assertStringContainsString('set $listener direct;', $other, $file.': every other plain listener names itself direct.');
+            }
+        }
+        $override = (string) file_get_contents(self::root().'/compose.override.yml');
+        foreach (['8190:80', '8193:8193'] as $published) {
+            $this->assertSame(2, substr_count($override, '}:'.$published.'"'), 'compose.override.yml publishes '.$published);
+        }
+        $lines = explode("\n", $override);
+        $this->assertSame(
+            str_replace('8190:80', '8193:8193', implode("\n", preg_grep('/8190:80/', $lines) ?: [])),
+            implode("\n", preg_grep('/8193:8193/', $lines) ?: []),
+            'Development publishes 8193 on the same addresses as the other web ports.',
+        );
+    }
+
     public function test_the_frontends_numbers_of_time_agree_with_the_web_server_and_the_servers_limit(): void
     {
         $frontend = (string) file_get_contents(self::root().'/referenceFrontend/config/frontend.php');
@@ -663,6 +706,19 @@ final class ProductionFilesTest extends TestCase
         }
 
         return (int) $size[1];
+    }
+
+    /**
+     * The server blocks of a site file, each from its opening line to its closing brace.
+     *
+     * @param  string  $site  The site file.
+     * @return list<string>
+     */
+    private static function serverBlocks(string $site): array
+    {
+        preg_match_all('/^server \{\n.*?^\}$/ms', $site, $blocks);
+
+        return $blocks[0];
     }
 
     /**
