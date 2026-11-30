@@ -3,7 +3,6 @@ package settings_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"makerhome/referenceWallDisplay/internal/settings"
@@ -23,17 +22,17 @@ func TestEmptySettingsTakeTheDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Server != "" || s.Port != 8480 || s.OrganizationName != "" || s.HookPort != 8437 {
+	if s.Server != "" || s.Port != 8480 || s.HookPort != 8437 {
 		t.Fatalf("read %+v", s)
 	}
 }
 
 func TestEverySettingIsRead(t *testing.T) {
-	s, err := settings.Read(write(t, `{"server": "https://members.example.org", "port": 9000, "organizationName": "The organization", "hookPort": 9001}`))
+	s, err := settings.Read(write(t, `{"server": "https://members.example.org", "port": 9000, "hookPort": 9001}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Server != "https://members.example.org" || s.Port != 9000 || s.OrganizationName != "The organization" || s.HookPort != 9001 {
+	if s.Server != "https://members.example.org" || s.Port != 9000 || s.HookPort != 9001 {
 		t.Fatalf("read %+v", s)
 	}
 }
@@ -50,8 +49,7 @@ func TestSettingsThatWouldNotWorkAreRefused(t *testing.T) {
 		`{"hookPort": 1023}`,
 		`{"hookPort": 65536}`,
 		`{"port": 9000, "hookPort": 9000}`,
-		`{"organizationName": "` + strings.Repeat("a", 101) + `"}`,
-		`{"organizationName": "two\nlines"}`,
+		`{"organizationName": "The organization"}`,
 		`{} {}`,
 	} {
 		if _, err := settings.Read(write(t, text)); err == nil {

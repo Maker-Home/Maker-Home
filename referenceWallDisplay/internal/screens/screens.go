@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,15 +26,16 @@ var templateFiles embed.FS
 
 // Source is the server's reads a layout draws from.
 type Source interface {
-	Presences(ctx context.Context) ([]string, error)
+	Presences(ctx context.Context) ([]server.Presence, error)
+	PresencePhoto(ctx context.Context, id string) (server.Picture, error)
 	Events(ctx context.Context, from, until string) ([]server.Event, error)
 }
 
 // Layout is a screen the server can name for the display.
 type Layout interface {
 	// Read reads what the layout draws, at the moment now in the device's time zone, and answers what
-	// its template is given as Body.
-	Read(ctx context.Context, from Source, now time.Time) (any, error)
+	// its template is given as Body. A picture it draws is held in photos.
+	Read(ctx context.Context, from Source, now time.Time, photos *Pictures) (any, error)
 	// Clears says whether what it read is about people, and so dropped once it is Fresh old.
 	Clears() bool
 }
@@ -65,7 +67,7 @@ func Known(name string) bool {
 
 // mustParse makes the page's frame with one screen's template in it.
 func mustParse(file string) *template.Template {
-	return template.Must(template.New("page").ParseFS(templateFiles, "templates/page.html", "templates/"+file))
+	return template.Must(template.New("page").ParseFS(templateFiles, "templates/page.html", "templates/parts.html", "templates/"+file))
 }
 
 // Own is one of the program's own screens: a few large words and a line or two under them, with
@@ -105,14 +107,17 @@ func Unknown(layout string) Own {
 // Board holds what the display shows now, and draws it. The loop sets it and the page draws it, each
 // from its own goroutine.
 type Board struct {
-	// Organization is the settings' organizationName, the heading bar's words where it is set.
-	Organization string
+	// Photos holds the photos the who's here screen draws.
+	Photos Pictures
 	// Now is the clock, time.Now where it is nil. Its readings carry the monotonic clock.
 	Now func() time.Time
 	// Zone is the device's time zone, the organization's, and time.Local where it is nil.
 	Zone *time.Location
 
 	mu      sync.Mutex
+	org     server.Organization
+	logo    *server.Picture
+	notices []server.Announcement
 	shown   shown
 	key     string
 	version uint64
@@ -134,6 +139,7 @@ func (b *Board) ShowOwn(own Own, name string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.shown = shown{own: &own, name: name}
+	b.Photos.Clear()
 }
 
 // ShowLayout puts a layout on show with what it read just now.
@@ -143,15 +149,65 @@ func (b *Board) ShowLayout(layout string, data any, name string) {
 	b.shown = shown{layout: layout, data: data, name: name, readAt: b.now()}
 }
 
+// SetOrganization sets the organization's name and logo as the server gives them; logo is nil where
+// it has none or where it could not be read.
+func (b *Board) SetOrganization(org server.Organization, logo *server.Picture) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if logo == nil {
+		org.LogoID = ""
+	}
+	b.org, b.logo = org, logo
+}
+
+// SetAnnouncements sets the current announcements shown to everyone.
+func (b *Board) SetAnnouncements(notices []server.Announcement) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.notices = notices
+}
+
+// HeldLogo is the logo the board holds where its id is id, and nil otherwise.
+func (b *Board) HeldLogo(id string) *server.Picture {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.logo == nil || b.org.LogoID != id {
+		return nil
+	}
+	return b.logo
+}
+
+// Picture is a picture the page shows, by its address on the page: the logo at /logo/<id> and a photo
+// at /pictures/<id>.
+func (b *Board) Picture(path string) (string, []byte, bool) {
+	if id, ok := strings.CutPrefix(path, "/pictures/"); ok {
+		picture, held := b.Photos.Get(id)
+		return picture.Type, picture.Bytes, held
+	}
+	if id, ok := strings.CutPrefix(path, "/logo/"); ok {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		if b.logo != nil && id == b.org.LogoID {
+			return b.logo.Type, b.logo.Bytes, true
+		}
+	}
+	return "", nil, false
+}
+
 // pageData is what the page's frame and a screen's template are given.
 type pageData struct {
 	Heading string
-	Foot    string
-	Own     *Own
-	Body    any
-	Since   string
-	Version uint64 `json:"-"`
-	Drawn   string `json:"-"`
+	// Logo is the page's address of the organization's logo, empty for none.
+	Logo string
+	// Announcements are the current announcements shown to everyone, drawn at the top of a screen
+	// the server chose.
+	Announcements []server.Announcement
+	Foot          string
+	Own           *Own
+	Body          any
+	Since         string
+	Version       uint64 `json:"-"`
+	Drawn         string `json:"-"`
 }
 
 // Draw draws the whole page as it is now, and answers it with its version.
@@ -180,9 +236,15 @@ func (b *Board) Version() uint64 {
 func (b *Board) current() (pageData, *template.Template) {
 	now := b.now()
 	s := &b.shown
-	data := pageData{Heading: b.Organization, Drawn: b.clock(now, now)}
+	data := pageData{Heading: b.org.Name, Drawn: b.clock(now, now)}
 	if data.Heading == "" {
 		data.Heading = s.name
+	}
+	if b.logo != nil {
+		data.Logo = "/logo/" + b.org.LogoID
+	}
+	if s.own == nil {
+		data.Announcements = b.notices
 	}
 	page := ownPage
 	switch {
@@ -196,6 +258,7 @@ func (b *Board) current() (pageData, *template.Template) {
 		page = entry.template
 		if entry.layout.Clears() && !s.cleared && now.Sub(s.readAt) >= Fresh {
 			s.data, s.cleared = nil, true
+			b.Photos.Clear()
 		}
 		data.Body = s.data
 		if s.cleared {

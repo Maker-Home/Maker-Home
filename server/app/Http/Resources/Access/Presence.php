@@ -14,8 +14,9 @@ use App\Support\PublicId;
 /**
  * One person on the roster of who is in the building, as the API gives it (docs/design.md HW-10, SEC-67,
  * ACC-8): their display name shortened as a reader shows it, the area at the top they are in, and the
- * moment of their latest allowed scan. Nothing else of the person is here. Their id is given only to a
- * caller who may see people, so a wall display never gets one.
+ * moment of their latest allowed scan, and the id of the photo the roster shows of them where it shows one
+ * (HW-14, MEM-13). Nothing else of the person is here. Their id is given only to a caller who may see
+ * people, so a wall display never gets one.
  */
 final readonly class Presence
 {
@@ -24,26 +25,30 @@ final readonly class Presence
      * @param  AreaSummary  $area  The area at the top their latest allowed scan was in.
      * @param  \DateTimeInterface  $lastCheckAt  The moment of that scan.
      * @param  ?PublicId  $personId  The person's id. Given only to a caller who may see people (`members.person.view`).
+     * @param  ?PublicId  $photoId  The id of the photo the roster shows of the person, read with `readPresencePhoto`: the photo they gave, where they are known to be 18 or older. Null where none is shown. A replaced photo has a new id.
      */
     public function __construct(
         public string $name,
         public AreaSummary $area,
         public \DateTimeInterface $lastCheckAt,
         #[ShownWith(Permission::MembersPersonView)] public ?PublicId $personId,
+        public ?PublicId $photoId,
     ) {}
 
     /**
      * The answer for one person on the roster.
      *
      * @param  RosterEntry  $entry  The entry.
+     * @param  ?PublicId  $photoId  The id of the photo file the roster shows of them; null for none.
      */
-    public static function of(RosterEntry $entry): self
+    public static function of(RosterEntry $entry, ?PublicId $photoId): self
     {
         return new self(
             AccessWords::shortName($entry->person->display_name),
             new AreaSummary($entry->area->publicId(), $entry->area->name),
             $entry->lastCheckAt,
             $entry->person->publicId(),
+            $photoId,
         );
     }
 }

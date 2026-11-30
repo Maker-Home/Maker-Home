@@ -83,8 +83,8 @@ func TestPresencesFollowsEveryPageUpTo500Names(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(names) != 500 || names[0] != "Person 0" || names[499] != "Person 499" {
-		t.Fatalf("read %d names, from %q", len(names), names[0])
+	if len(names) != 500 || names[0].Name != "Person 0" || names[499].Name != "Person 499" {
+		t.Fatalf("read %d names, from %q", len(names), names[0].Name)
 	}
 	sent := api.Sent("/api/v1/presences")
 	if len(sent) != 3 || sent[0].Query.Get("limit") != "200" || sent[2].Query.Get("limit") != "100" || sent[1].Query.Get("cursor") != "200" {

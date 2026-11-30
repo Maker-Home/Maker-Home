@@ -161,6 +161,7 @@ final readonly class HardwareWords
         return match ($case) {
             HardwareLayout::WhosHere => "Who's here",
             HardwareLayout::UpcomingEvents => 'Upcoming events',
+            HardwareLayout::WhosHereAndUpcomingEvents => "Who's here and upcoming events",
             null => $layout === '' ? 'None' : Words::of($layout),
         };
     }

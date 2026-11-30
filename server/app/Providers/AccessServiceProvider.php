@@ -24,6 +24,7 @@ use App\Services\Access\AccessReferenceHolder;
 use App\Services\Access\AgeLineTables;
 use App\Services\Access\OutsideDoors;
 use App\Services\Access\PlaceAgeLines;
+use App\Services\Access\PresencePhotoPathResolver;
 use App\Services\Access\ScanActivitySource;
 use App\Services\Access\ToolSessionActivitySource;
 use App\Services\Access\ToolSessionPathResolver;
@@ -106,6 +107,7 @@ final class AccessServiceProvider extends ServiceProvider
             $this->app->make(ClockInterface::class),
         ));
         $this->app->make(PathRecords::class)->register('toolSessionId', fn (): PathRecordResolver => $this->app->make(ToolSessionPathResolver::class));
+        $this->app->make(PathRecords::class)->register('presencePhotoId', fn (): PathRecordResolver => $this->app->make(PresencePhotoPathResolver::class));
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedToolSessions::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceUnlockChanges::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

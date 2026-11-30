@@ -132,7 +132,7 @@ func run(path, state string, log *slog.Logger) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	board := &screens.Board{Organization: s.OrganizationName}
+	board := &screens.Board{}
 	web := &http.Server{Handler: page.Handler(board, s.Port, log), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
 	go func() {
 		if err := web.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {

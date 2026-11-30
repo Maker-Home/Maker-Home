@@ -21,6 +21,13 @@ func (d *drawer) Draw() ([]byte, uint64, error) {
 
 func (d *drawer) Version() uint64 { return d.version }
 
+func (d *drawer) Picture(path string) (string, []byte, bool) {
+	if path == "/pictures/Kq7mZx2NvR9tLb4WpY8sHd" {
+		return "image/png", []byte("png"), true
+	}
+	return "", nil, false
+}
+
 const port = 8480
 
 func ask(t *testing.T, handler http.Handler, method, host, path string) *http.Response {

@@ -23,7 +23,9 @@ type eventLine struct {
 	Time    string
 	Title   string
 	Members bool
-	starts  time.Time
+	// NewDay is whether the line is the first of its day, which the screen heads with the day.
+	NewDay bool
+	starts time.Time
 }
 
 // upcomingData is what its template draws.
@@ -33,7 +35,7 @@ type upcomingData struct {
 
 // Read reads the calendar from today until 13 days on, in the device's time zone, which is the
 // organization's.
-func (upcomingEvents) Read(ctx context.Context, from Source, now time.Time) (any, error) {
+func (upcomingEvents) Read(ctx context.Context, from Source, now time.Time, _ *Pictures) (any, error) {
 	today := now.Format(time.DateOnly)
 	tomorrow := now.AddDate(0, 0, 1).Format(time.DateOnly)
 	last := now.AddDate(0, 0, spanDays).Format(time.DateOnly)
@@ -67,6 +69,9 @@ func (upcomingEvents) Read(ctx context.Context, from Source, now time.Time) (any
 		}
 	}
 	sort.SliceStable(lines, func(i, j int) bool { return lines[i].starts.Before(lines[j].starts) })
+	for i := range lines {
+		lines[i].NewDay = i == 0 || lines[i].Day != lines[i-1].Day
+	}
 	return upcomingData{Lines: lines}, nil
 }
 

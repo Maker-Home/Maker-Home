@@ -2,7 +2,9 @@
 // ask after 4 seconds, and reloads the page when the version differs from the one the page was drawn
 // at. On a clock of its own, every 5 seconds whatever the asks do, it checks how long since a version
 // was last answered: past 300 seconds it empties the names, so that a stopped or stalled program does
-// not leave names on the wall, and says since when the page is not updated.
+// not leave names on the wall, and says since when the page is not updated. Once the page and its
+// font are drawn, the calendar's last days are hidden, one at a time, until every day shown fits
+// whole in its part of the screen, so no day is shown cut short.
 (function () {
   "use strict";
   var drawnAt = document.body.getAttribute("data-version");
@@ -40,6 +42,23 @@
       .catch(function () {});
   }
 
+  function fit() {
+    var main = document.querySelector("main");
+    document.querySelectorAll(".upcomingEvents").forEach(function (section) {
+      var bottom = Math.min(section.getBoundingClientRect().bottom, main.getBoundingClientRect().bottom);
+      var days = Array.prototype.slice.call(section.querySelectorAll(".days"));
+      function overflows() {
+        return days.some(function (day) {
+          return !day.hidden && day.getBoundingClientRect().bottom > bottom + 1;
+        });
+      }
+      for (var last = days.length - 1; last > 0 && overflows(); last--) {
+        days[last].hidden = true;
+      }
+    });
+  }
+
+  document.fonts.ready.then(fit);
   setInterval(ask, 5000);
   setInterval(clear, 5000);
 })();

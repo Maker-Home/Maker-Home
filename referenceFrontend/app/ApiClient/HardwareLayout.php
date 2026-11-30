@@ -13,4 +13,5 @@ enum HardwareLayout: string
 {
     case WhosHere = 'whosHere';
     case UpcomingEvents = 'upcomingEvents';
+    case WhosHereAndUpcomingEvents = 'whosHereAndUpcomingEvents';
 }

@@ -1,6 +1,5 @@
 {
   "server": "https://members.example.org",
   "port": 8480,
-  "organizationName": "Example Makerspace",
   "hookPort": 8437
 }

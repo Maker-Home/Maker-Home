@@ -1,0 +1,23 @@
+{{define "whosHere"}}<section class="whosHere">
+<div class="title"><h1>Who's here</h1><p class="count" data-names>{{.Count}}</p></div>
+{{if eq .Size "names"}}<ul class="names" data-names>
+{{range .People}}<li>{{.Name}}</li>
+{{end}}</ul>
+{{else if .People}}<ul class="tiles {{.Size}}" data-names>
+{{range .People}}<li>{{if .Photo}}<img class="face" src="{{.Photo}}" alt="">{{else}}<span class="face initials">{{.Initials}}</span>{{end}}<span class="name">{{.Name}}</span></li>
+{{end}}</ul>
+{{end}}</section>{{end}}
+{{define "whosHereSince"}}<section class="whosHere">
+<div class="title"><h1>Who's here</h1></div>
+<p class="since">{{.}}</p>
+</section>{{end}}
+{{define "upcomingEvents"}}<section class="upcomingEvents">
+<div class="title"><h1>Upcoming events</h1></div>
+{{if .Lines}}<ol class="events">
+{{range $i, $line := .Lines}}{{if $line.NewDay}}{{if $i}}</ol></li>
+{{end}}<li class="days"><h2 class="day">{{$line.Day}}</h2><ol>
+{{end}}<li class="event"><span class="time">{{$line.Time}}</span><span class="what">{{$line.Title}}</span>{{if $line.Members}}<span class="members">Members</span>{{end}}</li>
+{{end}}</ol></li>
+</ol>
+{{else}}<p class="empty">No events in the next two weeks</p>
+{{end}}</section>{{end}}

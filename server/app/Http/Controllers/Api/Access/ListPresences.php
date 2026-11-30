@@ -9,6 +9,7 @@ use App\Http\Requests\Access\ListPresencesRequest;
 use App\Http\Resources\Access\Presence;
 use App\Http\Resources\Access\PresenceList;
 use App\Services\Access\BuildingRoster;
+use App\Services\Access\RosterPhotos;
 use App\Services\Areas\Areas;
 use App\Support\Access\RosterEntry;
 use App\Support\Refusal;
@@ -17,7 +18,7 @@ use Psr\Clock\ClockInterface;
 /**
  * Read who is in the building (docs/design.md HW-10, SEC-67, R592): everyone with an allowed scan at a
  * door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each
- * named as a reader names them and with the area they are in and the moment of their latest scan. It is
+ * named as a reader names them and with the area they are in, the moment of their latest scan and the photo shown of them. It is
  * read from the access record when asked, and nothing is stored. A wall display showing who's here reads it, and so does
  * whoever holds its permission, with a personal token and an integration key alike; every read is
  * recorded on the audit path with how many people it answered, and no name.
@@ -28,11 +29,13 @@ final readonly class ListPresences
      * @param  BuildingRoster  $roster  The roster.
      * @param  Areas  $areas  The area a filter names.
      * @param  ClockInterface  $clock  The moment it is read at.
+     * @param  RosterPhotos  $photos  The photos the roster shows.
      */
     public function __construct(
         private BuildingRoster $roster,
         private Areas $areas,
         private ClockInterface $clock,
+        private RosterPhotos $photos,
     ) {}
 
     /**
@@ -56,6 +59,8 @@ final readonly class ListPresences
             return $page;
         }
 
-        return new PresenceList(array_map(static fn (RosterEntry $entry): Presence => Presence::of($entry), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        $photos = $this->photos->fileIdsOf($page->items);
+
+        return new PresenceList(array_map(static fn (RosterEntry $entry): Presence => Presence::of($entry, $photos[$entry->person->id] ?? null), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

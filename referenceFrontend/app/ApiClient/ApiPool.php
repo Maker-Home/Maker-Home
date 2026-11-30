@@ -4441,6 +4441,20 @@ final class ApiPool
     }
 
     /**
+     * Read the photo of a person on the roster of who is in the building, as the file.
+     *
+     * `GET /api/v1/presencePhotos/{presencePhotoId}`, permission access.presence.view.
+     *
+     * @param  string  $presencePhotoId  The presence photo's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readPresencePhoto(string $presencePhotoId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readPresencePhoto', strtr('/api/v1/presencePhotos/{presencePhotoId}', ['{presencePhotoId}' => rawurlencode((string) $presencePhotoId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
      * Read who is in the building.
      *
      * `GET /api/v1/presences`, permission access.presence.view.

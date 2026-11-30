@@ -18,6 +18,9 @@ enum HardwareLayout: string
     /** The events of the next two weeks, as a visitor sees them (EVT-2). */
     case UpcomingEvents = 'upcomingEvents';
 
+    /** Who is in the building and the events of the next two weeks, side by side on one screen (HW-14). */
+    case WhosHereAndUpcomingEvents = 'whosHereAndUpcomingEvents';
+
     /**
      * The permissions a key holds while its hardware shows this layout, beside its type's own.
      *
@@ -26,7 +29,7 @@ enum HardwareLayout: string
     public function permissions(): array
     {
         return match ($this) {
-            self::WhosHere => [Permission::AccessPresenceView],
+            self::WhosHere, self::WhosHereAndUpcomingEvents => [Permission::AccessPresenceView],
             self::UpcomingEvents => [],
         };
     }

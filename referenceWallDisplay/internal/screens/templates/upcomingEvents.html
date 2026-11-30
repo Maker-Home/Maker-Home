@@ -1,7 +1,1 @@
-{{define "body"}}<section class="upcomingEvents">
-<h1>Upcoming events</h1>
-{{with .Body}}{{if .Lines}}<table class="events">
-{{range .Lines}}<tr><td class="day">{{.Day}}</td><td class="time">{{.Time}}</td><td class="title">{{.Title}}</td><td class="members">{{if .Members}}Members{{end}}</td></tr>
-{{end}}</table>
-{{else}}<p class="empty">No events in the next two weeks</p>
-{{end}}{{end}}</section>{{end}}
+{{define "body"}}{{with .Body}}{{template "upcomingEvents" .}}{{end}}{{end}}

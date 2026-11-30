@@ -25,6 +25,9 @@ const (
 type Caller interface {
 	Source
 	Current(ctx context.Context) (server.Hardware, error)
+	Organization(ctx context.Context) (server.Organization, error)
+	Logo(ctx context.Context, id string) (server.Picture, error)
+	Announcements(ctx context.Context) ([]server.Announcement, error)
 	// Report tells the server the display's health and the port it takes hooks on.
 	Report(ctx context.Context) error
 }
@@ -51,7 +54,11 @@ type Loop struct {
 	misses    int
 	holdUntil time.Time
 	reported  string
+	orgReadAt time.Time
 }
+
+// OrgEvery is how often the organization's name and logo are read again.
+const OrgEvery = time.Hour
 
 // Run steps until ctx ends, waiting between steps as each step says. A hook cuts the wait short: the
 // next step starts at once, but no sooner than HookGap after the last one began, and never inside a
@@ -129,7 +136,9 @@ func (l *Loop) Step(ctx context.Context) time.Duration {
 	case !known:
 		l.Board.ShowOwn(Unknown(hardware.Layout), hardware.Name)
 	default:
-		data, err := entry.layout.Read(ctx, caller, l.Board.now().In(l.Board.zone()))
+		l.readOrganization(ctx, caller)
+		l.readAnnouncements(ctx, caller)
+		data, err := entry.layout.Read(ctx, caller, l.Board.now().In(l.Board.zone()), &l.Board.Photos)
 		if err != nil {
 			return l.failed(err, hardware.Name)
 		}
@@ -137,6 +146,48 @@ func (l *Loop) Step(ctx context.Context) time.Duration {
 	}
 	l.misses = 0
 	return l.pace()
+}
+
+// readOrganization reads the organization's name and logo at the first step that shows a screen, and
+// again once OrgEvery has passed. The logo is read again only where its id changed. A failure leaves the
+// heading as it was, and the read is tried at the next step.
+func (l *Loop) readOrganization(ctx context.Context, caller Caller) {
+	if !l.orgReadAt.IsZero() && time.Since(l.orgReadAt) < OrgEvery {
+		return
+	}
+	org, err := caller.Organization(ctx)
+	if err != nil {
+		l.log().Info("the organization's name and logo could not be read", "error", err)
+		return
+	}
+	l.orgReadAt = time.Now()
+	if org.LogoID == "" {
+		l.Board.SetOrganization(org, nil)
+		return
+	}
+	if held := l.Board.HeldLogo(org.LogoID); held != nil {
+		l.Board.SetOrganization(org, held)
+		return
+	}
+	logo, err := caller.Logo(ctx, org.LogoID)
+	if err != nil {
+		l.log().Info("the organization's logo could not be read", "error", err)
+		l.orgReadAt = time.Time{}
+		l.Board.SetOrganization(org, nil)
+		return
+	}
+	l.Board.SetOrganization(org, &logo)
+}
+
+// readAnnouncements reads the current announcements shown to everyone at each step. A failure leaves
+// the ones shown as they were.
+func (l *Loop) readAnnouncements(ctx context.Context, caller Caller) {
+	notices, err := caller.Announcements(ctx)
+	if err != nil {
+		l.log().Info("the announcements could not be read", "error", err)
+		return
+	}
+	l.Board.SetAnnouncements(notices)
 }
 
 // pace is half the heartbeat's pace, and never under Shortest.

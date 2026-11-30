@@ -28,6 +28,7 @@ var headers = map[string]string{
 var files = map[string]string{
 	"/assets/page.css": "text/css; charset=utf-8",
 	"/assets/page.js":  "text/javascript; charset=utf-8",
+	"/assets/fonts/manrope-latin-wght-normal.woff2": "font/woff2",
 }
 
 // Drawer is what draws the page: the whole current screen, and a number that rises whenever it would
@@ -35,6 +36,9 @@ var files = map[string]string{
 type Drawer interface {
 	Draw() ([]byte, uint64, error)
 	Version() uint64
+	// Picture is a picture the page shows, by its address on the page: its type and bytes, and whether
+	// it is held.
+	Picture(path string) (string, []byte, bool)
 }
 
 // Listen opens the page's listener, on the loopback address alone.
@@ -55,7 +59,8 @@ func Handler(drawer Drawer, port int, log *slog.Logger) http.Handler {
 			return
 		}
 		_, isFile := files[r.URL.Path]
-		if r.URL.Path != "/" && r.URL.Path != "/version" && !isFile {
+		isPicture := strings.HasPrefix(r.URL.Path, "/pictures/") || strings.HasPrefix(r.URL.Path, "/logo/")
+		if r.URL.Path != "/" && r.URL.Path != "/version" && !isFile && !isPicture {
 			http.NotFound(w, r)
 			return
 		}
@@ -77,6 +82,14 @@ func Handler(drawer Drawer, port int, log *slog.Logger) http.Handler {
 		case r.URL.Path == "/version":
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			_, _ = w.Write([]byte(strconv.FormatUint(drawer.Version(), 10)))
+		case isPicture:
+			kind, body, held := drawer.Picture(r.URL.Path)
+			if !held {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", kind)
+			_, _ = w.Write(body)
 		default:
 			body, err := assets.ReadFile(strings.TrimPrefix(r.URL.Path, "/"))
 			if err != nil {

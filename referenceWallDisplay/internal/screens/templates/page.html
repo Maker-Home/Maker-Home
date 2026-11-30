@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="refresh" content="300">
-<meta name="viewport" content="width=1920, height=1080">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{if .Heading}}{{.Heading}}{{else}}Wall display{{end}}</title>
+<link rel="preload" href="/assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/page.css">
 <script src="/assets/page.js" defer></script>
 </head>
 <body data-version="{{.Version}}" data-drawn="{{.Drawn}}">
-<header class="bar">{{.Heading}}</header>
-<main>
+<header class="bar">{{if .Logo}}<img class="logo" src="{{.Logo}}" alt="">{{end}}<span class="org">{{.Heading}}</span></header>
+{{if .Announcements}}<aside class="notices">
+{{range .Announcements}}<p class="notice"><strong class="notice-title">{{.Title}}</strong>{{if .Body}} <span class="notice-body">{{.Body}}</span>{{end}}</p>
+{{end}}</aside>
+{{end}}<main>
 {{template "body" .}}
 </main>
 <footer class="foot" data-stale>{{.Foot}}</footer>

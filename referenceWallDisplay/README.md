@@ -7,7 +7,7 @@ A wall display for MakerHome: a TV on the wall that shows who's in the building 
 ## Parts
 
 - A Raspberry Pi 4 or 5 with Raspberry Pi OS Lite
-- A TV or monitor on HDMI, landscape, 1920 by 1080
+- A 4K TV on HDMI, hung landscape or portrait; the page fits either way
 
 ## Build and install
 
@@ -34,7 +34,6 @@ Run it again to update by hand: it never overwrites the settings or a key alread
 |---|---|
 | `server` | The display's server, for good. Left out, it takes the server named by the first key it's set up with |
 | `port` | The page's port on `127.0.0.1`, 8480 if left out |
-| `organizationName` | The words in the heading bar. Left out, the bar shows the display's name |
 | `hookPort` | The port the server tells it of a change on, on every address of the Pi, 8437 if left out. 0 turns it off |
 
 ## Hearing about changes
@@ -63,10 +62,21 @@ It clears the key and the server the key named, and nothing else.
 
 The display's page, reached from the Hardware page, picks one:
 
-- **Who's here**: the count and everyone's name, in columns. If the program hasn't had a good read for five minutes, the names go and it says when it last updated.
-- **Upcoming events**: the next two weeks, one line per meeting, with "Members" beside events for members.
+- **Who's here**: the count, and a tile for everyone with the photo they gave, or their initials where they gave none or are under 18 (the server only hands over adults' photos). A very long roster becomes names in columns. If the program hasn't had a good read for five minutes, the names and photos go and it says when it last updated.
+- **Upcoming events**: the next two weeks, day by day, with "Members" beside events for members. A day that doesn't fit whole is left off.
+- **Who's here and upcoming events**: both, split in half: side by side in landscape, one above the other in portrait.
 
-With no screen chosen, it says so. It also has its own screens for not set up (with the Pi's address), waiting for the clock, the server out of reach, and a network the server doesn't take calls from. There are no pictures of the screens yet.
+The heading bar always shows the organization's logo and name from the server, and any current announcements shown to everyone sit in a band under it. It's dark only, in Manrope, sized to the screen so it looks the same on any TV.
+
+| | Landscape | Portrait |
+|---|---|---|
+| Who's here | ![Who's here, landscape](screenshots/whosHere-landscape.png) | ![Who's here, portrait](screenshots/whosHere-portrait.png) |
+| Upcoming events | ![Upcoming events, landscape](screenshots/upcomingEvents-landscape.png) | ![Upcoming events, portrait](screenshots/upcomingEvents-portrait.png) |
+| Both | ![Both, landscape](screenshots/whosHereAndUpcomingEvents-landscape.png) | ![Both, portrait](screenshots/whosHereAndUpcomingEvents-portrait.png) |
+
+The names, photos, logo and events are made up.
+
+With no screen chosen, it says so. It also has its own screens for not set up (with the Pi's address), waiting for the clock, the server out of reach, and a network the server doesn't take calls from.
 
 ## On the bench
 

@@ -104,7 +104,7 @@ func TestWhosHereShowsTheCountAndEachName(t *testing.T) {
 	b.api.Layout, b.api.Every = "whosHere", 30
 	b.api.Names = []string{"Member One", "Member Two"}
 	page, wait := b.step(t)
-	has(t, page, "Who's here", "2 people", "<li>Member One</li>", "<li>Member Two</li>", "Lobby display")
+	has(t, page, "Who's here", "2 people", `<span class="name">Member One</span>`, `<span class="name">Member Two</span>`, "Lobby display")
 	if strings.Index(page, "Member One") > strings.Index(page, "Member Two") {
 		t.Error("the names are not in the order answered")
 	}
@@ -131,13 +131,77 @@ func TestWhosHereReadsEveryPageUpTo500(t *testing.T) {
 	hasNot(t, page, "<li>Person 500</li>")
 }
 
-func TestTheOrganizationNameIsTheHeading(t *testing.T) {
+func TestTheDisplaysNameHeadsThePageWhereTheOrganizationCannotBeRead(t *testing.T) {
 	b := newBench(t)
-	b.board.Organization = "The organization"
 	b.api.Layout = "whosHere"
+	b.api.Refuse = map[string]apitest.Refusal{"/api/v1/organization": {Status: 503, Code: "unavailable"}}
 	page, _ := b.step(t)
-	has(t, page, `<header class="bar">The organization</header>`)
+	has(t, page, `<span class="org">Lobby display</span>`)
 }
+
+func TestCurrentAnnouncementsGoAtTheTopWithoutTheirMarks(t *testing.T) {
+	b := newBench(t)
+	b.api.Layout = "upcomingEvents"
+	b.api.Announcements = [][2]string{{"Closed Monday", "The building is **closed** for [repairs](https://example.org)."}}
+	page, _ := b.step(t)
+	has(t, page, `<strong class="notice-title">Closed Monday</strong>`, `The building is closed for repairs.`)
+	if strings.Index(page, "Closed Monday") > strings.Index(page, "Upcoming events</h1>") {
+		t.Error("the announcement is not at the top")
+	}
+	if got := b.api.Sent("/api/v1/announcements"); len(got) != 1 || got[0].Query.Get("status") != "current" {
+		t.Errorf("asked %v", got)
+	}
+}
+
+func TestTheSplitScreenShowsWhosHereAndTheEvents(t *testing.T) {
+	b := newBench(t)
+	b.api.Layout = "whosHereAndUpcomingEvents"
+	b.api.Names = []string{"Member One"}
+	page, _ := b.step(t)
+	has(t, page, `<div class="split">`, "Who's here", `<span class="name">Member One</span>`, "Upcoming events", "No events in the next two weeks")
+}
+
+func TestTheServersNameAndLogoHeadThePageWhereNoNameIsSet(t *testing.T) {
+	b := newBench(t)
+	b.api.Layout = "whosHere"
+	b.api.OrgName = "Tampa Hackerspace"
+	b.api.Logo = pngBytes
+	page, _ := b.step(t)
+	has(t, page, `<img class="logo" src="/logo/`+apitest.LogoID+`"`, `<span class="org">Tampa Hackerspace</span>`)
+	kind, body, held := b.board.Picture("/logo/" + apitest.LogoID)
+	if !held || kind != "image/png" || string(body) != string(pngBytes) {
+		t.Fatalf("the logo is not held: %v %q", held, kind)
+	}
+	b.step(t)
+	if got := len(b.api.Sent("/api/v1/organization/logos/" + apitest.LogoID)); got != 1 {
+		t.Errorf("the logo was read %d times, not once", got)
+	}
+}
+
+func TestEachPersonIsTheirPhotoOrTheirInitials(t *testing.T) {
+	b := newBench(t)
+	b.api.Layout = "whosHere"
+	b.api.Names = []string{"Ada Sample", "Grace O'Hara"}
+	b.api.Photos = map[string][]byte{"Ada Sample": pngBytes}
+	page, _ := b.step(t)
+	address := "/pictures/" + apitest.PhotoID("Ada Sample")
+	has(t, page, `<img class="face" src="`+address+`"`, `<span class="face initials">GH</span>`)
+	if _, _, held := b.board.Picture(address); !held {
+		t.Fatal("the photo is not held")
+	}
+	b.step(t)
+	if got := len(b.api.Sent("/api/v1/presencePhotos/" + apitest.PhotoID("Ada Sample"))); got != 1 {
+		t.Errorf("the photo was read %d times, not once", got)
+	}
+	b.api.Names = []string{"Grace O'Hara"}
+	b.step(t)
+	if _, _, held := b.board.Picture(address); held {
+		t.Error("the photo of a person who left is still held")
+	}
+}
+
+// pngBytes is the start of a PNG, enough for its type to be sniffed.
+var pngBytes = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 
 func TestUpcomingEventsShowsEachMeetingInTheSpan(t *testing.T) {
 	b := newBench(t)

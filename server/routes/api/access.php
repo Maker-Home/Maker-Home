@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Access\EndToolSession;
 use App\Http\Controllers\Api\Access\ListAccessRecords;
 use App\Http\Controllers\Api\Access\ListPresences;
 use App\Http\Controllers\Api\Access\ListToolSessions;
+use App\Http\Controllers\Api\Access\ReadPresencePhoto;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -66,4 +67,13 @@ Route::get('/presences', [ListPresences::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::AccessRead),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+// The photo the roster shows of a person known to be 18 or older, by the id of its file, under the roster's
+// own permission, so a wall display showing who's here reads it (HW-10, HW-14).
+Route::get('/presencePhotos/{presencePhotoId}', [ReadPresencePhoto::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'presence'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::AccessRead),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);

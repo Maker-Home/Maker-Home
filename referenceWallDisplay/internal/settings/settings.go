@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"unicode/utf8"
 
 	"makerhome/referenceWallDisplay/internal/server"
 )
@@ -27,8 +26,6 @@ type Settings struct {
 	Server string
 	// Port is the port on the loopback address that the page is served on.
 	Port int
-	// OrganizationName is the heading bar's words, where it is set; the hardware's name otherwise.
-	OrganizationName string
 	// HookPort is the port the display takes the server's hook on, on every address of the device: 8437
 	// where the file gives none, and 0 for none, when the display lives by its heartbeat alone.
 	HookPort int
@@ -36,10 +33,9 @@ type Settings struct {
 
 // file is the settings file as it is written. A word it does not know is refused.
 type file struct {
-	Server           string `json:"server"`
-	Port             *int   `json:"port"`
-	OrganizationName string `json:"organizationName"`
-	HookPort         *int   `json:"hookPort"`
+	Server   string `json:"server"`
+	Port     *int   `json:"port"`
+	HookPort *int   `json:"hookPort"`
 }
 
 // Read reads and checks the settings file at path.
@@ -57,7 +53,7 @@ func Read(path string) (Settings, error) {
 	if decoder.More() {
 		return Settings{}, fmt.Errorf("reading the settings in %s: there is more after the settings", path)
 	}
-	s := Settings{Server: strings.TrimSpace(f.Server), Port: DefaultPort, OrganizationName: strings.TrimSpace(f.OrganizationName), HookPort: DefaultHookPort}
+	s := Settings{Server: strings.TrimSpace(f.Server), Port: DefaultPort, HookPort: DefaultHookPort}
 	if s.Server != "" {
 		if _, err := server.ServerAddress(s.Server); err != nil {
 			return Settings{}, fmt.Errorf("the settings' server cannot be used: %w", err)
@@ -77,9 +73,6 @@ func Read(path string) (Settings, error) {
 	}
 	if s.HookPort != 0 && s.HookPort == s.Port {
 		return Settings{}, errors.New("the settings' hookPort and port are two different ports")
-	}
-	if utf8.RuneCountInString(s.OrganizationName) > 100 || server.Clean(s.OrganizationName) != s.OrganizationName {
-		return Settings{}, errors.New("the settings' organizationName is one line of at most 100 characters")
 	}
 	return s, nil
 }

@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -67,8 +68,16 @@ type API struct {
 	Every  int
 	State  string
 	// Names is who is in the building, and Events the calendar.
-	Names  []string
-	Events []Event
+	Names []string
+	// Photos is the photo the roster shows of a person, by their name, and PhotoIDs its id, which the
+	// stand-in makes.
+	Photos map[string][]byte
+	// OrgName is the organization's name, and Logo its logo, none where it is nil.
+	OrgName string
+	Logo    []byte
+	// Announcements are the current announcements shown to everyone, each a title and a body.
+	Announcements [][2]string
+	Events        []Event
 	// Refuse answers a path with a refusal in place of its answer.
 	Refuse map[string]Refusal
 	// Requests is every request it was sent.
@@ -131,9 +140,61 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		a.presences(w, r.URL.Query())
 	case r.URL.Path == "/api/v1/events":
 		a.events(w, r.URL.Query())
+	case r.URL.Path == "/api/v1/announcements":
+		items := []map[string]any{}
+		for _, notice := range a.Announcements {
+			items = append(items, map[string]any{"title": notice[0], "body": notice[1]})
+		}
+		answer(w, map[string]any{"items": items, "nextCursor": nil})
+	case r.URL.Path == "/api/v1/organization":
+		a.organization(w)
+	case r.URL.Path == "/api/v1/organization/logos/"+LogoID && a.Logo != nil:
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(a.Logo)
+	case strings.HasPrefix(r.URL.Path, "/api/v1/presencePhotos/"):
+		a.photo(w, strings.TrimPrefix(r.URL.Path, "/api/v1/presencePhotos/"))
 	default:
 		refuse(w, http.StatusNotFound, "notFound")
 	}
+}
+
+// LogoID is the id the stand-in gives the organization's logo.
+const LogoID = "lg000000000000000000000a"
+
+// PhotoID is the id the stand-in gives the photo of a person by their name: 22 letters and digits.
+func PhotoID(name string) string {
+	id := "ph"
+	for _, r := range name {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+			id += string(r)
+		}
+	}
+	for len(id) < 22 {
+		id += "0"
+	}
+	return id
+}
+
+// organization answers readOrganization, with the logo where one is set.
+func (a *API) organization(w http.ResponseWriter) {
+	body := map[string]any{"name": a.OrgName}
+	if a.Logo != nil {
+		body["logo"] = map[string]any{"id": LogoID, "type": "png", "sizeBytes": len(a.Logo), "width": 1, "height": 1}
+	}
+	answer(w, body)
+}
+
+// photo answers readPresencePhoto.
+func (a *API) photo(w http.ResponseWriter, id string) {
+	for name, bytes := range a.Photos {
+		if PhotoID(name) == id {
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(bytes)
+			return
+		}
+	}
+	refuse(w, http.StatusNotFound, "notFound")
 }
 
 // current answers readCurrentIntegrationKey, with the hardware whole.
@@ -263,7 +324,11 @@ func (a *API) presences(w http.ResponseWriter, query url.Values) {
 	}
 	items := []map[string]any{}
 	for _, name := range a.Names[from:to] {
-		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar0000000000000000000a", "name": "Building"}, "lastCheckAt": stamp()})
+		var photo any
+		if _, ok := a.Photos[name]; ok {
+			photo = PhotoID(name)
+		}
+		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar0000000000000000000a", "name": "Building"}, "lastCheckAt": stamp(), "photoId": photo})
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Names))})

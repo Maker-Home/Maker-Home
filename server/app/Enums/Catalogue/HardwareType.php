@@ -183,7 +183,7 @@ enum HardwareType: string implements CatalogueEntryInPath
     public function layouts(): ?array
     {
         return match ($this) {
-            self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents],
+            self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents],
             self::LegacyReader => [],
             self::Reader,
             self::CheckInTablet => null,

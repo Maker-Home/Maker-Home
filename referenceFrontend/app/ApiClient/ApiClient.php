@@ -10895,6 +10895,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the photo of a person on the roster of who is in the building, as the file.
+     *
+     * `GET /api/v1/presencePhotos/{presencePhotoId}`, permission access.presence.view.
+     *
+     * @param  string  $presencePhotoId  The presence photo's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPresencePhoto(string $presencePhotoId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/presencePhotos/{presencePhotoId}', ['{presencePhotoId}' => rawurlencode((string) $presencePhotoId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * Read who is in the building.
      *
      * `GET /api/v1/presences`, permission access.presence.view.

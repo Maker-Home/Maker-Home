@@ -54,6 +54,10 @@ const (
 	pathPresences = "/api/v1/presences"
 	pathEvents    = "/api/v1/events"
 	pathHealth    = "/api/v1/hardware/current/health"
+	pathOrg       = "/api/v1/organization"
+	pathLogos     = "/api/v1/organization/logos/"
+	pathPhotos    = "/api/v1/presencePhotos/"
+	pathNotices   = "/api/v1/announcements"
 )
 
 // Client calls one server with one key.

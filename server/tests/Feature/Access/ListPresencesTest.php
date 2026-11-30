@@ -104,7 +104,7 @@ final class ListPresencesTest extends AreasTestCase
         $this->assertNotNull($notSeen);
         $this->assertArrayNotHasKey('personId', $notSeen, 'Without it, the field is left out.');
         $this->assertNotNull($onScreen);
-        $this->assertSame(['etag', 'name', 'area', 'lastCheckAt'], array_keys($onScreen), 'A screen is given nothing more.');
+        $this->assertSame(['etag', 'name', 'area', 'lastCheckAt', 'photoId'], array_keys($onScreen), 'A screen is given nothing more.');
     }
 
     public function test_the_filter_keeps_one_area_at_the_top_and_refuses_any_other(): void

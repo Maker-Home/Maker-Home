@@ -431,6 +431,7 @@ final class OperationReauthentications
         'grantCertification' => Reauthentication::Recent,
         'checkAccess' => Reauthentication::None,
         'listAccessRecords' => Reauthentication::Recent,
+        'readPresencePhoto' => Reauthentication::None,
         'listPresences' => Reauthentication::None,
         'listToolSessions' => Reauthentication::Recent,
         'endToolSession' => Reauthentication::None,

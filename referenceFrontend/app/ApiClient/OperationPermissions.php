@@ -436,6 +436,7 @@ final class OperationPermissions
         'grantCertification' => ['permission' => PermissionKey::CertificationsCertificationHoldingCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'checkAccess' => ['permission' => PermissionKey::AccessAccessCheck, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listAccessRecords' => ['permission' => PermissionKey::AccessAccessRecordView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView]],
+        'readPresencePhoto' => ['permission' => PermissionKey::AccessPresenceView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listPresences' => ['permission' => PermissionKey::AccessPresenceView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listToolSessions' => ['permission' => PermissionKey::AccessToolSessionView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::AccessToolView]],
         'endToolSession' => ['permission' => PermissionKey::AccessToolSessionEnd, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
