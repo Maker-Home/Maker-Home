@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 312 of 365. Partly built: 16. Not started: 37.
+In the whole section, built: 314 of 366. Partly built: 16. Not started: 36.
 
 ### Members and plans
 Built: 30 of 33.
@@ -175,7 +175,7 @@ Built: 12 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 28 of 37.
+Built: 30 of 38.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -188,15 +188,16 @@ Built: 28 of 37.
 | A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then who is in the building, then the wall display | Launch | Asked | section 18, section 10.8 | ✓ |
 | One reader guarding several tools | Launch | Useful | ACC-20 | |
 | Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5 | ✓ |
-| Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | Part: the badge and the class pass let a person in at a reader that reads codes, and an access card at a reader whose record says it reads cards; the readers in place today do not ask the server yet (ACC-21) |
+| Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 | Part: the badge and the class pass let a person in at a reader that reads codes, and an access card at a reader whose record says it reads cards; the server takes the calls of the readers in place (ACC-21), which are not switched over to it yet |
 | A person can hold more than one access card at once, and each is replaced or unassigned by itself | Launch | Asked | ACC-6 | ✓ |
 | A card's number is matched ignoring leading zeros and letter case, when it is assigned and at every scan, so 0000510001 and 510001 are one card. A 26-bit card's facility code and card number, as Wild Apricot writes them, is kept as one number, the facility code then the card number in five digits, which is what a door's reader sends: 123-45678 is 12345678 | Launch | Asked | ACC-6 | ✓ |
-| Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
+| The door readers in place today ask the member system's access check themselves: card number in, yes or no out, and nothing else | Launch | Asked | ACC-21 | ✓ |
+| Legacy hardware, which cannot speak HTTPS, may call over plain HTTP: a setting, off by default, three calls and no other, only from the building's network, with a red banner on the Hardware page while it is on. It turns itself off when no legacy hardware is left. It is not secure and is known to be a bad design, kept only until the legacy hardware is removed, and then removed with it | Launch | Asked | SEC-68, HW-2, D318 | ✓ |
 | Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | ✓ |
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | ✓ |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 | |
-| Hardware is one thing with types: a reader, a check-in tablet, a wall display. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | ✓ |
+| Hardware is one thing with types: a reader, a check-in tablet, a wall display, a legacy reader. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | ✓ |
 | A piece of hardware's key is a regular key made with its type's preset: for a reader, a reader's own work, held to what it is located at | Launch | Safe | ACC-24, HW-2, HW-3 | ✓ |
 | A shop steward sets up the tools and the areas inside their own area, and adds the hardware there; a system admin does the same for an area at the top and for what is in no area. Setting a piece up and revoking it make and revoke its key, as for any key | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | ✓ |
 | Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it, and the coming events, access and certifications that use it, move; past events keep where they were held, and a moved class's door kept unlocked is turned off | Launch | Asked | ACC-29, HW-5 | ✓ |
@@ -676,7 +677,7 @@ Ids, sections and questions are those of `design.md`.
 | Wiki | Policies, tool pages, how-to | Stays. The member system links from a tool to its page on the wiki. |
 | Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
 | Text message service | Announcements and reminders to people who opted in | The member system sends its texts through a plugin, and Twilio is the first (MSG-9). Still to find: which service sends texts today, what it sends, where its record of who agreed is kept, and whether it is already a Twilio account that the hackerspace holds (question 34). |
-| Access card system | Reads the access cards and looks them up in a database of its own | Stays. It will ask the member system's API about each card and learn only yes or no (ACC-21). Most likely retired over time (ACC-22). |
+| Access card system | Reads the access cards and looks them up in a database of its own | Its readers stay at the doors and ask the member system's access check themselves, over plain HTTP, until they are replaced (ACC-21, SEC-68). Most likely retired over time (ACC-22). |
 | The public website | Information, links to join and to classes | Stays, and can embed the calendar (EVT-16). |
 
 ## Appendix C. Ideas held for later
