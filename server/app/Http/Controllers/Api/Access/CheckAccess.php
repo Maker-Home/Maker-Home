@@ -55,8 +55,8 @@ use App\Support\Refusal;
  * working, a type the reader does not read) is what a guesser gets, so its answer is marked as a failure,
  * which the rate limit step counts against the calling key's failure limit: past it, every check from that
  * key is answered `overLimit` until the minute ends, and no other key is held. A refusal for a person's
- * standing, their pass or their phone, a place out of service, a tool in use, a scan off, and every check of a key in a
- * demonstration is a real answer to a real credential and is never marked. The mark changes nothing of
+ * standing, their pass or their phone, a place out of service, a tool in use and a scan off is a real answer
+ * to a real credential and is never marked. The mark changes nothing of
  * what the decider answers.
  *
  * A key tied to hardware whose type states plain HTTP is given the bare answer, for a start and for an

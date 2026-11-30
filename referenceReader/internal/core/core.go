@@ -23,17 +23,15 @@ type Answer struct {
 	Layout    string
 }
 
+// SessionEnded is the reason a scan off is answered with: the server has ended the session it names.
+const SessionEnded = "sessionEnded"
+
 // Guarded is the state of what the reader guards, as the server reports it. Why is the server's words
 // for why it is out of service, where it gives them. Screen is what the reader shows while it waits,
 // and is empty where the server sends none. MayCheck says the key holds the permission to make the
 // access check now. Every is how often the server expects to hear from the reader, and zero where it
 // does not say. Place is the name of the place the server says the reader is at, and empty where it
 // names none, which a waiting screen whose values name no place shows.
-//
-// Demonstration is the name of the demonstration the server tells the reader to play, and empty for
-// none. A demonstration whose name could not be read is NameUnreadable, which no demonstration has, so
-// the reader plays none and checks nothing. DemonstrationEnds is when the server says it ends, and
-// zero where it did not say or could not be read.
 type Guarded struct {
 	InService bool
 	Why       string
@@ -41,9 +39,6 @@ type Guarded struct {
 	MayCheck  bool
 	Every     time.Duration
 	Place     string
-
-	Demonstration     string
-	DemonstrationEnds time.Time
 
 	// Session is the id of the open session the server says this key opened, and empty for none.
 	Session string
@@ -57,10 +52,6 @@ type Guarded struct {
 	// machine on for anyone, as one at a door keeps it open.
 	AtTool bool
 }
-
-// NameUnreadable is the name of a demonstration the server named in a form the reader cannot read. A
-// name is letters and digits only, so no demonstration is called this.
-const NameUnreadable = "(unreadable)"
 
 // Checker is the one caller of the server, with the reader's key.
 type Checker interface {
@@ -77,7 +68,7 @@ type Checker interface {
 
 // The reasons a session is ended at the server for. EndDone is Done pressed, EndTimeUp the session's
 // own time running out, and EndStopped the reader switching off for its own cause: out of service, a
-// demonstration, a latch that would not switch, another session, a session it no longer holds, or the
+// latch that would not switch, another session, a session it no longer holds, or the
 // program stopping. The server also takes idle, a tool reported idle, which the reference reader never
 // sends: it has no input that says a tool is idle.
 const (

@@ -19,7 +19,7 @@ How the reference wall display is written. It is a Go program, as the reference 
   - The stand-in in `internal/apitest` keeps the port of the last health report at the address it came from, and `Tell` posts a signed `hardware.changed` there, as the server does.
 
 ## What does not apply
-Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, demonstrations, the stand-in server, faults in the health report but the hook's, and updates from the server. The display is installed and updated by hand.
+Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, the stand-in server, faults in the health report but the hook's, and updates from the server. The display is installed and updated by hand.
 
 ## Go
 - One module, rooted at `referenceWallDisplay/`, with the standard library alone. It shares no code with the reader.

@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Admin;
 
 use App\Support\Admin\HowLongAgo;
-use App\Support\Admin\ReaderDemonstrations;
 use PHPUnit\Framework\TestCase;
 
 /**
- * How long ago a moment was, in plain words, at each edge of its units; and the titles of the reference
- * reader's demonstrations, with a name it does not know shown as it is.
+ * How long ago a moment was, in plain words, at each edge of its units.
  */
 final class HowLongAgoTest extends TestCase
 {
@@ -31,12 +29,5 @@ final class HowLongAgoTest extends TestCase
         foreach ($cases as $change => $words) {
             $this->assertSame($words, HowLongAgo::of($now->modify($change), $now), $change);
         }
-    }
-
-    public function test_a_demonstration_is_named_by_its_title_and_an_unknown_one_by_its_name(): void
-    {
-        $this->assertSame('Front door', ReaderDemonstrations::titleOf('frontDoor'));
-        $this->assertSame('benchTest', ReaderDemonstrations::titleOf('benchTest'));
-        $this->assertSame(['frontDoor', 'laserFree', 'laserNeedsClass', 'printer', 'classInSession', 'laserOutOfService'], array_keys(ReaderDemonstrations::SUGGESTED));
     }
 }

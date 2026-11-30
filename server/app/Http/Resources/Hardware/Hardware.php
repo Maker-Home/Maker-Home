@@ -48,7 +48,6 @@ final readonly class Hardware
      * @param  list<HardwareFault>  $faults  Each fault it reported of its parts in its last report, at most 16, in the order it sent them; empty where it reported none, or never reported. Stamped by the hardware's own reports, and set by no save. Derived.
      * @param  ?\DateTimeInterface  $faultsReportedAt  When its last report came; null where it never reported. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
-     * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  ?HardwarePointedAt  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  ?HardwareSession  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  ?\DateTimeInterface  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
@@ -79,7 +78,6 @@ final readonly class Hardware
         #[Derived] public array $faults,
         #[Derived] public ?\DateTimeInterface $faultsReportedAt,
         public HardwareScreen $screen,
-        #[Derived] public ?HardwareDemonstration $demonstration,
         #[Derived] public ?HardwarePointedAt $pointedAt,
         #[Derived] public ?HardwareSession $session,
         #[Derived] public ?\DateTimeInterface $unlockedUntil,
@@ -101,7 +99,6 @@ final readonly class Hardware
      * @param  HardwareFacts  $facts  What its keys say of it.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?Reference  $addedBy  Who added it, where the caller may see them.
-     * @param  \DateTimeInterface  $now  The moment of the answer, against which a demonstration lasts.
      * @param  ?Reference  $addedByKey  The integration key that added it, where the caller may see who added it.
      * @param  ?HardwarePointedAt  $pointedAt  The answer for the event it reaches now; null for none.
      * @param  ?HardwareSession  $session  The open tool session its working key opened; null for none.
@@ -113,10 +110,10 @@ final readonly class Hardware
      * @param  ?Reference  $unlockedFor  The event its place is kept unlocked for now, where the caller may read it; null otherwise.
      * @param  ?HardwareWebhookSubscription  $webhookSubscription  Its own subscription; null for none.
      *
-     * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
+     * @throws \InvalidArgumentException When its screen holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?Reference $addedBy, \DateTimeInterface $now, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?Reference $addedBy, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -145,7 +142,6 @@ final readonly class Hardware
             $health === null ? [] : array_map(HardwareFault::of(...), $health->faults),
             $health?->reportedAt,
             HardwareScreen::of($hardware->screen()),
-            HardwareDemonstration::of($hardware->demonstrationAt($now)),
             $pointedAt,
             $session,
             $unlockedUntil,
@@ -154,7 +150,7 @@ final readonly class Hardware
             $addedByKey,
             $unlock,
             $unlockedFor,
-            CannotUnlockReason::of($hardware, $hardware->typeOf(), $facts->state, $mark === null, $now),
+            CannotUnlockReason::of($hardware, $hardware->typeOf(), $facts->state, $mark === null),
             $webhookSubscription,
             $hardware->settingValues(),
         );

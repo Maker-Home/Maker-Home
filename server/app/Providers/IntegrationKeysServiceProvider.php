@@ -37,7 +37,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
-use App\Support\Hardware\Demonstration;
 use App\Support\IntegrationKeys\HashedSecretCheck;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\Notifications\NotificationCatalogue;
@@ -104,7 +103,6 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $checks->add(IntegrationKeySettings::ADDRESS_KEEP_DAYS, SettingChecks::atLeast(1));
         $checks->add(IntegrationKeySettings::VOLUME_HISTORY_DAYS, SettingChecks::atLeast(IntegrationKeySettings::LEAST_HISTORY_DAYS));
         $checks->add(IntegrationKeySettings::VOLUME_FACTOR, SettingChecks::atLeast(IntegrationKeySettings::LEAST_VOLUME_FACTOR));
-        $checks->add(IntegrationKeySettings::DEMONSTRATION_MINUTES, SettingChecks::between(1, Demonstration::MOST_MINUTES));
         $checks->add(IntegrationKeySettings::BUILDING_NETWORK_RANGES, IntegrationKeySettings::buildingNetworkCheck(fn (): bool => $this->app->make(IntegrationKeyService::class)->anyWorkingKeyNamesBuildingNetwork()));
 
         $paths = $this->app->make(PathRecords::class);

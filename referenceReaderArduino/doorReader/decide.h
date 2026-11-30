@@ -1,8 +1,7 @@
 // Whether MakerHome is asked for a card, and whether the door opens (standards.md).
 //
 // MakerHome alone is asked. Its yes opens the door. While its last answered state read says the door is
-// out of service or names a demonstration, no card opens the door, and MakerHome is still asked so its
-// record stays whole.
+// out of service, no card opens the door, and MakerHome is still asked so its record stays whole.
 #ifndef DOOR_READER_DECIDE_H
 #define DOOR_READER_DECIDE_H
 
@@ -12,7 +11,6 @@
 struct Situation {
   bool makerHomeAskable;   // a key is held and no refusal of the caller stops a check
   bool outOfService;       // from MakerHome's last answered state read
-  bool demonstration;      // from MakerHome's last answered state read
 };
 
 // MakerHome's answer to a check.

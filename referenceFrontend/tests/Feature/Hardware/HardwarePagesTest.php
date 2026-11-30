@@ -157,7 +157,7 @@ final class HardwarePagesTest extends TestCase
             'id' => A::id('frontScreen'),
             'etag' => '"rc763f5dcb898f5387541fc44a685e139"', 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'wallDisplay', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => A::MOMENT, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'key' => null, 'addedBy' => null,
         ];
     }
 

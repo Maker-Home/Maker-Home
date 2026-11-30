@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"makerhome/referenceReader/internal/core"
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/standin"
 	"makerhome/referenceReader/plugins"
 	"makerhome/referenceReader/plugins/outputs/screen"
@@ -73,22 +72,17 @@ func inScene(t *testing.T, name string, more ...func(*rig, *core.Options)) *rig 
 	return start(t, standin.Options{}, "benchKey", "", append([]func(*rig, *core.Options){playing(name), quick}, more...)...)
 }
 
-// shot is one picture of the gallery: what is scanned in a scene, or in a demonstration, and the
-// screen it ends on.
+// shot is one picture of the gallery: what is scanned in a scene, and the screen it ends on.
 type shot struct {
-	file          string
-	scene         string
-	demonstration string
-	scans         []string
-	says          string
-	card          *standin.Card
+	file  string
+	scene string
+	scans []string
+	says  string
+	card  *standin.Card
 	// setUp is set for a picture of setting a reader up: notSetUp, keyNotGood, firstHour, closed,
 	// anotherServer, noServer or cannotReach.
 	setUp string
 }
-
-// unknownDemonstration is the name the gallery's demonstration the reader does not have is given.
-const unknownDemonstration = "backDoor"
 
 func shots() []shot {
 	var list []shot
@@ -110,15 +104,6 @@ func shots() []shot {
 		}
 		list = append(list, shot{file: "card-" + strings.ReplaceAll(card.Scan, ":", "-") + ".png", scene: card.Scene, scans: scans, says: says, card: &card})
 	}
-	for _, d := range demonstration.All() {
-		list = append(list,
-			shot{file: "demonstration-" + d.Name + ".png", demonstration: d.Name,
-				says: fmt.Sprintf("The demonstration `%s`, %s, waiting. A demonstration's screens are the real ones.", d.Name, d.Title)},
-			shot{file: "demonstration-" + d.Name + "-member.png", demonstration: d.Name, scans: []string{"member"},
-				says: fmt.Sprintf("`member` scanned in the demonstration `%s`, answered by its script with the latch off.", d.Name)})
-	}
-	list = append(list, shot{file: "demonstration-unknown.png", demonstration: unknownDemonstration,
-		says: fmt.Sprintf("A demonstration the reader does not have, here `%s`: it refuses every scan and checks nothing.", unknownDemonstration)})
 	list = append(list,
 		shot{file: "setUp-notSetUp.png", setUp: "notSetUp",
 			says: "A reader with no key: scan the key the Hardware page shows. The foot has the Pi's address, to load a key by hand."},
@@ -141,18 +126,8 @@ func (s shot) take(t *testing.T) (plugins.Status, plugins.Status) {
 	if s.setUp != "" {
 		return s.takeSetUp(t)
 	}
-	var r *rig
-	if s.demonstration != "" {
-		r = demonstrating(t, s.demonstration)
-		defer func() {
-			if r.everOn.Load() != 0 || r.stand.Checks() != 0 {
-				t.Errorf("%s switched the latch on or sent a check", s.file)
-			}
-		}()
-	} else {
-		r = inScene(t, s.scene)
-	}
-	waiting := r.waitFor("the first screen", func(status plugins.Status) bool { return status.State != -1 && status.Demonstration == s.demonstration })
+	r := inScene(t, s.scene)
+	waiting := r.waitFor("the first screen", func(status plugins.Status) bool { return status.State != -1 })
 	last := waiting
 	for _, scan := range s.scans {
 		before := last
@@ -324,7 +299,7 @@ func galleryReadme(list []shot) string {
 	var b strings.Builder
 	b.WriteString(`# What the reader's screen shows
 
-These are the reader's screens for every scene of the stand-in server, every card on [the card page](../../demoCards.pdf), and every demonstration, drawn by the real loop and layouts through the file panel, at the e-paper panel's 400 by 300. A session's end is drawn as 17:30 whatever the time.
+These are the reader's screens for every scene of the stand-in server, and every card on [the card page](../../demoCards.pdf), drawn by the real loop and layouts through the file panel, at the e-paper panel's 400 by 300. A session's end is drawn as 17:30 whatever the time.
 
 A test in ` + "`internal/endtoend`" + ` draws them all again and fails if one has changed, so a change to a layout shows up in review as a changed picture. When the change is meant, make them again:
 

@@ -80,14 +80,8 @@ enum Permission: string
     /** Edit hardware. */
     case AccessHardwareEdit = 'access.hardware.edit';
 
-    /** End a demonstration. */
-    case AccessHardwareEndDemonstration = 'access.hardware.endDemonstration';
-
     /** Order a software update. */
     case AccessHardwareInstallRelease = 'access.hardware.installRelease';
-
-    /** Start a demonstration. */
-    case AccessHardwareStartDemonstration = 'access.hardware.startDemonstration';
 
     /** Unlock and lock hardware. */
     case AccessHardwareUnlock = 'access.hardware.unlock';

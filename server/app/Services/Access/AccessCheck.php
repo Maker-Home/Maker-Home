@@ -52,11 +52,6 @@ use Psr\Log\LoggerInterface;
  * the first's claim and is refused as used once that commits. What using it also tells, such as a phone
  * newly enrolled, is put in the second line of an answer that allows.
  *
- * A key whose hardware is in a demonstration is refused before anything is asked (R576, D240): the
- * hardware plays the demonstration by itself, so no credential it sends is looked up and the decider is
- * not asked, and no made-up answer comes from it. The check is recorded and logged as any is, with no person and no
- * type, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
- *
  * The scan reads the types of credential the hardware's record says it reads (ACC-24); a caller with no
  * hardware, a person's token or a key made for no hardware, reads the codes a camera reads
  * ({@see AccessCredentialType::codes()}), so no card's number is read but from a reader whose record says it
@@ -79,7 +74,7 @@ use Psr\Log\LoggerInterface;
  * opens on the organization's clock.
  *
  * At a tool, a scan opens, extends or ends a session (ACC-9, {@see ToolSessions}). Where the hardware that
- * asks is located at a tool and is not in a demonstration, once the scan has found whose the credential is
+ * asks is located at a tool, once the scan has found whose the credential is
  * (so the credential's claim is taken first), the tool's row is taken for update in the caller's
  * transaction and its open session read, so two scans at one tool take turns and never both find it free.
  * The key's row is then read again and held in share mode, and the hardware's place read again, both
@@ -127,7 +122,7 @@ final readonly class AccessCheck
      * @param  CredentialScan  $scan  Whose a credential is, and its use.
      * @param  AccessDecision  $decision  The one decider.
      * @param  IntegrationKeyService  $keys  The key that asked, by its id.
-     * @param  HardwareService  $hardware  The hardware the key stands for, and its demonstration.
+     * @param  HardwareService  $hardware  The hardware the key stands for.
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
      * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
@@ -158,8 +153,7 @@ final readonly class AccessCheck
      *                                    call is, so the caller's transaction is rolled back and nothing of
      *                                    the check is kept.
      *
-     * @throws \InvalidArgumentException When no text is given, or the hardware's demonstration holds what
-     *                                   no setting of it writes.
+     * @throws \InvalidArgumentException When no text is given.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
      */
     public function start(#[\SensitiveParameter] string $presented, ?PublicId $integrationKeyId): AccessCheckOutcome|Refusal
@@ -169,52 +163,42 @@ final readonly class AccessCheck
         if ($integrationKeyId !== null) {
             $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
         }
-        $person = null;
-        $type = null;
-        $notice = null;
-        $credentialKey = null;
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
-        $mark = null;
         $session = null;
-        $scanOff = false;
         $lockedTool = null;
-        if ($hardware?->demonstrationAt($at) !== null) {
-            $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
-        } else {
-            $scanned = $this->scan->scan($presented, $at, true, $hardware === null ? AccessCredentialType::codes() : $hardware->credentialTypes());
-            $person = $scanned->person;
-            $type = $scanned->type;
-            $notice = $scanned->notice;
-            $credentialKey = $scanned->credentialKey;
-            while ($key instanceof IntegrationKey && $place instanceof Tool && $this->sessions->kept()) {
-                $lockedTool = $this->sessions->lockTool($place);
-                $session = $this->sessions->openAtTool($lockedTool, $at);
-                if ($this->keys->isRevokedForShare($key)) {
-                    return StandardRefusals::noCredential();
-                }
-                $now = $this->hardware->ofKey($key);
-                $place = $now === null ? null : $this->hardware->locationOf($now);
-                if ($place instanceof Tool && $place->id === $lockedTool->id) {
-                    $place = $lockedTool;
+        $scanned = $this->scan->scan($presented, $at, true, $hardware === null ? AccessCredentialType::codes() : $hardware->credentialTypes());
+        $person = $scanned->person;
+        $type = $scanned->type;
+        $notice = $scanned->notice;
+        $credentialKey = $scanned->credentialKey;
+        while ($key instanceof IntegrationKey && $place instanceof Tool && $this->sessions->kept()) {
+            $lockedTool = $this->sessions->lockTool($place);
+            $session = $this->sessions->openAtTool($lockedTool, $at);
+            if ($this->keys->isRevokedForShare($key)) {
+                return StandardRefusals::noCredential();
+            }
+            $now = $this->hardware->ofKey($key);
+            $place = $now === null ? null : $this->hardware->locationOf($now);
+            if ($place instanceof Tool && $place->id === $lockedTool->id) {
+                $place = $lockedTool;
 
-                    break;
-                }
-                $lockedTool = null;
-                $session = null;
+                break;
             }
-            $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
-            $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
-            $mark = $place === null ? null : $chain->markAt($place);
-            $holders = $session !== null && $person !== null && $scanned->refusal === null
-                && $session->integration_key_id === $key->id && $session->person_id === $person->id;
-            $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
-            $answer = $scanOff
-                ? AccessAnswer::refused(AccessReason::SessionEnded)
-                : $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain, $session !== null && ! $holders));
-            if (! $holders) {
-                $session = null;
-            }
+            $lockedTool = null;
+            $session = null;
+        }
+        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+        $mark = $place === null ? null : $chain->markAt($place);
+        $holders = $session !== null && $person !== null && $scanned->refusal === null
+            && $session->integration_key_id === $key->id && $session->person_id === $person->id;
+        $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
+        $answer = $scanOff
+            ? AccessAnswer::refused(AccessReason::SessionEnded)
+            : $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain, $session !== null && ! $holders));
+        if (! $holders) {
+            $session = null;
         }
 
         $record = $this->record(AccessAction::Start, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
@@ -272,8 +256,7 @@ final readonly class AccessCheck
     /**
      * Ask the check now, acting on nothing (ACC-14): decide, record the check as an ask and answer it. It
      * is asked by a credential, which is resolved and never used, or by a person. Hardware asks at its own
-     * location, and any other caller at the place it names, or at no place. A key whose hardware is in a
-     * demonstration is refused as at a start. No session at a tool is opened, extended or ended, no tool
+     * location, and any other caller at the place it names, or at no place. No session at a tool is opened, extended or ended, no tool
      * is locked and nothing is announced: a tool whose open session is another person's is asked about in
      * use, and one whose session is the person's own as free, as a tool's `yours` is. The answer is what a
      * start at the same place answers, but for the session: it never carries one.
@@ -285,8 +268,7 @@ final readonly class AccessCheck
      * @return AccessCheckOutcome|Refusal The outcome, or a refusal with code `unknownReference` where the
      *                                    key that asked is hardware's and a place was named.
      *
-     * @throws \InvalidArgumentException When both a credential and a person are given, or neither, or the
-     *                                   demonstration holds what no setting of it writes.
+     * @throws \InvalidArgumentException When both a credential and a person are given, or neither.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
      */
     public function ask(#[\SensitiveParameter] ?string $presented, ?Person $asked, Tool|Area|null $named, ?PublicId $integrationKeyId): AccessCheckOutcome|Refusal
@@ -304,23 +286,15 @@ final readonly class AccessCheck
             return self::placeNamedByHardware($named instanceof Tool ? 'toolId' : 'areaId');
         }
         $place = $hardware === null ? $named : $this->hardware->locationOf($hardware);
-        $person = null;
-        $type = null;
-        $credentialKey = null;
-        $mark = null;
-        if ($hardware?->demonstrationAt($at) !== null) {
-            $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
-        } else {
-            $found = $presented === null ? null : $this->scan->resolve($presented, $at, $hardware === null ? AccessCredentialType::codes() : $hardware->credentialTypes());
-            $person = $found === null ? $asked : $found->person;
-            $type = $found?->type;
-            $credentialKey = $found?->credentialKey;
-            $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
-            $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
-            $mark = $place === null ? null : $chain->markAt($place);
-            $holder = $place instanceof Tool ? $this->sessions->holders([$place->id], $at)[$place->id] ?? null : null;
-            $answer = $this->decision->decide(AccessQuestion::atPlace($person, $at, $place, $chain, $holder, $found?->refusal, $type, $credentialKey));
-        }
+        $found = $presented === null ? null : $this->scan->resolve($presented, $at, $hardware === null ? AccessCredentialType::codes() : $hardware->credentialTypes());
+        $person = $found === null ? $asked : $found->person;
+        $type = $found?->type;
+        $credentialKey = $found?->credentialKey;
+        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+        $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
+        $mark = $place === null ? null : $chain->markAt($place);
+        $holder = $place instanceof Tool ? $this->sessions->holders([$place->id], $at)[$place->id] ?? null : null;
+        $answer = $this->decision->decide(AccessQuestion::atPlace($person, $at, $place, $chain, $holder, $found?->refusal, $type, $credentialKey));
         $this->record(AccessAction::Ask, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
 
         return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)), hardwareType: $hardware?->typeOf());
@@ -350,7 +324,7 @@ final readonly class AccessCheck
         }
         $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
         $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
-        $unlock = $this->decision->unlocked(UnlockQuestion::atPlace($place, $chain, $at, $hardware->demonstrationAt($at) !== null, HandUnlock::of($hardware, $at)));
+        $unlock = $this->decision->unlocked(UnlockQuestion::atPlace($place, $chain, $at, HandUnlock::of($hardware, $at)));
         if ($unlock !== null) {
             $this->recordUnlock($key, $place, $unlock, $at);
         }

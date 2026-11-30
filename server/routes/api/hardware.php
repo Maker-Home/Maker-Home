@@ -2,8 +2,8 @@
 
 /*
  * The operations of the hardware tag (docs/design.md D38, HW-3, R519, R576, INT-14): what the organization
- * attaches or places, where it is located, what it reads, what it shows, its settings and its demonstration. Loaded
- * under /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
+ * attaches or places, where it is located, what it reads, what it shows and its settings. Loaded under
+ * /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
  * integration keys. A check-in tablet is pointed at a class, and makes its signature requests, under the
  * registrations tag. The releases hardware takes from the server, the order for a piece to run one, the two
  * reads a piece makes of the release it is ordered to run with its own key, and its report of its own
@@ -21,7 +21,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Hardware\AddHardware;
 use App\Http\Controllers\Api\Hardware\ChangeHardware;
 use App\Http\Controllers\Api\Hardware\ClearHardwareLocation;
-use App\Http\Controllers\Api\Hardware\EndHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\InstallHardwareRelease;
 use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ListHardwareReleases;
@@ -37,7 +36,6 @@ use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
 use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
 use App\Http\Controllers\Api\Hardware\SetHardwareSettings;
-use App\Http\Controllers\Api\Hardware\StartHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\UnlockHardware;
 use App\Http\Controllers\Api\Hardware\UploadHardwareRelease;
 use App\Http\Middleware\AnswerStatus;
@@ -125,20 +123,6 @@ Route::put('/hardware/{hardwareId}/screen', [SetHardwareScreen::class, '__invoke
 // A piece's settings, for a type that states them (HW-17): replaced whole, with no reauthentication, as its screen is.
 Route::put('/hardware/{hardwareId}/settings', [SetHardwareSettings::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'hardware'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('hardwareId'),
-]);
-Route::post('/hardware/{hardwareId}/startDemonstration', [StartHardwareDemonstration::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('hardwareId'),
-]);
-Route::post('/hardware/{hardwareId}/endDemonstration', [EndHardwareDemonstration::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

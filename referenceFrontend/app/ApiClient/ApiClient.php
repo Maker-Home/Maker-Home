@@ -11388,28 +11388,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a piece of hardware out of a demonstration.
-     *
-     * `POST /api/v1/hardware/{hardwareId}/endDemonstration`, permission access.hardware.endDemonstration.
-     *
-     * @param  string  $hardwareId  The hardware's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function endHardwareDemonstration(string $hardwareId, string $ifMatch): Hardware|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/endDemonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Hardware::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Order a piece of hardware to run a release.
      *
      * `POST /api/v1/hardware/{hardwareId}/installRelease`, permission access.hardware.installRelease.
@@ -11574,29 +11552,6 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/settings', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Hardware::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Put a piece of hardware in a demonstration.
-     *
-     * `POST /api/v1/hardware/{hardwareId}/startDemonstration`, permission access.hardware.startDemonstration.
-     *
-     * @param  string  $hardwareId  The hardware's id.
-     * @param  StartHardwareDemonstrationRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function startHardwareDemonstration(string $hardwareId, StartHardwareDemonstrationRequest $body, string $ifMatch): Hardware|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/startDemonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

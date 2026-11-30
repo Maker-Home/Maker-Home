@@ -8,7 +8,6 @@ import (
 
 	"makerhome/referenceReader/internal/accesscheck"
 	"makerhome/referenceReader/internal/core"
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/standin"
 	"makerhome/referenceReader/plugins"
 )
@@ -64,8 +63,8 @@ func TestABadgeGoesToTheServerWholeAndIsNeverSentTwice(t *testing.T) {
 func TestTheStandInsBadgesAnswerAsTheServerDoes(t *testing.T) {
 	r := start(t, standin.Options{Seconds: 1, Screen: standin.Welcome()}, "benchKey", "")
 	r.waitForState(plugins.Ready)
-	expired, _ := demonstration.Words("badgeExpired")
-	revoked, _ := demonstration.Words("enrollmentRevoked")
+	expired := [2]string{"Code too old", "Show the badge again"}
+	revoked := [2]string{"Phone not enrolled", "Set up phone again"}
 	for badge, want := range map[string][2]string{
 		aBadge("expired"):  expired,
 		aBadge("revoked"):  revoked,

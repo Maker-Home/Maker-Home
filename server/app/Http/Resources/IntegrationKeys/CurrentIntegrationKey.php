@@ -12,8 +12,8 @@ use App\Support\IntegrationKeys\KeyStanding;
 /**
  * The state of the integration key that made the call, as the key itself reads it (docs/design.md
  * API-22, INT-14, D38): what it is called, what it may do now, its pace, which is how often it is
- * expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told to show while it waits
- * and the demonstration it is in. The same for every key. It names no person, not the key's maker, none
+ * expected to call, when it ends, and the hardware it stands for, whole, with what that hardware is told
+ * to show while it waits. The same for every key. It names no person, not the key's maker, none
  * of its addresses and nothing of another key.
  */
 final readonly class CurrentIntegrationKey
@@ -23,7 +23,7 @@ final readonly class CurrentIntegrationKey
      * @param  list<Permission>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker.
      * @param  ?int  $heartbeatIntervalSeconds  Its pace, the key's own number: where set, the server expects a call at least this often, and ten seconds after it the key has gone quiet and the hardware it is tied to, if any, is offline. Calling at least twice in that time keeps it seen.
      * @param  ?\DateTimeInterface  $expiresAt  When the key stops working; null for no end.
-     * @param  ?Hardware  $hardware  The hardware this key stands for, as its own read gives it, with what it is told to show and the demonstration it is in, which it plays by itself while every access check from it is refused; null for a key that stands for no hardware. It names nobody and no key.
+     * @param  ?Hardware  $hardware  The hardware this key stands for, as its own read gives it, with what it is told to show; null for a key that stands for no hardware. It names nobody and no key.
      */
     public function __construct(
         public string $name,

@@ -2,12 +2,11 @@
 // for a bench with no member system. What it answers is internal/standin's. This program reads its
 // flags, makes its certificate and listens. It is never part of the reader and never guards anything.
 //
-// It starts playing the scene frontDoor, as a real server would for that door. With -demonstration it
-// also starts by telling the reader to play that demonstration. Sent the signal USR1, it marks what it
-// plays out of service, and sent it again, back in service.
+// It starts playing the scene frontDoor, as a real server would for that door. Sent the signal USR1, it
+// marks what it plays out of service, and sent it again, back in service.
 //
-// With -pages it also answers the bench pages on a plain port: the presenter's page of hardware,
-// demonstrations, scenes and buttons, at /bench, the bench reader's key to hold up to a reader's
+// With -pages it also answers the bench pages on a plain port: the presenter's page of hardware, scenes
+// and buttons, at /bench, the bench reader's key to hold up to a reader's
 // scanner, at /bench/hardware, with the address of -address after it, and the readers it has heard
 // from, at /bench/readers. A phone does not trust the stand-in's own certificate, so these are the only
 // things on a plain port, and never the API.
@@ -35,7 +34,6 @@ import (
 	"time"
 
 	"makerhome/referenceReader/internal/core"
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/standin"
 )
 
@@ -61,14 +59,8 @@ func read(args []string) (started, error) {
 	pages := flags.String("pages", "", "an address for the bench's pages on a plain port, such as :8080, for a phone")
 	address := flags.String("address", "", "the address a reader reaches this stand-in at, such as https://localhost:8443, which its set-up page puts after the key; with none, the page shows the key alone")
 	tellReaders := flags.Bool("hooks", true, "post a signed hook to each reader that reports a port whenever what it reads changes; -hooks=false shows a change arriving by the heartbeat alone")
-	demonstrating := flags.String("demonstration", "", "start by telling the reader to play this demonstration, for two hours: "+strings.Join(demonstration.Names(), ", "))
 	if err := flags.Parse(args); err != nil {
 		return started{}, err
-	}
-	if *demonstrating != "" {
-		if _, ok := demonstration.Find(*demonstrating); !ok {
-			return started{}, fmt.Errorf("there is no demonstration %q: the demonstrations are %s", *demonstrating, strings.Join(demonstration.Names(), ", "))
-		}
 	}
 	if *address != "" {
 		if _, err := core.ServerAddress(*address); err != nil {
@@ -80,8 +72,7 @@ func read(args []string) (started, error) {
 	}
 	return started{
 		options: standin.Options{
-			Releases: *releases, Offers: *offers, Address: *address,
-			Demonstration: *demonstrating, NoHooks: !*tellReaders,
+			Releases: *releases, Offers: *offers, Address: *address, NoHooks: !*tellReaders,
 		},
 		listen: *listen, folder: *folder, names: *names, pages: *pages, offers: *offers,
 	}, nil
@@ -144,7 +135,7 @@ func main() {
 	}
 	server := &http.Server{Addr: listen, Handler: stand.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	authority := filepath.Join(folder, "authority.pem")
-	log.Info("the stand-in server is answering", "address", listen, "scene", firstScene, "demonstration", run.options.Demonstration, "offers", run.offers, "authority", authority)
+	log.Info("the stand-in server is answering", "address", listen, "scene", firstScene, "offers", run.offers, "authority", authority)
 	if err := server.ListenAndServeTLS(certificate, key); err != nil {
 		log.Error("the stand-in server stopped", "error", err)
 		os.Exit(1)

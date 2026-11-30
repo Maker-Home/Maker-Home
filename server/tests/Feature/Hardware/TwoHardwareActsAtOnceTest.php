@@ -15,9 +15,8 @@ use Tests\Support\Hardware\PlainHttpSetting;
 
 /**
  * Two acts on one piece of hardware at the same moment, each in a process of its own, released together
- * from a gate (docs/design.md HW-4, R576, AUD-1). Two makings of a key tied to one piece make one key:
- * one is made and the other is refused as the piece holds a working key. Putting a reader in a demonstration and taking it out at
- * once leave it whole, either in the demonstration or in none, with one audit entry for each change made.
+ * from a gate (docs/design.md HW-4, AUD-1). Two makings of a key tied to one piece make one key:
+ * one is made and the other is refused as the piece holds a working key.
  * Two moves at once to a place with room for one more piece locate one of them (R605). Turning plain HTTP
  * for legacy hardware on as the last legacy piece is retired ends with it off, whichever goes first (SEC-68).
  *
@@ -39,22 +38,6 @@ final class TwoHardwareActsAtOnceTest extends HardwareTestCase
             $this->assertSame(['key', 'takenByAnother'], $outcomes, 'One making is given the key, round '.$round.'.');
             $keys = $this->stored(IntegrationKey::class)->whereIn('hardware_id', $this->stored(Hardware::class)->where('public_id', $added['id'])->select('id'))->count();
             $this->assertSame(1, $keys, 'One key is made, round '.$round.'.');
-        }
-    }
-
-    public function test_a_setting_and_a_clearing_at_once_leave_the_reader_whole_with_an_entry_for_each_change(): void
-    {
-        $admin = $this->manager();
-        foreach (range(1, 3) as $round) {
-            $reader = $this->reader($admin['headers']);
-            $before = $this->hardwareEntries($reader['id'], 'updated');
-
-            $this->assertSame(['done', 'done'], $this->together([[ConcurrentHardwareAct::DEMONSTRATE, $reader['id']], [ConcurrentHardwareAct::CLEAR, $reader['id']]]));
-
-            $row = DB::table('hardware')->where('public_id', $reader['id'])->first(['demonstration_name', 'demonstration_ends_at']);
-            $this->assertNotNull($row);
-            $this->assertSame($row->demonstration_name === null, $row->demonstration_ends_at === null, 'The reader is whole, round '.$round.'.');
-            $this->assertSame($row->demonstration_name === null ? 2 : 1, $this->hardwareEntries($reader['id'], 'updated') - $before, 'One entry for each change, round '.$round.'.');
         }
     }
 

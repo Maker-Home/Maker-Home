@@ -174,9 +174,8 @@ use App\Support\Memberships\PersonStanding;
  * about. It reads the spans through {@see AccessUnlocks}, which the events part implements, in one
  * statement for each type of place of one moment, and counts an admin's unlock of the piece asking as one
  * more span, for that piece alone. A place is unlocked when all hold: no out-of-service mark is on it or on
- * an area above it (ACC-12); the hardware asking is in no demonstration (HW-9); an event that is published
- * or private, and not canceled, names the place with a set time, or an admin's unlock of the piece holds;
- * and the moment is inside a span of it. A span runs from
+ * an area above it (ACC-12); an event that is published or private, and not canceled, names the place
+ * with a set time, or an admin's unlock of the piece holds; and the moment is inside a span of it. A span runs from
  * the opening of a meeting's window for the time stored, cut at the setting
  * {@see AccessSettings::DOOR_UNLOCK_MAX_SECONDS} as it stands now, its opening included and its end not;
  * spans at one area that overlap or meet run as one, so the answer's end is the end of the joined span
@@ -280,7 +279,7 @@ final readonly class AccessDecision
     /**
      * The second question for one place: whether it is kept unlocked by itself at the moment, and until when.
      *
-     * @param  UnlockQuestion  $question  Where, when, whether it is in service, and whether the hardware is in a demonstration.
+     * @param  UnlockQuestion  $question  Where, when, and whether it is in service.
      * @return ?AccessUnlock Null where it is locked.
      */
     public function unlocked(UnlockQuestion $question): ?AccessUnlock
@@ -301,7 +300,7 @@ final readonly class AccessDecision
         $asked = [];
         foreach ($questions as $index => $question) {
             $answers[$index] = null;
-            if ($question->place !== null && $question->inService && ! $question->inDemonstration) {
+            if ($question->place !== null && $question->inService) {
                 $asked[$question->at->format('U.u')][$index] = $question;
             }
         }
@@ -342,7 +341,7 @@ final readonly class AccessDecision
     /**
      * Every moment inside a window at which the second question's answer changes for a place, as the spans
      * of events and the admins' unlocks given stand: the opening and the end of each joined span of a place
-     * that falls inside it, each once. A mark, a demonstration and the place's hardware are not asked of: a
+     * that falls inside it, each once. A mark and the place's hardware are not asked of: a
      * moment named is a moment to look again, and the answer at it is still worked out at each read.
      *
      * @param  \DateTimeImmutable  $from  The window's start, included.

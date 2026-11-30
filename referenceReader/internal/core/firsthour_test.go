@@ -73,20 +73,6 @@ func TestInTheFirstHourAReaderThatIsSetUpShowsItsOwnWaitingScreenAndNothingOfThe
 	}
 }
 
-func TestInTheFirstHourADemonstrationShowsNoLinesOfItsOwnAndATakeLeavesIt(t *testing.T) {
-	b, taker, saved, _ := keyBench(t)
-	b.hasKey, b.uptime, b.checker.demo = true, 20*time.Minute, "frontDoor"
-	b.start()
-	if b.last().Demonstration != "frontDoor" || b.last().Line1 == "Ready, or set up by a key" || b.last().Line1 != "" {
-		t.Fatalf("shown %+v", b.last())
-	}
-	b.checker = &fakeChecker{inService: true, stateErr: errors.New("no route to host")}
-	b.scan(otherKey)
-	if len(taker.keys) != 1 || len(*saved) != 1 || b.machine.demo != "" || b.last().Demonstration != "" || b.latch.on {
-		t.Fatalf("checked %d, saved %d, demonstration %q", len(taker.keys), len(*saved), b.machine.demo)
-	}
-}
-
 func TestInTheFirstHourAKeyWithNoServerAtAReaderWithNoneItCanUseSaysSo(t *testing.T) {
 	for _, server := range []string{"", ServerUnreadable} {
 		b, taker, saved, _ := keyBench(t)

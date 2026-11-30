@@ -30,18 +30,12 @@ use Tests\Support\FakeActorContext;
  * run together against the run's database, each booting the application afresh, so their transactions
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
- * `done` for a demonstration set or cleared, a piece pointed, retired or its key revoked, or plain HTTP turned on,
+ * `done` for a piece located, pointed, retired or its key revoked, or plain HTTP turned on,
  * `key` for a key made tied to the piece, and the code of a refusal of a key, a move, a pointing or the
  * setting.
  */
 final class ConcurrentHardwareAct
 {
-    /** Put the piece in a demonstration. */
-    public const string DEMONSTRATE = 'demonstrate';
-
-    /** Take the piece out of any demonstration. */
-    public const string CLEAR = 'clear';
-
     /**
      * Make a key tied to the piece with its type's preset, the subject being the piece's id and the id of
      * the person who makes it with a colon between.
@@ -89,7 +83,7 @@ final class ConcurrentHardwareAct
      *                           colon between each.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the piece is not on file, or
-     *                           a demonstration's act was refused.
+     *                           the act is none of this class's.
      */
     public static function run(string $gate, string $act, string $subject): void
     {
@@ -147,16 +141,10 @@ final class ConcurrentHardwareAct
 
             return;
         }
-        if ($act === self::LOCATE) {
-            $located = $app->make(ConnectionInterface::class)->transaction(static fn (): Hardware|Refusal => $hardware->setLocation($piece, $app->make(Tools::class)->inUseForUpdate($toolId) ?? throw new \RuntimeException('The tool is not on file.')));
-            fwrite(STDOUT, $located instanceof Refusal ? $located->code->value : 'done');
-
-            return;
+        if ($act !== self::LOCATE) {
+            throw new \RuntimeException('The act is none of this class\'s.');
         }
-        $done = $act === self::CLEAR ? $hardware->clearDemonstration($piece) : $hardware->setDemonstration($piece, 'frontDoor', null);
-        if (! $done instanceof Hardware) {
-            throw new \RuntimeException('The act was refused.');
-        }
-        fwrite(STDOUT, 'done');
+        $located = $app->make(ConnectionInterface::class)->transaction(static fn (): Hardware|Refusal => $hardware->setLocation($piece, $app->make(Tools::class)->inUseForUpdate($toolId) ?? throw new \RuntimeException('The tool is not on file.')));
+        fwrite(STDOUT, $located instanceof Refusal ? $located->code->value : 'done');
     }
 }

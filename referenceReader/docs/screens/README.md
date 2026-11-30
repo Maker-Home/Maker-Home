@@ -1,6 +1,6 @@
 # What the reader's screen shows
 
-These are the reader's screens for every scene of the stand-in server, every card on [the card page](../../demoCards.pdf), and every demonstration, drawn by the real loop and layouts through the file panel, at the e-paper panel's 400 by 300. A session's end is drawn as 17:30 whatever the time.
+These are the reader's screens for every scene of the stand-in server, and every card on [the card page](../../demoCards.pdf), drawn by the real loop and layouts through the file panel, at the e-paper panel's 400 by 300. A session's end is drawn as 17:30 whatever the time.
 
 A test in `internal/endtoend` draws them all again and fails if one has changed, so a change to a layout shows up in review as a changed picture. When the change is meant, make them again:
 
@@ -64,19 +64,6 @@ That rewrites this file too.
 | <img src="card-caller-overLimit.png" width="200" alt="card-caller-overLimit"> | `caller-overLimit`, the reader asked too often, scanned in the scene `frontDoor`. Every scan is refused so for the next 30 seconds. |
 | <img src="card-caller-malformed.png" width="200" alt="card-caller-malformed"> | `caller-malformed`, a request the server cannot read, scanned in the scene `frontDoor`. It comes back by itself within about 10 seconds. |
 | <img src="card-caller-requestTooLarge.png" width="200" alt="card-caller-requestTooLarge"> | `caller-requestTooLarge`, a request too large, scanned in the scene `frontDoor`. It comes back by itself within about 10 seconds. |
-| <img src="demonstration-frontDoor.png" width="200" alt="demonstration-frontDoor"> | The demonstration `frontDoor`, Front door, waiting. A demonstration's screens are the real ones. |
-| <img src="demonstration-frontDoor-member.png" width="200" alt="demonstration-frontDoor-member"> | `member` scanned in the demonstration `frontDoor`, answered by its script with the latch off. |
-| <img src="demonstration-laserFree.png" width="200" alt="demonstration-laserFree"> | The demonstration `laserFree`, Laser cutter, waiting. A demonstration's screens are the real ones. |
-| <img src="demonstration-laserFree-member.png" width="200" alt="demonstration-laserFree-member"> | `member` scanned in the demonstration `laserFree`, answered by its script with the latch off. |
-| <img src="demonstration-laserNeedsClass.png" width="200" alt="demonstration-laserNeedsClass"> | The demonstration `laserNeedsClass`, Laser, class needed, waiting. A demonstration's screens are the real ones. |
-| <img src="demonstration-laserNeedsClass-member.png" width="200" alt="demonstration-laserNeedsClass-member"> | `member` scanned in the demonstration `laserNeedsClass`, answered by its script with the latch off. |
-| <img src="demonstration-printer.png" width="200" alt="demonstration-printer"> | The demonstration `printer`, 3D printer, waiting. A demonstration's screens are the real ones. |
-| <img src="demonstration-printer-member.png" width="200" alt="demonstration-printer-member"> | `member` scanned in the demonstration `printer`, answered by its script with the latch off. |
-| <img src="demonstration-classInSession.png" width="200" alt="demonstration-classInSession"> | The demonstration `classInSession`, Class in session, waiting. A demonstration's screens are the real ones. |
-| <img src="demonstration-classInSession-member.png" width="200" alt="demonstration-classInSession-member"> | `member` scanned in the demonstration `classInSession`, answered by its script with the latch off. |
-| <img src="demonstration-laserOutOfService.png" width="200" alt="demonstration-laserOutOfService"> | The demonstration `laserOutOfService`, Laser out of service, waiting. A demonstration's screens are the real ones. |
-| <img src="demonstration-laserOutOfService-member.png" width="200" alt="demonstration-laserOutOfService-member"> | `member` scanned in the demonstration `laserOutOfService`, answered by its script with the latch off. |
-| <img src="demonstration-unknown.png" width="200" alt="demonstration-unknown"> | A demonstration the reader does not have, here `backDoor`: it refuses every scan and checks nothing. |
 | <img src="setUp-notSetUp.png" width="200" alt="setUp-notSetUp"> | A reader with no key: scan the key the Hardware page shows. The foot has the Pi's address, to load a key by hand. |
 | <img src="setUp-keyNotGood.png" width="200" alt="setUp-keyNotGood"> | A key the server refuses: replaced on the server since, or revoked. The reader goes on waiting for a good one. |
 | <img src="setUp-closed.png" width="200" alt="setUp-closed"> | A key scanned at a reader whose key works, after the first hour. It changes nothing, and the key is never sent to the access check: turning the reader off and on opens the hour again. |

@@ -27,8 +27,8 @@ use Tests\Support\Badges\PhoneKey;
 /**
  * Asking the access check without acting (docs/design.md ACC-14, ACC-8, ACC-13, ACC-9, SEC-10): an ask by a
  * code and an ask about a person at the same place answer what a start there answers, for each standing,
- * allowed with and without the grace notice, and for a code not known, run out, a place out of service, a
- * tool in use and a key in a demonstration, with no session in the answer. An ask writes its one record,
+ * allowed with and without the grace notice, and for a code not known, run out, a place out of service and a
+ * tool in use, with no session in the answer. An ask writes its one record,
  * marked as an ask, and its log line, at a fixed number of statements, and nothing else: no session, no
  * claim of a code, no hook. A code asked about still opens at the reader. A code not known is a failure of
  * the key. The person's own session is asked about as free. Who is in the building, a person's scans and
@@ -73,7 +73,7 @@ final class AskAccessTest extends ToolSessionsTestCase
         $this->assertSame([['', 'Go ahead'], ['', 'Payment overdue'], ['suspended', 'Ask an admin'], ['noMembership', 'Join to use this'], ['membershipPending', 'Finish joining'], ['membershipLapsed', 'Pay to use this']], $answered);
     }
 
-    public function test_an_ask_answers_what_a_start_answers_for_a_code_not_known_run_out_a_place_out_of_service_a_tool_in_use_and_a_demonstration(): void
+    public function test_an_ask_answers_what_a_start_answers_for_a_code_not_known_run_out_a_place_out_of_service_and_a_tool_in_use(): void
     {
         $asker = $this->asker();
         $toolId = $this->tool();
@@ -104,13 +104,6 @@ final class AskAccessTest extends ToolSessionsTestCase
         $this->assertSame(self::decided($this->scan($person, $atMarked)), self::decided($outOfService));
         $this->assertSame(self::decided($outOfService), self::decided($this->askByCode($this->codeOf($person), $atMarked['headers'])));
         $this->assertSame('outOfService', $outOfService->json('reason'));
-
-        $shown = $this->setUpReader($this->manager['headers']);
-        $endsAt = CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z');
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$shown['id'].'/startDemonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $this->manager['headers'])->assertStatus(200);
-        $inDemonstration = $this->askByCode($this->codeOf($person), $shown['headers']);
-        $this->assertSame(self::decided($this->check($this->codeOf($person), $shown['headers'])), self::decided($inDemonstration));
-        $this->assertSame('keyInDemonstration', $inDemonstration->json('reason'));
     }
 
     public function test_an_ask_writes_its_one_record_and_log_line_and_opens_no_session_and_announces_nothing(): void

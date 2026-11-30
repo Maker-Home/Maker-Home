@@ -131,7 +131,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
     public function test_a_retire_that_asks_a_reauthentication_goes_through_the_dialog_and_is_sent_again_with_move_to(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete']);
         $id = A::id('wood');
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $this->scriptDialog($id, $wood);
@@ -175,7 +175,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
     public function test_delete_is_drawn_disabled_saying_so_where_the_tools_inside_may_not_be_moved(): void
     {
-        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete'], true, false);
+        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete'], true, false);
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="You do not have permission to move the tools in it\\." data-testid="retirePlace">/', (string) $page->getContent());
     }
@@ -189,7 +189,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
     public function test_delete_opens_the_dialog_for_a_person_who_may_move_everything_inside(): void
     {
-        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete'], true, true);
+        $page = $this->areaPage(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete'], true, true);
 
         $page->assertSee('href="http://localhost/admin/areas/'.A::id('wood').'/delete"', false);
     }
@@ -272,7 +272,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
             'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 }

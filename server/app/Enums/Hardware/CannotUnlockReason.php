@@ -29,9 +29,6 @@ enum CannotUnlockReason: string
     /** The tool or area it is located at, or an area above that, is marked out of service. */
     case OutOfService = 'outOfService';
 
-    /** It is in a demonstration. */
-    case InDemonstration = 'inDemonstration';
-
     /** It has not been heard from within its key's pace, so a press would open nothing until later, with nobody watching. */
     case Offline = 'offline';
 
@@ -42,11 +39,8 @@ enum CannotUnlockReason: string
      * @param  HardwareType  $type  Its type.
      * @param  HardwareState  $state  Where it stands now.
      * @param  bool  $inService  Whether its place is in service now.
-     * @param  \DateTimeInterface  $now  The moment.
-     *
-     * @throws \InvalidArgumentException When its demonstration holds what no setting of it writes.
      */
-    public static function of(Hardware $hardware, HardwareType $type, HardwareState $state, bool $inService, \DateTimeInterface $now): ?self
+    public static function of(Hardware $hardware, HardwareType $type, HardwareState $state, bool $inService): ?self
     {
         return match (true) {
             ! $type->asksTheAccessCheck() => self::NoLatch,
@@ -54,7 +48,6 @@ enum CannotUnlockReason: string
             $state === HardwareState::Revoked, $state === HardwareState::Retired => self::Revoked,
             $hardware->tool_id === null && $hardware->area_id === null => self::NoLocation,
             ! $inService => self::OutOfService,
-            $hardware->demonstrationAt($now) !== null => self::InDemonstration,
             $state === HardwareState::Offline => self::Offline,
             default => null,
         };
@@ -71,7 +64,6 @@ enum CannotUnlockReason: string
             self::Revoked => 'You can\'t unlock this hardware while its key is revoked. Set it up again first.',
             self::NoLocation => 'You can\'t unlock this hardware until it is located at a door or a tool.',
             self::OutOfService => 'You can\'t unlock this hardware while its place is out of service.',
-            self::InDemonstration => 'You can\'t unlock this hardware during a demonstration. End the demonstration first.',
             self::Offline => 'You can\'t unlock this hardware while it is offline. Try again once it is back online.',
         };
     }

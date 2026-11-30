@@ -1,7 +1,5 @@
 package standin
 
-import "makerhome/referenceReader/internal/demonstration"
-
 //go:generate go run ../../cmd/demoCards -out ../../demoCards.pdf
 
 // Card is one thing a presenter scans, with what the reader's screen then says. The card page and the
@@ -17,9 +15,7 @@ type Card struct {
 	// Does is what scanning it does, where its label does not say it all.
 	Does string
 	// Scene is the scene the card is scanned in for its two lines and its picture, and After a card
-	// scanned just before it, such as a member already at a machine. Where the scene is also a
-	// demonstration, a reader playing that demonstration shows the same two lines, except for a scene
-	// card, which a demonstration answers with demonstration.Chosen.
+	// scanned just before it, such as a member already at a machine.
 	Scene string
 	After string
 	// Line1 and Line2 are what the reader's screen then says, in Scene.
@@ -74,8 +70,7 @@ var labels = map[string]string{
 
 // said is the script's two lines for a reason.
 func said(reason string) [2]string {
-	lines, _ := demonstration.Words(reason)
-	return lines
+	return words[reason]
 }
 
 // Cards is every card, in order: one for each scene, then the people, then the refusals.

@@ -156,7 +156,7 @@ func (s *Server) placeName() string {
 }
 
 // hardwareRecord is the hardware as the server's answers carry it, whole, in the stand-in's Names.
-// shown is the screen, the demonstration, the pace and the service, which the state read fills in. It
+// shown is the screen, the pace and the service, which the state read fills in. It
 // is called with mu held.
 func (s *Server) hardwareRecord(version string, shown map[string]any) map[string]any {
 	old := s.o.Names == NamesPlaceAndHeartbeat
@@ -181,11 +181,11 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 		"place": place, "state": s.hardwareState(),
 		"heartbeat": map[string]any{"lastHeardAt": s.o.Now().UTC().Format(time.RFC3339), "connected": false, "expectedEverySeconds": every, "quiet": false},
 		"saysItIs":  map[string]string{"name": "makerhome-reader", "version": version},
-		"screen":    Screen{}, "demonstration": nil, "key": nil, "addedBy": nil,
+		"screen":    Screen{}, "key": nil, "addedBy": nil,
 	}
 	// The open session the key opened, as the server names it, or null.
 	var session any
-	if id, started, ends, open := s.script.Session(s.o.Now()); open {
+	if id, started, ends, open := s.script.openSession(s.o.Now()); open {
 		session = map[string]string{"id": id, "startedAt": started.UTC().Format(time.RFC3339), "endsAt": ends.UTC().Format(time.RFC3339)}
 	}
 	record["session"] = session

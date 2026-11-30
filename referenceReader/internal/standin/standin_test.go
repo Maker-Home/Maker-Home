@@ -32,16 +32,16 @@ func TestTheStateReadIsTheRealServersByDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	read := stateRead(t, s)
-	for _, gone := range []string{"expectedEverySeconds", "endsAt", "inService", "outOfServiceReason", "area", "screen", "demonstration"} {
+	for _, gone := range []string{"expectedEverySeconds", "endsAt", "inService", "outOfServiceReason", "area", "screen"} {
 		if _, there := read[gone]; there {
 			t.Errorf("the top of the state read has %s", gone)
 		}
 	}
-	if read["heartbeatIntervalSeconds"] != float64(demoPace) || read["expiresAt"] != nil || read["name"] == nil || read["permissionsHeld"] == nil {
+	if read["heartbeatIntervalSeconds"] != float64(scenePace) || read["expiresAt"] != nil || read["name"] == nil || read["permissionsHeld"] == nil {
 		t.Fatalf("the top of the state read is %v", read)
 	}
 	hardware, _ := read["hardware"].(map[string]any)
-	for _, field := range []string{"id", "name", "createdAt", "type", "location", "area", "inService", "outOfServiceReason", "state", "lastSeenAt", "software", "screen", "demonstration", "key", "addedBy"} {
+	for _, field := range []string{"id", "name", "createdAt", "type", "location", "area", "inService", "outOfServiceReason", "state", "lastSeenAt", "software", "screen", "key", "addedBy"} {
 		if _, there := hardware[field]; !there {
 			t.Errorf("the hardware lacks %s", field)
 		}

@@ -20,9 +20,7 @@ access.badgeEnrollment.view	yes
 access.hardware.create		area
 access.hardware.delete		area
 access.hardware.edit		area
-access.hardware.endDemonstration		area
 access.hardware.installRelease		area
-access.hardware.startDemonstration		area
 access.hardware.unlock		area
 access.hardware.view		area
 access.hardwareRelease.delete		area

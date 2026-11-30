@@ -35,8 +35,6 @@ final readonly class HardwareChanges
         'screen_values' => ['screen'],
         'credential_types' => ['credentialTypes'],
         'settings' => ['settings'],
-        'demonstration_name' => ['demonstration', 'unlockedUntil'],
-        'demonstration_ends_at' => ['demonstration', 'unlockedUntil'],
         'pointed_event_id' => ['pointedAt'],
         'pointed_at' => ['pointedAt'],
         'tool_id' => ['location', 'area', 'inService', 'outOfServiceReason', 'unlockedUntil'],

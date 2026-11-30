@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Hardware;
 
-use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
@@ -22,11 +21,9 @@ use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\Places\PlaceAnswers;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
-use App\Support\Hardware\Demonstration;
 use App\Support\Hardware\HardwareFacts;
 use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
-use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -37,8 +34,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The hardware (docs/design.md D38, HW-3, R519, R576, INT-14): the one place a piece is added, changed,
- * located and retired, told what to show and put in a demonstration, found and listed, and where what
- * its keys say of it is worked out.
+ * located and retired, told what to show, found and listed, and where what its keys say of it is
+ * worked out.
  *
  * A piece is located at one tool or one area, or nowhere (HW-5), and at most eight pieces that are not
  * retired are located at one; the place is locked by the caller before it is counted, so two acts at once
@@ -78,7 +75,6 @@ final readonly class HardwareService
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  Revokes the keys of a piece retired.
      * @param  KeyHealth  $health  When each key last called, and what it said of itself.
-     * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
      * @param  KeyColumns  $keyColumns  Writes who added a piece.
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
      * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as it is moved or taken from its place.
@@ -89,7 +85,6 @@ final readonly class HardwareService
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
         private KeyHealth $health,
-        private SettingsReader $settings,
         private KeyColumns $keyColumns,
         private CredentialTypesColumn $credentialTypesColumn,
         private ToolSessions $sessions,
@@ -129,8 +124,6 @@ final readonly class HardwareService
                 ...$this->keyColumns->columns($by, 'hardware', 'added'),
                 'screen_layout' => null,
                 'screen_values' => null,
-                'demonstration_name' => null,
-                'demonstration_ends_at' => null,
                 'retired_at' => null,
             ]);
             $this->readsAtFirst($hardware, $type, $credentialTypes);
@@ -263,55 +256,6 @@ final readonly class HardwareService
     }
 
     /**
-     * Put a piece in a demonstration, in place of any it was in. The caller has its actor set.
-     *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  string  $name  What it plays, of the shape a layout's name has.
-     * @param  ?\DateTimeImmutable  $endsAt  When it ends, later than now and at most a day ahead; null
-     *                                       for as many minutes ahead as the setting says.
-     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
-     *                          is retired, or gone, by the time it is locked, or of a type whose key does
-     *                          not ask the access check, for which no demonstration is offered.
-     *
-     * @throws \InvalidArgumentException When the name is not of its shape.
-     */
-    public function setDemonstration(Hardware $hardware, string $name, ?\DateTimeImmutable $endsAt): Hardware|Refusal
-    {
-        $now = $this->now();
-        $demonstration = new Demonstration($name, $endsAt ?? $now->addMinutes($this->settings->integer(IntegrationKeySettings::DEMONSTRATION_MINUTES))->toDateTimeImmutable());
-
-        return $this->act($hardware, static function (Hardware $locked) use ($demonstration): Hardware|Refusal {
-            if (! $locked->typeOf()->asksTheAccessCheck()) {
-                return StandardRefusals::notFound();
-            }
-            $locked->demonstrate($demonstration);
-
-            return $locked;
-        });
-    }
-
-    /**
-     * Take a piece out of any demonstration. One that has ended is none, so clearing it writes nothing.
-     * The caller has its actor set.
-     *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
-     *                          is retired, or gone, by the time it is locked.
-     */
-    public function clearDemonstration(Hardware $hardware): Hardware|Refusal
-    {
-        $now = $this->now();
-
-        return $this->act($hardware, static function (Hardware $locked) use ($now): Hardware {
-            if ($locked->demonstrationAt($now) !== null) {
-                $locked->demonstrate(null);
-            }
-
-            return $locked;
-        });
-    }
-
-    /**
      * Locate a piece at a tool or an area, in place of where it was, never touching its key. Being there
      * already changes nothing. A move ends, as stopped, the open tool session the piece's key opened, since
      * a reader no longer at its tool cannot speak for it (ACC-9). The caller has its actor set.
@@ -371,7 +315,7 @@ final readonly class HardwareService
      * Unlock a piece by hand for a set time, in place of any unlock of it that holds (HW-16): the door it is
      * located at stays open, or the tool stays switched on, for anyone until then. Refused, with words that
      * say why, for a piece that cannot be unlocked now ({@see CannotUnlockReason}); a type that holds no latch
-     * is answered as not found, as for a demonstration. The caller has its actor set, and has asked that the
+     * is answered as not found. The caller has its actor set, and has asked that the
      * time is from a minute to the limit `doorUnlockMaxSeconds`.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
@@ -386,7 +330,7 @@ final readonly class HardwareService
         $now = $this->now();
 
         return $this->act($hardware, function (Hardware $locked) use ($seconds, $by, $now): Hardware|Refusal {
-            $reason = $this->cannotUnlockReason($locked, $now);
+            $reason = $this->cannotUnlockReason($locked);
             if ($reason === CannotUnlockReason::NoLatch) {
                 return StandardRefusals::notFound();
             }
@@ -426,20 +370,19 @@ final readonly class HardwareService
     }
 
     /**
-     * Why a piece cannot be unlocked by hand at a moment; null where it can (HW-16): the one place the
+     * Why a piece cannot be unlocked by hand now; null where it can (HW-16): the one place the
      * server works it out for an act, as the answer works it out for a screen.
      *
      * @param  Hardware  $hardware  The piece.
-     * @param  CarbonImmutable  $now  The moment.
      */
-    private function cannotUnlockReason(Hardware $hardware, CarbonImmutable $now): ?CannotUnlockReason
+    private function cannotUnlockReason(Hardware $hardware): ?CannotUnlockReason
     {
         $place = $this->locationOf($hardware);
         $start = $hardware->limitArea();
         $inService = $place === null || $start === null ? $place === null || $place->inService() : $start->chain()->markAt($place) === null;
         $state = $this->factsOf([$hardware])[$hardware->id]->state;
 
-        return CannotUnlockReason::of($hardware, $hardware->typeOf(), $state, $inService, $now);
+        return CannotUnlockReason::of($hardware, $hardware->typeOf(), $state, $inService);
     }
 
     /**

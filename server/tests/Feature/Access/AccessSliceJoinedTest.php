@@ -150,7 +150,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $read->assertStatus(200);
         $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
         $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.access.check', 'access.toolSession.end'])->assertJsonPath('hardware.name', 'Sample reader')
-            ->assertJsonPath('hardware.type', 'reader')->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.demonstration', null);
+            ->assertJsonPath('hardware.type', 'reader')->assertJsonPath('hardware.state', 'online');
         $this->assertStringContainsString(self::BENCH_SCREEN, (string) $read->getContent(), 'The bench reader, with its sample words.');
         $benchId = (string) DB::table('integration_keys')->where('name', AccessBenchFixture::KEY_NAME)->whereNull('revoked_at')->orderByDesc('id')->value('public_id');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$benchId, headers: $admin['headers'])->assertStatus(200)

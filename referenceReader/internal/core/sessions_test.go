@@ -91,15 +91,6 @@ func TestEachEndIsSentWithItsReasonAndItsMomentAndIdleNever(t *testing.T) {
 	}
 }
 
-func TestEnteringADemonstrationEndsTheSessionStopped(t *testing.T) {
-	b := opened(t)
-	b.checker.demo = "frontDoor"
-	b.after(time.Minute)
-	if b.latch.on || !slices.Equal(b.sent(), []string{"s1:stopped"}) || !b.checker.ends[0].at.Equal(b.now) {
-		t.Fatalf("latch on %v, sent %q", b.latch.on, b.sent())
-	}
-}
-
 func TestAStopEndsTheSessionStoppedOnceWithTheLatchOffFirst(t *testing.T) {
 	b := opened(t)
 	b.after(time.Minute)

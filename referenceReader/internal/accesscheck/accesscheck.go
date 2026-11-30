@@ -19,7 +19,6 @@ import (
 	"time"
 
 	"makerhome/referenceReader/internal/core"
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/paths"
 	"makerhome/referenceReader/plugins"
 )
@@ -148,14 +147,14 @@ func (c *Client) End(ctx context.Context, sessionID, reason string, endedAt time
 // keyState is the part of the read of who is calling that the reader uses (GET
 // /api/v1/integrationKeys/current): the permissions the key holds, and the hardware the key stands for,
 // whole, or null, and the pace: how often the server expects to hear from it. The hardware carries the
-// screen to show while it waits, the demonstration it is in, its state and its place.
+// screen to show while it waits, its state and its place.
 //
-// A server from before hardware sends no hardware, and sends the screen and demonstration at the top.
+// A server from before hardware sends no hardware, and sends the screen at the top.
 // The reader reads them inside the hardware first, and at the top where the hardware is absent or
 // null, so it works against a server of either age. Every field it does not use is ignored.
 //
-// inService and outOfServiceReason come inside the hardware, and are read with the screen and the
-// demonstration, at the top only where the hardware is absent or null. A missing inService counts as
+// inService and outOfServiceReason come inside the hardware, and are read with the screen, at the top
+// only where the hardware is absent or null. A missing inService counts as
 // in service, and a null reason is none.
 type keyState struct {
 	PermissionsHeld []string        `json:"permissionsHeld"`
@@ -170,10 +169,9 @@ type keyState struct {
 // shown is what the server says the reader shows, which is inside the hardware and, from a server
 // before hardware, at the top.
 type shown struct {
-	InService          *bool           `json:"inService"`
-	OutOfServiceReason string          `json:"outOfServiceReason"`
-	Screen             *screen         `json:"screen"`
-	Demonstration      json.RawMessage `json:"demonstration"`
+	InService          *bool   `json:"inService"`
+	OutOfServiceReason string  `json:"outOfServiceReason"`
+	Screen             *screen `json:"screen"`
 }
 
 // hardware is the part of the hardware record the reader uses: what it shows, its state, how often
@@ -221,7 +219,6 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	read("inService", &found.InService)
 	read("outOfServiceReason", &found.OutOfServiceReason)
 	read("screen", &found.Screen)
-	found.Demonstration = fields["demonstration"]
 	found.UnlockedUntil, found.Unreadable = momentOf(fields["unlockedUntil"])
 	var session struct {
 		ID string `json:"id"`
@@ -275,36 +272,6 @@ func momentOf(raw json.RawMessage) (time.Time, bool) {
 // server's old name for it), or the hardware retired. A state read that names one is taken as a refused key. A key that no longer
 // works is refused with 401 before any such answer, so this is a guard only.
 var Gone = []string{"cutOff", "revoked", "retired"}
-
-// demonstrationNamed reads the demonstration the key is in (docs/design.md D240): null or absent for
-// none, and otherwise {"name": "...", "endsAt": "<UTC, ISO 8601>"}. Nothing in it can fail the read.
-// Anything there that is not null is a demonstration, so a name that is missing, or not of a
-// demonstration's form, is NameUnreadable, which the reader plays as one it does not have and never
-// as real checking. An end time that cannot be read is none.
-func demonstrationNamed(raw json.RawMessage) (string, time.Time) {
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
-		return "", time.Time{}
-	}
-	var sent struct {
-		Name   any `json:"name"`
-		EndsAt any `json:"endsAt"`
-	}
-	if json.Unmarshal(trimmed, &sent) != nil {
-		return core.NameUnreadable, time.Time{}
-	}
-	name, _ := sent.Name.(string)
-	if !demonstration.WellFormed(name) {
-		name = core.NameUnreadable
-	}
-	var ends time.Time
-	if text, ok := sent.EndsAt.(string); ok {
-		if parsed, err := time.Parse(time.RFC3339, text); err == nil {
-			ends = parsed
-		}
-	}
-	return name, ends
-}
 
 // CheckPermission is the permission a key must hold for the reader to make the access check.
 const CheckPermission = "access.access.check"
@@ -397,7 +364,6 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	if read.Screen != nil && read.Screen.Layout != "" {
 		guarded.Screen = plugins.NewScreen(read.Screen.Layout, read.Screen.Values)
 	}
-	guarded.Demonstration, guarded.DemonstrationEnds = demonstrationNamed(read.Demonstration)
 	c.order.keep(c.server, c.key, ordered)
 	return guarded, nil
 }
@@ -458,8 +424,6 @@ func refused(response *http.Response) *StatusError {
 		e.means = core.ErrRedirected
 	case e.Status == http.StatusUnauthorized || e.Code == "noCredential":
 		e.means = core.ErrKeyRefused
-	case e.Code == demonstration.RefusalCode:
-		e.means = core.ErrInDemonstration
 	case e.Code == "permissionMissing":
 		e.means = core.ErrMayNotAsk
 	case e.Code == "addressBlocked":

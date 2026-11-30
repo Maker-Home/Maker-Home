@@ -28,14 +28,8 @@ type Output struct {
 // Name names the output in the log.
 func (Output) Name() string { return "log" }
 
-// Show writes the state and the server's reason. In a demonstration it writes a line of its own that
-// names the demonstration, with what is shown and never as a state, so that no line of a
-// demonstration reads as a real answer.
+// Show writes the state and the server's reason.
 func (o Output) Show(status plugins.Status) error {
-	if status.Demonstration != "" {
-		o.Log.Info("demonstration screen, nothing switched", "demonstration", status.Demonstration, "shows", status.State.String(), "reason", status.Reason)
-		return nil
-	}
 	o.Log.Info("state", "state", status.State.String(), "reason", status.Reason)
 	return nil
 }

@@ -44,9 +44,6 @@ enum AccessReason: string
     /** A member outside their plan's hours or an area's hours: a plan includes the place, and the moment is outside its hours or those of an area the place is in (ACC-16, ACC-2 step 4). */
     case OutsideHours = 'outsideHours';
 
-    /** The key that asked is in a demonstration, during which every check from it is refused, whoever's the credential is (R576). */
-    case KeyInDemonstration = 'keyInDemonstration';
-
     /** The tool or area the hardware is located at is out of service; the second line is the reason given with the mark (ACC-12). */
     case OutOfService = 'outOfService';
 
@@ -114,7 +111,7 @@ enum AccessReason: string
         return match ($this) {
             self::BadgeExpired, self::BadgeReplayed, self::EnrollmentRevoked => true,
             self::None, self::CredentialUnknown, self::Suspended, self::NoMembership, self::MembershipPending,
-            self::MembershipLapsed, self::PlanNotValidHere, self::OutsideHours, self::KeyInDemonstration, self::OutOfService, self::InUse, self::SessionEnded, self::PassNotValidNow, self::PassNotValidHere,
+            self::MembershipLapsed, self::PlanNotValidHere, self::OutsideHours, self::OutOfService, self::InUse, self::SessionEnded, self::PassNotValidNow, self::PassNotValidHere,
             self::RegistrationCanceled, self::AddressNotConfirmed, self::InstructorNotPresent, self::AgreementMissing,
             self::AgeLimit, self::GuardianRequired, self::CertificationMissing, self::CertificationExpired, self::RuleDenied, self::RuleFailed => false,
         };

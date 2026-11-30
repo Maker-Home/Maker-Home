@@ -17,10 +17,10 @@
 #endif
 
 // The fields the door reader reads. The first four are at the top of the answer, the code inside
-// error, the next five inside hardware, and the settings inside hardware.settings. The key and the
+// error, the next four inside hardware, and the settings inside hardware.settings. The key and the
 // server are at the top of a /setUp body.
 enum : uint8_t {
-  K_NONE, K_ALLOWED, K_HEARTBEAT, K_HARDWARE, K_ERROR, K_STATE, K_UNTIL, K_IN_SERVICE, K_DEMONSTRATION, K_CODE,
+  K_NONE, K_ALLOWED, K_HEARTBEAT, K_HARDWARE, K_ERROR, K_STATE, K_UNTIL, K_IN_SERVICE, K_CODE,
   K_SETTINGS, K_KEY, K_SERVER, K_SETTING_FIRST
 };
 
@@ -43,7 +43,6 @@ static const char nameCode[] PROGMEM = "code";
 static const char nameState[] PROGMEM = "state";
 static const char nameUntil[] PROGMEM = "unlockedUntil";
 static const char nameInService[] PROGMEM = "inService";
-static const char nameDemonstration[] PROGMEM = "demonstration";
 static const char nameSettings[] PROGMEM = "settings";
 static const char nameKey[] PROGMEM = "key";
 static const char nameServer[] PROGMEM = "server";
@@ -180,7 +179,6 @@ void AnswerReader::endString() {
       if (strcmp_P(text, nameState) == 0) key = K_STATE;
       else if (strcmp_P(text, nameUntil) == 0) key = K_UNTIL;
       else if (strcmp_P(text, nameInService) == 0) key = K_IN_SERVICE;
-      else if (strcmp_P(text, nameDemonstration) == 0) key = K_DEMONSTRATION;
       else if (strcmp_P(text, nameSettings) == 0) key = K_SETTINGS;
     } else if (depth == 3 && key1 == K_HARDWARE && key2 == K_SETTINGS) {
       PGM_P name = settingNames;
@@ -271,9 +269,6 @@ void AnswerReader::deliver(uint8_t type) {
       break;
     case K_IN_SERVICE:
       result.outOfService = type == T_FALSE;
-      break;
-    case K_DEMONSTRATION:
-      result.demonstration = type != T_NULL;
       break;
     case K_CODE:
       if (type == T_STRING) strncpy(result.code, text, sizeof result.code - 1);

@@ -49,7 +49,7 @@ final readonly class InstructorSamples implements SampleChapter
     /** The links the instructor of the next class sets for it: each title and web address. */
     private const array LINKS = [
         ['Slides for this class', 'https://slides.example.com/class/intro-slides'],
-        ['Demonstration video', 'https://video.example.com/watch/class-demonstration'],
+        ['Technique video', 'https://video.example.com/watch/class-technique'],
         ['Practice project plans', 'https://files.example.com/class/practice-project.pdf'],
     ];
 

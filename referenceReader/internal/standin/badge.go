@@ -34,17 +34,17 @@ func (s *Server) badge(credential string) (answer, bool) {
 	now := s.o.Now()
 	switch {
 	case s.badges[credential]:
-		return answer(s.script.Answer("refuse-badgeReplayed", now)), true
+		return answer(s.script.answer("refuse-badgeReplayed", now)), true
 	case who == "expired":
-		return answer(s.script.Answer("refuse-badgeExpired", now)), true
+		return answer(s.script.answer("refuse-badgeExpired", now)), true
 	case who == "revoked":
-		return answer(s.script.Answer("refuse-enrollmentRevoked", now)), true
+		return answer(s.script.answer("refuse-enrollmentRevoked", now)), true
 	}
 	if s.badges == nil || len(s.badges) >= mostBadgesKept {
 		s.badges = map[string]bool{}
 	}
 	s.badges[credential] = true
-	given := answer(s.script.Answer(core.BadgePrefix+who, now))
+	given := answer(s.script.answer(core.BadgePrefix+who, now))
 	if given.Allowed && who == "newPhone" {
 		given.Line2 = NewPhone
 	}

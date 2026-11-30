@@ -9,9 +9,9 @@ import (
 // The door or the tool kept unlocked by itself, for an event or by an admin's unlock. The server's state
 // read is the only thing that unlocks, as its answer to a check is the only thing that opens: an answered
 // read whose UnlockedUntil is ahead of the reader's own clock holds the latch on until the first of that
-// moment, a read that says otherwise (a moment that is zero or past, out of service, or a demonstration),
-// and one heartbeat and CallTimeout after the last answered read. A state read or a check that fails
-// locks at once. No hook moves any of it: only an answered read does. At a tool the machine is then on
+// moment, a read that says otherwise (a moment that is zero or past, or out of service), and one
+// heartbeat and CallTimeout after the last answered read. A state read or a check that fails locks at
+// once. No hook moves any of it: only an answered read does. At a tool the machine is then on
 // with nobody signed in, and a scan there is still sent and answered, and a session it opens runs to its
 // own end. It is held apart from what a check opens: the latch is on while either holds, so a check's or
 // a session's end never locks a place kept unlocked, and the unlock's end never cuts a check's or a
@@ -24,15 +24,14 @@ const unlockedPace = 15 * time.Second
 
 // Why an unlock ends, as the log says it: its moment passed by the reader's own clock, or that clock
 // went back past the read that said it; a read that gave no moment ahead; a read that says out of
-// service; a demonstration; no answer to a call, of any kind; and the latch switched off for the
-// reader's own cause, such as a stop or a latch that did not switch.
+// service; no answer to a call, of any kind; and the latch switched off for the reader's own cause,
+// such as a stop or a latch that did not switch.
 const (
-	UnlockUntil         = "until"
-	UnlockNotSaid       = "notSaid"
-	UnlockOutOfService  = "outOfService"
-	UnlockDemonstration = "demonstration"
-	UnlockNoAnswer      = "noAnswer"
-	UnlockStopped       = "stopped"
+	UnlockUntil        = "until"
+	UnlockNotSaid      = "notSaid"
+	UnlockOutOfService = "outOfService"
+	UnlockNoAnswer     = "noAnswer"
+	UnlockStopped      = "stopped"
 )
 
 // unlockedStatus is what the reader shows while the door is unlocked and nothing else is on show.
@@ -46,9 +45,8 @@ func (m *Machine) unlocked() bool { return !m.unlockEnds.IsZero() }
 func (m *Machine) unlockDeadline() time.Time { return m.unlockHeard.Add(m.pace() + m.o.CallTimeout) }
 
 // heardUnlock acts on what an answered state read says of the door or the tool: unlocked until a moment
-// ahead of the reader's own clock, where the reader is in service and plays no demonstration, and locked
-// otherwise. The moment is turned into a time left by the reader's own clock, so a clock set later
-// does not move it.
+// ahead of the reader's own clock, where the reader is in service, and locked otherwise. The moment is
+// turned into a time left by the reader's own clock, so a clock set later does not move it.
 func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
 	if guarded.UnlockedUnreadable && !m.unreadableSaid {
 		m.o.Log.Error("the server sent an unlockedUntil that is not a moment, so the door stays locked")
@@ -60,9 +58,6 @@ func (m *Machine) heardUnlock(now time.Time, guarded Guarded) {
 		place = "tool"
 	}
 	switch {
-	case m.demo != "":
-		m.endUnlock(UnlockDemonstration)
-		return
 	case !m.inService:
 		m.endUnlock(UnlockOutOfService)
 		return

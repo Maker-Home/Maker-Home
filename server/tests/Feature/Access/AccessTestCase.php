@@ -12,7 +12,6 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
-use App\Http\Requests\Hardware\StartHardwareDemonstrationRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\Hardware\Hardware;
@@ -136,7 +135,7 @@ abstract class AccessTestCase extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetHardwareScreenRequest::class, StartHardwareDemonstrationRequest::class] as $formRequest) {
+        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetHardwareScreenRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

@@ -23,8 +23,8 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
 /**
  * The one decider's second question (docs/design.md EVT-39, ACC-1, ACC-12, HW-9): an area is kept unlocked
  * from a window's opening, included, to the end of its time, not included, cut at the setting's limit;
- * spans that meet run as one; a mark on the area or above it, a demonstration, a draft and a canceled
- * event each keep it locked, and a private event unlocks it; only the area named counts, so a tool,
+ * spans that meet run as one; a mark on the area or above it, a draft and a canceled event each keep it
+ * locked, and a private event unlocks it; only the area named counts, so a tool,
  * nowhere, another area and an area inside the one named are never unlocked; and the event named is the
  * one whose own span ends last, the lower row key on a tie.
  */
@@ -88,20 +88,13 @@ final class UnlockDecisionTest extends TestCase
         $building = $this->area(3, null);
         $door = $this->area(self::DOOR, 3);
         $at = $this->opens->modify('+60 seconds');
-        $this->assertNotNull($this->decision->unlocked(UnlockQuestion::atArea($door, new AreaChain([$door, $building]), $at, false)));
+        $this->assertNotNull($this->decision->unlocked(UnlockQuestion::atArea($door, new AreaChain([$door, $building]), $at)));
 
         $building->out_of_service_since = CarbonImmutable::createFromTimestamp(0);
-        $this->assertNull($this->decision->unlocked(UnlockQuestion::atArea($door, new AreaChain([$door, $building]), $at, false)), 'A mark above.');
+        $this->assertNull($this->decision->unlocked(UnlockQuestion::atArea($door, new AreaChain([$door, $building]), $at)), 'A mark above.');
         $building->out_of_service_since = null;
         $door->out_of_service_since = CarbonImmutable::createFromTimestamp(0);
-        $this->assertNull($this->decision->unlocked(UnlockQuestion::atArea($door, new AreaChain([$door, $building]), $at, false)), 'A mark on the area.');
-    }
-
-    public function test_a_demonstration_keeps_it_locked(): void
-    {
-        $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 3600);
-
-        $this->assertNull($this->decision->unlocked(UnlockQuestion::atArea($this->door, new AreaChain([$this->door]), $this->opens, true)));
+        $this->assertNull($this->decision->unlocked(UnlockQuestion::atArea($door, new AreaChain([$door, $building]), $at)), 'A mark on the area.');
     }
 
     public function test_only_an_event_published_or_private_and_not_canceled_unlocks(): void
@@ -141,12 +134,12 @@ final class UnlockDecisionTest extends TestCase
         $tool->area_id = self::DOOR;
 
         $this->assertSame([null, null], $this->decision->unlockedAmong([
-            UnlockQuestion::atArea($inside, new AreaChain([$inside, $this->door]), $this->opens, false),
-            UnlockQuestion::atArea($beside, new AreaChain([$beside]), $this->opens, false),
+            UnlockQuestion::atArea($inside, new AreaChain([$inside, $this->door]), $this->opens),
+            UnlockQuestion::atArea($beside, new AreaChain([$beside]), $this->opens),
         ]));
-        $this->assertSame([null], $this->decision->unlockedAmong([UnlockQuestion::atPlace($tool, new AreaChain([$this->door]), $this->opens, false)]), 'A tool in an unlocked area is not unlocked.');
+        $this->assertSame([null], $this->decision->unlockedAmong([UnlockQuestion::atPlace($tool, new AreaChain([$this->door]), $this->opens)]), 'A tool in an unlocked area is not unlocked.');
         $before = count($this->parts->unlocks->asked);
-        $this->assertSame([null], $this->decision->unlockedAmong([UnlockQuestion::atPlace(null, new AreaChain([]), $this->opens, false)]));
+        $this->assertSame([null], $this->decision->unlockedAmong([UnlockQuestion::atPlace(null, new AreaChain([]), $this->opens)]));
         $this->assertCount($before, $this->parts->unlocks->asked, 'Nothing is read for nowhere.');
     }
 
@@ -156,12 +149,11 @@ final class UnlockDecisionTest extends TestCase
         $other = $this->area(9, null);
 
         $answers = $this->decision->unlockedAmong([
-            UnlockQuestion::atArea($this->door, new AreaChain([$this->door]), $this->opens, false),
-            UnlockQuestion::atArea($other, new AreaChain([$other]), $this->opens, false),
-            UnlockQuestion::atArea($this->door, new AreaChain([$this->door]), $this->opens, true),
+            UnlockQuestion::atArea($this->door, new AreaChain([$this->door]), $this->opens),
+            UnlockQuestion::atArea($other, new AreaChain([$other]), $this->opens),
         ]);
 
-        $this->assertSame([40, null, null], array_map(static fn (?AccessUnlock $unlock): ?int => $unlock?->eventKey, $answers));
+        $this->assertSame([40, null], array_map(static fn (?AccessUnlock $unlock): ?int => $unlock?->eventKey, $answers));
         $this->assertSame([[[self::DOOR, 9], $this->opens]], $this->parts->unlocks->asked);
     }
 
@@ -173,18 +165,17 @@ final class UnlockDecisionTest extends TestCase
         $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 600, atTool: true);
 
         $this->assertNull($this->at($this->opens), 'The tool\'s span keeps no area of the same row key unlocked.');
-        $this->assertEquals(new AccessUnlock($this->opens->modify('+600 seconds'), 40), $this->decision->unlocked(UnlockQuestion::atPlace($tool, new AreaChain([]), $this->opens, false)));
+        $this->assertEquals(new AccessUnlock($this->opens->modify('+600 seconds'), 40), $this->decision->unlocked(UnlockQuestion::atPlace($tool, new AreaChain([]), $this->opens)));
     }
 
     public function test_an_admins_unlock_is_one_more_span_of_its_piece_and_names_who(): void
     {
         $hand = new HandUnlock($this->opens, $this->opens->modify('+1800 seconds'), 5, null);
-        $at = fn (\DateTimeImmutable $moment, bool $inService = true, bool $inDemonstration = false): ?AccessUnlock => $this->decision->unlocked(new UnlockQuestion($this->door, $moment, $inService, $inDemonstration, $hand));
+        $at = fn (\DateTimeImmutable $moment, bool $inService = true): ?AccessUnlock => $this->decision->unlocked(new UnlockQuestion($this->door, $moment, $inService, $hand));
 
         $this->assertEquals(new AccessUnlock($this->opens->modify('+1800 seconds'), null, $hand), $at($this->opens));
         $this->assertNull($at($this->opens->modify('+1800 seconds')), 'At its end it is locked.');
         $this->assertNull($at($this->opens, inService: false), 'A mark keeps it locked.');
-        $this->assertNull($at($this->opens, inDemonstration: true), 'A demonstration keeps it locked.');
         $this->assertNull($this->at($this->opens), 'Another piece at the same door is not unlocked by it.');
     }
 
@@ -192,12 +183,12 @@ final class UnlockDecisionTest extends TestCase
     {
         $this->parts->unlocks->give(self::DOOR, 40, $this->opens, 3600);
         $hand = new HandUnlock($this->opens->modify('+3000 seconds'), $this->opens->modify('+5400 seconds'), null, 9);
-        $question = fn (\DateTimeImmutable $moment): ?AccessUnlock => $this->decision->unlocked(new UnlockQuestion($this->door, $moment, true, false, $hand));
+        $question = fn (\DateTimeImmutable $moment): ?AccessUnlock => $this->decision->unlocked(new UnlockQuestion($this->door, $moment, true, $hand));
 
         $this->assertEquals(new AccessUnlock($this->opens->modify('+5400 seconds'), 40), $question($this->opens), 'The event holds the moment, and the joined span runs to the admin\'s end.');
         $this->assertEquals(new AccessUnlock($this->opens->modify('+5400 seconds'), null, $hand), $question($this->opens->modify('+3000 seconds')), 'Where both hold, the one that ends last is named.');
         $even = new HandUnlock($this->opens, $this->opens->modify('+3600 seconds'), 5, null);
-        $this->assertSame(40, $this->decision->unlocked(new UnlockQuestion($this->door, $this->opens, true, false, $even))?->eventKey, 'An event goes before an admin\'s unlock on a tie.');
+        $this->assertSame(40, $this->decision->unlocked(new UnlockQuestion($this->door, $this->opens, true, $even))?->eventKey, 'An event goes before an admin\'s unlock on a tie.');
     }
 
     public function test_the_changes_in_a_window_are_the_ends_of_the_joined_spans_inside_it(): void
@@ -220,13 +211,13 @@ final class UnlockDecisionTest extends TestCase
     }
 
     /**
-     * The answer at the door, in service and in no demonstration, at a moment.
+     * The answer at the door, in service, at a moment.
      *
      * @param  \DateTimeImmutable  $at  The moment.
      */
     private function at(\DateTimeImmutable $at): ?AccessUnlock
     {
-        return $this->decision->unlocked(UnlockQuestion::atArea($this->door, new AreaChain([$this->door]), $at, false));
+        return $this->decision->unlocked(UnlockQuestion::atArea($this->door, new AreaChain([$this->door]), $at));
     }
 
     /**

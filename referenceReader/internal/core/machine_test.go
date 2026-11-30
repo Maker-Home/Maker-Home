@@ -45,9 +45,6 @@ type fakeChecker struct {
 	// often the server expects to hear from it.
 	mayNot bool
 	every  time.Duration
-	// demo and demoEnds are the demonstration the state read names, and when it ends.
-	demo     string
-	demoEnds time.Time
 	// place is the name of the place the state read names.
 	place string
 	// session is the session the state read names. ends is every end the server took, endTries every
@@ -100,7 +97,7 @@ func (c *fakeChecker) End(_ context.Context, sessionID, reason string, endedAt t
 
 func (c *fakeChecker) State(context.Context) (Guarded, error) {
 	c.stateCalls++
-	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds, Place: c.place, Session: c.session,
+	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Place: c.place, Session: c.session,
 		UnlockedUntil: c.unlockedUntil, UnlockedUnreadable: c.unreadable, AtTool: c.atTool}, c.stateErr
 }
 

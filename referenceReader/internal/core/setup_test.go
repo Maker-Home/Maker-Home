@@ -268,25 +268,6 @@ func TestAReaderWhoseKeyWorksNeverTakesAKey(t *testing.T) {
 	}
 }
 
-func TestInADemonstrationAKeyChangesNothing(t *testing.T) {
-	b := inDemonstration(t, "frontDoor")
-	taker := &fakeKeys{}
-	logged := &bytes.Buffer{}
-	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
-	b.machine.o.TakeKey = taker
-	from := len(b.shown)
-	b.scan(goodKey)
-	if len(taker.keys) != 0 || len(b.checker.started) != 0 || b.latch.on || b.last().Line1 != "Set-up is closed" {
-		t.Fatalf("checked %d keys, sent %d checks, shown %+v", len(taker.keys), len(b.checker.started), b.last())
-	}
-	noKeyShown(t, b, logged, goodKey)
-	b.marked(t, from, "frontDoor")
-	b.after(10 * time.Second)
-	if b.last().Demonstration != "frontDoor" || b.state() != plugins.Ready {
-		t.Fatalf("shown %+v", b.last())
-	}
-}
-
 func TestAReaderWhoseKeyIsRefusedIsNotSetUpAndTakesANewKey(t *testing.T) {
 	b, taker, saved, _ := keyBench(t)
 	b.hasKey = true

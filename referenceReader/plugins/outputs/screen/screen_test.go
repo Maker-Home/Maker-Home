@@ -492,17 +492,6 @@ func TestAnAnswerTheScreenDoesNotShowIsNoReturn(t *testing.T) {
 	}
 }
 
-func TestADemonstrationsScreenIsTheRealOne(t *testing.T) {
-	for _, status := range everyScreen() {
-		shown := status
-		shown.Demonstration = "laserFree"
-		real, demonstrated := Render(image.Rect(0, 0, 400, 300), words, status, false), Render(image.Rect(0, 0, 400, 300), words, shown, false)
-		if !bytes.Equal(real.Pix, demonstrated.Pix) {
-			t.Fatalf("%v %v is drawn otherwise in a demonstration", status.State, status.Screen)
-		}
-	}
-}
-
 func TestADeviceDrawsItsClassLinkAsACodeWithItsNote(t *testing.T) {
 	values := []plugins.Value{{Name: "name", Text: "Laser cutter"}, {Name: "state", Text: "Free"}, {Name: "needs", Text: "Needs Laser Basics"}}
 	without := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("device", values)})

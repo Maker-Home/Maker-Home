@@ -41,7 +41,6 @@ bool makerHomeSetUpOpen();
 
 MakerHomeStatus makerHomeStatus();
 bool makerHomeOutOfService();
-bool makerHomeDemonstration();
 
 // MakerHome's time: the Date line of the last answered call, counted on by the board's own clock.
 bool makerHomeTime(uint32_t &now);

@@ -161,7 +161,7 @@ final class AppDataCallersTest extends AppDataTestCase
     private function hardwareKey(): array
     {
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, ['127.0.0.0/8', '::1', '2001:db8:68::/48']);
-        [$person, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration]);
+        [$person, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease]);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.bin2hex(random_bytes(4)), 'type' => 'reader'], $admin)->assertStatus(201);
 
         return ['MH-Integration-Key' => DeviceKeys::make($this->app, (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole(), $person->publicId())->text->text()];

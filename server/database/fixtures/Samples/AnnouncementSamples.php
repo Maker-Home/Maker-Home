@@ -33,7 +33,7 @@ final readonly class AnnouncementSamples implements SampleChapter
         'Holiday hours' => ["The space keeps its usual hours on holidays, with two changes:\n\n- It closes at six on the evening before one.\n- Classes on the day itself move to the next week.", -30, 30, AnnouncementWebsiteVisibility::Everyone, true],
         'Laser cutter back in service' => ['The laser cutter has a new tube and is back in service. Check out on it again if your sign-off is more than a year old.', -10, 20, AnnouncementWebsiteVisibility::SignedIn, false],
         'Wood shop closed Saturday' => ['The wood shop floor is being sealed on Saturday. It opens again on Sunday morning.', -2, 5, AnnouncementWebsiteVisibility::Everyone, false],
-        'Open house next month' => ["Bring a friend to the *open house*: tours of every shop, and short demonstrations all evening.\n\nSee the [calendar](https://example.org/calendar) for the day.", 5, 35, AnnouncementWebsiteVisibility::Everyone, false],
+        'Open house next month' => ["Bring a friend to the *open house*: tours of every shop, and short talks all evening.\n\nSee the [calendar](https://example.org/calendar) for the day.", 5, 35, AnnouncementWebsiteVisibility::Everyone, false],
     ];
 
     /**

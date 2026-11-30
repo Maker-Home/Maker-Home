@@ -204,32 +204,30 @@ static void testAnswers() {
   const char *whole =
       "{\"name\": \"Front Door\", \"permissionsHeld\": [\"access.check\"], \"heartbeatIntervalSeconds\": 30, "
       "\"hardware\": {\"id\": \"h1\", \"state\": \"online\", \"inService\": false, \"outOfServiceReason\": \"Repair\", "
-      "\"unlockedUntil\": \"2030-01-31T17:00:00.000000Z\", \"demonstration\": {\"name\": \"intro\", \"endsAt\": null}, "
+      "\"unlockedUntil\": \"2030-01-31T17:00:00.000000Z\", "
       "\"screen\": {\"layout\": \"idle\", \"values\": [1, 2, {\"state\": \"revoked\"}]}}}";
   a = readAnswer(whole);
   uint32_t until;
   CHECK(momentRead("2030-01-31T17:00:00Z", until));
-  CHECK(a.complete && !a.broken && a.heartbeat == 30 && !a.gone && a.outOfService && a.demonstration);
+  CHECK(a.complete && !a.broken && a.heartbeat == 30 && !a.gone && a.outOfService);
   CHECK(a.hasUntil && a.until == until);
 
   a = readAnswer("{\"name\": \"Front Door\"}");
-  CHECK(a.complete && a.heartbeat == 0 && !a.gone && !a.outOfService && !a.demonstration && !a.hasUntil);
+  CHECK(a.complete && a.heartbeat == 0 && !a.gone && !a.outOfService && !a.hasUntil);
   a = readAnswer("{\"heartbeatIntervalSeconds\": null, \"hardware\": null}");
-  CHECK(a.complete && a.heartbeat == 0 && !a.gone && !a.outOfService && !a.demonstration && !a.hasUntil);
-  a = readAnswer("{\"hardware\": {\"state\": null, \"inService\": null, \"unlockedUntil\": null, \"demonstration\": null}}");
-  CHECK(a.complete && !a.gone && !a.outOfService && !a.demonstration && !a.hasUntil);
-  a = readAnswer("{\"hardware\": {\"inService\": true, \"demonstration\": null, \"unlockedUntil\": \"soon\"}}");
-  CHECK(a.complete && !a.outOfService && !a.demonstration && !a.hasUntil);
+  CHECK(a.complete && a.heartbeat == 0 && !a.gone && !a.outOfService && !a.hasUntil);
+  a = readAnswer("{\"hardware\": {\"state\": null, \"inService\": null, \"unlockedUntil\": null}}");
+  CHECK(a.complete && !a.gone && !a.outOfService && !a.hasUntil);
+  a = readAnswer("{\"hardware\": {\"inService\": true, \"unlockedUntil\": \"soon\"}}");
+  CHECK(a.complete && !a.outOfService && !a.hasUntil);
   a = readAnswer("{\"hardware\": {\"state\": \"revoked\"}}");
   CHECK(a.gone);
   a = readAnswer("{\"hardware\": {\"state\": \"retired\"}}");
   CHECK(a.gone);
   a = readAnswer("{\"hardware\": {\"state\": \"offline\"}}");
   CHECK(!a.gone);
-  a = readAnswer("{\"state\": \"revoked\", \"inService\": false, \"demonstration\": {}}");
-  CHECK(!a.gone && !a.outOfService && !a.demonstration);  // only inside hardware
-  a = readAnswer("{\"hardware\": {\"demonstration\": \"intro\"}}");
-  CHECK(a.demonstration);
+  a = readAnswer("{\"state\": \"revoked\", \"inService\": false}");
+  CHECK(!a.gone && !a.outOfService);  // only inside hardware
   a = readAnswer("{\"heartbeatIntervalSeconds\": -5}");
   CHECK(a.heartbeat == 0);
 
@@ -292,14 +290,12 @@ static void testDecide() {
   CHECK(!askMakerHome(s));
   CHECK(openForMakerHome(s, MH_NOT_ASKED, 7) == 0);
 
-  // Out of service, and a demonstration: MakerHome is still asked, and no card opens the door.
-  for (int which = 0; which < 2; which++) {
-    memset(&s, 0, sizeof s);
-    s.makerHomeAskable = true;
-    (which ? s.demonstration : s.outOfService) = true;
-    CHECK(askMakerHome(s));
-    for (MakerHomeAnswer mh : makerHomeAnswers) CHECK(openForMakerHome(s, mh, 7) == 0);
-  }
+  // Out of service: MakerHome is still asked, and no card opens the door.
+  memset(&s, 0, sizeof s);
+  s.makerHomeAskable = true;
+  s.outOfService = true;
+  CHECK(askMakerHome(s));
+  for (MakerHomeAnswer mh : makerHomeAnswers) CHECK(openForMakerHome(s, mh, 7) == 0);
 }
 
 // ---- The lock ----
@@ -536,7 +532,7 @@ static void testSettings() {
   a = readAnswer(
       "{\"name\": \"Bench door\", \"permissionsHeld\": [\"access.check\"], \"heartbeatIntervalSeconds\": 30, \"hardware\": "
       "{\"id\": \"bench\", \"state\": \"online\", \"inService\": true, \"outOfServiceReason\": \"\", \"unlockedUntil\": null, "
-      "\"demonstration\": null, \"settings\": {\"lockPin\": 5, \"lockOnLevel\": \"high\", \"greenLedPin\": 6, "
+      "\"settings\": {\"lockPin\": 5, \"lockOnLevel\": \"high\", \"greenLedPin\": 6, "
       "\"greenLedOnLevel\": \"low\", \"redLedPin\": null, \"redLedOnLevel\": \"low\", \"exitButtonPin\": 7, \"openSeconds\": 20}}}");
   CHECK(a.complete && !a.broken && givenSettingsRight(a.settings));
   CHECK(a.settings.values.exitButtonPin == 7 && a.settings.values.openSeconds == 20);

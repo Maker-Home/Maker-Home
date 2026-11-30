@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14): everything the
  * organization has attached or placed, by name, each with its type, its location, its status and when
- * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
+ * it was last seen, its version and its screen. The pieces are read from `listHardware` a page at a
  * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. Each
  * piece's status is the one read as the page was loaded, and the browser's reload shows it as it now is. Each piece's name leads to its page ({@see ShowHardware}), which is
  * its form and holds its acts, carrying the list's address, so that page steps through this list

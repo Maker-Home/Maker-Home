@@ -213,17 +213,6 @@ func TestEveryOutputIsOptional(t *testing.T) {
 	}
 }
 
-func TestNoSettingStartsADemonstration(t *testing.T) {
-	for _, text := range []string{
-		`{"server": "https://members.example.org", "demonstration": "frontDoor", "inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}}`,
-		`{"server": "https://members.example.org", "inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}, "outputs": [{"type": "screen", "demonstration": true, "panel": {"type": "file", "path": "/tmp/x.png"}}]}`,
-	} {
-		if _, err := Read(write(t, text)); err == nil || !strings.Contains(err.Error(), "demonstration") {
-			t.Fatalf("a setting naming a demonstration answered %v", err)
-		}
-	}
-}
-
 func TestASettingsFileThatStillNamesSetUpLinkIsRead(t *testing.T) {
 	path := write(t, `{"keyFile": "/etc/makerhome-reader/key", "setUpLink": "https://members.example.org/setUp",
 		"inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}}`)

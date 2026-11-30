@@ -82,7 +82,6 @@ static Situation situation() {
   Situation s;
   s.makerHomeAskable = networkUp && makerHomeAskable();
   s.outOfService = makerHomeOutOfService();
-  s.demonstration = makerHomeDemonstration();
   return s;
 }
 

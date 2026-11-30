@@ -262,7 +262,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $admin = $this->manager();
         $person = $this->app->make(PersonFixture::class)->person();
 
-        foreach ([['GET', '', null], ['PATCH', '', ['name' => 'X']], ['DELETE', '', null], ['PUT', '/screen', ['layout' => '', 'values' => []]], ['PUT', '/demonstration', ['name' => 'frontDoor']], ['DELETE', '/demonstration', null]] as [$method, $tail, $body]) {
+        foreach ([['GET', '', null], ['PATCH', '', ['name' => 'X']], ['DELETE', '', null], ['PUT', '/screen', ['layout' => '', 'values' => []]]] as [$method, $tail, $body]) {
             $nobody = $this->callOperationFromRead($method, '/api/v1/hardware/'.$this->ids->next()->value.$tail, $body, $admin['headers'])->assertStatus(404);
             $someone = $this->callOperationFromRead($method, '/api/v1/hardware/'.$person->public_id.$tail, $body, $admin['headers'])->assertStatus(404);
             $this->assertSame($nobody->json('error'), $someone->json('error'), $method.$tail);

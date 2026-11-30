@@ -125,12 +125,10 @@ final class HardwareUnlockTest extends AreasTestCase
         $cases = [
             'noLocation' => $this->reader($as),
             'outOfService' => $this->readerAt($as, 'area', $marked),
-            'inDemonstration' => $this->readerAt($as, 'area', $door),
             'notSetUp' => $this->addReader($as),
             'revoked' => $this->readerAt($as, 'area', $door),
         ];
         $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/takeOutOfService', ['reason' => 'Sample repair'], $as)->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$cases['inDemonstration']['id'].'/startDemonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$this->keyOf($cases['revoked']['id'])->public_id, headers: $this->admin()['headers'])->assertSuccessful();
 
         foreach ($cases as $reason => $piece) {

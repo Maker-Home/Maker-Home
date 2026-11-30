@@ -41,7 +41,7 @@ use Tests\Support\Hardware\DeviceKeys;
  * HW-7, HW-9): a reader at the door learns until when from the read of its own state, the read of the
  * hardware and the list answer it too, and the first read in a span writes the access record's one entry,
  * a later read none and a grown span one more; a wall display's key writes none; a mark on the door or
- * above it, a demonstration, a draft and a canceled event keep it locked, a private event unlocks it, a
+ * above it, a draft and a canceled event keep it locked, a private event unlocks it, a
  * moved event is read at its new time, a lowered limit cuts it and a time switched off locks it; a reader
  * at a tool, at another area, at an area inside the door or nowhere is never unlocked; the access check
  * takes no unlock; both lists answer the entry, its event only to a caller who may read the event.
@@ -143,7 +143,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertSame(1, count(array_filter($three['items'], static fn (array $item): bool => $item['unlockedUntil'] === null)), 'Inside the door nothing is unlocked.');
     }
 
-    public function test_a_mark_on_the_door_or_above_and_a_demonstration_keep_it_locked(): void
+    public function test_a_mark_on_the_door_or_above_keeps_it_locked(): void
     {
         $as = $this->manager()['headers'];
         [$building, $door] = $this->chain($as, 2);
@@ -157,9 +157,6 @@ final class DoorUnlockTest extends AreasTestCase
             $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/returnToService', headers: $as)->assertStatus(200);
         }
         $this->assertNotNull($this->untilAt($reader));
-
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
-        $this->assertNull($this->untilAt($reader), 'A demonstration keeps it locked.');
         $this->assertSame(1, $this->unlockEntries($this->keyOf($reader['id'])), 'Only the read that found it unlocked wrote.');
     }
 
@@ -455,7 +452,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNull($listed->json('items.0.event'), 'A draft is given only to a caller who reads every event.');
     }
 
-    public function test_the_list_of_hardware_answers_locked_under_a_mark_and_in_a_demonstration(): void
+    public function test_the_list_of_hardware_answers_locked_under_a_mark(): void
     {
         $as = $this->manager()['headers'];
         [$building, $door] = $this->chain($as, 2);
@@ -470,9 +467,6 @@ final class DoorUnlockTest extends AreasTestCase
             $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/returnToService', headers: $as)->assertStatus(200);
         }
         $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
-
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
-        $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil'], 'A demonstration keeps it locked.');
     }
 
     /**

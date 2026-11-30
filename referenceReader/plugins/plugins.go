@@ -112,10 +112,6 @@ type Status struct {
 	Link     string
 	LinkNote string
 	Address  string
-	// Demonstration is set to the name of the demonstration the reader is playing, on every status it
-	// shows while it plays one. A screen draws it as it would a real one. The log writes it as a
-	// demonstration's and never as a real answer. It is empty otherwise.
-	Demonstration string
 }
 
 // Event is one thing an input reports: a scanned credential, or a press of Done.

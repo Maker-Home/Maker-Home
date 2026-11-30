@@ -84,7 +84,7 @@ final readonly class Screen
 
     /**
      * Whether a text is of the shape a layout's name has, not empty: a letter followed by letters and
-     * digits, at most {@see LAYOUT_LENGTH} of them. A demonstration's name has it too.
+     * digits, at most {@see LAYOUT_LENGTH} of them.
      *
      * @param  string  $name  The text.
      */

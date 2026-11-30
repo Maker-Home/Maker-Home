@@ -60,8 +60,7 @@ use Illuminate\Http\Request;
  *
  * The rest of a piece's presses stay out of the form, in the page's More, each for its reason: its key, Set
  * up, Replace key and Revoke key, is another record, and its value is shown once; Update is an order the
- * piece carries out later; a demonstration takes a reader out of use until it ends; Delete is an act that
- * ends the piece.
+ * piece carries out later; Delete is an act that ends the piece.
  */
 final readonly class ChangeHardware
 {

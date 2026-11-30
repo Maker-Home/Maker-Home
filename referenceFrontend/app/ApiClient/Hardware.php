@@ -32,7 +32,6 @@ final readonly class Hardware
      * @param  list<HardwareFault>  $faults  Each fault it reported of its parts in its last report, at most 16, in the order it sent them; empty where it reported none, or never reported. Stamped by the hardware's own reports, and set by no save. Derived.
      * @param  \DateTimeImmutable|null  $faultsReportedAt  When its last report came; null where it never reported. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
-     * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  HardwarePointedAt|null  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  HardwareSession|null  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
@@ -64,7 +63,6 @@ final readonly class Hardware
         public array $faults,
         public ?\DateTimeImmutable $faultsReportedAt,
         public HardwareScreen $screen,
-        public ?HardwareDemonstration $demonstration,
         public ?HardwarePointedAt $pointedAt,
         public ?HardwareSession $session,
         public ?\DateTimeImmutable $unlockedUntil,
@@ -106,7 +104,6 @@ final readonly class Hardware
             faults: array_map(static fn (mixed $item): HardwareFault => HardwareFault::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'faults'))),
             faultsReportedAt: (Decode::field($data, 'faultsReportedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'faultsReportedAt')),
             screen: HardwareScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
-            demonstration: (Decode::field($data, 'demonstration')) === null ? null : HardwareDemonstration::fromArray(Decode::asObject(Decode::field($data, 'demonstration'))),
             pointedAt: (Decode::field($data, 'pointedAt')) === null ? null : HardwarePointedAt::fromArray(Decode::asObject(Decode::field($data, 'pointedAt'))),
             session: (Decode::field($data, 'session')) === null ? null : HardwareSession::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
@@ -147,7 +144,6 @@ final readonly class Hardware
         $fields['faults'] = array_map(static fn (HardwareFault $item): array => $item->toArray(), $this->faults);
         $fields['faultsReportedAt'] = $this->faultsReportedAt === null ? null : Decode::moment($this->faultsReportedAt);
         $fields['screen'] = $this->screen->toArray();
-        $fields['demonstration'] = $this->demonstration === null ? null : $this->demonstration->toArray();
         $fields['pointedAt'] = $this->pointedAt === null ? null : $this->pointedAt->toArray();
         $fields['session'] = $this->session === null ? null : $this->session->toArray();
         $fields['unlockedUntil'] = $this->unlockedUntil === null ? null : Decode::moment($this->unlockedUntil);

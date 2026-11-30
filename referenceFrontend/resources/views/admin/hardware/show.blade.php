@@ -16,12 +16,11 @@
     disabled with "Upload a release first" where no release of its type is on file ($releaseOnFile false);
     Unlock opens the Unlock form in the modal for this piece, drawn disabled with the server's reason where it
     cannot be unlocked now and left out for a type with no lock; Lock, while an admin's unlock holds, is an "are
-    you sure" box, and it ends that unlock alone (HW-16). Start a demonstration, or Edit the demonstration, opens its form in the modal; End the demonstration, for a
-    piece in one, and Delete are each an "are you sure" box that carries the piece's version tag
+    you sure" box, and it ends that unlock alone (HW-16). Delete is an "are you sure" box that carries the piece's version tag
     (App\Support\Admin\RecordTags). Each is drawn disabled, with the kit's sentence or its own words, where the
     person may not make the call it makes. Every act in More but the two whole pages redraws the head and the
     form (ShowHardware::DETAILS), and the page asks first where the form holds changes not saved
-    (public/assets/recordHead.js). A refusal of Set up, Replace key, End the demonstration or Delete is said as
+    (public/assets/recordHead.js). A refusal of Set up, Replace key or Delete is said as
     the page's notice; one of a form in the modal is drawn in that form. A refusal of Set up or Replace key that
     names the address of a piece whose key is sent ($sendToFault) also opens that box again, its words beside
     "Its address".
@@ -50,8 +49,8 @@
     service with the reason, when it was last seen ($now is the moment seen from) and each fault it reports,
     escaped on one line and cut short; its key, by its name as a link to the key's page, with the networks it
     may be used from, where the piece holds a working key the person may see; its version, with an update
-    pending or not taken; its hooks, the address its own subscription delivers to and when one was last taken;
-    and the demonstration it is in, with its title and when it ends. The head and the status say until when it
+    pending or not taken; and its hooks, the address its own subscription delivers to and when one was last
+    taken. The head and the status say until when it
     is unlocked, and by whom or for which event. A legacy piece's status carries a red Plain HTTP (SEC-68), and
     where $plainHttpOn, the setting as read, is false, HardwareWords::PLAIN_HTTP_OFF. Under it, for a piece whose
     type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
@@ -64,7 +63,6 @@
 @use('App\Support\Admin\HardwareSettingFields')
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\KeyNetworks')
-@use('App\Support\Admin\ReaderDemonstrations')
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Kit\NoPermission')
 @php
@@ -158,16 +156,6 @@
                         <x-confirm-action item id="lockHardware" testid="lockHardware" label="Lock" :title="'Lock '.$piece->name.'?'" confirm="Lock" method="delete" tone="primary"
                                           :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :action="route('admin.hardware.lock', ['hardwareId' => $piece->id, ...$kept])" :etag="$act">
                             <p class="mb-0">It locks now. An event that keeps it unlocked still does, until the event's time ends.</p>
-                        </x-confirm-action>
-                    </x-permitted-action>
-                @endif
-                <x-dropdown.item :href="route('admin.hardware.demonstration', ['hardwareId' => $piece->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="startDemonstration"
-                                 operation="startHardwareDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration' }}</x-dropdown.item>
-                @if ($piece->demonstration !== null)
-                    <x-permitted-action item operation="endHardwareDemonstration" label="End the demonstration" testid="endDemonstration">
-                        <x-confirm-action item id="endDemonstration" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary"
-                                          :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id, ...$kept])" :etag="$act">
-                            <p class="mb-0">It goes back to checking codes and letting people in as usual.</p>
                         </x-confirm-action>
                     </x-permitted-action>
                 @endif
@@ -348,23 +336,13 @@
                                     @endif
                                 </dd>
                                 <dt>Hooks</dt>
-                                <dd data-testid="hardwareHooks">
+                                <dd class="mb-0" data-testid="hardwareHooks">
                                     @if ($piece->webhookSubscription === null)
                                         None
                                     @else
                                         {{ $piece->webhookSubscription->address ?? 'No address yet: it has not said where it listens' }}
                                         <div class="form-hint" data-testid="hardwareLastDelivery">{{ $piece->webhookSubscription->lastDeliveredAt === null ? 'Nothing delivered yet' : 'Last delivered '.$moments->show($piece->webhookSubscription->lastDeliveredAt) }}</div>
                                         <a href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $piece->webhookSubscription->id]) }}" data-testid="hardwareDeliveries">Delivery log</a>
-                                    @endif
-                                </dd>
-                                <dt>Demonstration</dt>
-                                <dd class="mb-0" data-testid="hardwareDemonstration">
-                                    @if ($piece->demonstration === null)
-                                        None
-                                    @else
-                                        <x-status tone="danger" data-testid="hardwareInDemonstration">In a demonstration</x-status>
-                                        {{ ReaderDemonstrations::titleOf($piece->demonstration->name) }}, until {{ $moments->show($piece->demonstration->endsAt) }}.
-                                        <div class="form-hint">It lets nobody in until the demonstration ends.</div>
                                     @endif
                                 </dd>
                             </dl>

@@ -10,7 +10,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/wifi"
 	"makerhome/referenceReader/plugins"
 )
@@ -45,25 +44,12 @@ var (
 	// this server does not offer, such as the health report. It is not
 	// asked again for NotOfferedFor. A 404 to the access check or the state read stays a fault.
 	ErrNotOffered = errors.New("the server does not offer this call")
-	// ErrInDemonstration is an access check refused as an error with the code demonstration.RefusalCode.
-	// The server answers such a check with a 200 whose reason is that code, which the reader takes the
-	// same way: it asks its state at once, and enters the demonstration it finds.
-	ErrInDemonstration = errors.New("the server says the reader is in a demonstration")
 	// ErrAnswerUnreadable is an answer that came back and could not be read.
 	ErrAnswerUnreadable = errors.New("the server's answer could not be read")
 	// ErrRedirected is an answer that sends the reader to another address, which it never follows, so
 	// its key is never sent anywhere but its server.
 	ErrRedirected = errors.New("the server answered with a redirect, which the reader does not follow")
 )
-
-// LeaveDemonstrationAfter is how long a reader in a demonstration goes on playing it while the server
-// does not answer, from the first heartbeat that got no answer. Then it leaves the demonstration and
-// shows the server as out of reach, so a reader never stays in one because the server went away.
-const LeaveDemonstrationAfter = 30 * time.Second
-
-// longestEnd is how far ahead a demonstration's end time may be, an hour past the server's longest of
-// a day, before the reader takes it that the Pi's clock and the server's disagree.
-const longestEnd = 25 * time.Hour
 
 // NotOfferedFor is how long a call the server does not offer is left before it is tried once more, so
 // that a server that gains it later is noticed with no restart.
@@ -168,9 +154,6 @@ type Options struct {
 	// again.
 	KeyRefused func()
 
-	// LeaveDemonstrationAfter is LeaveDemonstrationAfter, shortened by a test. Zero is the constant.
-	LeaveDemonstrationAfter time.Duration
-
 	// Alive is told once each pass of the loop, so the service manager's watchdog hears that the loop
 	// still runs, and is nil where nothing listens. A loop that stalls tells it nothing, and the
 	// service manager kills the reader and starts it again, which puts the latch off.
@@ -236,21 +219,6 @@ type Machine struct {
 
 	// keyWhy is why the reader is not set up: "", or refused where its last key was.
 	keyWhy string
-
-	// demo is the name of the demonstration the reader is playing, and empty while it plays none. play
-	// is its script, and nil for a name the reader does not have. demoEnds is when it leaves by its own
-	// clock, and zero to keep to the server's reads alone. demoMissSince is when a heartbeat in it
-	// first got no answer.
-	demo          string
-	play          *demonstration.Play
-	demoEnds      time.Time
-	demoMissSince time.Time
-	// demoOn is set while the script has an answer open that would have held the latch on: a door's
-	// time or a device's session, which plays on the screen alone. demoOffAt is when it ends, and
-	// demoSession the script's session.
-	demoOn      bool
-	demoOffAt   time.Time
-	demoSession string
 
 	// startedAt is when the program started, the moment a session it no longer holds is ended at.
 	startedAt time.Time
@@ -354,7 +322,7 @@ func (m *Machine) UpdateReady() {
 // StopForUpdate says the reader should stop now for an update: one is ready, the latch is off, no
 // session is open, the door is not kept unlocked, and no answer is on show.
 func (m *Machine) StopForUpdate() bool {
-	return m.restart && !m.latchOn && !m.unlocked() && m.sessionID == "" && m.briefUntil.IsZero() && m.demo == ""
+	return m.restart && !m.latchOn && !m.unlocked() && m.sessionID == "" && m.briefUntil.IsZero()
 }
 
 // Next is when Tick is next wanted.
@@ -368,12 +336,6 @@ func (m *Machine) Next() time.Time {
 	}
 	if !m.briefUntil.IsZero() && m.briefUntil.Before(next) {
 		next = m.briefUntil
-	}
-	if m.demoOn && m.demoOffAt.Before(next) {
-		next = m.demoOffAt
-	}
-	if m.demo != "" && !m.demoEnds.IsZero() && m.demoEnds.Before(next) {
-		next = m.demoEnds
 	}
 	if m.unlocked() {
 		next = earliest(next, m.unlockEnds, m.unlockDeadline())
@@ -403,13 +365,6 @@ func (m *Machine) Tick(now time.Time) {
 	m.setUpLeft(now)
 	if m.latchOn && !now.Before(m.latchOffAt) {
 		m.endSession(now, "timeRanOut", EndTimeUp)
-	}
-	if m.demoOn && !now.Before(m.demoOffAt) {
-		m.endDemoAnswer()
-	}
-	if m.demo != "" && !m.demoEnds.IsZero() && !now.Before(m.demoEnds) {
-		m.leaveDemonstration("its end time has passed by the reader's clock")
-		m.nextHeartbeat = now
 	}
 	if m.joining != nil && !now.Before(m.joining.next) {
 		m.checkJoiningKey(now)
@@ -491,9 +446,6 @@ func (m *Machine) Handle(now time.Time, event plugins.Event) {
 		if m.latchOn && m.sessionID != "" {
 			m.endSession(now, "done", EndDone)
 		}
-		if m.demoOn && m.demoSession != "" {
-			m.endDemoAnswer()
-		}
 		m.publish(now)
 		return
 	}
@@ -550,10 +502,6 @@ func (m *Machine) forgetBadge(now time.Time) {
 }
 
 func (m *Machine) scan(now time.Time, credential string) {
-	if m.demo != "" {
-		m.demoScan(now, credential)
-		return
-	}
 	if m.checker == nil {
 		m.lookForKey(now)
 	}
@@ -574,19 +522,6 @@ func (m *Machine) scan(now time.Time, credential string) {
 	ctx, cancel := m.callContext()
 	answer, err := m.checker.Start(ctx, credential)
 	cancel()
-	// The server answers a check made in a demonstration with the reason demonstration.RefusalCode. It
-	// is no refusal to show, whatever else the answer says: the reader asks its state at once and enters
-	// the demonstration it finds. The same code as an error is taken the same way.
-	if (err == nil && answer.Reason == demonstration.RefusalCode) || errors.Is(err, ErrInDemonstration) {
-		m.o.Log.Info("the server says the reader is in a demonstration, so it asks its state at once")
-		m.heartbeat(now)
-		if m.demo != "" {
-			m.demoScan(now, credential)
-			return
-		}
-		m.showBriefly(now, plugins.Status{State: plugins.Refused, Reason: "notChecked", Line1: "Not checked", Line2: "Scan again"})
-		return
-	}
 	if err != nil {
 		m.failed(now, err)
 		switch {
@@ -601,7 +536,7 @@ func (m *Machine) scan(now time.Time, credential string) {
 		return
 	}
 	m.reached()
-	if answer.Reason == demonstration.SessionEnded {
+	if answer.Reason == SessionEnded {
 		m.sessionEnded(now, answer)
 		return
 	}
@@ -641,10 +576,10 @@ func (m *Machine) sameSession(now time.Time, answer Answer) {
 	m.briefUntil = time.Time{}
 }
 
-// sessionEnded acts on a scan off: an answer, never allowed, with the reason
-// demonstration.SessionEnded, that says the server has ended the session it names. Where that is the
-// session the reader holds, the latch goes off and the session is forgotten. Otherwise the latch is
-// left as it is. Either way its two lines are shown, and nothing is sent: the server ended it.
+// sessionEnded acts on a scan off: an answer, never allowed, with the reason SessionEnded, that says
+// the server has ended the session it names. Where that is the session the reader holds, the latch
+// goes off and the session is forgotten. Otherwise the latch is left as it is. Either way its two
+// lines are shown, and nothing is sent: the server ended it.
 func (m *Machine) sessionEnded(now time.Time, answer Answer) {
 	m.remember(answer.SessionID)
 	if m.sessionID != "" && m.sessionID == answer.SessionID {
@@ -681,12 +616,8 @@ func (m *Machine) opened(now time.Time, answer Answer) (time.Time, plugins.Statu
 	return ends, allowed
 }
 
-// switchOn switches the latch on. It never does while the reader is in a demonstration, whatever
-// asks it to, so a demonstration can only keep a door shut.
+// switchOn switches the latch on.
 func (m *Machine) switchOn() error {
-	if m.demo != "" {
-		return errors.New("the reader is in a demonstration, and never switches the latch on in one")
-	}
 	return m.o.Latch.Set(true)
 }
 
@@ -746,9 +677,6 @@ func (m *Machine) heartbeat(now time.Time) {
 	if err != nil {
 		m.endUnlock(UnlockNoAnswer)
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
-		if m.demo != "" && m.stillPlaying(now, err) {
-			return
-		}
 		if callerRefused(err) {
 			m.failed(now, err)
 			return
@@ -769,7 +697,6 @@ func (m *Machine) heartbeat(now time.Time) {
 		m.o.Log.Info("the server names a session the reader does not hold, as after a restart, so the reader ends it", "session", guarded.Session)
 		m.endAtServer(now, sessionEnd{id: guarded.Session, reason: EndStopped, at: m.startedAt})
 	}
-	m.demonstrate(now, guarded.Demonstration, guarded.DemonstrationEnds)
 	m.heardUnlock(now, guarded)
 	m.nextHeartbeat = now.Add(m.pace())
 	if !m.mayCheck {
@@ -779,26 +706,18 @@ func (m *Machine) heartbeat(now time.Time) {
 }
 
 // pace is the time between heartbeats: the settings', or where the server expects to hear from the
-// reader more often, half its time, so that it hears twice, and never less than fewestSeconds. While a
-// demonstration plays it is at most demonstrationPace, so a change made on the server shows soon, and
-// while the door is unlocked at most unlockedPace.
+// reader more often, half its time, so that it hears twice, and never less than fewestSeconds. While
+// the door is unlocked it is at most unlockedPace.
 func (m *Machine) pace() time.Duration {
 	pace := m.o.Heartbeat
 	if m.every > 0 {
 		pace = min(pace, max(m.every/2, fewestSeconds))
-	}
-	if m.demo != "" {
-		pace = min(pace, demonstrationPace)
 	}
 	if m.unlocked() {
 		pace = min(pace, max(unlockedPace, fewestSeconds))
 	}
 	return pace
 }
-
-// demonstrationPace is the longest time between heartbeats while a demonstration plays: the floor,
-// fewestSeconds, so a reader in a demonstration asks six times a minute and no more.
-const demonstrationPace = fewestSeconds
 
 // classNeeded is the reason a person is refused for not holding a device's certification.
 const classNeeded = "certificationMissing"
@@ -811,9 +730,6 @@ func (m *Machine) withClassLink(now time.Time, status plugins.Status) plugins.St
 		return status
 	}
 	waiting := m.waiting
-	if m.demo != "" {
-		waiting = m.demoWaiting(now).Screen
-	}
 	link := waiting.Text("link")
 	if waiting.Layout != "device" || !(strings.HasPrefix(link, "https://") || strings.HasPrefix(link, "http://")) {
 		return status
@@ -892,7 +808,6 @@ func (m *Machine) failed(now time.Time, err error) {
 	}
 	if keyFault(err) {
 		m.o.Log.Error("the reader's key does not work", "error", err)
-		m.leaveDemonstration("the server refused the reader's key")
 		m.checker = nil
 		m.nextKeyCheck = now.Add(m.o.KeyCheck)
 		m.keyWhy = "refused"
@@ -1058,8 +973,8 @@ func (m *Machine) wasTold(id string) bool {
 	return slices.Contains(m.told, id)
 }
 
-// latchOff switches the latch off for the reader's own cause: a start, a stop, a demonstration or a
-// fault. It ends what a check opened and, with it, any unlock, so nothing holds the latch on after it.
+// latchOff switches the latch off for the reader's own cause: a start, a stop or a fault. It ends what
+// a check opened and, with it, any unlock, so nothing holds the latch on after it.
 func (m *Machine) latchOff() {
 	m.latchOn, m.sessionID = false, ""
 	m.clearUnlock(UnlockStopped)
@@ -1083,20 +998,16 @@ func (m *Machine) setLatchOff() {
 	}
 }
 
-// publish works out what to show and tells the outputs when it has changed. Every status shown in a
-// demonstration carries its name, for an output that wants it, such as the log.
+// publish works out what to show and tells the outputs when it has changed.
 func (m *Machine) publish(now time.Time) {
 	status := m.lasting
-	if m.demo != "" {
-		status = m.demoWaiting(now)
-	}
 	if status.State == plugins.Ready && m.inputDown() {
 		status = plugins.Status{State: plugins.Fault, Reason: "inputDown", Line1: "Out of order", Line2: "The scanner or a button is not answering"}
 	}
 	if m.unlocked() {
 		status = unlockedStatus
 	}
-	if m.latchOn || m.demoOn {
+	if m.latchOn {
 		status = m.allowed
 	}
 	if !m.briefUntil.IsZero() {
@@ -1106,7 +1017,6 @@ func (m *Machine) publish(now time.Time) {
 			m.briefUntil = time.Time{}
 		}
 	}
-	status.Demonstration = m.demo
 	if m.started && status == m.shown {
 		return
 	}

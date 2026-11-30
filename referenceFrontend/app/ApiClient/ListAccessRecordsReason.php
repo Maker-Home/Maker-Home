@@ -19,7 +19,6 @@ enum ListAccessRecordsReason: string
     case MembershipLapsed = 'membershipLapsed';
     case PlanNotValidHere = 'planNotValidHere';
     case OutsideHours = 'outsideHours';
-    case KeyInDemonstration = 'keyInDemonstration';
     case OutOfService = 'outOfService';
     case InUse = 'inUse';
     case SessionEnded = 'sessionEnded';

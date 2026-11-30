@@ -45,7 +45,7 @@ final class HardwarePageTest extends AdminScreenTestCase
     private const string TAG_THREE = '"r2d3e4f5061728394a5b6c7d8e9f0a1b2"';
 
     /** Everything a person who runs the hardware holds. */
-    private const array MANAGER = ['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete', 'access.tool.view', 'access.area.view'];
+    private const array MANAGER = ['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete', 'access.tool.view', 'access.area.view'];
 
     #[\Override]
     protected function setUp(): void
@@ -68,9 +68,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $head = InPlace::part($html, ShowHardware::HEAD);
         $this->assertStringContainsString('form="'.ShowHardware::FORM_ID.'"', $head, 'Save stands in the head and sends the page\'s form.');
         $this->assertStringContainsString('href="http://localhost/admin/hardware" title="Back to Hardware" data-testid="back"', $head, 'Opened directly, Back alone leads to the Hardware page.');
-        foreach (['startDemonstration', 'retireHardware'] as $act) {
-            $this->assertStringContainsString('data-testid="'.$act.'"', $head, $act.' stands in More.');
-        }
+        $this->assertStringContainsString('data-testid="retireHardware"', $head, 'Delete stands in More.');
         $this->assertStringNotContainsString('>Edit<', $html, 'There is no Edit.');
         $this->assertSame('Front door', self::element($html, '#hardwareEditName')->getAttribute('value'));
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent, " \u{00A0}"), $option->hasAttribute('selected')],
@@ -155,7 +153,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $list = app(ListRegistry::class)->named(HardwareList::ROUTE, HardwareList::OPERATION);
         $this->assertSame(['listHardware', HardwareList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
         $page->assertSee('<a href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
-        foreach (['editHardware', 'setUpHardware', 'startDemonstration', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
+        foreach (['editHardware', 'setUpHardware', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
             $page->assertDontSee('data-testid="'.$gone.'"', false);
         }
         foreach (['/edit', '/location', '/credentialTypes', '/screen'] as $path) {
@@ -187,7 +185,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/hardware/'.A::id('mill')).'?'.$kept.'" rel="next"', $head);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/hardware/'.A::id('front').'/neighbors')[0]['query'], 'The list draws no filter, so none is sent.');
         $this->assertStringContainsString('action="'.self::page().'?'.$kept.'"', $html, 'The form keeps where the page was opened from.');
-        $this->assertStringContainsString(self::page().'/demonstration?'.$kept, $head, 'So does each act in More.');
+        $this->assertStringContainsString(self::page().'?'.$kept, $head, 'So does each act in More.');
     }
 
     public function test_only_the_name_changed_sends_change_hardware_alone_with_no_reauthentication_and_comes_back_to_the_page(): void
@@ -444,9 +442,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         InPlace::assertDisabledIn(InPlace::part($html, ShowHardware::HEAD), 'save');
-        foreach (['startDemonstration', 'retireHardware'] as $act) {
-            InPlace::assertDisabledIn(InPlace::part($html, ShowHardware::HEAD), $act);
-        }
+        InPlace::assertDisabledIn(InPlace::part($html, ShowHardware::HEAD), 'retireHardware');
 
         foreach (['hardwareNameGroup', 'hardwareLocationGroup', 'hardwareReadsGroup', 'hardwareScreenGroup'] as $group) {
             $fieldset = self::element($html, '[data-testid="'.$group.'"]');
@@ -462,7 +458,7 @@ final class HardwarePageTest extends AdminScreenTestCase
 
     public function test_without_the_permissions_to_see_tools_and_areas_location_alone_is_disabled_and_carried_unchanged(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->assertTrue(self::element($html, '[data-testid="hardwareLocationGroup"]')->hasAttribute('disabled'));
@@ -507,7 +503,7 @@ final class HardwarePageTest extends AdminScreenTestCase
             'id' => A::id('front'), 'etag' => self::TAG, 'name' => 'Front door', 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'],
             'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'], 'area' => null,
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 

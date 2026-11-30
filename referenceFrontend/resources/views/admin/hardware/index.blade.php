@@ -3,9 +3,7 @@
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
     server worked out as the page was loaded, with a dot beside it, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
     by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
-    a working key the person may see; its version, the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
-    with its title where the reference reader knows the name and when it ends, and a sentence that it
-    lets nobody in until it ends.
+    a working key the person may see; its version, the name and version of the software in it, or Unknown; and its screen.
 
     Each piece's name leads to its page (admin.hardware.show), which is its form and holds its acts in More,
     carrying the list's address ($from), so that page steps through this list; a row holds no act. Add
@@ -46,7 +44,6 @@
 @use('App\Support\Api\ShownRefusal')
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\KeyNetworks')
-@use('App\Support\Admin\ReaderDemonstrations')
 <x-layouts.admin title="Hardware">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
@@ -77,7 +74,7 @@
                     Nothing is attached or placed yet. Add a reader, then set it up to give it its key.
                 </x-empty>
             @else
-                <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen', 'Demonstration']">
+                <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen']">
                     @foreach ($hardware as $piece)
                         @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($lastSeen = HardwareWords::lastSeen($piece, $now))
@@ -127,15 +124,6 @@
                                     @endif</div>
                                 @endif</td>
                             <td data-testid="hardwareScreen">{{ HardwareWords::screen($piece) }}</td>
-                            <td data-testid="hardwareDemonstration">
-                                @if ($piece->demonstration === null)
-                                    None
-                                @else
-                                    <x-status tone="danger" data-testid="hardwareInDemonstration">In a demonstration</x-status>
-                                    {{ ReaderDemonstrations::titleOf($piece->demonstration->name) }}, until {{ $moments->show($piece->demonstration->endsAt) }}.
-                                    <div class="form-hint">It lets nobody in until the demonstration ends.</div>
-                                @endif
-                            </td>
                         </tr>
                     @endforeach
                 </x-table>

@@ -38,7 +38,6 @@ final class AccessWordsTest extends TestCase
             'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
             'planNotValidHere' => ['Not on your plan', 'Ask about plans'],
             'outsideHours' => ['Outside hours', 'Ask an admin'],
-            'keyInDemonstration' => ['Demonstration only', 'Nobody is let in'],
             'outOfService' => ['Out of service', 'Ask an admin'],
             'inUse' => ['In use', 'Try again later'],
             'passNotValidNow' => ['Pass has ended', 'The class is over'],

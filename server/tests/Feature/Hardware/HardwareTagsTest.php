@@ -10,7 +10,6 @@ use App\Http\Requests\Hardware\ChangeHardwareRequest;
 use App\Http\Requests\Hardware\SetHardwareCredentialTypesRequest;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
-use App\Http\Requests\Hardware\StartHardwareDemonstrationRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -21,8 +20,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
  * The writes of a piece of hardware take its tag (docs/design.md API-26, HW-1, HW-5, ACC-24), the clock
- * stopped: changing it, retiring it, setting and clearing where it is, setting what it
- * reads, what it shows and its demonstration, and clearing that, are each refused without the tag, and from
+ * stopped: changing it, retiring it, setting and clearing where it is, and setting what it
+ * reads and what it shows are each refused without the tag, and from
  * a tag another admin's change moved past, with nothing written and no audit entry, and taken from the
  * current one, answering the piece with its new tag. A weak tag and `*` are refused as malformed, and a
  * personal token and an integration key are held to it as a person is.
@@ -36,7 +35,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     use GuardedWrites;
 
     /** What an admin who reads and keeps hardware holds, with the tools it is located at. */
-    private const array KEEPER = [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit];
+    private const array KEEPER = [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit];
 
     /** @var ?array<string, string> The headers of the admin who adds the hardware and changes it meanwhile. */
     private ?array $other = null;
@@ -48,7 +47,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     protected function formRequests(): array
     {
         return [
-            AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareCredentialTypesRequest::class, StartHardwareDemonstrationRequest::class,
+            AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareCredentialTypesRequest::class,
             SetHardwareLocationRequest::class, SetHardwareScreenRequest::class, CreateToolRequest::class,
         ];
     }
@@ -110,8 +109,6 @@ final class HardwareTagsTest extends KeyActsTestCase
             'clearHardwareLocation' => $each($located, $write('DELETE', '/location')),
             'setHardwareCredentialTypes' => $each($reader, $write('PUT', '/credentialTypes', ['credentialTypes' => ['badge']])),
             'setHardwareScreen' => $each($reader, $write('PUT', '/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']])),
-            'startHardwareDemonstration' => $each($reader, $write('POST', '/startDemonstration', ['name' => 'frontDoor'])),
-            'endHardwareDemonstration' => $each($reader, $write('POST', '/endDemonstration')),
         ];
     }
 

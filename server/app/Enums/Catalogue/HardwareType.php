@@ -260,7 +260,7 @@ enum HardwareType: string implements CatalogueEntryInPath
     }
 
     /**
-     * Whether this type's own permissions hold the access check, which a demonstration is offered for (R576).
+     * Whether this type's own permissions hold the access check, so that a piece of it can be unlocked by hand.
      */
     public function asksTheAccessCheck(): bool
     {

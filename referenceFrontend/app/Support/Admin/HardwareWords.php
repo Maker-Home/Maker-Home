@@ -385,7 +385,6 @@ final readonly class HardwareWords
         return match ($reason) {
             CannotUnlockReason::NoLocation => 'No location',
             CannotUnlockReason::OutOfService => 'Out of service',
-            CannotUnlockReason::InDemonstration => 'In a demonstration',
             CannotUnlockReason::Offline => 'Offline',
             CannotUnlockReason::NotSetUp => 'Not set up',
             CannotUnlockReason::Revoked => 'Revoked',

@@ -349,10 +349,10 @@ func TestTheStateReadIsTheKeysOwnWithNoIDOrQueryForADoorAndADevice(t *testing.T)
 		mayCheck bool
 		every    time.Duration
 	}{
-		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}`, "", true, 0},
-		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}`, "welcome", true, 0},
-		{`{"name":"Sample reader","permissionsHeld":[],"expectedEverySeconds":120,"endsAt":"2030-01-01T00:00:00Z","screen":{"layout":"","values":{}},"demonstration":null}`, "", false, 2 * time.Minute},
-		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-01T02:00:00Z"}}`, "welcome", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}`, "", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}`, "welcome", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":[],"expectedEverySeconds":120,"endsAt":"2030-01-01T00:00:00Z","screen":{"layout":"","values":{}}}`, "", false, 2 * time.Minute},
+		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome"}}}`, "welcome", true, 0},
 		{`{"permissionsHeld":["something.else"],"screen":{"layout":"","values":{"place":"no layout"}}}`, "", false, 0},
 		{`{"permissionsHeld":["access.check.start","access.toolSession.end"],"screen":{"layout":"","values":{}}}`, "", false, 0},
 	} {
@@ -633,86 +633,37 @@ func TestEachCallTheServerDoesNotOfferAnswersNotOffered(t *testing.T) {
 	}
 }
 
-func TestTheStateReadCarriesTheDemonstrationAndWhenItEnds(t *testing.T) {
-	ends := time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)
-	for body, want := range map[string]core.Guarded{
-		`{}`:                     {},
-		`{"demonstration":null}`: {},
-		`{"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}`: {Demonstration: "laserFree", DemonstrationEnds: ends},
-		`{"demonstration":{"name":"laserFree"}}`:                                 {Demonstration: "laserFree"},
-		`{"demonstration":{"name":"laserFree","endsAt":"soon"}}`:                 {Demonstration: "laserFree"},
-		`{"demonstration":{"name":"backDoor","endsAt":"2030-01-02T15:04:05Z"}}`:  {Demonstration: "backDoor", DemonstrationEnds: ends},
-		`{"demonstration":{"name":"laser free"}}`:                                {Demonstration: core.NameUnreadable},
-		`{"demonstration":{"name":"2laser"}}`:                                    {Demonstration: core.NameUnreadable},
-		`{"demonstration":{"name":42}}`:                                          {Demonstration: core.NameUnreadable},
-		`{"demonstration":{}}`:                                                   {Demonstration: core.NameUnreadable},
-		`{"demonstration":"laserFree"}`:                                          {Demonstration: core.NameUnreadable},
-		`{"demonstration":true}`:                                                 {Demonstration: core.NameUnreadable},
-	} {
-		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) })
-		guarded, err := client.State(context.Background())
-		if err != nil || guarded.Demonstration != want.Demonstration || !guarded.DemonstrationEnds.Equal(want.DemonstrationEnds) {
-			t.Fatalf("%s: guarded %+v, err %v", body, guarded, err)
-		}
-	}
-}
-
-func TestACheckRefusedForADemonstrationIsToldApart(t *testing.T) {
-	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusConflict)
-		_, _ = w.Write([]byte(`{"error":{"code":"keyInDemonstration"}}`))
-	})
-	_, err := client.Start(context.Background(), "member")
-	if !errors.Is(err, core.ErrInDemonstration) || errors.Is(err, core.ErrKeyRefused) {
-		t.Fatalf("answered %v", err)
-	}
-}
-
-func TestACheckAnsweredAsMadeInADemonstrationIsReadAsTheServerSendsIt(t *testing.T) {
-	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"allowed":false,"reason":"keyInDemonstration","line1":"Demonstration only","line2":"Nobody is let in","sessionId":"","seconds":0}`))
-	})
-	answer, err := client.Start(context.Background(), "member")
-	if err != nil || answer.Allowed || answer.Reason != "keyInDemonstration" {
-		t.Fatalf("answer %+v, err %v", answer, err)
-	}
-}
-
-func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromAServerBeforeHardware(t *testing.T) {
-	ends := time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)
+func TestTheStateReadTakesTheHardwaresScreenFirstAndTheTopsFromAServerBeforeHardware(t *testing.T) {
 	for _, c := range []struct {
-		what, body, layout, place, demo string
-		every                           time.Duration
+		what, body, layout, place string
+		every                     time.Duration
 	}{
-		{"hardware with both inside",
-			`{"permissionsHeld":["access.access.check"],"hardware":{"id":"hw_1","kind":"reader","state":"working","place":null,"heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false},"screen":{"layout":"device","values":{"name":"Laser"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`,
-			"device", "", "laserFree", 30 * time.Second},
-		{"no hardware, both at the top, as a server before hardware",
-			`{"permissionsHeld":["access.access.check"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":{"name":"printer","endsAt":"2030-01-02T15:04:05Z"}}`,
-			"welcome", "", "printer", 2 * time.Minute},
+		{"hardware with the screen inside",
+			`{"permissionsHeld":["access.access.check"],"hardware":{"id":"hw_1","kind":"reader","state":"working","place":null,"heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false},"screen":{"layout":"device","values":{"name":"Laser"}},"key":null,"addedBy":null}}`,
+			"device", "", 30 * time.Second},
+		{"no hardware, the screen at the top, as a server before hardware",
+			`{"permissionsHeld":["access.access.check"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}}}`,
+			"welcome", "", 2 * time.Minute},
 		{"hardware null",
-			`{"permissionsHeld":["access.access.check"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}`,
-			"welcome", "", "", 2 * time.Minute},
+			`{"permissionsHeld":["access.access.check"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}}}`,
+			"welcome", "", 2 * time.Minute},
 		{"both places filled, the hardware's wins, but a pace at the top wins over the heartbeat's",
-			`{"permissionsHeld":["access.access.check"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}}`,
-			"classInSession", "Wood Shop", "laserFree", 2 * time.Minute},
-		{"hardware with no screen or demonstration of its own, and none taken from the top",
-			`{"permissionsHeld":["access.access.check"],"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"expectedEverySeconds":120,"hardware":{"state":"working","screen":null,"demonstration":null}}`,
-			"", "", "", 2 * time.Minute},
+			`{"permissionsHeld":["access.access.check"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}}}}`,
+			"classInSession", "Wood Shop", 2 * time.Minute},
+		{"hardware with no screen of its own, and none taken from the top",
+			`{"permissionsHeld":["access.access.check"],"screen":{"layout":"welcome","values":{"note":"top"}},"expectedEverySeconds":120,"hardware":{"state":"working","screen":null}}`,
+			"", "", 2 * time.Minute},
 		{"hardware that is not an object, read as none",
 			`{"permissionsHeld":["access.access.check"],"hardware":"a reader","screen":{"layout":"welcome","values":{"note":"top"}}}`,
-			"welcome", "", "", 0},
+			"welcome", "", 0},
 		{"fields of the hardware that cannot be read are none",
-			`{"permissionsHeld":["access.access.check"],"hardware":{"state":7,"place":"Wood Shop","heartbeat":{"expectedEverySeconds":"often"},"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null,"saysItIs":{"name":3}}}`,
-			"welcome", "", "", 0},
+			`{"permissionsHeld":["access.access.check"],"hardware":{"state":7,"place":"Wood Shop","heartbeat":{"expectedEverySeconds":"often"},"screen":{"layout":"welcome","values":{"note":"x"}},"saysItIs":{"name":3}}}`,
+			"welcome", "", 0},
 	} {
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(c.body)) })
 		guarded, err := client.State(context.Background())
-		if err != nil || !guarded.MayCheck || guarded.Screen.Layout != c.layout || guarded.Place != c.place || guarded.Demonstration != c.demo || guarded.Every != c.every {
+		if err != nil || !guarded.MayCheck || guarded.Screen.Layout != c.layout || guarded.Place != c.place || guarded.Every != c.every {
 			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
-		}
-		if c.demo == "laserFree" && !guarded.DemonstrationEnds.Equal(ends) {
-			t.Fatalf("%s: ends %v", c.what, guarded.DemonstrationEnds)
 		}
 	}
 }
@@ -908,19 +859,16 @@ func TestACallFromOutsideTheBuildingsNetworkIsToldApart(t *testing.T) {
 }
 
 func TestTheStateReadInTheNamesBeforeHeartbeatIntervalIsRead(t *testing.T) {
-	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":null,"key":null,"addedBy":null}}`)
-	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "" || guarded.Demonstration != "" || !guarded.InService {
+	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"key":null,"addedBy":null}}`)
+	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
 }
 
 func TestTheStateReadAsTheServerSendsItIsRead(t *testing.T) {
-	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.access.check"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","type":"reader","location":{"type":"area","id":"a_1","name":"Wood Shop"},"state":"online","setUpExpiresAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.9"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`)
-	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "Wood Shop" || guarded.Demonstration != "laserFree" || !guarded.InService {
+	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.access.check"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","type":"reader","location":{"type":"area","id":"a_1","name":"Wood Shop"},"state":"online","setUpExpiresAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.9"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"key":null,"addedBy":null}}`)
+	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "Wood Shop" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
-	}
-	if !guarded.DemonstrationEnds.Equal(time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)) {
-		t.Fatalf("the demonstration ends %v", guarded.DemonstrationEnds)
 	}
 }
 
@@ -934,7 +882,7 @@ func TestTheServersServiceIsReadInsideTheHardware(t *testing.T) {
 		{"out of service, with a reason", `"inService":false,"outOfServiceReason":"Lens being cleaned"`, "Lens being cleaned", false},
 		{"out of service, with no reason", `"inService":false,"outOfServiceReason":null`, "", false},
 	} {
-		guarded, err := stateWith(t, `{`+top+`,"inService":true,"hardware":{"id":"hw_1","type":"reader","location":{"type":"area","id":"a_1","name":"Front door"},"area":null,`+c.hardware+`,"state":"online","setUpExpiresAt":null,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}}`)
+		guarded, err := stateWith(t, `{`+top+`,"inService":true,"hardware":{"id":"hw_1","type":"reader","location":{"type":"area","id":"a_1","name":"Front door"},"area":null,`+c.hardware+`,"state":"online","setUpExpiresAt":null,"screen":{"layout":"welcome","values":{"note":"x"}}}}`)
 		if err != nil || guarded.InService != c.in || guarded.Why != c.why || guarded.Place != "Front door" {
 			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
 		}

@@ -89,7 +89,7 @@ final readonly class HardwareAnswers
      * @param  HardwareService  $hardware  What its keys say of each piece.
      * @param  PermissionAnswer  $permissions  Whether the caller may see keys, and hardware.
      * @param  NamesShown  $names  Whose names the caller may see.
-     * @param  ClockInterface  $clock  The moment of the answer, against which a demonstration lasts.
+     * @param  ClockInterface  $clock  The moment of the answer.
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
      * @param  PointedEvents  $pointed  The event each check-in tablet reaches now.
      * @param  EventRules  $rules  The title of each event a tablet reaches.
@@ -236,7 +236,6 @@ final readonly class HardwareAnswers
                 $pieceFacts,
                 $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
                 $adder !== null && $shown($adder) ? Reference::of($adder) : null,
-                $now,
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
                 self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
@@ -302,7 +301,7 @@ final readonly class HardwareAnswers
                 default => null,
             };
             if ($place !== null) {
-                $questions[$index] = UnlockQuestion::atPlace($place, $chains[$piece->id], $at, $piece->demonstrationAt($at) !== null, HandUnlock::of($piece, $at));
+                $questions[$index] = UnlockQuestion::atPlace($place, $chains[$piece->id], $at, HandUnlock::of($piece, $at));
             }
         }
         if ($questions === []) {

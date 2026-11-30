@@ -44,7 +44,7 @@
     After the form, the cards of other records, each in its section: Requires, the certifications it requires
     (admin.certifications.requiresCard), with Add and Remove, and for a tool the requirements it takes from its
     area, read only; for an area, Inside, the areas directly inside it ($inside) and its tools ($areaTools),
-    each name a link to its page; Hardware, each piece located there with its status and its demonstration,
+    each name a link to its page; Hardware, each piece located there with its status,
     its name a link to its page, where the API gave the person the hardware, and Add hardware here, which leads
     to a page that shows the new hardware's set-up once; for a tool, Sessions (admin.places.sessionsCard, from
     $sessions); for an area, Stewards, where $stewards is given. $now is the moment each piece's last seen is
@@ -437,7 +437,7 @@
                     @elseif ($place->hardware === [])
                         <x-empty testid="noHardwareHere">No hardware is located here yet.</x-empty>
                     @else
-                        <x-table label="Hardware here" :headings="['Name', 'Type', 'Status', 'Demonstration']">
+                        <x-table label="Hardware here" :headings="['Name', 'Type', 'Status']">
                             @foreach ($place->hardware as $piece)
                                 @php($lastSeen = HardwareWords::lastSeen($piece, $now))
                                 <tr data-testid="hardwareHere">
@@ -457,7 +457,6 @@
                                             <div class="form-hint">{{ $lastSeen }}</div>
                                         @endif
                                     </td>
-                                    <td>{{ $piece->demonstration === null ? 'None' : 'In a demonstration until '.$moments->show($piece->demonstration->endsAt) }}</td>
                                 </tr>
                             @endforeach
                         </x-table>

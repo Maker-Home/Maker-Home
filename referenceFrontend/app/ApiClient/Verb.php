@@ -65,8 +65,6 @@ enum Verb: string
     case Assign = 'assign';
     case Send = 'send';
     case CancelSend = 'cancelSend';
-    case StartDemonstration = 'startDemonstration';
-    case EndDemonstration = 'endDemonstration';
     case InstallRelease = 'installRelease';
     case Unlock = 'unlock';
     case Lock = 'lock';
@@ -153,8 +151,6 @@ enum Verb: string
             self::Assign => 'Assign',
             self::Send => 'Send',
             self::CancelSend => 'Cancel send',
-            self::StartDemonstration => 'Start demonstration',
-            self::EndDemonstration => 'End demonstration',
             self::InstallRelease => 'Install release',
             self::Unlock => 'Unlock',
             self::Lock => 'Lock',

@@ -775,14 +775,14 @@ All of it is built, on the server, on the Hardware page and in the reference rea
 ### W-139 An admin unlocks a door or a tool by hand
 **Who:** an admin who may unlock hardware, or the shop steward of the area the hardware is in. **Starts when:** a door should stand open for a while, or a machine should run with nobody signed in: a delivery, an open house, a repair.
 1. The admin presses Unlock on the admin home, or Unlock in the More of the hardware's own page.
-2. The form opens in place. From the admin home it lists the doors and tools by name, one choice for each piece of hardware the admin may see. One that cannot be unlocked is drawn disabled, with a few words that say why: it has no location, is out of service, in a demonstration, offline, not set up or revoked, or it has no lock.
+2. The form opens in place. From the admin home it lists the doors and tools by name, one choice for each piece of hardware the admin may see. One that cannot be unlocked is drawn disabled, with a few words that say why: it has no location, is out of service, offline, not set up or revoked, or it has no lock.
 3. The admin picks the door or tool and gives the time, in hours and minutes, up to the organization's limit. The form says that anyone can use it until then and that nobody is recorded. The admin may be asked to confirm it is them (W-108).
 4. The server keeps the unlock on the hardware's record, with who made it, and tells the piece by a hook. The piece reads its state and holds its latch: the door is open, or the machine is on. Its screen says Unlocked.
 5. The Hardware page, the piece's page and the page of its tool or area say that it is unlocked, until when and by whom. At a tool they say that anyone can use it with nobody signed in.
 6. At the end the piece locks by its own clock. To end it sooner the admin presses Lock on the piece's page.
 
 **Ends with:** a door or a tool unlocked for a set time and locked again, with one entry in the audit trail and one in the access record that say who unlocked it and until when. Nobody who came in, or used the machine, is on any record.
-**Goes wrong:** the time is over the limit (refused); the place goes out of service or the piece into a demonstration meanwhile (it locks, and stays locked while that lasts); the piece is moved, or its key revoked (the unlock ends with that change); the piece loses the server (it locks at once, W-29); a class holds the same door or tool unlocked (Lock ends the admin's unlock alone, and the page says that the class still holds it, and until when); the hook is lost (the piece learns of the unlock at its next heartbeat, within a minute).
+**Goes wrong:** the time is over the limit (refused); the place goes out of service meanwhile (it locks, and stays locked while that lasts); the piece is moved, or its key revoked (the unlock ends with that change); the piece loses the server (it locks at once, W-29); a class holds the same door or tool unlocked (Lock ends the admin's unlock alone, and the page says that the class still holds it, and until when); the hook is lost (the piece learns of the unlock at its next heartbeat, within a minute).
 **Needs:** HW-16, HW-7, HW-5, HW-6, EVT-39, ACC-1, ACC-9, ACC-12, ACC-13, ADM-16, QUE-1, PRM-5, SEC-59.
 
 ### W-33 Another system asks whether a person may use something

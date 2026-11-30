@@ -62,7 +62,6 @@ class Bench:
         self.allow = True
         self.unlocked_until = None
         self.in_service = True
-        self.demonstration = False
         self.reader_address = None
         self.hook_port = None
         self.version = None
@@ -195,7 +194,6 @@ class Handler(BaseHTTPRequestHandler):
                         "inService": BENCH.in_service,
                         "outOfServiceReason": "" if BENCH.in_service else "On the bench",
                         "unlockedUntil": moment(until) if until else None,
-                        "demonstration": {"name": "bench", "endsAt": None} if BENCH.demonstration else None,
                         "settings": dict(BENCH.settings),
                     },
                 }
@@ -220,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.refuse(400, "malformed")
                 return
             with BENCH.lock:
-                allowed = BENCH.allow and BENCH.in_service and not BENCH.demonstration
+                allowed = BENCH.allow and BENCH.in_service
             print(f"check: a card of {len(str(credential))} digits, {'allowed' if allowed else 'refused'}")
             # To legacy hardware MakerHome answers allowed alone, the other fields empty.
             self.answer(200, {"allowed": allowed, "reason": "", "line1": "", "line2": "", "sessionId": "", "seconds": 0})
@@ -300,12 +298,10 @@ class Handler(BaseHTTPRequestHandler):
                 BENCH.unlocked_until = None
             elif what == "service":
                 BENCH.in_service = not BENCH.in_service
-            elif what == "demonstration":
-                BENCH.demonstration = not BENCH.demonstration
             elif what != "hook":
                 self.refuse(404, "notFound")
                 return
-        if what in ("unlock", "lock", "service", "demonstration", "hook"):
+        if what in ("unlock", "lock", "service", "hook"):
             send_hook()
         self.see_page()
 
@@ -325,7 +321,6 @@ class Handler(BaseHTTPRequestHandler):
                 ("Cards", "allowed" if BENCH.allow else "refused"),
                 ("Unlocked until", moment(until) if until and until > now() else "locked"),
                 ("In service", "yes" if BENCH.in_service else "no"),
-                ("Demonstration", "yes" if BENCH.demonstration else "no"),
                 ("Door reader", f"{BENCH.reader_address}, hooks on port {BENCH.hook_port}, version {BENCH.version}"
                  if BENCH.reader_address else "no health report yet"),
             ]
@@ -355,7 +350,7 @@ class Handler(BaseHTTPRequestHandler):
 </head><body><h1>Bench server</h1><p>Never used at a door.</p><table>{rows}</table><p>
 {button("allow", "Allow cards")}{button("refuse", "Refuse cards")}
 {button("unlock", "Unlock", '<input name="seconds" value="60" size="4"> seconds ')}{button("lock", "Lock")}
-{button("service", "Out of service / in service")}{button("demonstration", "Demonstration on / off")}
+{button("service", "Out of service / in service")}
 {button("hook", "Send the hook")}</p>{shown}
 <h2>Settings</h2>{settings_form}
 <h2>Set up a board</h2><p>Asks the board on its port {SET_UP_PORT} by GET /setUp whether it will take a key, then sends the key, this server and the settings by POST /setUp. The board takes it in the first hour after it starts.</p>{set_up_form}

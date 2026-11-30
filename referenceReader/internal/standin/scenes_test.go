@@ -3,12 +3,13 @@ package standin
 import (
 	"slices"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
 func TestEverySceneIsComplete(t *testing.T) {
 	for _, scene := range Scenes() {
-		if scene.Title == "" || utf8.RuneCountInString(scene.Title) > 20 || scene.Shows == "" || scene.Member == "" || scene.Opened == "" || scene.ExpectedEvery != demoPace {
+		if scene.Title == "" || utf8.RuneCountInString(scene.Title) > 20 || scene.Shows == "" || scene.Member == "" || scene.Opened == "" || scene.ExpectedEvery != scenePace {
 			t.Errorf("%s is not complete: %+v", scene.Name, scene)
 		}
 		if scene.Screen != nil && scene.Screen.Values[0] != (Value{Name: "heading", Text: SceneHeading}) {
@@ -50,5 +51,24 @@ func TestEveryCardIsScannedInASceneThereIs(t *testing.T) {
 		if said[0] == "" || said[1] == "" || utf8.RuneCountInString(said[0]) > 20 || utf8.RuneCountInString(said[1]) > 20 || labels[reason] == "" {
 			t.Errorf("%s has no words of at most 20 characters, or no label: %q", reason, said)
 		}
+	}
+}
+
+func TestADevicesSessionPlaysAsTheServersDoes(t *testing.T) {
+	scene, err := FindScene("laserFree")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newScript(scene)
+	now := time.Unix(1000, 0)
+	opened := p.answer("member", now)
+	if !opened.Allowed || opened.SessionID != "standIn1" || opened.Seconds != 1800 || p.waiting(now).Values[2].Text != "In use" {
+		t.Fatalf("opened %+v", opened)
+	}
+	if other := p.answer("member2", now); other.Allowed || other.Reason != "inUse" {
+		t.Fatalf("another person was answered %+v", other)
+	}
+	if off := p.answer("member", now); off.Allowed || off.Reason != sessionEnded || off.Line1 != "Session ended" || off.SessionID != "standIn1" || off.Seconds != 0 || p.open(now) != "" {
+		t.Fatalf("scanning again answered %+v", off)
 	}
 }

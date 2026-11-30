@@ -37,7 +37,6 @@ const char wordSetUp[] PROGMEM = "set up: ";
 
 static MakerHomeStatus status = STATUS_NOT_ASKED;
 static bool outOfService;
-static bool demonstration;
 static bool timeKnown;
 static uint32_t timeBase;        // MakerHome's time at timeMark
 static uint32_t timeMark;        // millis() when it came
@@ -149,9 +148,8 @@ static void applyState(const Answer &a) {
   status = STATUS_ANSWERING;
   heartbeat = a.heartbeat > 65535 ? 65535 : (uint16_t)a.heartbeat;
   outOfService = a.outOfService;
-  demonstration = a.demonstration;
   uint32_t now;
-  if (!outOfService && !demonstration && a.hasUntil && makerHomeTime(now) && a.until > now) {
+  if (!outOfService && a.hasUntil && makerHomeTime(now) && a.until > now) {
     latchHold(a.until - now);
   } else {
     latchEndHold();
@@ -340,7 +338,6 @@ __attribute__((noinline)) MakerHomeAnswer makerHomeCheck(const char *number) {
 
 MakerHomeStatus makerHomeStatus() { return status; }
 bool makerHomeOutOfService() { return outOfService; }
-bool makerHomeDemonstration() { return demonstration; }
 
 bool makerHomeTime(uint32_t &now) {
   if (!timeKnown) return false;

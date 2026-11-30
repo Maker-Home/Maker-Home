@@ -124,10 +124,6 @@ enum Verb: string
 
     case CancelSend = 'cancelSend';
 
-    case StartDemonstration = 'startDemonstration';
-
-    case EndDemonstration = 'endDemonstration';
-
     case InstallRelease = 'installRelease';
 
     case Unlock = 'unlock';

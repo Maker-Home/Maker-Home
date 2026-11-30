@@ -22,7 +22,6 @@ use App\Models\People\WritesMoments;
 use App\Models\Tools\Tool;
 use App\Services\Hardware\HardwareService;
 use App\Support\Audit\AuditReference;
-use App\Support\Hardware\Demonstration;
 use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
 use App\Support\PublicId;
@@ -39,9 +38,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Its key is one fact about it: the keys tied to it name it, and the one that works is its key (HW-3).
  * What it is told to show while it waits is a layout's name and its values
  * ({@see Screen}), the values as a list of name and value in the order given, both null while nothing is
- * set. A demonstration it is in ({@see Demonstration}) is a name and an end, both null while it is in
- * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
- * record only.
+ * set. Once retired it is kept on record only.
  *
  * Its settings are kept on its record, every name its type states, checked against its type's list when
  * they are set (HW-17); none set reads each at the value it starts from.
@@ -71,8 +68,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $added_by_integration_key_id The integration key that added it, where a key called alone; null otherwise.
  * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
- * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
- * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
  * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
  * @property ?array<string, int|string|null> $settings Its settings, every name its type states, by name (HW-17); null while none was ever set, when each is at the value it starts from.
  * @property ?int $pointed_event_id The event a check-in tablet was pointed at; null while it is pointed at nothing. What it reaches now is worked out from it and the event's window (HW-11).
@@ -99,7 +94,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'credential_types', 'settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
@@ -123,8 +118,6 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
             'added_by_integration_key_id' => AuditClass::Ordinary,
             'screen_layout' => AuditClass::Ordinary,
             'screen_values' => AuditClass::Ordinary,
-            'demonstration_name' => AuditClass::Ordinary,
-            'demonstration_ends_at' => AuditClass::Ordinary,
             'credential_types' => AuditClass::Ordinary,
             'settings' => AuditClass::Ordinary,
             'pointed_event_id' => AuditClass::Ordinary,
@@ -300,23 +293,6 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     }
 
     /**
-     * The demonstration it is in at a moment; null where it is in none, or the one it was in has ended.
-     *
-     * @param  \DateTimeInterface  $now  The moment.
-     *
-     * @throws \InvalidArgumentException When the columns hold a name no setting of them writes.
-     */
-    public function demonstrationAt(\DateTimeInterface $now): ?Demonstration
-    {
-        if ($this->demonstration_name === null || $this->demonstration_ends_at === null) {
-            return null;
-        }
-        $demonstration = new Demonstration($this->demonstration_name, $this->demonstration_ends_at->toDateTimeImmutable());
-
-        return $demonstration->lastsAt($now) ? $demonstration : null;
-    }
-
-    /**
      * The end of an admin's unlock of it that holds at a moment (HW-16); null where none was made, or the one
      * made has ended.
      *
@@ -347,17 +323,6 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
     }
 
     /**
-     * Put it in a demonstration, or in none: both columns null for none.
-     *
-     * @param  ?Demonstration  $demonstration  The demonstration; null for none.
-     */
-    public function demonstrate(?Demonstration $demonstration): void
-    {
-        $this->demonstration_name = $demonstration?->name;
-        $this->demonstration_ends_at = $demonstration === null ? null : CarbonImmutable::instance($demonstration->endsAt)->utc();
-    }
-
-    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -382,7 +347,6 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
             'screen_values' => 'array',
             'credential_types' => 'array',
             'settings' => 'array',
-            'demonstration_ends_at' => 'immutable_datetime',
             'pointed_at' => 'immutable_datetime',
             'release_ordered_at' => 'immutable_datetime',
             'unlock_ends_at' => 'immutable_datetime',

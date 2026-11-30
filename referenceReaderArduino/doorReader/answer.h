@@ -42,7 +42,6 @@ struct Answer {
   bool hasUntil;            // hardware.unlockedUntil is a moment
   uint32_t until;           // that moment, in seconds since 1970
   bool outOfService;        // hardware.inService is false
-  bool demonstration;       // hardware.demonstration is present and not null
   char code[24];            // error.code, the code of a refusal, for the log
   GivenSettings settings;   // hardware.settings
   bool keyGiven;            // a /setUp body's key came, and was written where it was asked

@@ -42,7 +42,7 @@ use Tests\Support\Hardware\PlainHttpSetting;
  * alerts, the key kept. Over HTTPS, and on a `direct` listener, a legacy key is a key like any other, and
  * holds the access check alone. The setting is refused on while no legacy hardware is left, and turns itself
  * off in the change that revokes or retires the last. The type is placed at an area alone, reads access
- * cards alone, takes no release and no screen, and is put in a demonstration and unlocked as any piece.
+ * cards alone, takes no release and no screen, and is unlocked as any piece.
  */
 final class LegacyPlainHttpTest extends AreasTestCase
 {
@@ -268,7 +268,7 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $this->assertTrue($this->isOn(), 'A key past its end still counts as left.');
     }
 
-    public function test_the_type_is_at_an_area_alone_reads_access_cards_alone_takes_no_release_or_screen_and_is_demonstrated_and_unlocked(): void
+    public function test_the_type_is_at_an_area_alone_reads_access_cards_alone_takes_no_release_or_screen_and_is_unlocked(): void
     {
         $manager = $this->manager();
         $toolId = $this->tool($manager['headers']);
@@ -281,8 +281,6 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard']], $manager['headers'])->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationWithBody('PUT', '/api/v1/hardwareTypes/legacyReader/releases/1.0.0', 'program', 'application/octet-stream', $this->admin(self::everyPermissionOf([Area::Access]))['headers'])->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$legacy['id'].'/startDemonstration', ['name' => 'frontDoor'], $manager['headers'])->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$legacy['id'].'/endDemonstration', headers: $manager['headers'])->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/hardware/'.$legacy['id'].'/unlock', ['seconds' => 600], $manager['headers'])->assertStatus(200);
     }
 

@@ -39,8 +39,8 @@ use Tests\Support\TableText;
 /**
  * The access check's failure limit (docs/design.md SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
  * stopped: a check whose credential belongs to nobody is a failure of the calling key, in every way it
- * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code, a key's
- * demonstration, a place out of service, a certification missing or a class pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check
+ * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code,
+ * a place out of service, a certification missing or a class pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check
  * from it, a member's good code included, is answered `overLimit` with the seconds to the minute's end and
  * recorded nowhere, while another reader is answered as ever; a known code between unknown ones clears
  * nothing; the reader is free when the minute ends and held one minute again on reaching the number
@@ -70,7 +70,6 @@ final class AccessFailureLimitTest extends AccessTestCase
             'dues not paid' => ['lapsed', 'membershipLapsed', false],
             'a badge code run out' => ['badgeExpired', 'badgeExpired', false],
             'a badge code used already' => ['badgeReplayed', 'badgeReplayed', false],
-            'a key in a demonstration' => ['demonstration', 'keyInDemonstration', false],
             'a tool out of service' => ['outOfService', 'outOfService', false],
             'a certification missing' => ['certificationMissing', 'certificationMissing', false],
             'a class pass before its window' => ['passNotValidNow', 'passNotValidNow', false],
@@ -97,7 +96,6 @@ final class AccessFailureLimitTest extends AccessTestCase
             'lapsed' => $this->checked($this->codeOf($this->states->lapsed()), $reader['headers']),
             'badgeExpired' => $this->checked($this->badgeOf($this->states->inGoodStanding(), 16), $reader['headers']),
             'badgeReplayed' => $this->replayed($reader['headers']),
-            'demonstration' => $this->inDemonstration($reader, $admin['headers'], $member),
             'outOfService' => $this->atToolOutOfService($reader['id'], $admin['headers'], $member, $reader['headers']),
             'certificationMissing' => $this->uncertifiedAtTool($reader['id'], $admin['headers'], $member, $reader['headers']),
             'passNotValidNow' => $this->passBeforeItsWindow($reader['id'], $admin['headers'], $reader['headers']),
@@ -106,9 +104,6 @@ final class AccessFailureLimitTest extends AccessTestCase
 
         $this->assertSame($reason, $answered, 'The check is refused for this reason.');
         $as = $outcome === 'otherType' ? $this->lastKey : $reader['headers'];
-        if ($outcome === 'demonstration') {
-            $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/endDemonstration', headers: $admin['headers'])->assertStatus(200);
-        }
         $after = $this->check($member, $as);
         $this->assertSame($fails ? 429 : 200, $after->getStatusCode(), $fails ? 'A credential that belongs to nobody is a failure of the key.' : 'A refusal for a real credential is never a failure.');
     }
@@ -207,21 +202,6 @@ final class AccessFailureLimitTest extends AccessTestCase
         $this->check($code, $as)->assertStatus(200)->assertJsonPath('allowed', true);
 
         return $this->checked($code, $as);
-    }
-
-    /**
-     * Put a reader in a demonstration, check a member's code from it and give the reason.
-     *
-     * @param  array{id: string, key: string, headers: array<string, string>}  $reader  The reader.
-     * @param  array<string, string>  $admin  The admin's headers.
-     * @param  string  $member  A member's code.
-     */
-    private function inDemonstration(array $reader, array $admin, string $member): string
-    {
-        $endsAt = CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z');
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $admin)->assertStatus(200);
-
-        return $this->checked($member, $reader['headers']);
     }
 
     /**

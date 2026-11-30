@@ -44,15 +44,15 @@ use Psr\Clock\ClockInterface;
  * retired, drawn as their tree with each area's tools beneath it, or None; Reads, a tick for each type of
  * credential; and its Screen, a layout and named lines, or, for a type that states its layouts, one choice of
  * them. Beside them, as text, what the server works out or what is set elsewhere: its type, its status and
- * when it was last seen, its key, the version of its software with an update pending or not taken, the faults
- * it reports, and its demonstration. Every field is drawn disabled with the kit's sentence for a person who
+ * when it was last seen, its key, the version of its software with an update pending or not taken, and the
+ * faults it reports. Every field is drawn disabled with the kit's sentence for a person who
  * may not call changeHardware, and Location also for one who may not set the location or list the tools and
  * the areas, whose lists are then not read; the piece's place is then said in words. A retired piece has no
  * form: no Save, no More, and every field drawn disabled.
  *
  * More holds every act the piece's row held: Set up (a piece with no working key) and Replace key, whose
- * answers show the key once, each a whole page of its own; Revoke key, Install update and Start a
- * demonstration, each a form in a modal; End the demonstration and Delete, each behind its "are you sure".
+ * answers show the key once, each a whole page of its own; Revoke key and Install update, each a form in a
+ * modal; Delete, behind its "are you sure".
  * Each is drawn disabled with its words where the person may not make its call, Set up also while the
  * building network's setting is empty ({@see self::BUILDING_NETWORK}, read only where Set up is offered and
  * the person may read settings), and Install update while no release of the piece's type is on file (read
@@ -86,7 +86,7 @@ final readonly class ShowHardware
      */
     public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
-    /** The name Set up, Replace key, End the demonstration and Delete carry as a form, so their refusal is said on the page. */
+    /** The name Set up, Replace key and Delete carry as a form, so their refusal is said on the page. */
     public const string ACT_FORM = 'hardwareAct';
 
     /** What Back says where the page was not opened from the list. */

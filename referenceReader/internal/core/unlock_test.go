@@ -110,25 +110,6 @@ func TestAReadThatSaysOutOfServiceLocks(t *testing.T) {
 	}
 }
 
-func TestAReadThatNamesADemonstrationLocksAndNoneUnlocksInOne(t *testing.T) {
-	b, logged := unlockedBench(t, time.Hour)
-	b.checker.demo = "frontDoor"
-	b.after(15 * time.Second)
-	b.locked(t, "a demonstration")
-	if b.last().Demonstration != "frontDoor" || !strings.Contains(logged.String(), "why=demonstration") {
-		t.Fatalf("shown %+v, logged %s", b.last(), logged)
-	}
-	ons := len(slices.DeleteFunc(slices.Clone(b.latch.changes), func(on bool) bool { return !on }))
-	b.after(10 * time.Second)
-	b.after(10 * time.Second)
-	if now := len(slices.DeleteFunc(slices.Clone(b.latch.changes), func(on bool) bool { return !on })); now != ons || b.latch.on {
-		t.Fatal("the latch was switched on in a demonstration")
-	}
-	if err := b.machine.switchOn(); err == nil {
-		t.Fatal("switchOn did not refuse in a demonstration")
-	}
-}
-
 func TestEveryFailedHeartbeatLocksAtOnce(t *testing.T) {
 	for name, err := range map[string]error{
 		"noAnswer":     errors.New("no route to the server"),

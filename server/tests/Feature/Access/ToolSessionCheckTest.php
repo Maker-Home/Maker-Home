@@ -26,8 +26,8 @@ use Database\Fixtures\MembershipFixture;
  * The access check at a tool with its sessions (docs/design.md ACC-9, ACC-2 step 3, ACC-3, ACC-8), end to
  * end through `POST /access/check`, the clock stopped. Opening: an allowed check from hardware at a tool
  * opens a session in the tool's mode for its time and answers its id and seconds; at an area, from a key
- * with no hardware and from a person's token none opens and the answer is as before; a refused check and a
- * check in a demonstration open none. A second scan: on and off, the holder at the reader that opened it
+ * with no hardware and from a person's token none opens and the answer is as before; a refused check opens
+ * none. A second scan: on and off, the holder at the reader that opened it
  * scans off, asking no decider, so a holder suspended meanwhile still scans off, answered `sessionEnded`
  * and never allowed, recorded with that reason, no failure of the key; on only, the holder
  * extends it by the tool's time as it stands, and a refused extension leaves it as it was; anyone else,
@@ -68,15 +68,13 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $this->assertSame($before, $this->sessionCount());
     }
 
-    public function test_a_refused_check_and_a_check_in_a_demonstration_open_no_session(): void
+    public function test_a_refused_check_opens_no_session(): void
     {
         $tool = $this->tool();
         $reader = $this->readerAt($tool);
         $before = $this->sessionCount();
 
         $this->scan($this->states->lapsed(), $reader)->assertJsonPath('reason', 'membershipLapsed')->assertJsonPath('sessionId', '')->assertJsonPath('seconds', 0);
-        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor', 'endsAt' => CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z')], $this->manager['headers'])->assertStatus(200);
-        $this->scan($this->states->inGoodStanding(), $reader)->assertJsonPath('reason', 'keyInDemonstration')->assertJsonPath('sessionId', '');
 
         $this->assertSame($before, $this->sessionCount());
     }

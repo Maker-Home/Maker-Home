@@ -22,9 +22,6 @@ use Closure;
  * norm, at least {@see LEAST_HISTORY_DAYS}; and the factor by which a day's calls must pass that norm
  * to be counted as a security event.
  *
- * How many minutes a demonstration lasts where the admin who sets it gives no end (R576): from one
- * minute to a day, the furthest ahead any demonstration's end is set.
- *
  * The building's network (SEC-60): the addresses and ranges a key that names it works from, at most
  * {@see MOST_BUILDING_NETWORK_RANGES}, each as `192.0.2.1/24` or a single address. The list starts
  * empty, so no such key works until someone names the network on purpose, and it is not emptied while a
@@ -56,12 +53,6 @@ final readonly class IntegrationKeySettings
     /** The least factor the setting takes: below it an ordinary busy day would alert. */
     public const int LEAST_VOLUME_FACTOR = 2;
 
-    /** How many minutes a demonstration lasts where its end is not given. */
-    public const string DEMONSTRATION_MINUTES = 'keyDemonstrationMinutes';
-
-    /** The minutes until the setting is changed: two hours. */
-    public const int DEFAULT_DEMONSTRATION_MINUTES = 120;
-
     /** The addresses and ranges of the building's own network: a list of text. */
     public const string BUILDING_NETWORK_RANGES = 'buildingNetworkRanges';
 
@@ -79,7 +70,6 @@ final readonly class IntegrationKeySettings
             new SettingDeclaration(self::ADDRESS_KEEP_DAYS, SettingType::Integer, self::DEFAULT_ADDRESS_KEEP_DAYS),
             new SettingDeclaration(self::VOLUME_HISTORY_DAYS, SettingType::Integer, self::DEFAULT_VOLUME_HISTORY_DAYS),
             new SettingDeclaration(self::VOLUME_FACTOR, SettingType::Integer, self::DEFAULT_VOLUME_FACTOR),
-            new SettingDeclaration(self::DEMONSTRATION_MINUTES, SettingType::Integer, self::DEFAULT_DEMONSTRATION_MINUTES),
             new SettingDeclaration(self::BUILDING_NETWORK_RANGES, SettingType::Structured, []),
         ];
     }

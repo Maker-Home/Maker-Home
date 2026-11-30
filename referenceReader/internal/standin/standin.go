@@ -1,35 +1,28 @@
 // Package standin is the stand-in server's handler: it answers the reader's calls as the member system
 // does, for a bench with no member system and for the reader's tests. For the access check, the read of
 // who is calling and ending a tool's session it answers as the server does, field for field and refusal
-// for refusal. It does more where the server does not yet: it plays a class, out of service, a
-// demonstration, updates and health reports.
+// for refusal. It does more where the server does not yet: it plays a class, out of service, updates
+// and health reports.
 // It is a small test double, never part of the reader, and never guards anything.
 //
 // It holds one piece of hardware, a reader, as the server holds a hardware record (hardware.go): the
-// state read carries it whole, with the screen, the demonstration and the pace inside it, and it is
+// state read carries it whole, with the screen and the pace inside it, and it is
 // set up by a new key its bench page shows to scan, and revoked. With BeforeHardware it
 // answers the state read as the server did before hardware, with them at the top and no hardware.
-//
-// It does two different things, and they are kept apart.
 //
 // A scene (scenes.go) is the stand-in acting as a real server for one place: a door or a device, its
 // waiting screen and its service. The reader asks it about every scan and switches its latch on its
 // answer. It starts with the scene its options describe, and plays another when told to by its bench
-// page or by a scene card scanned at a reader that is not in a demonstration.
-//
-// A demonstration is the stand-in telling the reader to act: its state read names one, with when it
-// ends, and the reader plays it from internal/demonstration and asks nothing about a scan. It is set by
-// Demonstrate, the bench page, or Options.Demonstration, ends by itself at its end, and while it is
-// named every access check is answered with the reason demonstration.RefusalCode, as the server does.
+// page or by a scene card scanned at a reader.
 //
 // A device's session is the server's: the state read names it while it is open, a rescan by its holder
 // ends it (on and off) or extends it (on only), another person's scan is refused as in use, and it ends
 // by itself at its limit. Ending one is POST at paths.ToolSessions, answered as the server answers it.
 //
-// What a scene answers, by the scanned text, is the demonstration package's script (Play.Answer), and:
+// What a scene answers, by the scanned text, is its script (script.go), and:
 //   - "scene:<name>": plays that scene, and is refused with two lines that name it, so the reader's
 //     own screen confirms it. A name that is no scene is refused as such and changes nothing. A scene
-//     card never switches a latch on, and never starts a demonstration.
+//     card never switches a latch on.
 //   - "caller-<code>": that one check is refused as the server refuses a caller: permissionMissing,
 //     addressBlocked, addressNotAllowed, overLimit, malformed, requestTooLarge or noCredential.
 //
@@ -49,7 +42,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/paths"
 )
 
@@ -95,7 +87,7 @@ type Options struct {
 	// waiting screen names, and where that names none the hardware is nowhere.
 	Place string
 	// BeforeHardware answers the state read as the server did before hardware: no hardware, and the
-	// screen, the demonstration and expectedEverySeconds at the top.
+	// screen and expectedEverySeconds at the top.
 	BeforeHardware bool
 	// Names is which of the server's names the state read and the hardware are answered in. Left
 	// out, it is DefaultNames, the real server's.
@@ -104,25 +96,7 @@ type Options struct {
 	// NoHooks holds back the hook the stand-in otherwise posts to each reader whenever what its state
 	// read says changes, to show a change arriving by the heartbeat alone.
 	NoHooks bool
-
-	// Demonstration names the demonstration the state read tells the reader to play from the start,
-	// for DemonstrationFor, and empty for none. Any name of a demonstration's form is kept, as the
-	// server keeps it, so a test can name one the reader does not have.
-	Demonstration string
 }
-
-// DemonstrationFor is how long a demonstration lasts where nobody says, and LongestDemonstration the
-// longest it may be set for, as the server has them.
-const (
-	DemonstrationFor     = 2 * time.Hour
-	LongestDemonstration = 24 * time.Hour
-)
-
-// Screen is a waiting screen: a layout's name and its values, in order. A value is one line of text.
-type Screen = demonstration.Screen
-
-// Value is one named value of a screen.
-type Value = demonstration.Value
 
 // Heading is the heading every stand-in screen carries, so the reader's heading bar does not change
 // between them.
@@ -169,10 +143,7 @@ type Server struct {
 	mu sync.Mutex
 	// play is the scene playing, and script its answers and its session.
 	play   Scene
-	script *demonstration.Play
-	// demonstration is the demonstration the state read names, and empty for none, until ends.
-	demonstration string
-	ends          time.Time
+	script *script
 	// checks counts the access checks it has been sent.
 	checks      int
 	lastVersion string
@@ -211,8 +182,7 @@ func (s *Server) Ends() []EndHeard {
 	return append([]EndHeard(nil), s.endsHeard...)
 }
 
-// New makes a Server, playing the scene its options describe, and naming the demonstration they name
-// for DemonstrationFor.
+// New makes a Server, playing the scene its options describe.
 func New(o Options) *Server {
 	if o.Name == "" {
 		o.Name = "Stand-in reader"
@@ -227,13 +197,10 @@ func New(o Options) *Server {
 		o.Names = DefaultNames
 	}
 	started := o.started()
-	s := &Server{o: o, started: started, play: started, script: demonstration.NewPlay(started.Demonstration, "standIn"),
+	s := &Server{o: o, started: started, play: started, script: newScript(started),
 		readers: map[string]*heard{},
 		created: o.Now(), known: map[[32]byte]bool{}, revoked: map[[32]byte]bool{}}
 	s.orderedAt = s.created
-	if o.Demonstration != "" {
-		s.demonstration, s.ends = o.Demonstration, o.Now().Add(DemonstrationFor)
-	}
 	return s
 }
 
@@ -253,10 +220,10 @@ func (s *Server) playBy(name, by string) error {
 		scene = found
 	}
 	s.mu.Lock()
-	s.play, s.script = scene, demonstration.NewPlay(scene.Demonstration, "standIn")
+	s.play, s.script = scene, newScript(scene)
 	s.mu.Unlock()
 	s.o.Log.Info("the stand-in plays a scene", "scene", scene.Name, "by", by)
-	s.tell("screen", "inService", "unlockedUntil", "demonstration")
+	s.tell("screen", "inService", "unlockedUntil")
 	return nil
 }
 
@@ -265,48 +232,6 @@ func (s *Server) Playing() Scene {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.play.copied()
-}
-
-// Demonstrate names a demonstration in the state read for the time given, or for DemonstrationFor
-// where it is zero, and at most LongestDemonstration. An empty name ends the one named. A name that is
-// no demonstration of the reader's is refused, since an admin is offered only the reader's names.
-func (s *Server) Demonstrate(name string, lasts time.Duration) error {
-	if name != "" {
-		if _, ok := demonstration.Find(name); !ok {
-			return fmt.Errorf("there is no demonstration %q: the demonstrations are %s", name, strings.Join(demonstration.Names(), ", "))
-		}
-	}
-	if lasts <= 0 {
-		lasts = DemonstrationFor
-	}
-	lasts = min(lasts, LongestDemonstration)
-	defer s.tell("demonstration")
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.demonstration, s.ends = name, s.o.Now().Add(lasts)
-	if name == "" {
-		s.o.Log.Info("the stand-in no longer names a demonstration")
-		return nil
-	}
-	s.o.Log.Info("the stand-in tells the reader to play a demonstration", "demonstration", name, "endsAt", s.ends.UTC().Format(time.RFC3339))
-	return nil
-}
-
-// Demonstrating is the demonstration the state read names now, and when it ends, or empty for none.
-func (s *Server) Demonstrating() (string, time.Time) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.expireDemonstration()
-	return s.demonstration, s.ends
-}
-
-// expireDemonstration ends a demonstration whose time has passed, as the server does. It is called
-// with mu held.
-func (s *Server) expireDemonstration() {
-	if s.demonstration != "" && !s.o.Now().Before(s.ends) {
-		s.o.Log.Info("a demonstration ended by itself at its end", "demonstration", s.demonstration)
-		s.demonstration = ""
-	}
 }
 
 // Checks is how many access checks the stand-in has been sent.
@@ -320,7 +245,7 @@ func (s *Server) Checks() int {
 func (s *Server) OpenSession() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.script.Open(s.o.Now())
+	return s.script.open(s.o.Now())
 }
 
 // SetOutOfService marks what the stand-in plays out of service with a reason, or back in service with
@@ -465,14 +390,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	s.mu.Lock()
 	s.checks++
-	s.expireDemonstration()
-	demonstrating := s.demonstration
 	s.mu.Unlock()
-	if demonstrating != "" {
-		s.o.Log.Info("access check answered as one made in a demonstration", "demonstration", demonstrating, "readerVersion", version)
-		reply(w, answer{Reason: demonstration.RefusalCode, Line1: demonstration.InDemonstration[0], Line2: demonstration.InDemonstration[1]})
-		return
-	}
 	if name, ok := strings.CutPrefix(credential, SceneCard); ok {
 		reply(w, s.sceneCard(name))
 		return
@@ -496,7 +414,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 	s.mu.Lock()
 	given, isBadge := s.badge(credential)
 	if !isBadge {
-		given = answer(s.script.Answer(credential, s.o.Now()))
+		given = answer(s.script.answer(credential, s.o.Now()))
 	}
 	s.mu.Unlock()
 	if given.Reason == "outOfService" && play.OutOfService != "" {
@@ -613,9 +531,9 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	id := r.PathValue("id")
 	s.mu.Lock()
-	had, repeat := s.script.Had(id)
+	had, repeat := s.script.had(id)
 	if had && !repeat {
-		s.script.End(id)
+		s.script.end(id)
 		s.endsHeard = append(s.endsHeard, EndHeard{Session: id, Reason: reason, EndedAt: endedAt})
 	}
 	s.mu.Unlock()
@@ -629,7 +547,7 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 }
 
 // state answers the read of who is calling as the server does: the key's name and permissions, and the
-// hardware the key stands for, whole, with its screen, its demonstration, its service and its place
+// hardware the key stands for, whole, with its screen, its service and its place
 // inside it, and how often it expects to hear from the reader at the top. The hardware also says until
 // when the door is kept unlocked, unlockedUntil, null but in a scene that keeps it unlocked or under an
 // unlock not yet ended. With
@@ -642,25 +560,18 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.expireDemonstration()
 	play := s.play
 	held := []string{"access.access.check", "access.toolSession.end"}
 	if refusesChecks(r, play) {
 		held = []string{}
 	}
-	shown := map[string]any{"screen": Screen{}, "demonstration": nil}
+	shown := map[string]any{"screen": Screen{}}
 	every := play.ExpectedEvery
-	if s.demonstration != "" {
-		shown["demonstration"] = map[string]string{"name": s.demonstration, "endsAt": s.ends.UTC().Format(time.RFC3339)}
-		if every == 0 {
-			every = demoPace
-		}
-	}
 	if play.OutOfService != "" {
 		shown["inService"] = false
 		shown["outOfServiceReason"] = play.OutOfService
 	}
-	if screen := s.script.Waiting(s.o.Now()); screen != nil {
+	if screen := s.script.waiting(s.o.Now()); screen != nil {
 		shown["screen"] = *screen
 	}
 	state := map[string]any{"name": s.o.Name, "permissionsHeld": held}

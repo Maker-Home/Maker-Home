@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"makerhome/referenceReader/internal/demonstration"
 	"makerhome/referenceReader/internal/hooks"
 	"makerhome/referenceReader/internal/paths"
 	"makerhome/referenceReader/internal/release"
@@ -216,9 +215,8 @@ func ReaderNamed(key string) string {
 	return hex.EncodeToString(sum[:3])
 }
 
-// benchPage is the presenter's page: the demonstrations, one button each, and one to end it; then,
-// for a bench, the scenes the stand-in plays as a real server, the buttons for what a scene does not
-// say, and the cards to scan for each answer.
+// benchPage is the presenter's page: the scenes the stand-in plays as a real server, one button each,
+// the buttons for what a scene does not say, and the cards to scan for each answer.
 var benchPage = template.Must(template.New("bench").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stand-in server</title>
@@ -235,24 +233,15 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 </style>
 </head><body>
 <h1>Stand-in server</h1>
-<p>{{if .Demonstrating}}Demonstration now: <strong>{{.DemonstratingTitle}}</strong>, until {{.Ends}}.{{else}}No demonstration. Playing for real: <strong>{{.Playing.Title}}</strong>{{if .Playing.OutOfService}}, out of service ({{.Playing.OutOfService}}){{end}}{{if .Playing.RefuseCaller}}, refusing the reader as {{.Refusing}}{{end}}.{{end}}</p>
+<p>Playing: <strong>{{.Playing.Title}}</strong>{{if .Playing.OutOfService}}, out of service ({{.Playing.OutOfService}}){{end}}{{if .Playing.RefuseCaller}}, refusing the reader as {{.Refusing}}{{end}}.</p>
 <p>The reader asks about every ten seconds, so a change shows on its screen within about that, and a panel takes a few seconds more to draw it.</p>
 <h2>Hardware</h2>
 <p>{{.HardwareName}}: <strong>{{.HardwareState}}</strong>.{{if .KeyShown}} <a href="/bench/hardware">Its key is shown to scan.</a>{{end}}</p>
 <p>Setting the hardware up makes a new key and shows it, with this server's address, to hold up to the reader's scanner. Every earlier key is refused at once: the reader then says it is not set up, and takes the new key. Revoking the hardware refuses its key at once too.</p>
 <form method="post" action="/bench/hardware" style="display:inline"><button type="submit">Set up</button></form>
 <form method="post" action="/bench/revoke" style="display:inline"><button type="submit">Revoke</button></form>
-<h2>Demonstrations</h2>
-<p>The reader plays a demonstration itself. It never unlocks anything, its screens look like the real ones, and it answers each card from the demonstration and asks the server nothing. It lasts two hours unless you end it.</p>
-{{range .Demonstrations}}<form method="post" action="/bench/demonstration" class="scene{{if eq .Name $.Demonstrating}} playing{{end}}">
-<input type="hidden" name="name" value="{{.Name}}">
-<button type="submit">{{.Title}}</button>{{if eq .Name $.Demonstrating}} Playing now{{end}}
-<div>{{.Shows}}</div>
-</form>
-{{end}}
-<form method="post" action="/bench/demonstration"><input type="hidden" name="name" value=""><button type="submit">End the demonstration</button></form>
-<h2>For a bench: what the stand-in plays for real</h2>
-<p>Outside a demonstration the reader asks the stand-in about every scan and switches its relay on the answer. A scene card does the same as these buttons.</p>
+<h2>Scenes</h2>
+<p>The reader asks the stand-in about every scan and switches its relay on the answer. A scene card does the same as these buttons.</p>
 {{range .Scenes}}<form method="post" action="/bench/scene" class="scene{{if eq .Name $.Playing.Name}} playing{{end}}">
 <input type="hidden" name="scene" value="{{.Name}}">
 <button type="submit">{{.Title}}</button>{{if eq .Name $.Playing.Name}} Playing now{{end}}
@@ -308,23 +297,13 @@ func (s *Server) pages(mux *http.ServeMux) {
 			}
 		}
 		playing := s.Playing()
-		named, ends := s.Demonstrating()
-		found, _ := demonstration.Find(named)
 		s.mu.Lock()
 		hardwareState, keyShown := stateWords[s.hardwareState()], s.newest != ""
 		s.mu.Unlock()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = benchPage.Execute(w, map[string]any{"Playing": playing, "Refusing": refusing[playing.RefuseCaller], "Scenes": Scenes(), "Cards": cards,
-			"Demonstrations": demonstration.All(), "Demonstrating": named, "DemonstratingTitle": found.Title, "Ends": ends.Local().Format("15:04"),
 			"HardwareName": HardwareName, "HardwareState": hardwareState, "KeyShown": keyShown})
-	})
-	mux.HandleFunc("POST /bench/demonstration", func(w http.ResponseWriter, r *http.Request) {
-		if err := s.Demonstrate(r.PostFormValue("name"), 0); err != nil {
-			http.Error(w, err.Error(), http.StatusNotFound)
-			return
-		}
-		http.Redirect(w, r, "/bench", http.StatusSeeOther)
 	})
 	mux.HandleFunc("POST /bench/scene", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.playBy(r.PostFormValue("scene"), "the bench page"); err != nil {

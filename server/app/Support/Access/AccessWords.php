@@ -148,7 +148,6 @@ final readonly class AccessWords
             AccessReason::OutsideHours => $opensAt === null
                 ? new AccessLines('Outside hours', 'Ask an admin')
                 : new AccessLines('Outside hours', self::from($opensAt, $now ?? throw new \LogicException('When the place opens is worded against the moment of the check.'))),
-            AccessReason::KeyInDemonstration => new AccessLines('Demonstration only', 'Nobody is let in'),
             AccessReason::OutOfService => new AccessLines('Out of service', $why === '' ? 'Ask an admin' : $why),
             AccessReason::InUse => new AccessLines('In use', 'Try again later'),
             AccessReason::PassNotValidNow => $opensAt === null

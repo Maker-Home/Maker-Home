@@ -79,23 +79,13 @@ func TestAStandInClosedLocksTheDoorWithinTheDeadline(t *testing.T) {
 	}
 }
 
-func TestOutOfServiceAndADemonstrationKeepTheDoorLockedThoughTheServerSaysUnlocked(t *testing.T) {
+func TestOutOfServiceKeepsTheDoorLockedThoughTheServerSaysUnlocked(t *testing.T) {
 	r := inScene(t, unlockedScene)
 	r.unlockedNow()
 	r.stand.SetOutOfService("Closed for a private event")
 	r.waitForState(plugins.OutOfService)
 	if r.latchOnWithin(400 * time.Millisecond) {
 		t.Fatal("the latch was on out of service")
-	}
-	r.stand.SetOutOfService("")
-	r.unlockedNow()
-	if err := r.stand.Demonstrate("frontDoor", 0); err != nil {
-		t.Fatal(err)
-	}
-	r.waitFor("the demonstration", func(s plugins.Status) bool { return s.Demonstration == "frontDoor" })
-	on := r.everOn.Load()
-	if r.latchOnWithin(400*time.Millisecond) || r.everOn.Load() != on {
-		t.Fatal("the latch was on in a demonstration")
 	}
 }
 

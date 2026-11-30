@@ -5,6 +5,6 @@
 bool askMakerHome(const Situation &s) { return s.makerHomeAskable; }
 
 uint8_t openForMakerHome(const Situation &s, MakerHomeAnswer answer, uint8_t openFor) {
-  if (answer != MH_ALLOWED || s.outOfService || s.demonstration) return 0;
+  if (answer != MH_ALLOWED || s.outOfService) return 0;
   return openFor;
 }

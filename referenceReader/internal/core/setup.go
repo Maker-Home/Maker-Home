@@ -269,8 +269,7 @@ func (m *Machine) server() string {
 //
 // After that hour a key is taken only by a reader that is not set up, checked at its own server, or at
 // the server the key names where the reader belongs to none. A reader that belongs to another server
-// uses nothing from the key, and one whose key works, is in a demonstration, or cannot reach its
-// server, changes nothing.
+// uses nothing from the key, and one whose key works, or cannot reach its server, changes nothing.
 //
 // Where the key is to be checked, a Wi-Fi network it carries is handed to root to join first, and a
 // key that then cannot reach its server is held while the reader joins the network, and checked again
@@ -298,14 +297,14 @@ func (m *Machine) takeKey(now time.Time, key, named, network string) {
 		at, keep = named, named
 	}
 	if !open {
-		if m.checker == nil && m.demo == "" {
+		if m.checker == nil {
 			m.lookForKey(now)
 		}
-		if m.checker != nil && m.demo == "" && m.cannotReach() {
+		if m.checker != nil && m.cannotReach() {
 			m.notTaken(now, cannotReachOwn, "a key was scanned after the first hour at a reader whose key cannot reach its server, and changed nothing: it keeps its key")
 			return
 		}
-		if m.checker != nil || m.demo != "" {
+		if m.checker != nil {
 			m.notTaken(now, setUpClosed, "a key was scanned after the first hour at a reader whose key works, and changed nothing")
 			return
 		}
@@ -435,14 +434,13 @@ func (m *Machine) joinNetwork(now time.Time, code string) bool {
 
 // changeOver leaves what the reader held with its old key, once a key taken in the first hour replaces
 // it, whether or not the old key still worked: a session open is ended, told to the old server where
-// the reader still holds a key for it, a demonstration is left, and the latch goes off, which locks a
-// door kept unlocked. What the old server said is forgotten, its waiting screen included, so the state
-// is read afresh, and where the server changed, so are the ends of sessions the old one was not told.
+// the reader still holds a key for it, and the latch goes off, which locks a door kept unlocked. What
+// the old server said is forgotten, its waiting screen included, so the state is read afresh, and
+// where the server changed, so are the ends of sessions the old one was not told.
 func (m *Machine) changeOver(now time.Time, newServer bool) {
 	if m.sessionID != "" {
 		m.tellServerEnded(now, m.sessionID, EndStopped)
 	}
-	m.leaveDemonstration("a key was taken in the first hour")
 	m.latchOff()
 	if newServer {
 		m.unsent = nil

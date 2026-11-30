@@ -98,7 +98,7 @@ How the reference reader for an Arduino is written, for the people who write it 
 - The key travels in `MH-Integration-Key`, and every call names the program as `door-reader/<version>`.
 - The access check is `POST /api/v1/access/check` with the card's number and the action `start`. The board reads `allowed` and nothing else. Only a 200 whose `allowed` is true opens the door, for `openSeconds`.
 - A check is sent once and has 5 seconds to be answered. It is never sent again by itself.
-- While the last answered state read says the door is out of service, or names a demonstration, no card opens the door. The server is still asked, so its access record stays whole.
+- While the last answered state read says the door is out of service, no card opens the door. The server is still asked, so its access record stays whole.
 
 ## The server's refusals
 
@@ -110,10 +110,10 @@ How the reference reader for an Arduino is written, for the people who write it 
 
 ## Unlocking
 
-- The state read is `GET /api/v1/integrationKeys/current`, and it is the heartbeat. The board reads `heartbeatIntervalSeconds`, and inside `hardware` its `state`, `unlockedUntil`, `inService`, `demonstration` and `settings`, and ignores the rest.
+- The state read is `GET /api/v1/integrationKeys/current`, and it is the heartbeat. The board reads `heartbeatIntervalSeconds`, and inside `hardware` its `state`, `unlockedUntil`, `inService` and `settings`, and ignores the rest.
 - It reads its state at least twice in the heartbeat's time, never more often than every 10 seconds, and once a minute until the time is known. A read that fails is tried again after 10 seconds.
 - The board has no clock. The time left of an unlock is `unlockedUntil` less the `Date` line of the same answer. Where it is above zero, the board holds the lock on.
-- The hold ends at the first of: the time left running out, counted by the board's own timer; a state read that gives no time left, says out of service or names a demonstration; and 20 seconds after the last answered state read.
+- The hold ends at the first of: the time left running out, counted by the board's own timer; a state read that gives no time left or says out of service; and 20 seconds after the last answered state read.
 - A state read or a check that fails locks at once. While the door is held, the state is read every 15 seconds.
 - A card shown while the door is held is checked and answered as always. A refusal does not lock.
 - Nothing about a hold is kept with the power off. After a restart the door is locked until the first answered read.
@@ -151,7 +151,6 @@ How the reference reader for an Arduino is written, for the people who write it 
 ## What it does not do
 
 - It is for a door. It is located at an area, never at a tool: it opens no session and has no Done button.
-- It plays no demonstration. A demonstration keeps the door locked until it ends.
 - It takes no update from the server. A new version is flashed through the serial header.
 - It shows none of the words the server sends.
 - It keeps no list of cards for when the network is down.
@@ -186,7 +185,7 @@ In order:
 - The settings: a whole set; each name null, left out and of the wrong type; every pin from 0 to 21; two names on one pin and a light on the lock's pin; each level; `openSeconds` at its ends; a name the board does not know.
 - The body of `/setUp`: the key and the server read; either left out, empty, too long, or with a space or a control character.
 - A moment and a `Date` line read to the same count of seconds, and the time left between them.
-- Whether the server is asked and whether the door opens: each answer, no key, out of service and a demonstration.
+- Whether the server is asked and whether the door opens: each answer, no key and out of service.
 - The lock: no path that switches it on without an off time; a hold ended by each of its ends; a flash that never moves the lock's pin.
 - The store, against a pretend memory that can cut the power after any count of writes, leaving the byte being written untouched, erased or half written. After each cut the store starts again, and must be sound and hold the old set whole or the new set whole: never a mixture and never nothing. This is done for a change of settings, a new key and server, the first write onto an empty board, and a write cut during a write that follows a cut.
 - `tests/benchServer.py` is a small server for a bench. It answers the three calls over plain HTTP as the server does and takes any key, and its page allows, refuses, unlocks, changes the settings and sets a board up. It is never used at a door.

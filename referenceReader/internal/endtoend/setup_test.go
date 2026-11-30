@@ -233,21 +233,6 @@ func TestInTheFirstHourAReaderWhoseKeyWorksTakesANewKeyAndReadsItsStateWithIt(t 
 	r.neverShown(s, key)
 }
 
-func TestInADemonstrationAKeyChangesNothing(t *testing.T) {
-	s := &settingUp{key: "benchKey"}
-	r := demonstrating(t, "laserFree", s.rig)
-	r.scan(benchKeyForm)
-	already := r.waitFor("set-up closed", func(st plugins.Status) bool { return st.Reason == "setUpClosed" })
-	if already.Demonstration != "laserFree" {
-		t.Fatalf("shown %+v", already)
-	}
-	r.waitFor("the laser again", func(st plugins.Status) bool { return st.State == plugins.Ready && st.Demonstration == "laserFree" })
-	if r.stand.Checks() != 0 || r.everOn.Load() != 0 || s.current() != "benchKey" {
-		t.Fatalf("checks %d, latch on %d times", r.stand.Checks(), r.everOn.Load())
-	}
-	r.neverShown(s, benchKeyForm)
-}
-
 func TestAReaderWhoseKeyIsReplacedOrRevokedIsNotSetUpAndTakesTheNewKey(t *testing.T) {
 	s := &settingUp{key: "benchKey"}
 	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
@@ -285,7 +270,7 @@ func TestAReaderWhoseKeyIsReplacedOrRevokedIsNotSetUpAndTakesTheNewKey(t *testin
 	r.neverShown(s, first, second)
 }
 
-func TestTheStateReadInEitherFormGivesTheSameScreensAndDemonstration(t *testing.T) {
+func TestTheStateReadInEitherFormGivesTheSameScreens(t *testing.T) {
 	for _, before := range []bool{false, true} {
 		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), BeforeHardware: before}, "benchKey", "")
 		ready := r.waitForState(plugins.Ready)
@@ -297,14 +282,7 @@ func TestTheStateReadInEitherFormGivesTheSameScreensAndDemonstration(t *testing.
 			t.Fatalf("before hardware %v: shown %+v", before, out)
 		}
 		r.stand.SetOutOfService("")
-		if err := r.stand.Demonstrate("printer", 0); err != nil {
-			t.Fatal(err)
-		}
-		r.waitFor("the printer's demonstration", func(st plugins.Status) bool { return st.Demonstration == "printer" && st.State == plugins.Ready })
-		if err := r.stand.Demonstrate("", 0); err != nil {
-			t.Fatal(err)
-		}
-		r.waitFor("checking again", func(st plugins.Status) bool { return st.Demonstration == "" && st.Screen.Layout == "device" })
+		r.waitFor("back in service", func(st plugins.Status) bool { return st.State == plugins.Ready && st.Screen.Layout == "device" })
 		r.stop()
 	}
 }
@@ -436,14 +414,6 @@ func TestTheWholeReaderWorksAgainstTheServerInEachOfItsNames(t *testing.T) {
 			t.Fatalf("names %d: latch on %v, shown %+v", c.names, r.latch.IsOn(), allowed)
 		}
 		r.waitForState(plugins.Ready)
-		if err := r.stand.Demonstrate("printer", 0); err != nil {
-			t.Fatal(err)
-		}
-		r.waitFor("the printer's demonstration", func(st plugins.Status) bool { return st.Demonstration == "printer" && st.State == plugins.Ready })
-		if err := r.stand.Demonstrate("", 0); err != nil {
-			t.Fatal(err)
-		}
-		r.waitFor("checking again", func(st plugins.Status) bool { return st.Demonstration == "" && st.State == plugins.Ready })
 		r.stand.Revoke()
 		r.waitForState(plugins.NotSetUp)
 		r.stop()

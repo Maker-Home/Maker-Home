@@ -13,8 +13,8 @@ use App\Support\Refusal;
 
 /**
  * List the hardware (docs/design.md D38, INT-14, HW-5): every piece the caller may see, by name, retired
- * ones included, each with where it is located, where it stands, when it was last seen, what it shows and
- * its demonstration. An area's steward is given the hardware of their own area and of every area inside
+ * ones included, each with where it is located, where it stands, when it was last seen and what it
+ * shows. An area's steward is given the hardware of their own area and of every area inside
  * it alone, from the one query a piece's place in the list reads too
  * ({@see HardwareList}). The Hardware page reads it when it opens and again every few seconds while it is open.
  */
