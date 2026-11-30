@@ -10,6 +10,7 @@ use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\SeenClasses;
 use App\Support\PublicId;
 
@@ -19,12 +20,16 @@ use App\Support\PublicId;
  * (guardian, household adult, payer, student), with the caller's limits, a course limit among them, and the
  * scopes of their token; a token issued for one record (a link's, a hand-over's) reaches its own subject. A call that names a person, by its path or by its body, asks it here and nowhere else,
  * and gets the same answer for a person it may not read as for an id that names nobody. The answer is kept for
- * the request's caller, so a person asked about twice is worked out once.
+ * the request's caller, so a person asked about twice is worked out once. Within a request that only reads
+ * ({@see RequestMemo}), a person a page already read is not read again by id ({@see self::known()}).
  */
 final readonly class PersonReads
 {
     /** The permissions that read a person: the every-record key and its mine twin. */
     public const array KEYS = [Permission::MembersPersonView, Permission::MembersPersonMineView];
+
+    /** Where a person read for a request is kept, by public id. */
+    private const string PERSON = self::class.'::person';
 
     /**
      * @param  RecordReach  $reach  The permission function, asked without stamping a use.
@@ -33,12 +38,27 @@ final readonly class PersonReads
      *                                     answers records too, as the permission function does, it is the one asked
      *                                     in place of `$reach`, so the person check and the rest of the request ask
      *                                     one answer.
+     * @param  RequestMemo  $memo  Keeps the people a request that only reads has read already.
      */
     public function __construct(
         private RecordReach $reach,
         private SeenClasses $seen,
         private PermissionAnswer $classes,
+        private RequestMemo $memo,
     ) {}
+
+    /**
+     * Note the people a page has read, so that asking about one of them by id within a request that only reads
+     * looks nobody up again.
+     *
+     * @param  list<Person>  $people  The people, as read.
+     */
+    public function known(array $people): void
+    {
+        foreach ($people as $person) {
+            $this->memo->put(self::PERSON, $person->public_id, $person);
+        }
+    }
 
     /**
      * Whether the caller may address the person.
@@ -67,9 +87,14 @@ final readonly class PersonReads
         if ($this->seen->holdsForEvery($caller, Permission::MembersPersonView, false, fn (): bool => $this->reach()->holdsForEveryRecordUnstamped($caller, Permission::MembersPersonView) === true)) {
             return true;
         }
-        $person = Person::query()->where('public_id', $personId->value)->first();
+        $read = static fn (): ?Person => Person::query()->where('public_id', $personId->value)->first();
+        $person = $this->memo->one(self::PERSON, $personId->value, $read);
+        // A record a step changed and did not save is read again.
+        if ($person instanceof Person && $person->isDirty()) {
+            $person = $read();
+        }
 
-        return $person !== null && $this->reaches($caller, $person);
+        return $person instanceof Person && $this->reaches($caller, $person);
     }
 
     /**

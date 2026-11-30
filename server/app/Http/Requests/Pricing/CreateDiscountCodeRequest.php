@@ -14,7 +14,6 @@ use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
-use App\Support\Contract\PersonCheckedByOperation;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\Millionths;
 use App\Support\Pricing\NewDiscountCode;
@@ -26,7 +25,6 @@ use Illuminate\Validation\Validator;
  * exactly one of an amount and a share, and its limits, each left out for none. Numbers are taken only as
  * JSON numbers.
  */
-#[PersonCheckedByOperation('forPersonId', 'A code kept for one person names whom it is for; making it acts on the codes, not on the person, and was never asked about them.')]
 #[NamedInput('amountOff', 'moneyInput')]
 #[Describes('The code a payer types: six to forty letters, digits and dashes, since a short code is soon guessed. It is kept in capitals, so it may be typed in any case.', field: 'code')]
 #[Describes('What the code is, as a line it takes something off says it.', field: 'words')]

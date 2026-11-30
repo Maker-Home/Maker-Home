@@ -22,12 +22,14 @@ use App\Support\Pricing\ClaimingOrder;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 
 /**
  * The operations on discount codes (docs/design.md PAY-17, R187): listDiscountCodes and readDiscountCode
  * under the permission to view them, createDiscountCode and changeDiscountCode under the permission to
  * manage them, and releaseDiscountCodeClaim under the permission to manage them with a recent reauthentication, each
- * answered as it declares, refusing a field it does not declare and an id it does not know. What a code
+ * answered as it declares, refusing a field it does not declare and an id it does not know, a person the
+ * caller may not view among them. What a code
  * takes off is never changed; it can be ended at once and is never begun again; its uses are counted from
  * its claims that count, and read with them.
  */
@@ -35,7 +37,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 {
     public function test_a_code_is_made_in_capitals_audited_and_answered_as_declared(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete, Permission::MembersPersonView]);
         $member = $this->people->person();
         $typed = 'spring-'.strtolower(bin2hex(random_bytes(4)));
 
@@ -78,7 +80,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
     public function test_a_code_is_never_made_or_changed_for_a_person_merged_into_another(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete, Permission::MembersPersonView]);
         $kept = $this->people->person();
         $merged = $this->people->person();
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -93,6 +95,25 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame($before, DB::table('discount_codes')->count());
         $this->assertNull($this->stored(DiscountCode::class)->whereKey($code->id)->firstOrFail()->for_person_id);
         $this->callOperationFromRead('PATCH', '/api/v1/discountCodes/'.$code->public_id, ['forPersonId' => $kept->public_id], $as)->assertStatus(200)->assertJsonPath('forPersonId', $kept->public_id);
+    }
+
+    public function test_a_code_for_a_person_the_caller_may_not_view_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
+        $member = $this->people->person();
+        $code = $this->pricing->shareCode();
+        $before = DB::table('discount_codes')->count();
+        $made = fn (string $personId): TestResponse => $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => 'FOR-'.bin2hex(random_bytes(4)), 'words' => 'Off', 'shareOffMillionths' => 1, 'forPersonId' => $personId], $as);
+        $changed = fn (string $personId): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/discountCodes/'.$code->public_id, ['forPersonId' => $personId], $as);
+
+        foreach (['making a code' => $made, 'changing a code' => $changed] as $what => $call) {
+            $out = $call($member->public_id);
+            $none = $call($this->unknownId()->value);
+            $out->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['forPersonId']]]);
+            $this->assertSame([$none->getStatusCode(), $none->json()], [$out->getStatusCode(), $out->json()], "{$what}: a person out of reach is answered as an id that names nobody.");
+        }
+        $this->assertSame($before, DB::table('discount_codes')->count());
+        $this->assertNull($this->stored(DiscountCode::class)->whereKey($code->id)->firstOrFail()->for_person_id);
     }
 
     public function test_a_code_ended_now_is_refused_at_the_next_quote_and_claim_and_never_begun_again(): void

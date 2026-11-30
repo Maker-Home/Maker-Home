@@ -13,6 +13,7 @@ use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Support\Api\RequestMemo;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
@@ -29,20 +30,29 @@ use Psr\Clock\ClockInterface;
  * what a person under 18 sees (D187, R75). A guardian and their child each hold a relationship to the
  * other while the child is under 18 as {@see Minors} decides it, by the date of birth, else the age saved
  * on them, else the band a plan added them as, and neither after (AGE-7).
+ *
+ * Within a request that only reads ({@see RequestMemo}), the relationships between two people are read once:
+ * those a page read for many people at once answer each later question about one of them, so a page whose
+ * every row is checked against its caller costs the same for one row as for thirty.
  */
 final readonly class PersonRelationshipReader implements PersonRelationships
 {
+    /** Where the relationships between two people are kept within a request, by the two people's row keys. */
+    private const string BETWEEN = self::class.'::between';
+
     /**
      * @param  PersonRecords  $people  Finds the caller's person.
      * @param  PersonAges  $ages  Who is an adult on a household's account, by a recorded date of birth.
      * @param  Minors  $minors  Who is under 18, for a guardian's tie.
      * @param  ClockInterface  $clock  The time now.
+     * @param  RequestMemo  $memo  Keeps the relationships read within a request that only reads.
      */
     public function __construct(
         private PersonRecords $people,
         private PersonAges $ages,
         private Minors $minors,
         private ClockInterface $clock,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -54,6 +64,19 @@ final readonly class PersonRelationshipReader implements PersonRelationships
      */
     #[\Override]
     public function between(Person $caller, Person $subject): array
+    {
+        /** @var list<Relationship> */
+        return $this->memo->one(self::BETWEEN, $caller->id.'/'.$subject->id, fn (): array => $this->read($caller, $subject));
+    }
+
+    /**
+     * The relationships that hold between two people, read from the records.
+     *
+     * @param  Person  $caller  The caller's person, as the asker read it.
+     * @param  Person  $subject  The person the record belongs to.
+     * @return list<Relationship>
+     */
+    private function read(Person $caller, Person $subject): array
     {
         if ($subject->isMerged() || $caller->isMerged()) {
             return [];
@@ -135,6 +158,9 @@ final readonly class PersonRelationshipReader implements PersonRelationships
                 $relationships[] = Relationship::Child;
             }
             $answers[$subject->id] = $relationships;
+        }
+        foreach ($answers as $key => $relationships) {
+            $this->memo->put(self::BETWEEN, $caller->id.'/'.$key, $relationships);
         }
 
         return $answers;

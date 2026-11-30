@@ -8,7 +8,6 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Events\EventInstructors;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
-use App\Support\Contract\PersonCheckedByOperation;
 use App\Support\InstructorPay\PayTerms;
 use Illuminate\Validation\Validator;
 
@@ -17,7 +16,6 @@ use Illuminate\Validation\Validator;
  * (docs/design.md INS-3): the type and what it needs, and the shares, all sent whole in place of what the
  * class had. Shares left out are equal parts.
  */
-#[PersonCheckedByOperation('shares.*.personId', 'Each share names whom the event\'s pay goes to; setting it acts on the event, not on the person, and was never asked about them.')]
 #[Describes(PayArrangementFields::TYPE_WORDS, field: 'type', checkedBeyondRules: true)]
 #[Describes(PayArrangementFields::AMOUNT_WORDS, field: 'amount')]
 #[Describes('A count of minor units, nothing or more.', field: 'amount.amount')]

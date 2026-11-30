@@ -20,9 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
  * list of blocks from registering under the list's own filters, the newest made first. The blocks on either
  * side are those beside it on the list's own pages, each named by what the list's row shows of it, its
  * person's name and the missed class; every type of caller the list answers steps through it, across a page; a
- * block the filters keep out holds its place; a caller who may name some people and not others steps through
- * their blocks alone; every caller the list refuses is refused in the same words and counted the same, the
- * path's block refused as reading it refuses it; and the call takes the list's filters and nothing else. Each
+ * block the filters keep out holds its place; a caller who holds the list's permission alone steps through
+ * every block, whoever its person is, since a block is read by its own permission; every caller the list
+ * refuses is refused in the same words and counted the same, and an id that names nothing as reading it is;
+ * and the call takes the list's filters and nothing else. Each
  * test makes blocks by missed classes, so each takes more than two seconds.
  */
 #[Group('slow')]
@@ -100,18 +101,17 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         $this->assertSame([null, null, 0, false], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('totalSize'), $nobody->json('inList')], 'Kept to a person on no record, the list holds nothing.');
     }
 
-    public function test_a_caller_who_may_name_some_people_steps_through_their_blocks_alone(): void
+    public function test_a_caller_who_holds_the_lists_permission_alone_steps_through_every_block_whoever_its_person_is(): void
     {
-        [$theirs, $other, $newest] = $this->blocks(3);
-        [, $own] = $this->signedIn([Permission::EventsRegistrationBlockView], person: $this->personOf($theirs));
+        $made = $this->blocks(3);
+        [, $own] = $this->signedIn([Permission::EventsRegistrationBlockView], person: $this->personOf($made[0]));
 
-        $this->assertSame([$theirs->public_id], $this->listed('', $own), 'The list gives the person their own block alone.');
-        $placed = $this->callOperation('GET', $this->path($theirs->public_id), headers: $own)->assertStatus(200);
-        $this->assertSame([null, null, 1, 1, true], [$placed->json('previous'), $placed->json('next'), $placed->json('place'), $placed->json('totalSize'), $placed->json('inList')], 'No block of a person they may not name is a neighbor or counted.');
-        foreach ([$other, $newest] as $hidden) {
-            $read = $this->read($hidden, $own)->assertStatus(403);
-            $this->assertSame($read->json(), $this->callOperation('GET', $this->path($hidden->public_id), headers: $own)->json(), 'Another person\'s block is refused as reading it is.');
-        }
+        $walked = $this->assertStepsAsListed('/api/v1/registrationBlocks', $this->path(...), $own, $this->ids($made), 'the list\'s permission alone');
+
+        $this->assertSame(array_reverse($this->ids($made)), array_slice($walked, 0, 3), 'Another person\'s block is a neighbor and counted, as the list gives it.');
+        $placed = $this->callOperation('GET', $this->path($made[1]->public_id), headers: $own)->assertStatus(200);
+        $this->assertSame([$this->personOf($made[2])->public_id, $this->personOf($made[0])->public_id], [$this->read($made[2], $own)->json('person.id'), $this->read($made[0], $own)->json('person.id')]);
+        $this->assertNotSame('', (string) $placed->json('previous.name'), 'A neighbor is named by its person, whoever they are.');
     }
 
     public function test_every_caller_the_list_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
@@ -145,20 +145,21 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         }
     }
 
-    public function test_the_paths_block_is_refused_as_reading_it_refuses_it_and_as_an_id_that_names_nothing(): void
+    public function test_the_paths_block_is_answered_as_reading_it_answers_it_and_an_id_that_names_nothing_is_refused_as_reading_one(): void
     {
         [$block] = $this->blocks(1);
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView]);
-        $before = $this->refusalsCounted();
-        $read = $this->read($block, $blind)->assertStatus(403);
-        $countedByRead = $this->refusalsCounted() - $before;
-        $placed = $this->callOperation('GET', $this->path($block->public_id), headers: $blind);
-        $unknown = $this->callOperation('GET', $this->path($this->unknownId()->value), headers: $blind);
+        [, $own] = $this->signedIn([Permission::EventsRegistrationBlockView]);
+        $unknown = $this->unknownId()->value;
 
-        $this->assertSame([], $this->listed('', $blind), 'The list gives them no block.');
-        $this->assertSame($read->json(), $placed->json(), 'Refused as reading the block refuses it.');
-        $this->assertSame($read->json(), $unknown->json(), 'And as an id that names nothing.');
-        $this->assertSame(2 * $countedByRead, $this->refusalsCounted() - $before - $countedByRead, 'Each counted as reading it is.');
+        $this->read($block, $own)->assertStatus(200);
+        $this->callOperation('GET', $this->path($block->public_id), headers: $own)->assertStatus(200)->assertJsonPath('inList', true);
+        $before = $this->refusalsCounted();
+        $read = $this->read($unknown, $own)->assertStatus(404);
+        $countedByRead = $this->refusalsCounted() - $before;
+        $placed = $this->callOperation('GET', $this->path($unknown), headers: $own);
+
+        $this->assertSame([$read->getStatusCode(), $read->json()], [$placed->getStatusCode(), $placed->json()], 'An id that names nothing is refused as reading it is.');
+        $this->assertSame($countedByRead, $this->refusalsCounted() - $before - $countedByRead, 'And counted as reading it is.');
     }
 
     public function test_an_unknown_block_is_not_found_and_the_read_takes_the_lists_filters_alone(): void

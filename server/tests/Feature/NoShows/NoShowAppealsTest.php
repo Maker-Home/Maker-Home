@@ -43,10 +43,10 @@ use Tests\Support\Audit\AuditedModelCensus;
 final class NoShowAppealsTest extends NoShowAppealsTestCase
 {
     /** How many statements the history of a person's no-shows takes, whatever its length. */
-    private const int HISTORY_STATEMENTS = 37;
+    private const int HISTORY_STATEMENTS = 36;
 
     /** How many statements reading an appeal takes, whatever the person's history. */
-    private const int READ_STATEMENTS = 39;
+    private const int READ_STATEMENTS = 36;
 
     public function test_the_person_appeals_once_and_the_appeal_waits_is_announced_without_its_words_and_lifts_nothing(): void
     {

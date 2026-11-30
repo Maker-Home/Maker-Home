@@ -230,6 +230,8 @@ final readonly class PersonViews
         }
         $plans = $this->plans->plansNow(array_values($memberships));
         $seen = $people === [] ? [] : $this->many->visibleClassesOfMany($caller, $people);
+        // Each row is checked against its caller as it is written: the people are not read again to do it.
+        $this->reads->known($people);
         // A person the caller sees nothing private of, as an instructor sees a student, is read no further.
         $nameOnly = static fn (Person $person): bool => ($seen[$person->public_id] ?? []) === [];
         // What a row says beyond the name is read for the page at once, of the people it is read of.

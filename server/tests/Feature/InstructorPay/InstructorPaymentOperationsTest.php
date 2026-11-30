@@ -85,6 +85,11 @@ final class InstructorPaymentOperationsTest extends InstructorPaymentsTestCase
         $unknown = $this->unknownId()->value;
         $this->assertFieldRefused($this->record($teacher, [$approved, $unknown], $as), 'unknownReference', 'earningIds.1');
         $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['personId' => $this->unknownId()->value]), 'unknownReference', 'personId');
+        [, $blind] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorPaymentCreate]);
+        $outOfReach = $this->record($teacher, [$approved], $blind);
+        $this->assertFieldRefused($outOfReach, 'unknownReference', 'personId');
+        $none = $this->record($teacher, [$approved], $blind, ['personId' => $this->unknownId()->value]);
+        $this->assertSame([$none->getStatusCode(), $none->json()], [$outOfReach->getStatusCode(), $outOfReach->json()], 'An instructor the caller may not view is answered as an id that names nobody.');
         $refused = $this->record($teacher, [$approved, $waiting, $theirs], $as)->assertStatus(409)->assertJsonPath('error.code', 'earningNotPayable')
             ->assertJsonPath('error.message', 'You can only record a payment for approved lines of this instructor that are not paid yet.');
         $this->assertSame(['earningIds.1', 'earningIds.2'], array_keys((array) $refused->json('error.fields')));

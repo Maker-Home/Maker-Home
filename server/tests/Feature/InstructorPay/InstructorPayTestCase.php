@@ -77,13 +77,14 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
     }
 
     /**
-     * An admin who sets and reads arrangements and reads every course and event, and the header that names them.
+     * An admin who sets and reads arrangements, reads every course and event and views people, so a share may name
+     * any instructor, and the header that names them.
      *
      * @return array{0: Person, 1: array<string, string>}
      */
     protected function payAdmin(): array
     {
-        return $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        return $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
     }
 
     /**

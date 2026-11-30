@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRecords;
 use Tests\ApiTestCase;
+use Tests\Support\Integrations\TestPluginFolders;
 
 /**
  * The operation listPlugins (docs/design.md INT-2, ADM-4, R575, SEC-6): every plugin whose folder is in
@@ -20,6 +24,9 @@ final class ListPluginsTest extends IntegrationsTestCase
     public function test_every_installed_plugin_is_listed_as_its_manifest_describes_it(): void
     {
         $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        // Every earlier test's plugin that is on is listed from its record, and enough of them sort before
+        // the tiny plugin to push it off the page: switched off, the page holds this test's and the tiny one.
+        TestPluginFolders::switchOffTheGone($this->app->make(PluginFolders::class), $this->app->make(PluginRecords::class), $this->app->make(ActorContext::class));
         $this->enable($name, PluginState::InUse, ['signingSecret' => 'listed-secret-value', 'fromName' => 'The front desk']);
         [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 

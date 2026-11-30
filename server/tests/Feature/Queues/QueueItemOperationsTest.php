@@ -284,7 +284,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
     }
 
     #[Group('slow')]
-    public function test_a_note_s_writer_is_named_only_to_a_caller_who_may_see_their_name(): void
+    public function test_a_note_s_writer_and_who_took_the_item_are_named_to_every_caller_who_reads_the_queue(): void
     {
         $manager = $this->manager();
         $writer = $this->signedIn();
@@ -299,9 +299,9 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $item = $this->itemsOf(QueueKey::SystemFaults, $reader['headers'])[$line];
 
         $this->assertSame('Looking into it.', $item['notes'][0]['text'] ?? null);
-        $this->assertNull($item['notes'][0]['by'], 'A caller with no level in members is not given the writer\'s name.');
-        $this->assertNull($item['takenBy']);
-        $this->assertNotNull($item['takenAt'], 'But is told that the item is taken.');
+        $this->assertSame([$writer['person']->public_id, $writer['person']->display_name], [$item['notes'][0]['by']['id'] ?? null, $item['notes'][0]['by']['name'] ?? null], 'A caller who may not view people is still told who wrote the note, by id and name.');
+        $this->assertSame($writer['person']->public_id, $item['takenBy']['id'] ?? null, 'And who took the item.');
+        $this->assertNotNull($item['takenAt']);
     }
 
     public function test_a_merged_person_s_takes_and_notes_follow_them_to_the_person_kept(): void

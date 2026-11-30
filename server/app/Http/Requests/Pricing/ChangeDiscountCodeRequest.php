@@ -10,7 +10,6 @@ use App\Models\People\Person;
 use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
-use App\Support\Contract\PersonCheckedByOperation;
 use App\Support\Pricing\DiscountCodeChange;
 use Illuminate\Validation\Validator;
 
@@ -19,7 +18,6 @@ use Illuminate\Validation\Validator;
  * end at once, never what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
  * is refused.
  */
-#[PersonCheckedByOperation('forPersonId', 'A code kept for one person names whom it is for; changing it acts on the codes, not on the person, and was never asked about them.')]
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed; a limit sent as null is lifted.')]
 #[Describes('What the code is, as a line it takes something off says it.', field: 'words')]

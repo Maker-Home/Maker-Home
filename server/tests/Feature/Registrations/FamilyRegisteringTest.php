@@ -35,8 +35,8 @@ use Symfony\Component\HttpFoundation\Response;
  * anyone who has a place in it, adults and children alike, and pays once from their own saved method, for
  * the amount they were shown. The one rule of who may be named is the permission function's
  * relationships, read at the call; a person under 18, one with no date of birth on record, a person outside
- * the household and one whose place ended register nobody else, refused as one. Each person is checked
- * and refused by name. The event's read names the other people the caller may register, adults first, and
+ * the household and one whose place ended register nobody else, each answered exactly as an id that names
+ * nobody, and nothing is written. Each person is checked and refused by name. The event's read names the other people the caller may register, adults first, and
  * a list's rows do not.
  * A code at a full class seats the family; an offer of the waiting list takes `attendeeIds`. Whoever
  * registered and paid a seat cancels it, as its person does; the household's payer who did not register it
@@ -88,7 +88,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'The caller pays.');
     }
 
-    public function test_who_may_not_be_named_is_refused_as_one_and_nothing_is_written(): void
+    public function test_who_may_not_be_named_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();
         $event = $this->openClass(seats: 9);
@@ -106,11 +106,16 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
             'a person under 18' => [$child, [$payer]],
             'a person with no date of birth' => [$undated, [$adult]],
         ];
+        $nobody = new Person;
+        $nobody->public_id = $this->unknownId()->value;
+        $free = ['expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]];
         foreach ($cases as $who => [$caller, $named]) {
-            $refused = $this->registerFor($caller, $caller, $event, $named, ['expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]]);
+            $refused = $this->registerFor($caller, $caller, $event, $named, $free);
+            $none = $this->registerFor($caller, $caller, $event, [$nobody], $free);
             $this->answered($refused, 422, $who);
-            $this->assertSame(['unknownReference', 'You can\'t register that person. You can register the people on your family account and your children.'], [$refused->json('error.code'), $refused->json('error.message')], $who);
+            $this->assertSame('unknownReference', $refused->json('error.code'), $who);
             $this->assertArrayHasKey('attendeeIds.0', (array) $refused->json('error.fields'), $who);
+            $this->assertSame([$none->getStatusCode(), $none->json()], [$refused->getStatusCode(), $refused->json()], "{$who}: answered as an id that names nobody.");
         }
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
         $this->assertSame(0, $this->stored(Charge::class)->whereIn('person_id', [$payer->id, $child->id, $undated->id])->count(), 'Nothing is charged.');

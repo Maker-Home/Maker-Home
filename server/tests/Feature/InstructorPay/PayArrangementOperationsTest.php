@@ -101,6 +101,22 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->managed($general, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.fromCourse', false)->assertJsonPath('payArrangement.shares', []);
     }
 
+    public function test_a_share_of_a_person_the_caller_may_not_view_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
+    {
+        [$event, [$first, $second]] = $this->taughtClass(2);
+        [, $as] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $flat = ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class'];
+        $shares = static fn (string $one, string $other): array => [...$flat, 'shares' => [['personId' => $one, 'percent' => 50], ['personId' => $other, 'percent' => 50]]];
+
+        $out = $this->setEvent($event, $shares($first->public_id, $second->public_id), $as);
+        $none = $this->setEvent($event, $shares($this->unknownId()->value, $this->unknownId()->value), $as);
+
+        $out->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['shares.0.personId']]]);
+        $this->assertSame([$none->getStatusCode(), $none->json()], [$out->getStatusCode(), $out->json()], 'An instructor out of the caller\'s reach is answered as an id that names nobody.');
+        $this->assertSame(0, $this->stored(EventPayArrangement::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(EventPayShare::class)->where('event_id', $event->id)->count());
+    }
+
     public function test_shares_are_equal_when_left_out_stored_when_sent_and_held_to_the_people_who_teach(): void
     {
         [$event, [$first, $second]] = $this->taughtClass(2);

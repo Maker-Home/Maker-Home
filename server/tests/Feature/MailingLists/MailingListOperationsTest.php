@@ -112,24 +112,24 @@ final class MailingListOperationsTest extends MailingListsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_list_s_members_show_a_person_only_to_a_caller_who_may_be_given_them(): void
+    public function test_a_list_s_members_name_each_person_to_a_caller_who_may_view_its_members(): void
     {
         [$member, $address] = $this->knownMember();
         $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $subscribedList = $this->lists->subscribed();
         $subscribed = $this->lists->subscribedTo($subscribedList);
         [, $seesPeople] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView]);
-        [, $seesNobody] = $this->signedIn([Permission::MessagesMailingListMemberView]);
+        [, $viewsMembers] = $this->signedIn([Permission::MessagesMailingListMemberView]);
 
         $all = $this->members($list->public_id, $seesPeople);
         $this->assertSame($member->public_id, $all[$address] ?? null);
-        $this->assertContains(['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]], ApiTestCase::withoutTags($this->items($list->public_id, $seesPeople)), 'A member names their person by id and name.');
-        $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
-        $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members?limit=1', headers: $seesNobody)->assertStatus(200)
-            ->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->assertSame([], $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $seesNobody), 'A member whose name is hidden is not counted.');
+        $named = ['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]];
+        $this->assertContains($named, ApiTestCase::withoutTags($this->items($list->public_id, $seesPeople)));
+        $this->assertContains($named, ApiTestCase::withoutTags($this->items($list->public_id, $viewsMembers)), 'The permission to view a list\'s members gives each member, named by a reference.');
+        $this->assertSame($all, $this->members($list->public_id, $viewsMembers));
+        $this->assertCount(count($all), $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $viewsMembers, 2));
         $this->assertCount(count($all), $this->walkedWithTotal('/api/v1/mailingLists/'.$list->public_id.'/members', $seesPeople, 2));
-        $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
+        $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $viewsMembers), 'A subscription names no person.');
         [, $viewer] = $this->signedIn([Permission::MessagesMailingListView]);
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
