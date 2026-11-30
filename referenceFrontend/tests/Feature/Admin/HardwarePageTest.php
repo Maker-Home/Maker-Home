@@ -119,7 +119,6 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('a wrong pin can hold a door open', $html, 'Each setting carries its words from the catalogue.');
         $this->assertStringContainsString('4 to 9 or 14 to 19', $html);
         $this->assertSame('SELECT', self::element($html, '#hardwareSettinglockOnLevel')->tagName);
-        $this->assertSame('datetime-local', self::element($html, '#hardwareSettingcardSystemUntil')->getAttribute('type'));
         $this->assertSame(HardwareWords::SETTINGS_SENT, trim(self::element($html, '[data-testid="hardwareSettingsSent"]')->textContent ?? ''), 'The card says how a piece whose key is sent takes its settings.');
         $fields = self::fieldsOf($html);
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
@@ -133,7 +132,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame(['PUT /api/v1/hardware/'.A::id('front').'/settings'], $this->changes());
         $sent = $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body'];
         $this->assertIsArray($sent);
-        $this->assertSame(['lockPin' => 6, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5, 'cardSystemUrl' => null, 'cardSystemDoorId' => null, 'cardSystemUntil' => null], (array) ($sent['settings'] ?? null), 'Every setting goes whole, a number as a number and an empty field as null.');
+        $this->assertSame(['lockPin' => 6, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5], (array) ($sent['settings'] ?? null), 'Every setting goes whole, a number as a number and an empty field as null.');
     }
 
     public function test_without_the_permission_to_manage_hardware_the_settings_are_drawn_disabled(): void
@@ -519,7 +518,7 @@ final class HardwarePageTest extends AdminScreenTestCase
      */
     private static function legacy(): array
     {
-        $settings = (object) ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5, 'cardSystemUrl' => null, 'cardSystemDoorId' => null, 'cardSystemUntil' => null];
+        $settings = (object) ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5];
 
         return ['type' => 'legacyReader', 'credentialTypes' => ['accessCard'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
     }

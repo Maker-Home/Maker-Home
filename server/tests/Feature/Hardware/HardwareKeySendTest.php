@@ -70,7 +70,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         $call = $this->building->calls[1];
         $this->assertSame(['POST', 'http://192.0.2.1:8437/setUp'], [$call['method'], $call['address']]);
         $this->assertSame(CheckedBuildingHttp::SET_UP_SECONDS, $call['seconds']);
-        $this->assertSame(['key' => $key, 'server' => self::SERVER, 'settings' => ['lockPin' => null, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5, 'cardSystemUrl' => null, 'cardSystemDoorId' => null, 'cardSystemUntil' => null]], json_decode($call['body'], true));
+        $this->assertSame(['key' => $key, 'server' => self::SERVER, 'settings' => ['lockPin' => null, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5]], json_decode($call['body'], true));
 
         $keyId = (string) $made->json('integrationKey.id');
         $answers = [

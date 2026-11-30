@@ -24,8 +24,8 @@ final class HardwareSettingsTest extends HardwareTestCase
         $legacy = $this->legacyReader($manager['headers']);
         $this->hooks->announced = [];
 
-        $set = $this->setSettings($manager['headers'], $legacy['id'], ['lockPin' => 5, 'redLedPin' => 15, 'openSeconds' => 8, 'cardSystemUrl' => 'http://192.0.2.1/check', 'cardSystemDoorId' => 'Door7', 'cardSystemUntil' => '2031-01-02T03:04:05+02:00']);
-        $settings = ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => 15, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 8, 'cardSystemUrl' => 'http://192.0.2.1/check', 'cardSystemDoorId' => 'Door7', 'cardSystemUntil' => '2031-01-02T01:04:05Z'];
+        $set = $this->setSettings($manager['headers'], $legacy['id'], ['lockPin' => 5, 'redLedPin' => 15, 'openSeconds' => 8]);
+        $settings = ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => 15, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 8];
         $set->assertStatus(200)->assertExactJson([...(array) $set->json(), 'settings' => $settings]);
         $this->assertSame($settings, $this->current($legacy['key'])->assertStatus(200)->json('hardware.settings'), 'The piece reads every name, null where empty.');
         $this->assertSame([['hardwareId' => $legacy['id']]], $this->announced(HookName::HardwareChanged));
@@ -39,11 +39,10 @@ final class HardwareSettingsTest extends HardwareTestCase
         $this->assertSame($entries + 1, $this->hardwareEntries($legacy['id'], 'updated'), 'Each change is audited.');
     }
 
-    public function test_each_limit_is_refused_naming_its_setting_nothing_is_kept_and_an_address_of_63_bytes_is_taken(): void
+    public function test_each_limit_is_refused_naming_its_setting_and_nothing_is_kept(): void
     {
         $manager = $this->manager();
         $legacy = $this->legacyReader($manager['headers']);
-        $card = ['cardSystemDoorId' => 'D1', 'cardSystemUntil' => '2031-01-01T00:00:00Z'];
         $refused = [
             ['lockPin', ['lockPin' => 10]],
             ['lockPin', ['lockPin' => 3]],
@@ -51,13 +50,6 @@ final class HardwareSettingsTest extends HardwareTestCase
             ['lockOnLevel', ['lockOnLevel' => null]],
             ['openSeconds', ['openSeconds' => 61]],
             ['openSeconds', ['openSeconds' => 0]],
-            ['cardSystemUrl', ['cardSystemUrl' => 'https://cards.example.org', ...$card]],
-            ['cardSystemUrl', ['cardSystemUrl' => 'http://user:secret@cards.example.org', ...$card]],
-            ['cardSystemUrl', ['cardSystemUrl' => 'http://cards.example.org/check?token=abc', ...$card]],
-            ['cardSystemUrl', ['cardSystemUrl' => 'http://cards.example.org/'.str_repeat('a', 39), ...$card]],
-            ['cardSystemDoorId', ['cardSystemDoorId' => 'door-one']],
-            ['cardSystemDoorId', ['cardSystemDoorId' => str_repeat('D', 16)]],
-            ['cardSystemUntil', ['cardSystemUntil' => 'tomorrow']],
             ['other', ['other' => 1]],
             ['greenLedPin', ['lockPin' => 5, 'greenLedPin' => 5]],
             ['exitButtonPin', ['exitButtonPin' => '6']],
@@ -66,9 +58,7 @@ final class HardwareSettingsTest extends HardwareTestCase
             $answer = $this->setSettings($manager['headers'], $legacy['id'], $values)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
             $this->assertSame(['settings.'.$field], array_keys((array) $answer->json('error.fields')), "{$field} is refused by its name, and nothing else is.");
         }
-        $this->setSettings($manager['headers'], $legacy['id'], ['cardSystemUrl' => 'http://192.0.2.1/check'])->assertStatus(400)->assertJsonPath('error.fields', ['settings.cardSystemDoorId' => 'Set this too, since the card system\'s address is set.', 'settings.cardSystemUntil' => 'Set this too, since the card system\'s address is set.']);
         $this->assertSame(['lockPin' => null, 'openSeconds' => 5], self::withoutTags(array_intersect_key((array) $this->callOperation('GET', '/api/v1/hardware/'.$legacy['id'], headers: $manager['headers'])->json('settings'), ['lockPin' => true, 'openSeconds' => true])));
-        $this->setSettings($manager['headers'], $legacy['id'], ['cardSystemUrl' => 'http://cards.example.org/'.str_repeat('a', 38), ...$card])->assertStatus(200)->assertJsonPath('settings.cardSystemDoorId', 'D1');
     }
 
     public function test_a_type_that_states_no_settings_is_answered_as_not_found_and_the_permission_is_asked(): void
