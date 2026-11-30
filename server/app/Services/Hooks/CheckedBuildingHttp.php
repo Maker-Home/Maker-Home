@@ -36,6 +36,15 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /** The path a piece listens on. */
     public const string PATH = '/hook';
 
+    /** The path a piece whose key is sent listens on for it, before it has any setting (HW-4). */
+    public const string SET_UP_PATH = '/setUp';
+
+    /** The port a piece whose key is sent listens on for it, before it has any setting (HW-4). */
+    public const int SET_UP_PORT = 8437;
+
+    /** The seconds the send of a key may take: the piece checks the key with the server before it answers. */
+    public const int SET_UP_SECONDS = 15;
+
     /**
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  SettingsReader  $settings  The building's network and the size limit.
@@ -57,6 +66,16 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     }
 
     /**
+     * The address a piece whose key is sent takes it at: its IP address, the fixed port and the fixed path.
+     *
+     * @param  string  $address  An IP address, as text.
+     */
+    public static function setUpAddressOf(string $address): string
+    {
+        return 'http://'.(str_contains($address, ':') ? '['.$address.']' : $address).':'.self::SET_UP_PORT.self::SET_UP_PATH;
+    }
+
+    /**
      * Whether an address may be called now.
      *
      * @param  string  $address  The address.
@@ -74,12 +93,13 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
      * Send a body by POST to an address that passes the checks.
      *
      * @param  string  $address  The address.
-     * @param  string  $body  The body.
+     * @param  string  $body  The body, which may carry a key.
      * @param  array<string, string>  $headers  The headers.
+     * @param  int  $seconds  How long the whole call may take.
      * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
+    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = self::TIMEOUT_SECONDS): OutboundAnswer|Refusal
     {
         $target = $this->target($address);
         if ($target instanceof Refusal) {
@@ -100,7 +120,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
             $response = $this->http->withOptions([
                 'allow_redirects' => false,
                 'protocols' => ['http'],
-                'timeout' => self::TIMEOUT_SECONDS,
+                'timeout' => $seconds,
                 'connect_timeout' => self::CONNECT_SECONDS,
                 'on_headers' => static function (ResponseInterface $response) use ($guard): void {
                     $length = $response->getHeaderLine('Content-Length');
@@ -131,10 +151,13 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
         if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
             return self::refused('The address carries a user, a password, a query or a fragment.');
         }
-        if (($parts['path'] ?? '') !== self::PATH) {
-            return self::refused('The address\'s path is not /hook.');
+        if (! in_array($parts['path'] ?? '', [self::PATH, self::SET_UP_PATH], true)) {
+            return self::refused('The address\'s path is not /hook or /setUp.');
         }
         $port = $parts['port'] ?? 0;
+        if ($parts['path'] === self::SET_UP_PATH && $port !== self::SET_UP_PORT) {
+            return self::refused('A key is sent to /setUp at port 8437 alone.');
+        }
         if ($port < self::LOWEST_PORT) {
             return self::refused('The address\'s port is not from 1024 to 65535.');
         }

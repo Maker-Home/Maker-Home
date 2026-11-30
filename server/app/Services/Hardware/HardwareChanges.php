@@ -23,7 +23,8 @@ use Psr\Clock\ClockInterface;
  * offline, a delivery and a health report are never announced, and nothing here is called for them.
  *
  * A revoked key ends what it made possible in the same change (HW-6, HW-16): the piece's own subscription,
- * and an admin's unlock of the piece; and the last legacy piece's, plain HTTP for legacy hardware (SEC-68).
+ * and an admin's unlock of the piece; and the last legacy piece's, plain HTTP for legacy hardware (SEC-68),
+ * which the retire of the last legacy piece in use ends too ({@see retired()}).
  */
 final readonly class HardwareChanges
 {
@@ -33,6 +34,7 @@ final readonly class HardwareChanges
         'screen_layout' => ['screen'],
         'screen_values' => ['screen'],
         'credential_types' => ['credentialTypes'],
+        'settings' => ['settings'],
         'demonstration_name' => ['demonstration', 'unlockedUntil'],
         'demonstration_ends_at' => ['demonstration', 'unlockedUntil'],
         'pointed_event_id' => ['pointedAt'],
@@ -174,5 +176,17 @@ final readonly class HardwareChanges
         }
         $this->announce($piece, $fields);
         $this->legacy->keyRevoked($piece);
+    }
+
+    /**
+     * Turn plain HTTP for legacy hardware off where the piece just retired was the last of it in use
+     * (SEC-68). The caller is inside the retire's transaction, with its actor set, and has saved the piece
+     * retired.
+     *
+     * @param  Hardware  $piece  The piece retired.
+     */
+    public function retired(Hardware $piece): void
+    {
+        $this->legacy->pieceRetired($piece);
     }
 }

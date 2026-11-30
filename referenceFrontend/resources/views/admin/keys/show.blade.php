@@ -68,7 +68,10 @@
         @if ($live)
             <x-slot:actions>
                 @if ($working)
+                    {{-- A key sent to its hardware is replaced on the hardware's page, which sends the new one (HW-4). --}}
                     <x-permitted-action item operation="replaceIntegrationKey" label="Replace the key" testid="replaceKey">
+                    <x-permitted-action item operation="replaceIntegrationKey" label="Replace the key" testid="replaceKey"
+                                        :when="$key->hardware === null || ! \App\Support\Admin\HardwareWords::typeSendsKey($key->hardware->type)" words="Replace it on its hardware's page, which sends the new key">
                         <x-confirm-action item id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary" page
                                           :action="route('admin.keys.replace', ['integrationKeyId' => $key->id, ...$kept])">
                             <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
@@ -78,6 +81,7 @@
                                 <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working immediately, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
                             @endif
                         </x-confirm-action>
+                    </x-permitted-action>
                     </x-permitted-action>
                 @endif
                 <x-permitted-action item operation="revokeIntegrationKey" label="Revoke the key" testid="revokeKey">

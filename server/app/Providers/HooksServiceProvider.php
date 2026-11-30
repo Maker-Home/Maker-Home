@@ -17,6 +17,7 @@ use App\Jobs\Hooks\PurgeHookLog;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hardware\HardwareHealth;
+use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hooks\CheckedBuildingHttp;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Hooks\HookFanOut;
@@ -80,8 +81,8 @@ final class HooksServiceProvider extends ServiceProvider
         $this->app->singleton(WebhookSender::class);
         $this->app->singleton(HostResolver::class, SystemHostResolver::class);
         $this->app->singleton(OutboundHttp::class, CheckedOutboundHttp::class);
-        // Only the sender of hooks, and the report that places a piece's address, are given the call into the building (SEC-65).
-        $this->app->when([WebhookSender::class, HardwareHealth::class])->needs(BuildingHttp::class)->give(CheckedBuildingHttp::class);
+        // Only the sender of hooks, the report that places a piece's address and the send of a key are given the call into the building (SEC-65, HW-4).
+        $this->app->when([WebhookSender::class, HardwareHealth::class, HardwareKeySend::class])->needs(BuildingHttp::class)->give(CheckedBuildingHttp::class);
         $this->app->singleton(HookAnnouncer::class, OutboxHookAnnouncer::class);
     }
 

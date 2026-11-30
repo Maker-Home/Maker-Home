@@ -9,6 +9,7 @@ use App\ApiClient\Hardware;
 use App\ApiClient\HardwareType;
 use App\ApiClient\MakeIntegrationKeyRequest;
 use App\ApiClient\MakeIntegrationKeyRequestAllowedNetworks;
+use App\ApiClient\Omitted;
 use App\ApiClient\UnexpectedAnswer;
 
 /**
@@ -23,10 +24,11 @@ final readonly class HardwarePresets
      * What `makeIntegrationKey` is sent to set a piece up.
      *
      * @param  Hardware  $piece  The piece, as the API read it.
+     * @param  ?string  $sendTo  The address to send the key to, for a type whose key is sent (HW-4); null for none.
      *
      * @throws UnexpectedAnswer When the piece is of a type the client does not know.
      */
-    public function setUp(Hardware $piece): MakeIntegrationKeyRequest
+    public function setUp(Hardware $piece, ?string $sendTo = null): MakeIntegrationKeyRequest
     {
         $type = $piece->type instanceof HardwareType ? $piece->type : HardwareType::tryFrom($piece->type);
         if ($type === null) {
@@ -41,6 +43,7 @@ final readonly class HardwarePresets
             heartbeatIntervalSeconds: $preset['heartbeatIntervalSeconds'],
             hardwareId: $piece->id,
             allowedNetworks: new MakeIntegrationKeyRequestAllowedNetworks($networks['buildingNetwork'], array_map(Decode::asString(...), $networks['ranges'])),
+            sendTo: $sendTo ?? Omitted::Field,
         );
     }
 }

@@ -11540,6 +11540,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Set a piece of hardware's settings.
+     *
+     * `PUT /api/v1/hardware/{hardwareId}/settings`, permission access.hardware.edit.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  SetHardwareSettingsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setHardwareSettings(string $hardwareId, SetHardwareSettingsRequest $body, string $ifMatch): Hardware|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/settings', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Put a piece of hardware in a demonstration.
      *
      * `POST /api/v1/hardware/{hardwareId}/startDemonstration`, permission access.hardware.startDemonstration.
@@ -15152,12 +15175,13 @@ final readonly class ApiClient
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replace`, permission system.integrationKey.replace.
      *
      * @param  string  $integrationKeyId  The integration key's id.
+     * @param  ReplaceIntegrationKeyRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function replaceIntegrationKey(string $integrationKeyId): MadeIntegrationKey|Refusal
+    public function replaceIntegrationKey(string $integrationKeyId, ReplaceIntegrationKeyRequest $body): MadeIntegrationKey|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/integrationKeys/{integrationKeyId}/replace', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/integrationKeys/{integrationKeyId}/replace', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

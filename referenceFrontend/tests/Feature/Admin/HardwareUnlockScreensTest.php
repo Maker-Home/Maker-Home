@@ -76,9 +76,10 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $piece = [
+            'etag' => '"r8334916245132121a4925fce716e11e1"',
             'unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => ['id' => A::id('sam'), 'etag' => '"r1"', 'name' => 'Sam Rivera'], 'startedByIntegrationKeyId' => null],
             'unlockedUntil' => $this->at('+1 hour'),
-            'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'address' => 'http://192.0.2.1:8437/hook', 'lastDeliveredAt' => null],
+            'settings' => new \stdClass, 'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'address' => 'http://192.0.2.1:8437/hook', 'lastDeliveredAt' => null],
         ] + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
 
         $page = $this->pageOf($piece);
@@ -168,7 +169,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => $location, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online',
             'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 }

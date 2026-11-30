@@ -58,6 +58,7 @@
 @use('App\Http\Controllers\Admin\Hardware\ChangeHardware')
 @use('App\Http\Controllers\Admin\Hardware\ListHardware')
 @use('App\Http\Controllers\Admin\Hardware\ShowHardware')
+@use('App\Support\Admin\HardwareSettingFields')
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\KeyNetworks')
 @use('App\Support\Admin\ReaderDemonstrations')
@@ -78,6 +79,8 @@
     $lastSeen = HardwareWords::lastSeen($piece, $now);
     $tone = $retired ? 'neutral' : ($piece->state === HardwareState::Online ? 'success' : ($piece->state === HardwareState::Offline ? 'warning' : 'neutral'));
     $act = RecordTags::forForm(request(), ShowHardware::ACT_FORM, $piece->etag);
+    $settings = HardwareSettingFields::of($piece);
+    $settingValues = HardwareSettingFields::values($piece, $moments);
 @endphp
 <x-layouts.admin :title="$piece->name">
     <x-slot:scripts>
@@ -96,11 +99,20 @@
                 @if (HardwareWords::mayBeSetUp($piece))
                     <x-permitted-action item operation="makeIntegrationKey" label="Set up" testid="setUpHardware" :words="ShowHardware::MAKE_KEYS_NOT_HELD">
                         <x-permitted-action item operation="makeIntegrationKey" :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" :words="ShowHardware::NO_BUILDING_NETWORK">
-                            <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" page
-                                              :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
-                                <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
-                            </x-confirm-action>
+                            @if (HardwareWords::keySent($piece))
+                                <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Send" tone="primary" page
+                                                  :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
+                                    <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
+                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" />
+                                    <p class="mb-0">{{ HardwareWords::SEND_WORDS }} You may be asked to confirm it is you.</p>
+                                </x-confirm-action>
+                            @else
+                                <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" page
+                                                  :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
+                                    <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
+                                    <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
+                                </x-confirm-action>
+                            @endif
                         </x-permitted-action>
                     </x-permitted-action>
                 @endif
@@ -109,7 +121,12 @@
                         <x-confirm-action item id="replaceHardwareKey" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" page
                                           :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])">
                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                            <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
+                            @if (HardwareWords::keySent($piece))
+                                <x-field field="sendTo" id="replaceSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" />
+                                <p class="mb-0">Its key gets a new value, which is sent to it. The old value stops working at once. You may be asked to confirm it is you.</p>
+                            @else
+                                <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
+                            @endif
                         </x-confirm-action>
                     </x-permitted-action>
                     <x-dropdown.item :href="route('admin.hardware.revokeKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="revokeHardwareKey" tone="danger"
@@ -243,6 +260,36 @@
                         </fieldset>
                         @endif
                     </x-card>
+                    @if ($settings !== [])
+                        <x-card title="Settings" id="hardwareSettingsTitle" testid="hardwareSettings" :level="3">
+                            <input type="hidden" name="{{ HardwareSettingFields::DRAWN }}" value="{{ HardwareSettingFields::drawn($settingValues) }}">
+                            <input type="hidden" name="{{ HardwareSettingFields::DRAWN_TYPE }}" value="{{ $piece->type instanceof \App\ApiClient\HardwareType ? $piece->type->value : '' }}">
+                            <p class="text-secondary">The hardware reads these with its key, and hears of a change at once.</p>
+                            <fieldset @disabled(! $settingsOpen) data-testid="hardwareSettingsGroup">
+                                @foreach ($settings as $setting)
+                                    @php($field = HardwareSettingFields::FIELD.'.'.$setting['name'])
+                                    @php($shown = $typed ? (string) old($field, '') : $settingValues[$setting['name']])
+                                    @php($hint = trim($setting['description'].($setting['type'] === 'integer' && $setting['ranges'] !== [] ? ' '.HardwareSettingFields::rangesInWords($setting['ranges']).'.' : '').($setting['nullable'] ? ' Leave it empty for none.' : '')))
+                                    @if ($setting['type'] === 'choice')
+                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="select" :hint="$hint" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
+                                            @if ($setting['nullable'])
+                                                <option value="" @selected($shown === '')>None</option>
+                                            @endif
+                                            @foreach ($setting['choices'] as $choice)
+                                                <option value="{{ $choice }}" @selected($shown === $choice)>{{ ucfirst($choice) }}</option>
+                                            @endforeach
+                                        </x-field>
+                                    @else
+                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :value="$shown" :hint="$hint"
+                                                 :required="! $setting['nullable'] && $settingsOpen" :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']" />
+                                    @endif
+                                @endforeach
+                                @unless ($settingsOpen || $retired)
+                                    <div class="form-hint mb-3">{{ NoPermission::WORDS }}</div>
+                                @endunless
+                            </fieldset>
+                        </x-card>
+                    @endif
                     <x-slot:side>
                         <x-card title="About it" id="hardwareFactsTitle" testid="hardwareFacts" :level="3">
                             <dl class="mb-0">

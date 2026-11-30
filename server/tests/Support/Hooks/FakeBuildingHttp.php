@@ -15,7 +15,7 @@ use App\Support\Refusal;
  */
 final class FakeBuildingHttp implements BuildingHttp
 {
-    /** @var list<array{address: string, body: string, headers: array<string, string>}> Every call, in order. */
+    /** @var list<array{address: string, body: string, headers: array<string, string>, seconds: int}> Every call, in order. */
     public array $calls = [];
 
     /** @var list<OutboundAnswer> The answers still to give, in order. */
@@ -48,11 +48,12 @@ final class FakeBuildingHttp implements BuildingHttp
      * @param  string  $address  The address.
      * @param  string  $body  The body.
      * @param  array<string, string>  $headers  The headers.
+     * @param  int  $seconds  How long the whole call may take.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers): OutboundAnswer
+    public function post(string $address, string $body, array $headers, int $seconds = 3): OutboundAnswer
     {
-        $this->calls[] = ['address' => $address, 'body' => $body, 'headers' => $headers];
+        $this->calls[] = ['address' => $address, 'body' => $body, 'headers' => $headers, 'seconds' => $seconds];
 
         return array_shift($this->answers) ?? new OutboundAnswer(204, null);
     }

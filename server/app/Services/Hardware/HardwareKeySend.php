@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hardware;
+
+use App\Contracts\Hooks\BuildingHttp;
+use App\Contracts\SettingsReader;
+use App\Enums\Hardware\HardwareKeyDelivery;
+use App\Enums\Hardware\KeySendFailure;
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\Audit\AuditPath;
+use App\Services\Hooks\CheckedBuildingHttp;
+use App\Support\Api\StandardRefusals;
+use App\Support\Hardware\HardwareSettings;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
+
+/**
+ * Sends a new key to a piece of hardware whose type says its key is sent, since it has no scanner
+ * (docs/design.md HW-4, SEC-65, SEC-68): one call, by the checked call into the building that hooks use, to
+ * the piece's IPv4 address an admin typed, at the fixed port and path a piece listens on before it has any
+ * setting, given 15 seconds, since the piece checks the key with the server before it answers. The body is
+ * the key, the address at which legacy hardware reaches this server, and the piece's settings as its read
+ * gives them (HW-17). It crosses the building's network in the clear.
+ *
+ * Whether it may be sent is asked before the key is made ({@see check()}), so a send that could never be
+ * taken makes no key: a type whose key is shown, no address set for legacy hardware to call, plain HTTP for
+ * legacy hardware off, or an address the server may not call. What the piece answered is the answer's
+ * ({@see KeySendFailure}); the key made is kept whatever it answered. Each send is recorded on the key's
+ * audit trail, in a transaction of its own after the key's: the address it went to, whether the piece took
+ * it and why not, and never the key's text.
+ */
+final readonly class HardwareKeySend
+{
+    /** The field the address is sent in. */
+    public const string FIELD = 'sendTo';
+
+    /**
+     * @param  BuildingHttp  $building  The checked call into the building.
+     * @param  SettingsReader  $settings  The address legacy hardware calls, and whether plain HTTP is on.
+     * @param  ConnectionResolverInterface  $connections  The transaction of the send's audit entry. Its default connection is asked at each call.
+     * @param  AuditPath  $audit  Records the send on the key.
+     */
+    public function __construct(
+        private BuildingHttp $building,
+        private SettingsReader $settings,
+        private ConnectionResolverInterface $connections,
+        private AuditPath $audit,
+    ) {}
+
+    /**
+     * Whether a key may be sent to a piece at an address now.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  string  $address  Its IPv4 address, as sent.
+     * @return true|Refusal A refusal with code `malformed` naming `sendTo`, in words that say what to do.
+     */
+    public function check(Hardware $hardware, string $address): true|Refusal
+    {
+        $fault = match (true) {
+            $hardware->typeOf()->keyDelivery() !== HardwareKeyDelivery::Sent => 'This hardware takes its key from the page, so it is not sent.',
+            $this->settings->text(HardwareSettings::SERVER_ADDRESS) === '' => 'Set the server\'s address for legacy hardware in Settings first.',
+            ! $this->settings->boolean(HardwareSettings::PLAIN_HTTP_ENABLED) => 'Turn on plain HTTP for legacy hardware in Settings first.',
+            $this->building->check(CheckedBuildingHttp::setUpAddressOf($address)) !== true => 'The server can\'t call this address. Enter the address of the reader on the building\'s network.',
+            default => null,
+        };
+
+        return $fault === null ? true : StandardRefusals::malformed([self::FIELD => $fault], 'The key cannot be sent to this hardware at this address now (HW-4).');
+    }
+
+    /**
+     * Send a key to a piece, record the send on the key, and say whether the piece took it. The caller has
+     * its actor set, and the key's own transaction has committed, so the piece's check of the key finds it.
+     *
+     * @param  Hardware  $hardware  The piece, which passed {@see check()} at this address.
+     * @param  IntegrationKey  $record  The key's record, made or replaced just now.
+     * @param  string  $address  Its IPv4 address.
+     * @param  string  $key  The key's text, made just now.
+     * @return ?KeySendFailure Why it did not take the key; null where it did.
+     */
+    public function send(Hardware $hardware, IntegrationKey $record, string $address, #[\SensitiveParameter] string $key): ?KeySendFailure
+    {
+        $body = json_encode([
+            'key' => $key,
+            'server' => rtrim($this->settings->text(HardwareSettings::SERVER_ADDRESS), '/'),
+            'settings' => (object) $hardware->settingValues(),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $sentTo = CheckedBuildingHttp::setUpAddressOf($address);
+        $answer = $this->building->post($sentTo, $body, ['Content-Type' => 'application/json'], CheckedBuildingHttp::SET_UP_SECONDS);
+        $failure = $answer instanceof Refusal ? KeySendFailure::NoAnswer : KeySendFailure::of($answer->failure === null ? $answer->status : null);
+        $this->connections->connection()->transaction(function () use ($record, $sentTo, $failure): void {
+            $this->audit->recordSent($record, $sentTo, ['keyTaken' => $failure === null, 'keyNotTakenReason' => $failure?->value]);
+        });
+
+        return $failure;
+    }
+}

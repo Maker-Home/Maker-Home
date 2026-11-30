@@ -240,12 +240,12 @@ docker compose -f compose.yml -f production/compose.yml ps mh-search
 Only where the building has hardware that cannot speak HTTPS. This is not secure, and it is known not to be (`docs/design.md` SEC-68).
 
 1. Keep the part of the network that hardware is on apart from the members' and visitors' networks, and let only that part reach this host's port 80.
-2. On the Hardware page add the piece as a legacy reader, located at its door's area, and press Set up. The key is shown once.
-3. Where the reader keeps one address, open the key's page, untick the building's network and set that address as the key's one allowed network.
-4. In Settings, turn on `legacyHardwarePlainHttpEnabled`. It is refused until step 2 is done.
-5. Give the reader its key and `http://` with this host's address.
+2. On the Hardware page add the piece as a legacy reader, located at its door's area.
+3. In Settings, set `legacyHardwareServerAddress` to `http://` and this host's address on that network, and turn on `legacyHardwarePlainHttpEnabled`. It is refused until step 2 is done.
+4. Switch the reader on. Within its first hour, press Set up on its page, type its address and press Send. The page says whether it took the key; if not, Replace key sends a new one.
+5. Where the reader keeps one address, open the key's page, untick the building's network and set that address as the key's one allowed network.
 
-The Hardware page shows a red banner from step 4 on. Revoking or retiring the last legacy reader turns the setting off. Once no legacy hardware is left for good, an update removes the port.
+The Hardware page shows a red banner from step 3 on. Revoking or retiring the last legacy reader turns the setting off. Once no legacy hardware is left for good, an update removes the port.
 
 ## Updating
 

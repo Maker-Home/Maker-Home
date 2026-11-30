@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hardware;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\ReplaceIntegrationKeyRequest;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -21,7 +25,8 @@ use Illuminate\Http\Response;
  * keeps its networks. It asks a reauthentication, so the person may first confirm it is them. The new
  * value is a secret shown once, so the answer is the one-time key page, headed "Set up" and the piece's
  * name and "again", as a whole page of its own, and the form takes no idempotency key. A refusal goes back
- * to the piece's page, said as its notice ({@see ShowHardware::ACT_FORM}).
+ * to the piece's page, said as its notice ({@see ShowHardware::ACT_FORM}). A piece whose type says its key
+ * is sent (HW-4) is given the address typed in the box as `sendTo`, and the key page says whether it took it.
  */
 final readonly class ReplaceHardwareKey
 {
@@ -47,12 +52,15 @@ final readonly class ReplaceHardwareKey
      */
     public function __invoke(Request $request, string $hardwareId, string $integrationKeyId): RedirectResponse|Response
     {
-        $made = $this->api->replaceIntegrationKey($integrationKeyId);
+        // The box of a piece whose key is sent carries its address (HW-4); any other carries none.
+        $sendTo = trim(FormInput::text($request, 'sendTo'));
+        $made = $this->api->replaceIntegrationKey($integrationKeyId, new ReplaceIntegrationKeyRequest($sendTo === '' ? Omitted::Field : $sendTo));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'replaceIntegrationKey', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ['integrationKeyId' => $integrationKeyId]);
         }
         $name = $made->integrationKey->hardware->name ?? $made->integrationKey->name;
+        $type = $made->integrationKey->hardware?->type;
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.'])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.', 'sent' => $type !== null && HardwareWords::typeSendsKey($type)])->render(), 201);
     }
 }

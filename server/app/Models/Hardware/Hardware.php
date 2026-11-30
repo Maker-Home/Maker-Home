@@ -22,6 +22,7 @@ use App\Models\Tools\Tool;
 use App\Services\Hardware\HardwareService;
 use App\Support\Audit\AuditReference;
 use App\Support\Hardware\Demonstration;
+use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -39,6 +40,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * set. A demonstration it is in ({@see Demonstration}) is a name and an end, both null while it is in
  * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
  * record only.
+ *
+ * Its settings are kept on its record, every name its type states, checked against its type's list when
+ * they are set (HW-17); none set reads each at the value it starts from.
  *
  * What it reads is a fact on its own record (ACC-24): the types of credential it reads, one or more, in the
  * order of their cases, which its type starts it from and an admin sets. A credential of another type
@@ -68,6 +72,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
  * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
  * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
+ * @property ?array<string, int|string|null> $settings Its settings, every name its type states, by name (HW-17); null while none was ever set, when each is at the value it starts from.
  * @property ?int $pointed_event_id The event a check-in tablet was pointed at; null while it is pointed at nothing. What it reaches now is worked out from it and the event's window (HW-11).
  * @property ?CarbonImmutable $pointed_at When it was pointed there; null while it is pointed at nothing.
  * @property ?int $pointed_by_person_id Who pointed it there; null where an integration key did, or it is pointed at nothing.
@@ -92,7 +97,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
@@ -119,6 +124,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
             'demonstration_name' => AuditClass::Ordinary,
             'demonstration_ends_at' => AuditClass::Ordinary,
             'credential_types' => AuditClass::Ordinary,
+            'settings' => AuditClass::Ordinary,
             'pointed_event_id' => AuditClass::Ordinary,
             'pointed_at' => AuditClass::Ordinary,
             'pointed_by_person_id' => AuditClass::Ordinary,
@@ -240,6 +246,28 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
     }
 
     /**
+     * Its settings, every name its type states, by name, null where empty (HW-17).
+     *
+     * @return array<string, int|string|null>
+     *
+     * @throws \LogicException When the column holds a type the catalogue does not, which nothing writes.
+     */
+    public function settingValues(): array
+    {
+        return HardwareSettingValues::answered($this->typeOf(), $this->settings);
+    }
+
+    /**
+     * Keep these settings, in place of those it had.
+     *
+     * @param  array<string, int|string|null>  $values  Every name its type states, as {@see HardwareSettingValues::kept()} gives them.
+     */
+    public function keepSettings(array $values): void
+    {
+        $this->settings = $values;
+    }
+
+    /**
      * What it is told to show while it waits; nothing set where the columns are null.
      *
      * @throws \InvalidArgumentException When the columns hold what no setting of them writes.
@@ -351,6 +379,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
             'unlock_started_by_integration_key_id' => 'integer',
             'screen_values' => 'array',
             'credential_types' => 'array',
+            'settings' => 'array',
             'demonstration_ends_at' => 'immutable_datetime',
             'pointed_at' => 'immutable_datetime',
             'release_ordered_at' => 'immutable_datetime',

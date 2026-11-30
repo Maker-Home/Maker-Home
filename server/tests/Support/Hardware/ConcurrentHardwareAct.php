@@ -30,7 +30,7 @@ use Tests\Support\FakeActorContext;
  * run together against the run's database, each booting the application afresh, so their transactions
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
- * `done` for a demonstration set or cleared, a piece pointed or its key revoked, or plain HTTP turned on,
+ * `done` for a demonstration set or cleared, a piece pointed, retired or its key revoked, or plain HTTP turned on,
  * `key` for a key made tied to the piece, and the code of a refusal of a key, a move, a pointing or the
  * setting.
  */
@@ -53,6 +53,9 @@ final class ConcurrentHardwareAct
 
     /** Revoke the piece's working key through the keys' own revoke. */
     public const string REVOKE_KEY = 'revokeKey';
+
+    /** Retire the piece through the hardware's own retire. */
+    public const string RETIRE = 'retire';
 
     /** Turn on plain HTTP for legacy hardware, as an admin's write of the setting does (SEC-68). */
     public const string TURN_ON_PLAIN_HTTP = 'turnOnPlainHttp';
@@ -127,6 +130,12 @@ final class ConcurrentHardwareAct
             $key = (new IntegrationKey)->newQuery()->where('hardware_id', $piece->id)->whereNull('revoked_at')->sole();
             $app->make(IntegrationKeyService::class)->revoke($key);
             fwrite(STDOUT, 'done');
+
+            return;
+        }
+        if ($act === self::RETIRE) {
+            $retired = $hardware->retire($piece);
+            fwrite(STDOUT, $retired instanceof Refusal ? $retired->code->value : 'done');
 
             return;
         }

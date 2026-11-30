@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 314 of 366. Partly built: 16. Not started: 36.
+In the whole section, built: 315 of 367. Partly built: 16. Not started: 36.
 
 ### Members and plans
 Built: 30 of 33.
@@ -175,7 +175,7 @@ Built: 12 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 30 of 38.
+Built: 31 of 39.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -201,7 +201,8 @@ Built: 30 of 38.
 | A piece of hardware's key is a regular key made with its type's preset: for a reader, a reader's own work, held to what it is located at | Launch | Safe | ACC-24, HW-2, HW-3 | ✓ |
 | A shop steward sets up the tools and the areas inside their own area, and adds the hardware there; a system admin does the same for an area at the top and for what is in no area. Setting a piece up and revoking it make and revoke its key, as for any key | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | ✓ |
 | Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it, and the coming events, access and certifications that use it, move; past events keep where they were held, and a moved class's door kept unlocked is turned off | Launch | Asked | ACC-29, HW-5 | ✓ |
-| A piece of hardware is set up by the operation that makes any key, with its type's preset and the building's network filled in. The key is shown once, as text and as a QR code the device scans. For a device with no keyboard, the page can add a Wi-Fi network's name and password, typed there, to the same code, which is drawn again as they are typed, and the reader joins it from the same scan. Left blank, the device keeps its network. They are never sent to the server or kept (HW-4). Which hardware a key belongs to is a link on the key | Launch | Asked | HW-3, HW-4 | ✓ |
+| A piece of hardware is set up by the operation that makes any key, with its type's preset and the building's network filled in. The key is shown once, as text and as a QR code the device scans. For a device with no keyboard, the page can add a Wi-Fi network's name and password, typed there, to the same code, which is drawn again as they are typed, and the reader joins it from the same scan. Left blank, the device keeps its network. They are never sent to the server or kept (HW-4). Hardware with no scanner, as a legacy reader, is sent its key instead: the page asks its address on the building's network, and the server sends the key there in the piece's first hour after it is switched on and says whether it was taken. Which hardware a key belongs to is a link on the key | Launch | Asked | HW-3, HW-4 | ✓ |
+| A piece of hardware's settings, stated by its type and set on its page: for a legacy reader, its pins, how long a card opens the door and the card system it asks beside this server. The piece reads them with its key and hears of a change at once | Launch | Asked | HW-17, HW-2 | ✓ |
 | One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, HW-2 | ✓ |
 | Hardware talks with the server by plain requests alone. Each answer to its own call carries what the server wants of it. The server tells it of a change at once by a hook, sent and signed as any outgoing webhook is, with a secret worked out from the hardware's own key, and the hardware then reads its state. It still calls about once a minute, to show that it is alive and in case a hook was lost | Launch | Asked | HW-7, D260 | ✓ |
 | An admin unlocks a piece of hardware for a set time, and locks it again: a door, or a tool, which then runs for anyone with nobody signed in. From the hardware's own page, and from an Unlock button on the admin home that picks any door or tool by name. It is recorded with who did it | Launch | Asked | HW-16 | ✓ |

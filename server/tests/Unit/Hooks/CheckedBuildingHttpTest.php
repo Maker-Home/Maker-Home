@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * The one call into the building, a hook to a piece of hardware (docs/design.md SEC-65, HW-7): plain HTTP to
- * an IP address inside the setting `buildingNetworkRanges`, at a port from 1024 and the path `/hook`, and
+ * an IP address inside the setting `buildingNetworkRanges`, at a port from 1024 and the path `/hook` or `/setUp`, and
  * nowhere else; checked at every call, with no redirect followed. Laravel's client is faked: nothing leaves
  * the process.
  */
@@ -55,6 +55,7 @@ final class CheckedBuildingHttpTest extends TestCase
             'a low port' => ['http://192.0.2.1:80/hook'],
             'no port' => ['http://192.0.2.1/hook'],
             'another path' => ['http://192.0.2.1:8437/other'],
+            'the set-up path at another port' => ['http://192.0.2.1:9000/setUp'],
             'a query' => ['http://192.0.2.1:8437/hook?x=1'],
             'a fragment' => ['http://192.0.2.1:8437/hook#x'],
             'a user' => ['http://user@192.0.2.1:8437/hook'],
@@ -84,6 +85,17 @@ final class CheckedBuildingHttpTest extends TestCase
         $this->assertSame(302, ($answer = $http->post(CheckedBuildingHttp::addressOf('fd00:1::5', 8437), '{}', [])) instanceof OutboundAnswer ? $answer->status : null, 'A redirect is answered as it is, never followed.');
         Http::assertSentCount(2);
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/hook' && $request->body() === '{}');
+    }
+
+    public function test_a_key_is_sent_to_a_pieces_set_up_address_and_its_answer_read(): void
+    {
+        Http::fake(['http://192.0.2.1:8437/setUp' => Http::response('', 422)]);
+        $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
+        $address = CheckedBuildingHttp::setUpAddressOf('192.0.2.1');
+
+        $this->assertTrue($http->check($address));
+        $this->assertEquals(new OutboundAnswer(422, null), $http->post($address, '{"key":"x"}', ['Content-Type' => 'application/json'], CheckedBuildingHttp::SET_UP_SECONDS));
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/setUp' && $request->method() === 'POST' && $request->body() === '{"key":"x"}');
     }
 
     public function test_an_empty_building_network_refuses_every_address(): void

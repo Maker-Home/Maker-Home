@@ -14,12 +14,15 @@ use App\ApiClient\SetHardwareLocationRequest;
 use App\ApiClient\SetHardwareScreenRequest;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\HardwareSettingFields;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\LocationChoice;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,6 +45,9 @@ use Illuminate\Http\Request;
  * 4. Screen (setHardwareScreen): the layout and the lines typed, each line whose name or words were typed,
  *    in their order; a layout left empty with no lines clears it, and the hardware shows its default
  *    screen. The form of a type that states its layouts sends the layout chosen and no lines.
+ * 5. Settings (setHardwareSettings), for a type that states them (HW-17): every setting sent whole, a field
+ *    left empty as null ({@see HardwareSettingFields}). It asks no reauthentication. A moment typed that is
+ *    not one comes back before anything is sent.
  *
  * Each group is read only where the person may make its call, and Location also only where they may list
  * tools and areas, which its choices are read with: the form draws a group disabled for anyone without them, so
@@ -86,6 +92,7 @@ final readonly class ChangeHardware
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, and see the places it goes to.
+     * @param  OrganizationTime  $moments  The time zone a moment of the settings is typed in.
      */
     public function __construct(
         private ApiClient $api,
@@ -93,6 +100,7 @@ final readonly class ChangeHardware
         private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
         private CurrentPerson $access,
+        private OrganizationTime $moments,
     ) {}
 
     /**
@@ -112,7 +120,11 @@ final readonly class ChangeHardware
         $reads = $this->access->mayCall('setHardwareCredentialTypes') ? self::readsToSet($request) : null;
         $name = $this->access->mayCall('changeHardware') ? self::nameToSet($request) : null;
         $screen = $this->access->mayCall('setHardwareScreen') ? self::screenToSet($request) : null;
-        $save = new SeveralCallSave($etag, count(array_filter([$location, $reads, $name, $screen], static fn (mixed $group): bool => $group !== null)));
+        $settings = $this->access->mayCall('setHardwareSettings') ? HardwareSettingFields::toSet($request, $this->moments) : null;
+        if ($settings instanceof ShownRefusal) {
+            return $this->outcome->refusedShown($request, $settings, self::FORM, $form);
+        }
+        $save = new SeveralCallSave($etag, count(array_filter([$location, $reads, $name, $screen, $settings], static fn (mixed $group): bool => $group !== null)));
         $for = ['hardwareId' => $hardwareId];
         if ($location !== null) {
             $operation = $location === false ? 'clearHardwareLocation' : 'setHardwareLocation';
@@ -137,6 +149,12 @@ final readonly class ChangeHardware
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setHardwareScreen($hardwareId, $screen, $tag)));
             if ($refused !== null) {
                 return $this->refused($request, $save, $refused, 'setHardwareScreen', $form, null);
+            }
+        }
+        if ($settings !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setHardwareSettings($hardwareId, $settings, $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, 'setHardwareSettings', $form, null);
             }
         }
         $shownName = $name !== null && is_string($name->name) ? $name->name : FormInput::text($request, self::DRAWN_NAME);

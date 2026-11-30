@@ -50,8 +50,8 @@ use Illuminate\Support\ServiceProvider;
  * `releaseVersion`, a type and a version, declaring the two that are not ids;
  * registers its holder of references to people, so a merge moves who added a piece, who pointed it and who
  * ordered its release, and who uploaded each release, to the person kept; declares the purpose a release's
- * program is kept under (HW-15); declares its setting, which lets legacy hardware call over plain HTTP
- * (SEC-68), with its check and the lock taken before it; and registers the keys releases are signed with as
+ * program is kept under (HW-15); declares its settings, which let legacy hardware call over plain HTTP
+ * (SEC-68), with its check and the lock taken before it, and say where it calls (HW-4), with its check; and registers the keys releases are signed with as
  * a re-encryptable store, made by {@see MakeReleaseKeyCommand}.
  */
 final class HardwareServiceProvider extends ServiceProvider
@@ -96,10 +96,11 @@ final class HardwareServiceProvider extends ServiceProvider
         foreach (HardwareSettings::declarations() as $declaration) {
             $settings->declare($declaration);
         }
-        // Turned on only while legacy hardware is left, asked under the lock a revoke of its key takes too.
+        // Turned on only while legacy hardware is in use, asked under the lock a revoke of its key and a retire take too.
         $checks = $this->app->make(SettingChecks::class);
-        $checks->add(HardwareSettings::PLAIN_HTTP_ENABLED, HardwareSettings::plainHttpCheck(fn (): bool => $this->app->make(LegacyHardware::class)->anyLeft()));
+        $checks->add(HardwareSettings::PLAIN_HTTP_ENABLED, HardwareSettings::plainHttpCheck(fn (): bool => $this->app->make(LegacyHardware::class)->anyInUse()));
         $checks->lockFirst(HardwareSettings::PLAIN_HTTP_ENABLED, HardwareSettings::LEGACY_LOCK);
+        $checks->add(HardwareSettings::SERVER_ADDRESS, HardwareSettings::serverAddressCheck());
         // Added once the application has booted, so the settings' store, which every other store's walk
         // follows, is ahead of it whatever order the parts boot in.
         $this->app->booted(function (): void {

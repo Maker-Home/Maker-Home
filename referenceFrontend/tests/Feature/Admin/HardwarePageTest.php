@@ -86,6 +86,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame('heading', self::element($html, '#lineName0')->getAttribute('value'));
         $this->assertSame('Hello', self::element($html, '#lineText0')->getAttribute('value'));
         $this->assertCount(0, HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('form[data-testid="hardwareEditForm"] fieldset[disabled]'), 'Nothing is disabled for a person who may change it all.');
+        $this->assertStringNotContainsString('data-testid="hardwareSettings"', $html, 'A type that states no settings draws none.');
     }
 
     public function test_the_screen_of_a_wall_display_is_one_choice_of_its_layouts_and_its_save_sends_no_lines(): void
@@ -105,6 +106,43 @@ final class HardwarePageTest extends AdminScreenTestCase
 
         $this->assertSame(['PUT /api/v1/hardware/'.A::id('front').'/screen'], $this->changes());
         $this->assertSame(['layout' => 'whosHere', 'values' => []], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/screen')[0]['body']);
+    }
+
+    public function test_settings_are_drawn_from_the_types_list_and_a_save_sends_them_whole(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $legacy = self::legacy();
+        $this->scriptForm($legacy);
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+        $this->assertSame('number', self::element($html, '#hardwareSettinglockPin')->getAttribute('type'));
+        $this->assertSame('5', self::element($html, '#hardwareSettinglockPin')->getAttribute('value'));
+        $this->assertStringContainsString('a wrong pin can hold a door open', $html, 'Each setting carries its words from the catalogue.');
+        $this->assertStringContainsString('4 to 9 or 14 to 19', $html);
+        $this->assertSame('SELECT', self::element($html, '#hardwareSettinglockOnLevel')->tagName);
+        $this->assertSame('datetime-local', self::element($html, '#hardwareSettingcardSystemUntil')->getAttribute('type'));
+        $fields = self::fieldsOf($html);
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+        $this->assertSame([], $this->changes(), 'Settings left as drawn are not sent.');
+
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $legacy);
+        $fields['settings']['lockPin'] = '6';
+        $fields['settings']['exitButtonPin'] = '';
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+
+        $this->assertSame(['PUT /api/v1/hardware/'.A::id('front').'/settings'], $this->changes());
+        $sent = $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body'];
+        $this->assertIsArray($sent);
+        $this->assertSame(['lockPin' => 6, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5, 'cardSystemUrl' => null, 'cardSystemDoorId' => null, 'cardSystemUntil' => null], (array) ($sent['settings'] ?? null), 'Every setting goes whole, a number as a number and an empty field as null.');
+    }
+
+    public function test_without_the_permission_to_manage_hardware_the_settings_are_drawn_disabled(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.tool.view', 'access.area.view']);
+        $this->scriptForm(self::legacy());
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+
+        $this->assertNotNull(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('fieldset[disabled][data-testid="hardwareSettingsGroup"]'), 'The settings are drawn, and cannot be changed.');
+        $this->assertStringContainsString(NoPermission::WORDS, InPlace::part($html, 'hardwareDetails'));
     }
 
     public function test_the_lists_row_leads_to_the_page_carrying_the_lists_address_and_holds_no_act_and_the_old_edit_is_gone(): void
@@ -469,8 +507,20 @@ final class HardwarePageTest extends AdminScreenTestCase
             'id' => A::id('front'), 'etag' => self::TAG, 'name' => 'Front door', 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'],
             'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'], 'area' => null,
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
+    }
+
+    /**
+     * A legacy reader, its lock on pin 5 and every other setting as it starts (HW-17).
+     *
+     * @return array<string, mixed>
+     */
+    private static function legacy(): array
+    {
+        $settings = (object) ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5, 'cardSystemUrl' => null, 'cardSystemDoorId' => null, 'cardSystemUntil' => null];
+
+        return ['type' => 'legacyReader', 'credentialTypes' => ['accessCard'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
     }
 
     /**

@@ -8,12 +8,15 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
+use App\Http\Resources\IntegrationKeys\KeySend;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
+use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -35,7 +38,9 @@ use App\Support\Refusal;
  * hardware there; a piece out of the maker's reach is answered as one not on record, and a piece that
  * holds a working key is refused. The page sends its hardware type's
  * preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to
- * the device, as for every key.
+ * the device, as for every key. A piece whose type says its key is sent is given `sendTo`, its address on
+ * the building's network: whether the key may be sent there is asked before it is made, and the key, once
+ * made and kept, is sent there, and the answer says whether the piece took it ({@see HardwareKeySend}).
  */
 final readonly class MakeIntegrationKey
 {
@@ -45,6 +50,7 @@ final readonly class MakeIntegrationKey
      * @param  KeyAnswers  $answers  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware a key is tied to.
      * @param  PermissionAnswer  $permissions  Whether the maker may manage that piece.
+     * @param  HardwareKeySend  $send  Sends the key to a piece whose type says its key is sent.
      */
     public function __construct(
         private IntegrationKeyService $keys,
@@ -52,14 +58,16 @@ final readonly class MakeIntegrationKey
         private KeyAnswers $answers,
         private HardwareService $hardware,
         private PermissionAnswer $permissions,
+        private HardwareKeySend $send,
     ) {}
 
     /**
      * Make it.
      *
-     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client, networks and hardware.
+     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client, networks, hardware and the address to send it to.
      * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`,
-     *                                    `exportPermissionNeeded`, `endDateNeeded`, `unknownReference` (a
+     *                                    `exportPermissionNeeded`, `endDateNeeded`, `malformed` (a key that
+     *                                    cannot be sent where it was asked to be), `unknownReference` (a
      *                                    client that is not registered, or hardware not on record or
      *                                    retired), the refusal of a piece of hardware the maker may not
      *                                    manage, or `takenByAnother` (hardware that holds a working key).
@@ -85,6 +93,15 @@ final readonly class MakeIntegrationKey
                 return $manages->code === RefusalCode::PermissionMissing ? IntegrationKeyService::unknownHardware() : $manages;
             }
         }
+        $sendTo = $request->sendTo();
+        if ($sendTo !== null) {
+            $sendable = $hardware === null
+                ? StandardRefusals::malformed([HardwareKeySend::FIELD => 'A key tied to no hardware is not sent.'], 'sendTo is taken only with hardwareId (HW-4).')
+                : $this->send->check($hardware, $sendTo);
+            if ($sendable instanceof Refusal) {
+                return $sendable;
+            }
+        }
         $permissions = $request->permissions();
         $expiresAt = $request->expiresAt();
         $type = $this->rules->typeOf($maker, $permissions, $expiresAt);
@@ -102,7 +119,9 @@ final readonly class MakeIntegrationKey
         if ($made instanceof Refusal) {
             return $made;
         }
+        // The key is made and kept before it is sent, so a send the piece does not take leaves it to be replaced.
+        $sent = $hardware === null || $sendTo === null ? null : KeySend::of($this->send->send($hardware, $made->key, $sendTo, $made->text->text()));
 
-        return $this->answers->made($made, $maker);
+        return $this->answers->made($made, $maker, $sent);
     }
 }

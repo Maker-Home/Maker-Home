@@ -43,6 +43,7 @@ final readonly class Hardware
      * @param  EventSummary|null  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
      * @param  CannotUnlockReason|string|null  $cannotUnlockReason  Why it cannot be unlocked by hand now; null where it can. A screen offers the unlock by it and decides none of it.
      * @param  HardwareWebhookSubscription|null  $webhookSubscription  Its own subscription, by which the server tells it of a change; null while it holds no working key, or one made before hooks until it is replaced.
+     * @param  array<string, string|int|float|bool|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC. Empty for a type that states none.
      */
     public function __construct(
         public string $id,
@@ -74,6 +75,7 @@ final readonly class Hardware
         public ?EventSummary $unlockedFor,
         public CannotUnlockReason|string|null $cannotUnlockReason,
         public ?HardwareWebhookSubscription $webhookSubscription,
+        public array $settings,
     ) {}
 
     /**
@@ -115,6 +117,7 @@ final readonly class Hardware
             unlockedFor: (Decode::field($data, 'unlockedFor')) === null ? null : EventSummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedFor'))),
             cannotUnlockReason: (Decode::field($data, 'cannotUnlockReason')) === null ? null : Decode::caseOrValue(CannotUnlockReason::class, Decode::asString(Decode::field($data, 'cannotUnlockReason'))),
             webhookSubscription: (Decode::field($data, 'webhookSubscription')) === null ? null : HardwareWebhookSubscription::fromArray(Decode::asObject(Decode::field($data, 'webhookSubscription'))),
+            settings: array_map(static fn (mixed $item): string|int|float|bool|null => ($item) === null ? null : Decode::asScalar($item), Decode::asObject(Decode::field($data, 'settings'))),
         );
     }
 
@@ -155,6 +158,7 @@ final readonly class Hardware
         $fields['unlockedFor'] = $this->unlockedFor === null ? null : $this->unlockedFor->toArray();
         $fields['cannotUnlockReason'] = $this->cannotUnlockReason === null ? null : ($this->cannotUnlockReason instanceof CannotUnlockReason ? $this->cannotUnlockReason->value : $this->cannotUnlockReason);
         $fields['webhookSubscription'] = $this->webhookSubscription === null ? null : $this->webhookSubscription->toArray();
+        $fields['settings'] = $this->settings;
 
         return $fields;
     }

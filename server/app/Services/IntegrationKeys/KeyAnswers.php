@@ -6,6 +6,7 @@ namespace App\Services\IntegrationKeys;
 
 use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
 use App\Http\Resources\IntegrationKeys\KeyHardware;
+use App\Http\Resources\IntegrationKeys\KeySend;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Hardware\Hardware;
@@ -48,12 +49,13 @@ final readonly class KeyAnswers
      *
      * @param  MadeKey  $made  The key and its text.
      * @param  Caller  $caller  Who made or replaced it.
+     * @param  ?KeySend  $send  Whether the hardware it was sent to took it; null where it was not sent.
      */
-    public function made(MadeKey $made, Caller $caller): MadeIntegrationKey
+    public function made(MadeKey $made, Caller $caller, ?KeySend $send = null): MadeIntegrationKey
     {
         $address = $this->config->get('app.url');
 
-        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($address) ? $address : '', '/'));
+        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($address) ? $address : '', '/'), $send);
     }
 
     /**

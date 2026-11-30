@@ -87,7 +87,7 @@ Route::delete('/integrationKeys/{integrationKeyId}', [RevokeIntegrationKey::clas
     RequireIfMatch::of('integrationKeyId'),
 ]);
 Route::post('/integrationKeys/{integrationKeyId}/replace', [ReplaceIntegrationKey::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(), AlsoAsks::using('access.hardware.edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

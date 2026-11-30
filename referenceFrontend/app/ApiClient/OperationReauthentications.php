@@ -456,6 +456,7 @@ final class OperationReauthentications
         'lockHardware' => Reauthentication::None,
         'readHardwareNeighbors' => Reauthentication::None,
         'setHardwareScreen' => Reauthentication::None,
+        'setHardwareSettings' => Reauthentication::None,
         'startHardwareDemonstration' => Reauthentication::Recent,
         'unlockHardware' => Reauthentication::Recent,
         'listHardwareReleases' => Reauthentication::None,

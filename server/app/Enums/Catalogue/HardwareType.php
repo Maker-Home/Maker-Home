@@ -6,8 +6,11 @@ namespace App\Enums\Catalogue;
 
 use App\Contracts\CatalogueEntryInPath;
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Hardware\HardwareKeyDelivery;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwarePreset;
+use App\Support\Hardware\HardwareSetting;
+use App\Support\Hardware\LegacyReaderSettings;
 use App\Support\HardwareReleases\ReleaseFacts;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
@@ -20,8 +23,10 @@ use App\Support\IntegrationKeys\AllowedNetworks;
  * device's key ({@see preset()}), which a page sends to make that key as for any key; whether it takes
  * releases from the server, with what its releases are signed as ({@see releases()}, HW-15); the types of
  * credential a piece of it may read ({@see credentialTypes()}); and whether it may call over plain HTTP
- * ({@see plainHttp()}, SEC-68), which makes it legacy hardware. An operation never names a type, so a type
- * added here is served by every operation as it is. A path that names a type, as the upload of a release
+ * ({@see plainHttp()}, SEC-68), which makes it legacy hardware; how a piece of it is given its key
+ * ({@see keyDelivery()}, HW-4); and the settings a piece of it takes ({@see settings()}, HW-17). A page and
+ * an operation ask a fact the type states, never its name, so a type added here is served by every
+ * operation as it is. A path that names a type, as the upload of a release
  * does, names no record.
  */
 enum HardwareType: string implements CatalogueEntryInPath
@@ -260,5 +265,53 @@ enum HardwareType: string implements CatalogueEntryInPath
     public function asksTheAccessCheck(): bool
     {
         return in_array(Permission::AccessAccessCheck, $this->permissions(), true);
+    }
+
+    /**
+     * How a piece of this type is given its key at set-up (HW-4): shown, for a type with a scanner, an
+     * input or a camera; sent to its address on the building's network, for a legacy reader, which has no
+     * scanner.
+     */
+    public function keyDelivery(): HardwareKeyDelivery
+    {
+        return match ($this) {
+            self::Reader,
+            self::WallDisplay,
+            self::CheckInTablet => HardwareKeyDelivery::Scanned,
+            self::LegacyReader => HardwareKeyDelivery::Sent,
+        };
+    }
+
+    /**
+     * The settings a piece of this type takes (HW-17), in the order a form draws them; empty for a type
+     * that states none.
+     *
+     * @return list<HardwareSetting>
+     */
+    public function settings(): array
+    {
+        return match ($this) {
+            self::LegacyReader => LegacyReaderSettings::list(),
+            self::Reader,
+            self::WallDisplay,
+            self::CheckInTablet => [],
+        };
+    }
+
+    /**
+     * The faults across a piece's settings, by the name of the setting each is about (HW-17): the rules of
+     * this type that no one setting can hold. Each value is one its own setting takes.
+     *
+     * @param  array<string, int|string|null>  $values  Every setting's value, by name.
+     * @return array<string, string>
+     */
+    public function settingFaults(array $values): array
+    {
+        return match ($this) {
+            self::LegacyReader => LegacyReaderSettings::faults($values),
+            self::Reader,
+            self::WallDisplay,
+            self::CheckInTablet => [],
+        };
     }
 }

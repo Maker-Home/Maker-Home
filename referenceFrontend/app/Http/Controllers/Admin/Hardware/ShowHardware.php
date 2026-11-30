@@ -177,6 +177,7 @@ final readonly class ShowHardware
             'layouts' => HardwareWords::layouts($piece),
             'lines' => ChangeHardware::MOST_LINES,
             'fieldsOpen' => $fieldsOpen,
+            'settingsOpen' => ! $retired && $this->access->mayCall('setHardwareSettings'),
             'saveWhyOff' => $fieldsOpen || $retired ? null : NoPermission::WORDS,
             'buildingNetworkEmpty' => ! $retired && $this->buildingNetworkEmpty($piece),
             'releaseOnFile' => $retired ? true : $this->releaseOnFile($piece),

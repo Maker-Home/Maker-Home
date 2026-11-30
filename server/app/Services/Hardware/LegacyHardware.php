@@ -23,10 +23,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * setting `legacyHardwarePlainHttpEnabled` allows it. This is not secure, it is known not to be, and it is
  * kept only until the legacy hardware is removed.
  *
- * Whether any is left is worked out when asked, never stored (P6): legacy hardware is left while some
- * piece, not retired, of a type that states plain HTTP has a key that is not revoked. A key that ended by
- * its own date still counts, until its piece is revoked or retired. The setting is turned off by the
- * system in the change that leaves none, in that change's own transaction, through the one settings
+ * Whether any is in use, and whether any is left, is worked out when asked, never stored (P6). Legacy
+ * hardware is in use while some piece of a type that states plain HTTP is not retired, with a key or not
+ * yet: the setting may be turned on only then, so a piece is added, the setting turned on, and the piece
+ * then set up by a key sent to it (HW-4). It is left while such a piece, not retired, has a key that is not
+ * revoked; a key that ended by its own date still counts, until it is revoked or its piece retired. The
+ * setting is turned off by the system in the change that revokes the last working key of legacy hardware,
+ * and in the change that retires the last piece of it in use, in that change's own transaction, through the one settings
  * store, so it is audited with the actor of that change; nobody is asked the permission to change settings
  * for it, since it can only close. The revoker takes the named lock itself before it asks whether any is
  * left, after the tool rows, the key's and the piece's, and an admin's write of the setting takes the same
@@ -47,6 +50,15 @@ final readonly class LegacyHardware
         private SettingsStore $settings,
         private SettingsReader $reader,
     ) {}
+
+    /**
+     * Whether legacy hardware is in use: a piece, not retired, of a type that states plain HTTP, with a key
+     * or none yet. The setting may be turned on only while it is. One statement.
+     */
+    public function anyInUse(): bool
+    {
+        return Hardware::query()->whereIn('type', self::plainTypes())->whereNull('retired_at')->exists();
+    }
 
     /**
      * Whether legacy hardware is left: a piece, not retired, of a type that states plain HTTP, with a key
@@ -89,17 +101,57 @@ final readonly class LegacyHardware
         if (! $piece->typeOf()->plainHttp()) {
             return;
         }
+        $this->lock();
+        if (! $this->anyLeft()) {
+            $this->turnOff();
+        }
+    }
+
+    /**
+     * Turn the setting off where a legacy piece was just retired and none is in use. The caller is inside
+     * the retire's transaction, with its actor set, and holds the piece's row and has saved it retired: the
+     * named lock comes after it, as for a revoke.
+     *
+     * @param  Hardware  $piece  The piece retired.
+     *
+     * @throws \RuntimeException When the lock is held past the wait.
+     * @throws \LogicException When the setting refuses to be turned off, so the retire rolls back.
+     */
+    public function pieceRetired(Hardware $piece): void
+    {
+        if (! $piece->typeOf()->plainHttp()) {
+            return;
+        }
+        $this->lock();
+        if (! $this->anyInUse()) {
+            $this->turnOff();
+        }
+    }
+
+    /**
+     * Take the lock a writer of the setting takes first, for the caller's transaction.
+     *
+     * @throws \RuntimeException When the lock is held past the wait.
+     */
+    private function lock(): void
+    {
         $wait = (float) max(1, $this->reader->integer(LimitRequestTime::SETTING));
         if (! $this->locks->takeForTransaction(HardwareSettings::LEGACY_LOCK, $wait, $this->connections->connection())) {
             throw new \RuntimeException('Another change to plain HTTP for legacy hardware did not finish in time.');
         }
-        if ($this->anyLeft()) {
-            return;
-        }
+    }
+
+    /**
+     * Turn the setting off where it is stored on, as the system.
+     *
+     * @throws \LogicException When the setting refuses to be turned off, so the change rolls back.
+     */
+    private function turnOff(): void
+    {
         $declaration = $this->settings->declared(HardwareSettings::PLAIN_HTTP_ENABLED) ?? throw new \LogicException('The hardware part declares its setting.');
         if ($this->settings->storedValue($declaration) === true) {
             if ($this->settings->set($declaration, false) instanceof Refusal) {
-                throw new \LogicException('Plain HTTP for legacy hardware could not be turned off; the revoke is rolled back.');
+                throw new \LogicException('Plain HTTP for legacy hardware could not be turned off; the change is rolled back.');
             }
         }
     }

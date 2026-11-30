@@ -22,6 +22,7 @@ final class SettingWords
         'eventRecurrenceDaysAhead' => 'Days ahead to make the events of a repeat with no end',
         'gravatarEnabled' => 'Look up pictures from Gravatar',
         'legacyHardwarePlainHttpEnabled' => 'Let legacy hardware call over plain HTTP',
+        'legacyHardwareServerAddress' => 'Server address for legacy hardware',
         'organizationAboutTeaching' => 'About teaching',
         'organizationReasonsToJoin' => 'Reasons to join',
     ];
@@ -34,7 +35,8 @@ final class SettingWords
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
         'eventRecurrenceDaysAhead' => '30 to 366.',
         'gravatarEnabled' => 'For people who gave no photo. Only a hash of the email address is sent.',
-        'legacyHardwarePlainHttpEnabled' => 'Not secure: for hardware that cannot speak HTTPS, until it is replaced. It can be turned on once a legacy reader is set up, and turns itself off when none is left.',
+        'legacyHardwarePlainHttpEnabled' => 'Not secure: for hardware that cannot speak HTTPS, until it is replaced. It can be turned on once a legacy reader is added, and turns itself off when the key of the last one is revoked or the last one is deleted.',
+        'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.1:8193. It is sent to a legacy reader with its key.',
         'organizationAboutTeaching' => 'Shown on the Classes page to a member who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];

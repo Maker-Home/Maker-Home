@@ -277,6 +277,63 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString(base64_encode(self::IMAGE), $kept);
     }
 
+    public function test_set_up_of_a_type_whose_key_is_sent_asks_its_address_sends_it_and_says_whether_it_was_taken_with_no_qr_code(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.create', 'system.integrationKey.replace']);
+        $legacy = $this->legacy();
+        $page = (string) $this->piecePage(['state' => 'notSetUp'] + $legacy)->getContent();
+        $this->assertStringContainsString('data-testid="setUpSendTo"', $page, 'Set up asks the address.');
+        $this->assertStringContainsString('>Send</button>', $page);
+
+        $this->api->answer('GET', '/api/v1/hardware/'.$legacy['id'], 200, ['state' => 'notSetUp'] + $legacy);
+        $made = ['send' => ['taken' => true, 'reason' => null, 'message' => null]] + $this->made('side', 'Side door');
+        $made['integrationKey']['hardware']['type'] = 'legacyReader';
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, $made, '/admin/hardware/'.$legacy['id'], 'POST', '/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'], 'makeIntegrationKey', []);
+
+        $answer->assertStatus(201)->assertSee('The key was sent, and the reader took it.')->assertSee('value="'.self::KEY.'" readonly', false);
+        $answer->assertDontSee('data-testid="keyQr"', false)->assertDontSee('data-testid="wifi"', false)->assertDontSee('/assets/wifiCode.js', false);
+        $this->assertSame('192.0.2.1', $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body']['sendTo'] ?? null, 'The address typed is sent.');
+    }
+
+    public function test_set_up_of_a_scanned_type_asks_no_address_and_of_a_sent_one_an_address_is_asked_before_any_key_is_made(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.create', 'system.integrationKey.replace']);
+        $page = (string) $this->piecePage($this->piece('new', 'New reader', 'notSetUp'))->getContent();
+        $this->assertStringContainsString('data-testid="setUpHardware"', $page);
+        $this->assertStringNotContainsString('data-testid="setUpSendTo"', $page, 'A reader scans its key, so no address is asked.');
+
+        $legacy = $this->legacy();
+        $this->api->answer('GET', '/api/v1/hardware/'.$legacy['id'], 200, ['state' => 'notSetUp'] + $legacy);
+        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => ' '])->assertRedirect('/admin/hardware/'.$legacy['id']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/integrationKeys'), 'No key is made that would never be sent.');
+    }
+
+    public function test_replace_key_of_a_sent_type_asks_its_address_and_sends_it(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.replace']);
+        $key = ['id' => A::id('sideKey'), 'etag' => '"r6a1f0c3e9b2d4a5f60718293a4b5c6d7"', 'publicId' => 'pubside', 'name' => 'Side door', 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]];
+        $page = (string) $this->piecePage(['key' => $key] + $this->legacy())->getContent();
+        $this->assertStringContainsString('data-testid="replaceSendTo"', $page);
+
+        $made = ['send' => ['taken' => true, 'reason' => null, 'message' => null]] + $this->made('side', 'Side door');
+        $made['integrationKey']['hardware']['type'] = 'legacyReader';
+        $this->api->answer('POST', '/api/v1/integrationKeys/'.A::id('sideKey').'/replace', 201, $made);
+        $this->from('/admin/hardware/'.A::id('side'))->post('/admin/hardware/'.A::id('side').'/keys/'.A::id('sideKey').'/replacements', ['sendTo' => '192.0.2.1'])->assertStatus(201)->assertSee('The key was sent, and the reader took it.')->assertDontSee('data-testid="keyQr"', false);
+        $this->assertSame(['sendTo' => '192.0.2.1'], $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('sideKey').'/replace')[0]['body']);
+    }
+
+    public function test_a_key_the_piece_did_not_take_is_said_in_the_servers_words(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.create', 'system.integrationKey.replace']);
+        $legacy = $this->legacy();
+        $made = $this->made('side', 'Side door');
+        $made['integrationKey']['hardware']['type'] = 'legacyReader';
+        $this->api->answer('GET', '/api/v1/hardware/'.$legacy['id'], 200, ['state' => 'notSetUp'] + $legacy);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['send' => ['taken' => false, 'reason' => 'pastFirstHour', 'message' => 'The reader is past its first hour. Switch it off and on, then send again.']] + $made);
+        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertStatus(201)
+            ->assertSee('The reader is past its first hour. Switch it off and on, then send again.')->assertDontSee('data-testid="keyQr"', false);
+    }
+
     public function test_set_up_taken_by_another_key_is_said_as_the_pieces_pages_notice(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
@@ -1013,7 +1070,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state,
             'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 
@@ -1061,7 +1118,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         return [
             'integrationKey' => ['hardware' => $this->keyHardware($word, $name), 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('newKey', $name, ['access.access.check', 'access.toolSession.end']),
-            'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverAddress' => self::SERVER, 'qrCode' => self::IMAGE,
+            'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverAddress' => self::SERVER, 'send' => null, 'qrCode' => self::IMAGE,
         ];
     }
 

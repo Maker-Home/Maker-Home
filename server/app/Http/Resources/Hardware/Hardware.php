@@ -28,7 +28,8 @@ use App\Support\PublicId;
  * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,
  * and the software it said it runs, are shown as they were typed and stated. The release it is ordered
  * to run is shown while the order stands (HW-15), and so is an order that ended not taken, with the last
- * fault of its update; and so is each fault it last reported of its parts.
+ * fault of its update; and so is each fault it last reported of its parts. Its settings are every name its
+ * type states (HW-17).
  */
 final readonly class Hardware
 {
@@ -61,6 +62,7 @@ final readonly class Hardware
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  ?PersonSummary  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  ?PublicId  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
+     * @param  array<string, int|string|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC. Empty for a type that states none.
      */
     public function __construct(
         public PublicId $id,
@@ -91,6 +93,7 @@ final readonly class Hardware
         #[Derived] public ?EventSummary $unlockedFor = null,
         #[Derived] public ?CannotUnlockReason $cannotUnlockReason = null,
         public ?HardwareWebhookSubscription $webhookSubscription = null,
+        public array $settings = [],
     ) {}
 
     /**
@@ -156,6 +159,7 @@ final readonly class Hardware
             $unlockedFor,
             CannotUnlockReason::of($hardware, $hardware->typeOf(), $facts->state, $mark === null, $now),
             $webhookSubscription,
+            $hardware->settingValues(),
         );
     }
 }

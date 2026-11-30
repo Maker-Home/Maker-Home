@@ -84,6 +84,16 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="'.ListAddress::FIELD.'" value="'.e('/admin/keys?revoked=no&quiet=yes').'">', InPlace::part($html, 'keyDetails'), 'The form carries where it was opened from, for the dialog.');
     }
 
+    public function test_replace_of_a_key_its_hardware_is_sent_is_drawn_disabled_pointing_to_the_hardwares_page(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['hardware' => ['id' => A::id('side'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Side door', 'type' => 'legacyReader']] + A::integrationKey('door', 'Side door'));
+
+        $head = InPlace::part((string) $this->get('/admin/keys/'.A::id('door'))->assertOk()->getContent(), 'keyHead');
+
+        InPlace::assertDisabledIn($head, 'replaceKey', "Replace it on its hardware's page, which sends the new key");
+    }
+
     public function test_the_page_draws_its_fields_its_sections_and_its_acts_and_an_untrusted_way_back_is_not_followed(): void
     {
         $this->signInHolding(self::MANAGES);
@@ -252,7 +262,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/keys');
-        $this->api->answer('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"']);
+        $this->api->answer('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"']);
 
         $made = $this->from('/admin/keys/'.$keyId.'?'.$kept)->post('/admin/keys/'.$keyId.'/replacements?'.$kept);
 
@@ -276,7 +286,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
 
         $new = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
         $head = InPlace::part($new, 'keyNewHead');

@@ -24,6 +24,7 @@ use App\Enums\Integrations\ListedCapability;
 use App\Enums\Permissions\BuiltInHolder;
 use App\Support\Api\RefusalResponse;
 use App\Support\Contract\ContractError;
+use App\Support\Hardware\HardwareSetting;
 
 /**
  * The catalogues as the contract carries them (docs/design.md API-10): the root block `x-catalogues`,
@@ -210,6 +211,8 @@ final readonly class CatalogueBlock
                 'takesReleases' => $hardwareType->releases() !== null,
                 'credentialTypes' => array_map(static fn (AccessCredentialType $type): string => $type->value, $hardwareType->credentialTypes()),
                 'plainHttp' => $hardwareType->plainHttp(),
+                'keyDelivery' => $hardwareType->keyDelivery()->value,
+                'settings' => array_map(static fn (HardwareSetting $setting): array => $setting->toCatalogue(), $hardwareType->settings()),
             ]),
             'hardwareLayouts' => fn (): array => $this->each(HardwareLayout::class, static fn (HardwareLayout $layout): array => [
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $layout->permissions()),

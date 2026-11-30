@@ -11,8 +11,7 @@ use App\Enums\ActorType;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\CredentialType;
 use App\Models\Hardware\Hardware;
-use App\Models\IntegrationKeys\IntegrationKey;
-use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Hardware\HardwareService;
 use App\Services\Settings\StoredSettings;
 use App\Support\Audit\Actor;
 use App\Support\Hardware\HardwareSettings;
@@ -20,11 +19,11 @@ use Database\Fixtures\SettingFixture;
 use Tests\Support\StaticSettings;
 
 /**
- * Plain HTTP for legacy hardware in a test (docs/design.md SEC-68): the setting `legacyHardwarePlainHttpEnabled`
- * and the legacy hardware it asks for. The run's database keeps what another test left, a legacy piece with a
+ * Plain HTTP for legacy hardware in a test (docs/design.md SEC-68, HW-4): the setting `legacyHardwarePlainHttpEnabled`
+ * and the legacy hardware it asks for, and the address legacy hardware calls ({@see serverAddress()}). The run's database keeps what another test left, a legacy piece with a
  * working key and the setting on among it, so a test sets the setting it needs with {@see set()}, and a test
- * that needs no legacy hardware left revokes every key of it with {@see noneLeft()}. Each is written as the
- * system, through the one settings store and the keys' own revoke; the snapshot of the settings is then read
+ * that needs no legacy hardware in use retires every piece of it with {@see noneLeft()}. Each is written as the
+ * system, through the one settings store and the hardware's own retire; the snapshot of the settings is then read
  * again, and where the test reads its settings from a {@see StaticSettings}, the setting is set there too.
  */
 final readonly class PlainHttpSetting
@@ -43,15 +42,29 @@ final readonly class PlainHttpSetting
     }
 
     /**
-     * Revoke every key of legacy hardware that is not revoked, so that none is left, which turns the
-     * setting off.
+     * Set the address at which legacy hardware reaches this server (HW-4).
+     *
+     * @param  string  $address  The address; empty for none.
+     */
+    public static function serverAddress(string $address): void
+    {
+        self::asSystem(static fn (): array => app(SettingFixture::class)->set(HardwareSettings::SERVER_ADDRESS, $address));
+        app(StoredSettings::class)->refresh();
+        $reader = app()->get(SettingsReader::class);
+        if ($reader instanceof StaticSettings) {
+            $reader->set(HardwareSettings::SERVER_ADDRESS, $address);
+        }
+    }
+
+    /**
+     * Retire every piece of legacy hardware that is not retired, which revokes its keys, so that none is in
+     * use, which turns the setting off.
      */
     public static function noneLeft(): void
     {
-        $pieces = (new Hardware)->newQuery()->where('type', HardwareType::LegacyReader->value)->select('id');
-        foreach ((new IntegrationKey)->newQuery()->whereIn('hardware_id', $pieces)->whereNull('revoked_at')->orderBy('id')->get() as $key) {
-            self::asSystem(static function () use ($key): bool {
-                app(IntegrationKeyService::class)->revoke($key);
+        foreach ((new Hardware)->newQuery()->where('type', HardwareType::LegacyReader->value)->whereNull('retired_at')->orderBy('id')->get() as $piece) {
+            self::asSystem(static function () use ($piece): bool {
+                app(HardwareService::class)->retire($piece);
 
                 return true;
             });

@@ -117,7 +117,7 @@ final class ApiCallMaskingTest extends TestCase
         $signInCode = self::answered('issueSignInCode', 200, ['code' => $code, 'expiresAt' => 'later']);
         $confirmed = ApiCallMasking::detail('confirmAuthenticatorSetUp', 'POST', '/api/v1/x', [], ['code' => $typed], [], self::answer(200, ['recoveryCodes' => ['oneCode', 'twoCode']]), 1, 1000);
         $picture = '<svg><desc>'.$integrationKey.' https://server.example.org</desc></svg>';
-        $made = self::answered('makeIntegrationKey', 201, ['key' => $integrationKey, 'etag' => '"r14b1bec13ae8b5937bb4197700babdc9"', 'qrCode' => $picture, 'serverAddress' => 'https://server.example.org', 'integrationKey' => ['id' => 'IntegrationKeyId01', 'etag' => '"r45733320c754966cb30b8b27e27ae2ba"', 'name' => 'A reader', 'permissions' => ['access.check']]]);
+        $made = self::answered('makeIntegrationKey', 201, ['key' => $integrationKey, 'etag' => '"r14b1bec13ae8b5937bb4197700babdc9"', 'send' => null, 'qrCode' => $picture, 'serverAddress' => 'https://server.example.org', 'integrationKey' => ['id' => 'IntegrationKeyId01', 'etag' => '"r45733320c754966cb30b8b27e27ae2ba"', 'name' => 'A reader', 'permissions' => ['access.check']]]);
         $started = self::answered('startMembershipPurchase', 201, ['purchase' => ['id' => 'PurchaseId01', 'etag' => '"r02f3f9c4bcbe6b76b613fc9c55b0f7d0"'], 'secret' => $purchase]);
         $setting = self::answered('readSetting', 200, ['key' => 'siteName', 'value' => 'A name', 'secret' => false]);
         $discount = ApiCallMasking::detail('quotePrice', 'POST', '/api/v1/x', [], ['code' => 'SPRING-DEAL'], [], self::answer(200, []), 1, 1000);

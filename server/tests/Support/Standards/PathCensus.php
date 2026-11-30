@@ -52,6 +52,7 @@ final class PathCensus
         '/hardware/*/credentialTypes' => ['PUT'],
         '/hardware/*/location' => ['PUT', 'DELETE'],
         '/hardware/*/screen' => ['PUT'],
+        '/hardware/*/settings' => ['PUT'],
         '/tools/*/ageLines' => ['PUT'],
         '/tools/*/requirements' => ['PUT'],
         '/areas/*/ageLines' => ['PUT'],

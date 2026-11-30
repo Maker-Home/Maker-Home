@@ -129,6 +129,19 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     }
 
     /**
+     * Add a legacy reader through the operation at an area of its own, not set up: no key is tied to it.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @return string Its id.
+     */
+    protected function addLegacyReader(array $as): string
+    {
+        $areaId = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value, 'parentId' => null], $as)->assertStatus(201)->json('id');
+
+        return (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Door '.$this->ids->next()->value, 'type' => 'legacyReader', 'location' => ['type' => 'area', 'id' => $areaId]], $as)->assertStatus(201)->json('id');
+    }
+
+    /**
      * Send the test's later calls on a listener the web server names, or on none, with no TLS unless asked
      * (SEC-68): the plain listener of legacy hardware where none is given.
      *

@@ -30,6 +30,15 @@ final readonly class HardwareWords
     /** The setting that lets legacy hardware call over plain HTTP (SEC-68). */
     public const string PLAIN_HTTP_SETTING = 'legacyHardwarePlainHttpEnabled';
 
+    /** What Set up says under the address of a piece whose key is sent (HW-4). */
+    public const string SEND_HINT = 'Its address on the building\'s network, such as 192.0.2.1. Switch it on within the hour before you send.';
+
+    /** What Set up says of a key that is sent (HW-4). */
+    public const string SEND_WORDS = 'Send makes its key and sends it to that address. The key crosses the network unencrypted. It is shown once as text too.';
+
+    /** The value of a type's key delivery that sends the key to the piece (HW-4). */
+    private const string KEY_SENT = 'sent';
+
     /** How a time of day reads, as "6:04 PM". */
     private const string TIME = 'g:i A';
 
@@ -60,6 +69,26 @@ final readonly class HardwareWords
     public static function plainHttp(Hardware $hardware): bool
     {
         return $hardware->type instanceof HardwareType && $hardware->type->plainHttp();
+    }
+
+    /**
+     * Whether a piece's type says its key is sent to it, since it has no scanner, rather than shown (HW-4).
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function keySent(Hardware $hardware): bool
+    {
+        return self::typeSendsKey($hardware->type);
+    }
+
+    /**
+     * Whether a type says a piece of it is sent its key (HW-4); false for a type this client does not know.
+     *
+     * @param  HardwareType|string  $type  The type, as a case of the client's enum or as the text the API sent.
+     */
+    public static function typeSendsKey(HardwareType|string $type): bool
+    {
+        return $type instanceof HardwareType && $type->keyDelivery() === self::KEY_SENT;
     }
 
     /**

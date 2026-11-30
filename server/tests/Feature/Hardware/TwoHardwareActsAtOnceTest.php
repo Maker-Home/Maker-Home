@@ -19,7 +19,7 @@ use Tests\Support\Hardware\PlainHttpSetting;
  * one is made and the other is refused as the piece holds a working key. Putting a reader in a demonstration and taking it out at
  * once leave it whole, either in the demonstration or in none, with one audit entry for each change made.
  * Two moves at once to a place with room for one more piece locate one of them (R605). Turning plain HTTP
- * for legacy hardware on as the last legacy key is revoked ends with it off, whichever goes first (SEC-68).
+ * for legacy hardware on as the last legacy piece is retired ends with it off, whichever goes first (SEC-68).
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -77,14 +77,14 @@ final class TwoHardwareActsAtOnceTest extends HardwareTestCase
         }
     }
 
-    public function test_turning_plain_http_on_as_the_last_legacy_key_is_revoked_ends_with_it_off(): void
+    public function test_turning_plain_http_on_as_the_last_legacy_piece_is_retired_ends_with_it_off(): void
     {
         $admin = $this->manager();
         foreach (range(1, 3) as $round) {
             PlainHttpSetting::noneLeft();
             $legacy = $this->legacyReader($admin['headers']);
 
-            $outcomes = $this->together([[ConcurrentHardwareAct::REVOKE_KEY, $legacy['id']], [ConcurrentHardwareAct::TURN_ON_PLAIN_HTTP, $legacy['id']]]);
+            $outcomes = $this->together([[ConcurrentHardwareAct::RETIRE, $legacy['id']], [ConcurrentHardwareAct::TURN_ON_PLAIN_HTTP, $legacy['id']]]);
 
             sort($outcomes);
             $this->assertContains($outcomes, [['done', 'done'], ['done', 'malformed']], 'Round '.$round.'.');

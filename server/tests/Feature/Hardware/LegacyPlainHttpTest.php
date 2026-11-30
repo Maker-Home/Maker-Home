@@ -190,26 +190,27 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $this->checkWith($key, $this->app->make(AccessCardFixture::class)->newNumber())->assertStatus(200)->assertJsonPath('allowed', false);
     }
 
-    public function test_the_setting_is_refused_on_with_no_legacy_hardware_left_and_taken_with_one_by_whoever_may_change_settings(): void
+    public function test_the_setting_is_refused_on_with_no_legacy_hardware_in_use_and_taken_with_a_piece_that_holds_no_key_yet(): void
     {
         $manager = $this->manager();
         $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         PlainHttpSetting::noneLeft();
 
-        $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.value', 'You can\'t turn this on until a piece of legacy hardware is set up.');
+        $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.value', 'You can\'t turn this on until a piece of legacy hardware is added.');
 
         $retired = $this->legacyReader($manager['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $manager['headers'])->assertStatus(200);
         $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
-        $this->legacyReader($manager['headers']);
+        // A piece added, with no key yet, is in use: it is set up after, by a key sent to it (HW-4).
+        $this->addLegacyReader($manager['headers']);
         $this->turnOn($this->admin([Permission::SystemSettingView])['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $entries = $this->settingEntries();
         $this->turnOn($admin['headers'])->assertStatus(200)->assertJsonPath('value', true);
         $this->assertSame($entries + 1, $this->settingEntries(), 'Turning it on is audited.');
     }
 
-    public function test_revoking_or_retiring_the_last_legacy_piece_turns_the_setting_off_in_the_same_change(): void
+    public function test_revoking_the_last_working_key_or_retiring_the_last_legacy_piece_turns_the_setting_off_in_the_same_change(): void
     {
         $manager = $this->manager();
         $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
@@ -226,6 +227,11 @@ final class LegacyPlainHttpTest extends AreasTestCase
         PlainHttpSetting::set(true);
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $manager['headers'])->assertStatus(200);
         $this->assertFalse($this->isOn(), 'Retiring the last turns it off.');
+        PlainHttpSetting::noneLeft();
+        $keyless = $this->addLegacyReader($manager['headers']);
+        PlainHttpSetting::set(true);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$keyless, headers: $manager['headers'])->assertStatus(200);
+        $this->assertFalse($this->isOn(), 'Retiring the last in use, which held no key, turns it off.');
     }
 
     public function test_the_setting_stays_on_while_any_is_left_and_when_a_revoke_is_rolled_back(): void

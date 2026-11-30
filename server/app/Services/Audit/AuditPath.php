@@ -56,8 +56,9 @@ use Psr\Clock\ClockInterface;
  * rolled-back change leaves none.
  *
  * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded,
- * records a sensitive reading of a record (AUD-2), and records an export (AUD-2, REP-7): personal data
- * sent out of the system, with what was sent and where, as the one record that it left.
+ * records a sensitive reading of a record (AUD-2), records an export (AUD-2, REP-7): personal data
+ * sent out of the system, with what was sent and where, as the one record that it left, and records where
+ * something of a record was sent and how it was answered, never what was sent ({@see recordSent()}).
  */
 final readonly class AuditPath
 {
@@ -578,6 +579,45 @@ final readonly class AuditPath
                 new PendingChange($field, AuditClass::Ordinary, $before !== null, $before, true, $after),
                 ...self::facts([...$facts, ...$this->reach->factsFor($actor)]),
             ],
+        ));
+    }
+
+    /**
+     * Record that something of a record was sent to an address and how the address answered, on the record
+     * itself (AUD-1): an entry of the type `change` and the action `updated`, by whoever is acting, naming the
+     * record and, as ordinary facts beside it, the address it went to and what else the caller names, such
+     * as whether it was taken and why not. It never holds what was sent. It is for a send made after the
+     * record's own change committed, as the send of a key to its hardware is (HW-4), so it is written at the
+     * commit of the transaction the caller opens for it.
+     *
+     * @param  Model  $model  The record, which implements {@see AuditedRecord}.
+     * @param  string  $sentTo  The address it went to.
+     * @param  array<string, string|int|bool|null>  $facts  Other facts of the send, by camelCase name.
+     *
+     * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
+     */
+    public function recordSent(Model $model, string $sentTo, array $facts = []): void
+    {
+        $record = $this->recordOf($model);
+        $connection = $this->connectionOf($model);
+        $actor = $this->requireContext($connection);
+        $publicId = $model->getAttribute('public_id');
+        if (! is_string($publicId) || $publicId === '') {
+            throw new AuditPathViolation($model::class.' was sent without its public id, so its entry could not name the record.');
+        }
+        $changes = [];
+        foreach (['sentTo' => $sentTo, ...$facts] as $name => $value) {
+            $changes[] = new PendingChange($name, AuditClass::Ordinary, false, null, true, $value);
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryType::Change,
+            AuditAction::Updated,
+            $actor,
+            $this->now(),
+            $record->auditRecordType(),
+            $publicId,
+            $this->tableOf($model),
+            $changes,
         ));
     }
 

@@ -24,6 +24,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Hardware\Demonstration;
 use App\Support\Hardware\HardwareFacts;
+use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyHealthFacts;
@@ -182,6 +183,7 @@ final readonly class HardwareService
             $fields = HardwareChanges::fieldsOf($locked->getDirty());
             $locked->save();
             $this->changes->announce($locked, $fields);
+            $this->changes->retired($locked);
 
             return $locked;
         });
@@ -228,6 +230,33 @@ final readonly class HardwareService
 
         return $this->act($hardware, static function (Hardware $locked) use ($types): Hardware {
             $locked->readCredentialTypes($types);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Set a piece's settings, in place of those it had (docs/design.md HW-17): every name its type states,
+     * a name left out at the value it starts from, so the same values change nothing and write nothing.
+     * The caller has its actor set, and has checked the values against the type's list.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  array<array-key, mixed>  $values  The values sent, by name, checked.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked, or of a type that states no
+     *                          settings.
+     */
+    public function setSettings(Hardware $hardware, array $values): Hardware|Refusal
+    {
+        return $this->act($hardware, static function (Hardware $locked) use ($values): Hardware|Refusal {
+            $type = $locked->typeOf();
+            if ($type->settings() === []) {
+                return StandardRefusals::notFound();
+            }
+            $kept = HardwareSettingValues::kept($type, $values);
+            if ($kept !== $locked->settingValues()) {
+                $locked->keepSettings($kept);
+            }
 
             return $locked;
         });
