@@ -71,7 +71,7 @@ final readonly class SignAgreement
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $page);
         }
         $signed = $this->api->signAgreement(
-            $token->personId,
+            $token->person->id,
             new SignAgreementRequest($documentId, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );

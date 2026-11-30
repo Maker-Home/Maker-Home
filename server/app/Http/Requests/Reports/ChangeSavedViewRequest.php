@@ -7,6 +7,7 @@ namespace App\Http\Requests\Reports;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NotARecord;
 
 /**
  * The input of changing a saved view (docs/design.md REP-3): its name, its group, its parameters sent
@@ -20,6 +21,7 @@ use App\Support\Contract\MinimumFields;
 #[Describes('The report\'s own parameters, by name, sent whole.', field: 'parameters')]
 #[Describes('The order of the report\'s list, one of the orders the report lists; null for the list\'s own.', field: 'sort')]
 #[Describes('Whether everyone who may open the report\'s list sees it, to read and not to change.', field: 'shared')]
+#[NotARecord('parameters', 'A report\'s parameters narrow its rows as its list\'s filters do, so an id of none or of a record out of reach keeps every row out and is never looked for.')]
 final class ChangeSavedViewRequest extends ApiRequest
 {
     use ReadsReportParameters;

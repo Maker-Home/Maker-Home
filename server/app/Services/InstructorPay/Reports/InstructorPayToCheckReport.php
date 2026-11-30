@@ -141,7 +141,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             new ReportColumn('type', 'Type', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
             new ReportColumn('meeting', 'Meeting', ReportColumnType::Date),
-            new ReportColumn('instructor', 'Instructor', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('since', 'Since', ReportColumnType::Date),
         ];
     }

@@ -52,7 +52,8 @@ final class FieldPresenceTest extends TestCase
         $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
         $this->app->make(TypeSchemas::class)->resource(SketchCredit::class, $registry);
         $schemas = $registry->all();
-        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        // A link's token: a caller not signed in, who is given a person only where it sees something of them.
+        $caller = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
         $drawer = PublicId::fromBits(str_repeat("\3", 16));
         $reviewer = PublicId::fromBits(str_repeat("\4", 16));
         $helper = PublicId::fromBits(str_repeat("\5", 16));
@@ -62,7 +63,7 @@ final class FieldPresenceTest extends TestCase
         $this->assertSame(['id', 'etag', 'name'], $schemas['sketchOwner']['required'], 'A field of a person\'s record is required only where it is always there.');
 
         $written = 0;
-        foreach ([[[]], [[$drawer, VisibilityClass::Name]], [[$drawer, VisibilityClass::Name, VisibilityClass::Profile], [$reviewer, VisibilityClass::Name], [$helper, VisibilityClass::Name]]] as $seen) {
+        foreach ([[[]], [[$drawer, VisibilityClass::Age]], [[$drawer, VisibilityClass::Profile], [$reviewer, VisibilityClass::Age], [$helper, VisibilityClass::Age]]] as $seen) {
             $permissions = new ScriptedPermissionAnswer;
             foreach ($seen as $row) {
                 if ($row !== []) {
@@ -82,9 +83,9 @@ final class FieldPresenceTest extends TestCase
             }
         }
 
-        $this->assertSame(2, $written, 'A credit whose drawer may not be named is not given; the others are.');
+        $this->assertSame(2, $written, 'A credit whose drawer the caller sees nothing of is not given; the others are.');
         $onlyDrawer = new ScriptedPermissionAnswer;
-        $onlyDrawer->see($caller->personId ?? $drawer, $drawer, VisibilityClass::Name);
+        $onlyDrawer->see($caller->personId ?? $drawer, $drawer, VisibilityClass::Age);
         $fields = (new AnswerWriter($onlyDrawer))->fields($credit, $caller);
         $this->assertArrayNotHasKey('helper', $fields, 'A field that may be left out is, where its record is not given.');
         $this->assertNull($fields['reviewer'], 'A nullable field whose record is not given is written null.');

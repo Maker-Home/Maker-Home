@@ -15,7 +15,7 @@ final readonly class TaughtEvent
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  EarningClass  $event  The class. It counts in the calendar year its attendance was submitted, in the organization's time zone, when its lines are worked out.
+     * @param  Reference  $event  The class, by its title, a class's from its course. It counts in the calendar year its attendance was submitted, in the organization's time zone, when its lines are worked out.
      * @param  bool  $timed  Whether its instructors were paid by the hours really taught, so their times are given.
      * @param  list<TaughtMeeting>  $meetings  Its meetings, the earliest first.
      * @param  list<Money>  $earned  All of this instructor's lines for it, added up for each currency. Derived.
@@ -24,7 +24,7 @@ final readonly class TaughtEvent
      */
     public function __construct(
         public string $etag,
-        public EarningClass $event,
+        public Reference $event,
         public bool $timed,
         public array $meetings,
         public array $earned,
@@ -43,7 +43,7 @@ final readonly class TaughtEvent
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            event: EarningClass::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             timed: Decode::asBool(Decode::field($data, 'timed')),
             meetings: array_map(static fn (mixed $item): TaughtMeeting => TaughtMeeting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
             earned: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earned'))),

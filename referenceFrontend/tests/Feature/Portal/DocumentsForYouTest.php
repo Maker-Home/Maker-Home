@@ -210,8 +210,8 @@ final class DocumentsForYouTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
-            'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"rbbb530eb36634cc64056c3424681e7ef"', 'name' => $title],
+            'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
             'eventStartsAt' => self::at($starts), 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],

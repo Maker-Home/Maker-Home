@@ -16,14 +16,14 @@ final readonly class BillingUpcomingRenewal
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $dueOn  The day it falls due, `Y-m-d`.
-     * @param  PersonSummary|null  $payer  Who pays, named whole; null where the caller may not be given that person.
+     * @param  Reference|null  $payer  Who pays, named whole; null where the caller may not be given that person.
      * @param  list<BillingDueThing>  $things  What falls due, in the order it would be invoiced.
      * @param  Money  $listTotal  What it comes to at list price, before any discount or tax: a held renewal is left out, since it will not be invoiced on the day while it is held.
      */
     public function __construct(
         public string $etag,
         public string $dueOn,
-        public ?PersonSummary $payer,
+        public ?Reference $payer,
         public array $things,
         public Money $listTotal,
     ) {}
@@ -40,7 +40,7 @@ final readonly class BillingUpcomingRenewal
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
             dueOn: Decode::asString(Decode::field($data, 'dueOn')),
-            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: (Decode::field($data, 'payer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             things: array_map(static fn (mixed $item): BillingDueThing => BillingDueThing::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'things'))),
             listTotal: Money::fromArray(Decode::asObject(Decode::field($data, 'listTotal'))),
         );

@@ -94,9 +94,12 @@ final readonly class PluginGuard
      * @phpstan-param \Closure(): (TAnswer|Refusal) $call
      *
      * @return TAnswer|Refusal The answer; a refusal the plugin gave, or one with code `unavailable` for a fault.
+     *
+     * @throws \LogicException While the input of the call being answered names an id of none ({@see TransactionTry::assertMayCallOut()}).
      */
     public function call(InstalledPlugin $plugin, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS, bool $keepLateAnswer = false, ?\Closure $faulted = null): mixed
     {
+        $this->tries->assertMayCallOut();
         $limit = $this->settings->integer($limitSetting);
         $savepoint = $this->connections->connection()->transactionLevel() > 0;
         if ($savepoint && ! str_ends_with($action, self::MAKE)) {

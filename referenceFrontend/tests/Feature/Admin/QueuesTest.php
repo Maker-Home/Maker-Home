@@ -294,7 +294,7 @@ final class QueuesTest extends AdminTestCase
         ]));
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
             'id' => $registrationId,
-            'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"', 'eventId' => $eventId, 'eventTitle' => 'Router Table', 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null,
             'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null,
             'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
@@ -328,7 +328,7 @@ final class QueuesTest extends AdminTestCase
         ]));
         $this->api->answer('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
             'id' => $requestId,
-            'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'title' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher'], 'type' => 'cancel',
+            'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher'], 'type' => 'cancel',
             'reason' => 'Too few registered.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'),
         ]);
         $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"']);

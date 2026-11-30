@@ -21,7 +21,7 @@ final readonly class BlockedAddress
      * @param  string|null  $blockedByPersonId  The person who blocked it; null where an integration key did.
      * @param  \DateTimeImmutable  $createdAt  When it was blocked.
      * @param  \DateTimeImmutable|null  $endsAt  When it lifts by itself; null while it holds until lifted.
-     * @param  string|null  $blockedByIntegrationKeyId  The integration key that blocked it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $blockedByIntegrationKey  The integration key that blocked it, where a key did; null where a person did.
      */
     public function __construct(
         public string $id,
@@ -31,7 +31,7 @@ final readonly class BlockedAddress
         public ?string $blockedByPersonId,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $endsAt,
-        public ?string $blockedByIntegrationKeyId,
+        public ?Reference $blockedByIntegrationKey,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class BlockedAddress
             blockedByPersonId: (Decode::field($data, 'blockedByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'blockedByPersonId')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
-            blockedByIntegrationKeyId: ($data['blockedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['blockedByIntegrationKeyId'] ?? null),
+            blockedByIntegrationKey: ($data['blockedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['blockedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -70,7 +70,7 @@ final readonly class BlockedAddress
         $fields['blockedByPersonId'] = $this->blockedByPersonId;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
-        $fields['blockedByIntegrationKeyId'] = $this->blockedByIntegrationKeyId;
+        $fields['blockedByIntegrationKey'] = $this->blockedByIntegrationKey === null ? null : $this->blockedByIntegrationKey->toArray();
 
         return $fields;
     }

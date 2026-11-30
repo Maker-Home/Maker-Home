@@ -65,7 +65,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_the_profile_draws_the_photo_into_its_form_and_the_values_on_record_into_their_fields(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
+        $this->signInAsMember(['hasPhoto' => true, 'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->answerFields();
 
@@ -458,7 +458,7 @@ final class ProfileMoreTest extends PortalTestCase
     private function answerFields(): void
     {
         $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'profile'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
     }
 
     /**

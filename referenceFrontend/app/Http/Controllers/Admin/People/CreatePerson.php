@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CreatePersonRequest;
 use App\ApiClient\Omitted;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
@@ -69,7 +69,7 @@ final readonly class CreatePerson
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createPerson', self::FORM, $this->urls->route('admin.people.create'));
         }
-        $this->outcome->keep(self::LOOKS_LIKE, array_map(static fn (PersonSummary $person): array => $person->toArray(), $made->possibleDuplicates));
+        $this->outcome->keep(self::LOOKS_LIKE, array_map(static fn (Reference $person): array => $person->toArray(), $made->possibleDuplicates));
 
         return $this->outcome->done($request, $this->pages->person($made->person->id), 'The person was added.');
     }

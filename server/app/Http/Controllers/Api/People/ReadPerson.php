@@ -76,8 +76,34 @@ final readonly class ReadPerson
         $courseId = $request->course();
         $course = $courseId === null ? null : $this->courses->record($courseId);
         $courseFields = $courseId === null ? null : PersonCourseFields::of($courseId, $course === null ? CourseFieldReach::none() : $this->courseFields->settableThrough($caller, $personId, $course));
-        $this->readings->record($caller, $personId, $this->permissions->visibleClasses($caller, $id), $included?->givenNames() ?? []);
+        $this->readings->record($caller, $personId, self::shown($this->permissions->visibleClasses($caller, $id), $view->seenBeyondClass), $included?->givenNames() ?? []);
 
         return Person::of($view, $included, $courseFields);
+    }
+
+    /**
+     * The classes the answer shows of the person: those the caller sees, with the class of each private
+     * field given beyond them, such as a field a course the caller teaches the person in lists, so that a
+     * reading of a private field is recorded however it was given.
+     *
+     * @param  list<VisibilityClass>  $seen  The classes the caller sees of the person.
+     * @param  list<string>  $beyond  The fields given beyond those classes, by the answer's property name.
+     * @return list<VisibilityClass>
+     */
+    private static function shown(array $seen, array $beyond): array
+    {
+        foreach ($beyond as $field) {
+            $class = match ($field) {
+                'dateOfBirth' => VisibilityClass::Age,
+                'privatePhoto', 'hasPhoto', 'photoKeptAt' => VisibilityClass::PrivatePhoto,
+                'adminFields' => VisibilityClass::Admin,
+                default => VisibilityClass::Profile,
+            };
+            if (! in_array($class, $seen, true)) {
+                $seen[] = $class;
+            }
+        }
+
+        return $seen;
     }
 }

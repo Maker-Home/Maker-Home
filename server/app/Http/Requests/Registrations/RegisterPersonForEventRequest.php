@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use App\Support\Events\GuestRule;
 
 /**
@@ -21,6 +22,7 @@ use App\Support\Events\GuestRule;
 #[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true])]
 #[Describes('The pricing level of the person\'s seat, by its id (EVT-43): needed where the event offers several, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and none where the event offers several with malformed.', field: 'pricingLevelId')]
 #[Describes('How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
+#[PartOf('pricingLevelId', 'eventId')]
 final class RegisterPersonForEventRequest extends ApiRequest
 {
     /** The most characters a reason has. */

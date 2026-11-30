@@ -27,7 +27,7 @@
                     @foreach ($blocks->items as $block)
                         <tr data-testid="blockRow">
                             <td><x-person-link :id="$block->person->id" :name="$block->person->name" /></td>
-                            <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id, ...$bar->from]) }}" data-testid="blockLink">{{ $block->registration->eventTitle }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
+                            <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id, ...$bar->from]) }}" data-testid="blockLink">{{ $block->registration->event->name }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
                             <td>{{ $block->noShowCount ?? '—' }}</td>
                             <td><x-status :tone="NoShowWords::tone($block->status)">{{ NoShowWords::status($block->status) }}</x-status></td>
                             <td>{{ NoShowWords::day($block->endsAt, $zone) }}</td>

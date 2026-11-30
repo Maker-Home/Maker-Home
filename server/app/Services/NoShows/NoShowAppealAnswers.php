@@ -9,7 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealAnswer;
 use App\Http\Resources\NoShows\PersonNoShowBlock;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -62,13 +62,13 @@ final readonly class NoShowAppealAnswers
 
         return new NoShowAppealAnswer(
             $appeal->publicId(),
-            PersonSummary::of($person),
+            Reference::of($person),
             $this->blocks->registrationsOf([$registration])[$registration->id],
             NoShowAppealStandings::statusOf($appeal, $registration, $counts, $endedEarly),
             $appeal->reason,
             $appeal->created_at,
-            $decider === null ? null : PersonSummary::of($decider),
-            $this->keys->publicIdOf($appeal->declined_by_integration_key_id),
+            $decider === null ? null : Reference::of($decider),
+            $this->keys->referenceOf($appeal->declined_by_integration_key_id),
             $appeal->declined_at,
             $appeal->decline_reason,
             $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockStatus::of($block->state, $block->ends_at, $this->terms->now())),

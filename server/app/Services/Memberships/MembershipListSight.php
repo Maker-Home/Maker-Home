@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Models\People\Person;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -23,9 +21,7 @@ use App\Support\Refusal;
  * everyone, naming the permission that would show it: its rows would otherwise be empty objects whose
  * count tells the caller what the rows do not. The refusal is counted as a security event, as the API
  * layer's permission step counts its own (SEC-28), once the operation's transaction has ended, so its
- * rollback does not take the count. A membership names its holder whole, so a caller who may not see
- * every name is shown only the memberships of the people they may name: none for a key, which no
- * relationship reaches, and for a person only those of the people related to them, asked of each alone.
+ * rollback does not take the count. A membership's holder is a mention, which hides no row.
  */
 final readonly class MembershipListSight
 {
@@ -33,13 +29,11 @@ final readonly class MembershipListSight
      * @param  PermissionAnswer  $permissions  Whether the caller may see a class for everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
-     * @param  PersonRelationships  $relationships  The only people a caller who may not name everyone may name.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
-        private PersonRelationships $relationships,
     ) {}
 
     /**
@@ -62,24 +56,5 @@ final readonly class MembershipListSight
         }
 
         return true;
-    }
-
-    /**
-     * The people whose memberships the caller is shown: null for every one.
-     *
-     * @param  Caller  $caller  The caller.
-     * @return ?list<Person>
-     */
-    public function shownHolders(Caller $caller): ?array
-    {
-        if ($this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) === true) {
-            return null;
-        }
-        if ($caller->personId === null) {
-            return [];
-        }
-
-        return array_values(array_filter($this->relationships->near($caller->personId),
-            fn (Person $holder): bool => in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $holder->publicId()), true)));
     }
 }

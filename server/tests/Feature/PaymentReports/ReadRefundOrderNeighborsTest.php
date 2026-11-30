@@ -78,7 +78,7 @@ final class ReadRefundOrderNeighborsTest extends PayerListNeighborsTestCase
     public function test_the_paths_order_is_refused_as_reading_it_refuses_it_and_as_an_id_that_names_nothing(): void
     {
         $order = $this->ordered($this->paid()['payment'], 100);
-        foreach (['no names' => [Permission::MoneyRefundOrderView, Permission::MoneyAccountView], 'no money' => [Permission::MoneyRefundOrderView, Permission::MembersPersonView]] as $who => $holds) {
+        foreach (['no money' => [Permission::MoneyRefundOrderView, Permission::MembersPersonView]] as $who => $holds) {
             [, $as] = $this->signedIn($holds);
             $before = $this->refusalsCounted();
             $read = $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as)->assertStatus(403);

@@ -5,21 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Resources\Ledger;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Ledger\InvoiceLine;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\Ledger\InvoiceView;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\LineView;
@@ -40,7 +39,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
-     * @param  PersonSummary  $payer  The person it belongs to now, named whole: once nothing is owed on it and money paid it, whoever paid it last, for good; otherwise who owes it now, a household's present payer for its membership.
+     * @param  Reference  $payer  The person it belongs to now, named whole: once nothing is owed on it and money paid it, whoever paid it last, for good; otherwise who owes it now, a household's present payer for its membership.
      * @param  LedgerInvoiceRaisedFor  $raisedFor  The person it was raised for, with the legal name the invoice keeps of them. Given only to a caller who may see that person's contact details: that person, and an admin who reads people. A household's invoice passes to the household's new payer, who may be someone else and is not given it for that.
      * @param  bool  $reassigned  Whether it belongs to someone other than the person it was raised for, as an invoice of a household's membership does once it passed to the household's new payer. It says nothing of who that was.
      * @param  LedgerInvoiceType  $type  Where it came from.
@@ -58,14 +57,14 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  PaymentPluginUse  $checkoutUse  What its payer's own checkout of it is for, the use listPaymentPlugins is asked with: recurringCharges where a line has a term, of a membership, a service or a recurring donation, and singlePayments otherwise. A checkout that saves the method asks recurringCharges, and one for someone else adminCharges, whatever this says.
      * @param  ?PublicId  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
-     * @param  ?PublicId  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $raisedByIntegrationKey  The integration key that raised it by hand, where a key did; null where a person or the system did.
      * @param  ?Money  $creditApplied  What of the payer's credit would come off paying it with the saved method now: the least of the credit they may spend and what the lines that would be charged owe. Read alone; null in a row.
      * @param  ?Money  $amountDue  What the payer's saved method would be charged for it now, the credit taken off, which payInvoiceWithSavedMethod is sent as expectedTotal. Read alone; null in a row.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] #[References('person')] public Reference $payer,
         #[Visibility(VisibilityClass::Money)] public LedgerInvoiceRaisedFor $raisedFor,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $reassigned,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceType $type,
@@ -83,7 +82,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentPluginUse $checkoutUse,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $raisedByPersonId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $raisedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $raisedByIntegrationKey,
         /** @var Money */
         #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?Money $creditApplied = null,
         /** @var Money */
@@ -104,7 +103,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         return new self(
             $invoice->publicId(),
             LedgerReferences::of($invoice->public_id),
-            PersonSummary::of($view->payer),
+            Reference::of($view->payer),
             new LedgerInvoiceRaisedFor($view->raisedFor->publicId(), $view->payerLegalName),
             $view->payer->id !== $view->raisedFor->id,
             $invoice->type,
@@ -122,7 +121,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             $invoice->brought_by_import,
             PaymentPluginUse::forCheckout(false, false, array_map(static fn (LineView $line): InvoiceLine => $line->line, $view->lines)),
             $view->raisedBy?->publicId(),
-            $view->raisedByIntegrationKeyId,
+            $view->raisedByIntegrationKey,
             $credit === null ? null : new Money($credit['credit'], $currency),
             $credit === null ? null : new Money($credit['due'], $currency),
         );

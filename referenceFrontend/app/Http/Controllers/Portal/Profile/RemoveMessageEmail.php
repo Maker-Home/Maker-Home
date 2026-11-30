@@ -59,7 +59,7 @@ final readonly class RemoveMessageEmail
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changePerson', self::FORM, $profile);
         }
-        $changed = $this->api->changePerson($token->personId, new ChangePersonRequest(email: null), $etag);
+        $changed = $this->api->changePerson($token->person->id, new ChangePersonRequest(email: null), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $profile);
         }

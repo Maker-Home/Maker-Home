@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\NotARecord;
 
 /**
  * The input of saving a view (docs/design.md REP-3): the report, a name, the report's own parameters
@@ -21,6 +22,7 @@ use App\Support\Contract\InputDefault;
 #[Describes('The order of the report\'s list, one of the orders the report lists; left out, the list\'s own.', field: 'sort')]
 #[Describes('Whether everyone who may open the report\'s list sees it, to read and not to change; left out, true.', field: 'shared')]
 #[InputDefault('shared', true)]
+#[NotARecord('parameters', 'A report\'s parameters narrow its rows as its list\'s filters do, so an id of none or of a record out of reach keeps every row out and is never looked for.')]
 final class CreateSavedViewRequest extends ApiRequest
 {
     use ReadsReportParameters;

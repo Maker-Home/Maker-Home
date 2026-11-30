@@ -16,31 +16,31 @@ final readonly class InstructorEarning
      *
      * @param  string  $id  The line's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  EarningInstructor  $instructor  Whom it is for.
-     * @param  EarningClass  $event  The class it is for.
+     * @param  Reference  $instructor  Whom it is for.
+     * @param  Reference  $event  The class it is for, by its title, a class's from its course.
      * @param  InstructorEarningType|string  $type  A `pay` line, or a `correction`.
      * @param  Money  $amount  How much, with its sign: a correction may be below nothing.
      * @param  string|null  $corrects  The line a correction corrects; null for a `pay` line.
      * @param  string|null  $reason  Why a correction was made; null for a `pay` line.
-     * @param  string|null  $madeByIntegrationKeyId  The integration key that made a correction, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $madeByIntegrationKey  The integration key that made a correction, where a key did; null otherwise.
      * @param  EarningFacts|null  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
      * @param  InstructorEarningStatus|string  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
-     * @param  string|null  $approvedByIntegrationKeyId  The integration key that approved it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $approvedByIntegrationKey  The integration key that approved it, where a key did; null otherwise.
      * @param  EarningPayment|null  $payment  The payment it is on, while it is paid; null otherwise.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public EarningInstructor $instructor,
-        public EarningClass $event,
+        public Reference $instructor,
+        public Reference $event,
         public InstructorEarningType|string $type,
         public Money $amount,
         public ?string $corrects,
         public ?string $reason,
-        public ?string $madeByIntegrationKeyId,
+        public ?Reference $madeByIntegrationKey,
         public ?EarningFacts $facts,
         public InstructorEarningStatus|string $status,
-        public ?string $approvedByIntegrationKeyId,
+        public ?Reference $approvedByIntegrationKey,
         public ?EarningPayment $payment,
     ) {}
 
@@ -56,16 +56,16 @@ final readonly class InstructorEarning
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            instructor: EarningInstructor::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
-            event: EarningClass::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            instructor: Reference::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             type: Decode::caseOrValue(InstructorEarningType::class, Decode::asString(Decode::field($data, 'type'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             corrects: (Decode::field($data, 'corrects')) === null ? null : Decode::asString(Decode::field($data, 'corrects')),
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::asString(Decode::field($data, 'reason')),
-            madeByIntegrationKeyId: ($data['madeByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['madeByIntegrationKeyId'] ?? null),
+            madeByIntegrationKey: ($data['madeByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['madeByIntegrationKey'] ?? null)),
             facts: (Decode::field($data, 'facts')) === null ? null : EarningFacts::fromArray(Decode::asObject(Decode::field($data, 'facts'))),
             status: Decode::caseOrValue(InstructorEarningStatus::class, Decode::asString(Decode::field($data, 'status'))),
-            approvedByIntegrationKeyId: ($data['approvedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['approvedByIntegrationKeyId'] ?? null),
+            approvedByIntegrationKey: ($data['approvedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['approvedByIntegrationKey'] ?? null)),
             payment: (Decode::field($data, 'payment')) === null ? null : EarningPayment::fromArray(Decode::asObject(Decode::field($data, 'payment'))),
         );
     }
@@ -86,10 +86,10 @@ final readonly class InstructorEarning
         $fields['amount'] = $this->amount->toArray();
         $fields['corrects'] = $this->corrects;
         $fields['reason'] = $this->reason;
-        $fields['madeByIntegrationKeyId'] = $this->madeByIntegrationKeyId;
+        $fields['madeByIntegrationKey'] = $this->madeByIntegrationKey === null ? null : $this->madeByIntegrationKey->toArray();
         $fields['facts'] = $this->facts === null ? null : $this->facts->toArray();
         $fields['status'] = ($this->status instanceof InstructorEarningStatus ? $this->status->value : $this->status);
-        $fields['approvedByIntegrationKeyId'] = $this->approvedByIntegrationKeyId;
+        $fields['approvedByIntegrationKey'] = $this->approvedByIntegrationKey === null ? null : $this->approvedByIntegrationKey->toArray();
         $fields['payment'] = $this->payment === null ? null : $this->payment->toArray();
 
         return $fields;

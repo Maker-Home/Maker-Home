@@ -15,13 +15,13 @@ final readonly class NoShowExcuse
      * The fields, as the contract names them.
      *
      * @param  string  $reason  Why, in the admin's words.
-     * @param  PersonSummary|null  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.
-     * @param  string|null  $excusedByIntegrationKeyId  The integration key that excused it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.
+     * @param  Reference|null  $excusedByIntegrationKey  The integration key that excused it, where a key did; null otherwise.
      */
     public function __construct(
         public string $reason,
-        public ?PersonSummary $excusedBy,
-        public ?string $excusedByIntegrationKeyId,
+        public ?Reference $excusedBy,
+        public ?Reference $excusedByIntegrationKey,
     ) {}
 
     /**
@@ -35,8 +35,8 @@ final readonly class NoShowExcuse
     {
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
-            excusedBy: (Decode::field($data, 'excusedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'excusedBy'))),
-            excusedByIntegrationKeyId: ($data['excusedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['excusedByIntegrationKeyId'] ?? null),
+            excusedBy: (Decode::field($data, 'excusedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'excusedBy'))),
+            excusedByIntegrationKey: ($data['excusedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['excusedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class NoShowExcuse
         $fields = [];
         $fields['reason'] = $this->reason;
         $fields['excusedBy'] = $this->excusedBy === null ? null : $this->excusedBy->toArray();
-        $fields['excusedByIntegrationKeyId'] = $this->excusedByIntegrationKeyId;
+        $fields['excusedByIntegrationKey'] = $this->excusedByIntegrationKey === null ? null : $this->excusedByIntegrationKey->toArray();
 
         return $fields;
     }

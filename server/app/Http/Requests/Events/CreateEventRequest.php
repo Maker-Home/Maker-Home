@@ -10,6 +10,7 @@ use App\Http\Requests\Items\ListedItemFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -76,6 +77,7 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee.currency')]
 #[Describes(PricingLevelFields::LIMIT_WORDS, field: PricingLevelFields::FIELD.'.*.limit')]
 #[NamedInput(PricingLevelFields::FIELD.'.*', PricingLevelFields::SCHEMA)]
+#[PartOf('pricingLevels.*.id', 'eventId')]
 final class CreateEventRequest extends ApiRequest
 {
     /**

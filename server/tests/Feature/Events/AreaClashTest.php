@@ -127,7 +127,7 @@ final class AreaClashTest extends EventsTestCase
         $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'In a retired area', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $retired->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['place.areaId']]]);
         $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'In a retired category', 'categoryIds' => [$this->ground->category('Old', retired: true)->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds.0']]]);
     }
 
     public function test_an_event_in_an_area_and_one_in_an_area_inside_it_do_not_clash_either_way(): void

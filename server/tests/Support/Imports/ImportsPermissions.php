@@ -130,6 +130,6 @@ final class ImportsPermissions implements AnswersOneKey, PermissionAnswer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return [VisibilityClass::Name, VisibilityClass::Account];
+        return [VisibilityClass::Account];
     }
 }

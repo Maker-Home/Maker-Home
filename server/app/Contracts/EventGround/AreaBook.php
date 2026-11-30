@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\EventGround;
 
-use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\EventGround\AreaFacts;
@@ -49,7 +49,7 @@ interface AreaBook
      * by name then id, each with its id and its name alone (EVT-25).
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<AreaSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Reference>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function offered(PageRequest $page): Page|Refusal;
 
@@ -57,7 +57,7 @@ interface AreaBook
      * Every area an event can be held in, as {@see self::offered()} pages them, in one list: for a form
      * that offers them all at once, as an instructor's scheduling of a class does (EVT-11).
      *
-     * @return list<AreaSummary>
+     * @return list<Reference>
      */
     public function everyOffered(): array;
 }

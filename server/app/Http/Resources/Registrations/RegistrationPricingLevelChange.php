@@ -36,10 +36,10 @@ final readonly class RegistrationPricingLevelChange implements BilledRecordAnswe
      * @param  ?PublicId  $payerId  Who pays the registration. Not a field of the answer.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public Registration $registration,
+        #[AlwaysPresent] public Registration $registration,
         #[Visibility(VisibilityClass::Money)] public ?Money $givenBack,
         #[Visibility(VisibilityClass::Money)] public ?Money $heldAsCredit,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PurchaseStarted $purchase,
+        #[AlwaysPresent] public ?PurchaseStarted $purchase,
         #[Visibility(VisibilityClass::Money)] public ?PaymentsCharge $charge = null,
         private ?PublicId $payerId = null,
     ) {}

@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Pricing\TaxClassPathResolver;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use Illuminate\Validation\Validator;
 
 /**
@@ -20,6 +21,7 @@ use Illuminate\Validation\Validator;
 #[Describes('On whose advice the event\'s line is set apart in the class, such as the accountant who confirmed it. Required where the class is taxed; left out, no advice is recorded.', field: 'advisedBy')]
 #[Describes('The pricing level whose line is set apart, by its id. Left out where the event offers one level, which is then the one; required where it offers several, or the call is refused with malformed.', field: 'pricingLevelId')]
 #[Example(['taxClassKey' => 'goodsTakenHome', 'advisedBy' => 'The accountant, by letter.'])]
+#[PartOf('pricingLevelId', 'eventId')]
 final class SetEventTaxClassRequest extends ApiRequest
 {
     /**

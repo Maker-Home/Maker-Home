@@ -10,6 +10,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginState;
 use App\Http\Resources\DirectorySyncs\ChatChannel;
+use App\Http\Resources\Reference;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -51,18 +52,13 @@ final readonly class ChatChannelListing
      *
      * @param  PageRequest  $page  The page.
      * @param  ?string  $pluginId  Only this transport's; null for every one in use that keeps channels' members.
-     * @return Page<ChatChannel>|Refusal A refusal with code `unknownReference` naming `pluginId` for one that
-     *                                   is not a chat transport in use that keeps channels' members;
-     *                                   `malformed` for a cursor this list did not give; `unavailable`,
+     * @return Page<ChatChannel>|Refusal A refusal with code `malformed` for a cursor this list did not give; `unavailable`,
      *                                   naming the chat service, for the page after the channels of every
      *                                   one that answered, where one cannot be asked now.
      */
     public function page(PageRequest $page, ?string $pluginId): Page|Refusal
     {
         $transports = $this->transports($pluginId);
-        if ($transports instanceof Refusal) {
-            return $transports;
-        }
         [$whole, $more, $down] = $this->whole($transports);
         // Each chat service that could not be asked stands after every channel read, as a mark the page that
         // reaches it answers with its refusal.
@@ -155,7 +151,7 @@ final readonly class ChatChannelListing
         foreach ($taken as [$index, $place]) {
             $plugin = $transports[$index];
             $sync = $synced[$index][$place->place] ?? null;
-            $items[] = new ChatChannel($plugin->id, $plugin->name(), $place->place, $place->name, $place->private, $sync === null ? null : self::id($sync));
+            $items[] = new ChatChannel(Reference::byId($plugin->id, $plugin->name()), $place->place, $place->name, $place->private, $sync === null ? null : self::id($sync));
         }
 
         return $items;
@@ -165,18 +161,16 @@ final readonly class ChatChannelListing
      * The transports listed: the one asked for, or every one in use that keeps channels' members, by name.
      *
      * @param  ?string  $pluginId  The one asked for; null for every one.
-     * @return list<InstalledPlugin>|Refusal
+     * @return list<InstalledPlugin>
      */
-    private function transports(?string $pluginId): array|Refusal
+    private function transports(?string $pluginId): array
     {
         $keeps = static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null && $plugin->can(MessageTransportAbility::KeepsPlaceMembers);
         if ($pluginId !== null) {
             $plugin = $this->registry->find($pluginId);
-            if ($plugin === null || $plugin->manifest->capability !== Capability::MessageTransportInterface || $plugin->state !== PluginState::InUse || ! $keeps($plugin)) {
-                return DirectorySyncs::unknownReference('pluginId', 'No chat plugin in use that keeps channels has that id.');
-            }
 
-            return [$plugin];
+            // A filter by id only narrows the list (API-5): one that names no chat plugin in use that keeps channels keeps none.
+            return $plugin === null || $plugin->manifest->capability !== Capability::MessageTransportInterface || $plugin->state !== PluginState::InUse || ! $keeps($plugin) ? [] : [$plugin];
         }
         $plugins = array_values(array_filter($this->registry->ofCapability(Capability::MessageTransportInterface), $keeps));
         usort($plugins, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()) ?: strcmp($one->id->value, $other->id->value));

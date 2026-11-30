@@ -51,7 +51,7 @@ final readonly class Lock
         if ($locked instanceof Refusal) {
             return $this->outcome->refused($request, $locked, 'lockHardware', ShowHardware::ACT_FORM, $page, ['hardwareId' => $hardwareId]);
         }
-        $still = $locked->unlockedFor !== null ? ' '.$locked->unlockedFor->title.' still keeps it unlocked.' : '';
+        $still = $locked->unlockedFor !== null ? ' '.$locked->unlockedFor->name.' still keeps it unlocked.' : '';
 
         return $this->answers->done($page, $locked->name.' is locked.'.$still);
     }

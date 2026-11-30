@@ -78,9 +78,9 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
         [, $unseeing] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/identityChecks', headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('items.0.checkedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('items.0.checkedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/identityChecks', headers: $unseeing)->assertStatus(200)
-            ->assertJsonMissingPath('items.0.checkedByIntegrationKeyId')->assertJsonPath('items.0.checkedBy', null);
+            ->assertJsonPath('items.0.checkedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('items.0.checkedBy', null);
     }
 
     public function test_a_key_never_records_its_makers_own_check_and_records_another_persons(): void

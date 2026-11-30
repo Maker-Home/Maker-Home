@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\InstructorPay;
 
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 
 /**
  * What one instructor is owed in one currency and not paid yet, as the API gives it (docs/design.md INS-5,
@@ -15,13 +17,13 @@ use App\Support\Contract\Derived;
 final readonly class InstructorPaymentDue
 {
     /**
-     * @param  EarningInstructor  $instructor  Whom it is owed to.
+     * @param  Reference  $instructor  Whom it is owed to.
      * @param  Money  $amount  The total of the lines, with its sign. Derived.
      * @param  bool  $payable  Whether the total is above nothing, so a payment can be recorded for it. Derived.
      * @param  list<InstructorEarning>  $earnings  The lines, the oldest first. Derived.
      */
     public function __construct(
-        public EarningInstructor $instructor,
+        #[References('person')] public Reference $instructor,
         #[Derived] public Money $amount,
         #[Derived] public bool $payable,
         #[Derived] public array $earnings,

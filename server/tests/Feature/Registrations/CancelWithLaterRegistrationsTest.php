@@ -125,7 +125,7 @@ final class CancelWithLaterRegistrationsTest extends OnItsWayTestCase
         $link = (string) $this->app->make(RegistrationLinks::class)->manageLink($seat);
         $token = $this->exchanged($this->secretIn($link, RegistrationLinks::MANAGE_PATH));
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$seat->public_id, headers: $token)->assertStatus(200)->assertJsonPath('heldUp.0.eventId', $later->public_id);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$seat->public_id, headers: $token)->assertStatus(200)->assertJsonPath('heldUp.0.event.id', $later->public_id);
         foreach ([[], ['cancelLater' => true]] as $body) {
             $this->cancel($seat, $token, $body)->assertStatus(409)->assertJsonPath('error.code', 'registrationsRestOnThis')->assertJsonPath('error.heldUp.0.eventId', $later->public_id);
         }

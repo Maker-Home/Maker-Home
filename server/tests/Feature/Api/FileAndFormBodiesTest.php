@@ -188,7 +188,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
 
     public function test_a_persons_file_is_given_only_where_its_class_is_seen_and_a_keys_download_of_one_is_an_export(): void
     {
-        $seen = new SeenFilesPermissionAnswer([VisibilityClass::Name]);
+        $seen = new SeenFilesPermissionAnswer([]);
         $this->app->instance(PermissionAnswer::class, $seen);
         $keyId = $this->app->make(PublicIdGenerator::class)->next();
         $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));

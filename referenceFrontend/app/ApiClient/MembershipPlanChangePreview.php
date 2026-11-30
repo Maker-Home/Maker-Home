@@ -14,8 +14,8 @@ final readonly class MembershipPlanChangePreview
     /**
      * The fields, as the contract names them.
      *
-     * @param  PlanSummary  $fromPlan  The plan the membership is on today.
-     * @param  PlanSummary  $toPlan  The plan it would move to.
+     * @param  Reference  $fromPlan  The plan the membership is on today.
+     * @param  Reference  $toPlan  The plan it would move to.
      * @param  PlanChangeDirection|string  $direction  Up, down or the same, from the change made today; a move down is made only by a caller who may change another person's membership.
      * @param  PlanChangeTimeframe|string|null  $takesEffect  Now, for a move up or the same. Null for a move down, whose way the caller chooses and sends as changeMembershipPlan's takesEffect. termEnd for any change while a free month covers the present term: it takes effect at the term's end whatever way is sent, and charges and gives back nothing.
      * @param  string  $effectiveOn  The day the change takes effect, which changeMembershipPlan is sent for it: today for a change made now, and atTermEnd while a free month covers the present term; a move down at the end of the paid term is sent atTermEnd.
@@ -28,8 +28,8 @@ final readonly class MembershipPlanChangePreview
      * @param  Money  $amountDue  What the saved payment method is charged for the change made today: the price's total above nothing, less the credit that comes off, which changeMembershipPlan is sent as expectedTotal; 0 for a move down, and while a free month covers the present term.
      */
     public function __construct(
-        public PlanSummary $fromPlan,
-        public PlanSummary $toPlan,
+        public Reference $fromPlan,
+        public Reference $toPlan,
         public PlanChangeDirection|string $direction,
         public PlanChangeTimeframe|string|null $takesEffect,
         public string $effectiveOn,
@@ -52,8 +52,8 @@ final readonly class MembershipPlanChangePreview
     public static function fromArray(array $data): self
     {
         return new self(
-            fromPlan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'fromPlan'))),
-            toPlan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'toPlan'))),
+            fromPlan: Reference::fromArray(Decode::asObject(Decode::field($data, 'fromPlan'))),
+            toPlan: Reference::fromArray(Decode::asObject(Decode::field($data, 'toPlan'))),
             direction: Decode::caseOrValue(PlanChangeDirection::class, Decode::asString(Decode::field($data, 'direction'))),
             takesEffect: (Decode::field($data, 'takesEffect')) === null ? null : Decode::caseOrValue(PlanChangeTimeframe::class, Decode::asString(Decode::field($data, 'takesEffect'))),
             effectiveOn: Decode::asString(Decode::field($data, 'effectiveOn')),

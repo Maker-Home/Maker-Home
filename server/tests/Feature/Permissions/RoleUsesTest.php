@@ -186,7 +186,7 @@ final class RoleUsesTest extends PermissionsTestCase
         $answers = $this->app->make(PermissionAnswer::class);
         $as = $this->signedIn($holder);
 
-        $this->assertContains(VisibilityClass::Name, $answers->visibleClasses($this->callerOf($holder), $other->publicId()));
+        $this->assertContains(VisibilityClass::Profile, $answers->visibleClasses($this->callerOf($holder), $other->publicId()));
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $as)->assertStatus(200);
         $this->assertNull($this->lastUsed($members), 'Asking which fields may be seen, and reading one\'s own permissions, is no use of a role.');
         // The read of a person asks its permission of the role before the relationship, so the record is read last.

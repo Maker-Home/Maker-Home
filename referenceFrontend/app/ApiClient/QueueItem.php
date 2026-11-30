@@ -18,9 +18,9 @@ final readonly class QueueItem
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  QueueKey|string  $queueKey  Its queue.
      * @param  QueueItemRecord  $record  The record its fact is about.
-     * @param  PersonSummary|null  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
+     * @param  Reference|null  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
      * @param  \DateTimeImmutable  $since  Since when the fact has held. Derived.
-     * @param  PersonSummary|null  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
+     * @param  Reference|null  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller is not signed in. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  \DateTimeImmutable|null  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
      * @param  QueueItemSecurityEvent|null  $securityEvent  The counts of an item of security events; null for any other item. Derived.
@@ -38,9 +38,9 @@ final readonly class QueueItem
         public string $etag,
         public QueueKey|string $queueKey,
         public QueueItemRecord $record,
-        public ?PersonSummary $person,
+        public ?Reference $person,
         public \DateTimeImmutable $since,
-        public ?PersonSummary $takenBy,
+        public ?Reference $takenBy,
         public ?\DateTimeImmutable $takenAt,
         public array $notes,
         public ?QueueItemSecurityEvent $securityEvent,
@@ -68,9 +68,9 @@ final readonly class QueueItem
             etag: Decode::asString(Decode::field($data, 'etag')),
             queueKey: Decode::caseOrValue(QueueKey::class, Decode::asString(Decode::field($data, 'queueKey'))),
             record: QueueItemRecord::fromArray(Decode::asObject(Decode::field($data, 'record'))),
-            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             since: Decode::asMoment(Decode::field($data, 'since')),
-            takenBy: (Decode::field($data, 'takenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'takenBy'))),
+            takenBy: (Decode::field($data, 'takenBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'takenBy'))),
             takenAt: (Decode::field($data, 'takenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'takenAt')),
             notes: array_map(static fn (mixed $item): QueueItemNote => QueueItemNote::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'notes'))),
             securityEvent: (Decode::field($data, 'securityEvent')) === null ? null : QueueItemSecurityEvent::fromArray(Decode::asObject(Decode::field($data, 'securityEvent'))),

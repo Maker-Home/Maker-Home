@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Resources\Ledger;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPayoutOrderState;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\Ledger\PayoutOrderView;
 use App\Support\PublicId;
 
@@ -30,7 +29,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The order's id.
-     * @param  PersonSummary  $payer  The person whose credit is paid out, named whole.
+     * @param  Reference  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
      * @param  LedgerOutsideMethod  $method  How it is paid.
      * @param  ?string  $note  The note; null for none.
@@ -38,13 +37,13 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
      * @param  ?\DateTimeInterface  $confirmedAt  When it was confirmed as made; null while it waits.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it; null where an integration key did.
-     * @param  ?PublicId  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $orderedByIntegrationKey  The integration key that ordered it, where a key did; null where a person did.
      * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits, and where an integration key did.
-     * @param  ?PublicId  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person did, and while it waits. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $confirmedByIntegrationKey  The integration key that confirmed it, where a key did; null where a person did, and while it waits.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] #[References('person')] public Reference $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerOutsideMethod $method,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $note,
@@ -52,9 +51,9 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $orderedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $orderedByIntegrationKey,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $confirmedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $confirmedByIntegrationKey,
     ) {}
 
     /**
@@ -66,7 +65,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
     {
         $order = $view->order;
 
-        return new self($order->publicId(), PersonSummary::of($view->payer), new Money($order->amount, $order->currency), $order->method, $order->note, $view->state, $order->created_at, $view->payout?->created_at, $view->orderedBy, $view->orderedByIntegrationKey, $view->confirmedBy, $view->confirmedByIntegrationKey);
+        return new self($order->publicId(), Reference::of($view->payer), new Money($order->amount, $order->currency), $order->method, $order->note, $view->state, $order->created_at, $view->payout?->created_at, $view->orderedBy, $view->orderedByIntegrationKey, $view->confirmedBy, $view->confirmedByIntegrationKey);
     }
 
     /**

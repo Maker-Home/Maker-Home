@@ -54,7 +54,7 @@ final readonly class DocumentsForYou
             $links = $registration->links ?? [];
             if ($registration->course === null) {
                 if ($links !== []) {
-                    $events[] = ['heading' => $this->heading($registration->eventTitle, $registration), 'title' => $registration->eventTitle, 'links' => $links];
+                    $events[] = ['heading' => $this->heading($registration->event->name, $registration), 'title' => $registration->event->name, 'links' => $links];
                 }
 
                 continue;

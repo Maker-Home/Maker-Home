@@ -80,7 +80,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $values = $this->valuesAbout($adult, $this->signedIn($payer));
 
-        $this->assertSame($adult->display_name, $values['person']['displayName']);
+        $this->assertNull($values['person']['displayName'], 'An earlier display name is read as the legal name is, which a payer does not see of another adult.');
         $this->assertNull($values['person']['dateOfBirth']);
         $this->assertNull($values['contactPoint']['value'] ?? null, 'A payer does not see another adult\'s profile.');
         $this->assertSame(0, $this->readingsOf($adult));

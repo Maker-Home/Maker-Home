@@ -122,7 +122,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->signedAgreements->sign($this->placeAgreement, $theirs, $guardian, own: false);
 
         $this->assertSame([true, 'Go ahead', []], $this->lines($this->scan($this->badgeOf($signed), $reader), 'allowed', 'line2', 'missingAgreements'));
-        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone', [['id' => $this->placeAgreement->public_id, 'title' => 'Liability release']]], self::withoutTags($this->lines($this->scan($this->badgeOf($never), $reader), 'reason', 'line1', 'line2', 'missingAgreements')), 'Never signed: the check names it.');
+        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone', [['id' => $this->placeAgreement->public_id, 'name' => 'Liability release']]], self::withoutTags($this->lines($this->scan($this->badgeOf($never), $reader), 'reason', 'line1', 'line2', 'missingAgreements')), 'Never signed: the check names it.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($own), $reader)->json('reason'), 'Under 18, their own part alone.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($theirs), $reader)->json('reason'), 'Under 18, the guardian\'s part alone.');
         $this->signedAgreements->sign($this->placeAgreement, $own, $guardian, own: false);
@@ -181,7 +181,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
 
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($none)['headers'])->assertStatus(200);
         $this->assertSame([[$shopRules->public_id, $this->placeAgreement->public_id], ['agreementMissing']], [array_column((array) $portal->json('yours.missingAgreements'), 'id'), $portal->json('yours.reasons')], 'The tool\'s read names each, the nearest area\'s first: the one two levels up is asked at a tool below.');
-        $this->assertSame(['agreementMissing', [['id' => $shopRules->public_id, 'title' => 'Liability release']]], self::withoutTags($this->lines($this->scan($this->badgeOf($building), $atSaw), 'reason', 'missingAgreements')), 'Current in the top area\'s alone: the shop\'s own is named, and only it.');
+        $this->assertSame(['agreementMissing', [['id' => $shopRules->public_id, 'name' => 'Liability release']]], self::withoutTags($this->lines($this->scan($this->badgeOf($building), $atSaw), 'reason', 'missingAgreements')), 'Current in the top area\'s alone: the shop\'s own is named, and only it.');
         $this->assertTrue($this->scan($this->badgeOf($building), $atMiddle)->json('allowed'), 'The area between asks the top area\'s alone.');
         $this->assertTrue($this->scan($this->badgeOf($both), $atSaw)->json('allowed'), 'Current in both.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($none), $atMiddle)->json('reason'));
@@ -450,7 +450,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
 
         $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($young), $reader)), 'The reader shows the first.');
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
-        $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing'], [['id' => $this->placeAgreement->public_id, 'title' => 'Liability release']]], [$portal->json('yours.allowed'), $portal->json('yours.reasons'), self::withoutTags($portal->json('yours.missingAgreements'))], 'Under 18 with their own part alone: the tool\'s read names the agreement.');
+        $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing'], [['id' => $this->placeAgreement->public_id, 'name' => 'Liability release']]], [$portal->json('yours.allowed'), $portal->json('yours.reasons'), self::withoutTags($portal->json('yours.missingAgreements'))], 'Under 18 with their own part alone: the tool\'s read names the agreement.');
 
         $this->callOperationFromRead('POST', '/api/v1/tools/'.$saw.'/takeOutOfService', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);

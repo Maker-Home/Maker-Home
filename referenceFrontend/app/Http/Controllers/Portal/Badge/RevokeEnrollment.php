@@ -51,9 +51,9 @@ final readonly class RevokeEnrollment
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $revoked = $this->api->revokeBadgeEnrollment($token->personId, $badgeEnrollmentId);
+        $revoked = $this->api->revokeBadgeEnrollment($token->person->id, $badgeEnrollmentId);
         if ($revoked instanceof Refusal) {
-            return $this->outcome->refused($request, $revoked, 'revokeBadgeEnrollment', self::FORM, $backTo, ['personId' => $token->personId, 'badgeEnrollmentId' => $badgeEnrollmentId]);
+            return $this->outcome->refused($request, $revoked, 'revokeBadgeEnrollment', self::FORM, $backTo, ['personId' => $token->person->id, 'badgeEnrollmentId' => $badgeEnrollmentId]);
         }
 
         return $this->outcome->done($request, $backTo, 'The phone was revoked. Its badge no longer works.');

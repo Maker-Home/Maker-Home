@@ -16,12 +16,12 @@ final readonly class MembershipAssignment
      *
      * @param  string|null  $reason  The reason, as the admin wrote it.
      * @param  string|null  $assignedByPersonId  The admin who assigned it; null where an integration key did.
-     * @param  string|null  $assignedByIntegrationKeyId  The integration key that assigned it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $assignedByIntegrationKey  The integration key that assigned it, where a key did; null where a person did.
      */
     public function __construct(
         public ?string $reason,
         public ?string $assignedByPersonId,
-        public ?string $assignedByIntegrationKeyId,
+        public ?Reference $assignedByIntegrationKey,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class MembershipAssignment
         return new self(
             reason: ($data['reason'] ?? null) === null ? null : Decode::asString($data['reason'] ?? null),
             assignedByPersonId: ($data['assignedByPersonId'] ?? null) === null ? null : Decode::asString($data['assignedByPersonId'] ?? null),
-            assignedByIntegrationKeyId: ($data['assignedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['assignedByIntegrationKeyId'] ?? null),
+            assignedByIntegrationKey: ($data['assignedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['assignedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class MembershipAssignment
         $fields = [];
         $fields['reason'] = $this->reason;
         $fields['assignedByPersonId'] = $this->assignedByPersonId;
-        $fields['assignedByIntegrationKeyId'] = $this->assignedByIntegrationKeyId;
+        $fields['assignedByIntegrationKey'] = $this->assignedByIntegrationKey === null ? null : $this->assignedByIntegrationKey->toArray();
 
         return $fields;
     }

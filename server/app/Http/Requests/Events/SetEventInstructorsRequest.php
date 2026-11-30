@@ -9,12 +9,14 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Events\EventInstructors;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PersonCheckedByOperation;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of setting who teaches an event (docs/design.md EVT-11, EVT-15): every person who teaches it from
  * now, each by their id, and which events of its run.
  */
+#[PersonCheckedByOperation('personIds', 'A person who teaches the event already stays on its list whoever sets it; each other person must be one the caller may address, which the operation asks itself.')]
 #[Describes('Every person who teaches the event from now, each once: none for nobody.', field: 'personIds')]
 #[Describes('A person on record. On a class, one on its course\'s list of instructors, or named on the class already.', field: 'personIds.*')]
 #[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each one\'s list is replaced by the people sent. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run.', field: 'range')]

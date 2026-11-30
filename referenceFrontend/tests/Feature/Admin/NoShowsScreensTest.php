@@ -75,7 +75,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         return [
             'id' => self::BLOCK,
             'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'status' => $status,
-            'registration' => ['id' => self::NO_SHOW, 'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => self::day('-3 days')],
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'event' => ['id' => self::EVENT, 'etag' => '"rc692736140cbc9d293c8efd829269f8e"', 'name' => 'Laser basics'], 'endsOn' => self::day('-3 days')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => null, 'endsAt' => self::at('+30 days'),
             'decidedBy' => null, 'decidedAt' => null, 'declineReason' => null, 'endedBy' => null, 'endReason' => null, ...$fields,
         ];
@@ -90,7 +90,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     private static function older(array $fields = []): array
     {
         return self::block('declined', [
-            'id' => self::OLDER, 'registration' => ['id' => self::OLDER_NO_SHOW, 'etag' => '"r14145c22a643ea46a0290b839eb02515"', 'eventId' => self::EVENT, 'eventTitle' => 'Welding basics', 'endsOn' => self::day('-90 days')],
+            'id' => self::OLDER, 'registration' => ['id' => self::OLDER_NO_SHOW, 'etag' => '"r14145c22a643ea46a0290b839eb02515"', 'event' => ['id' => self::EVENT, 'etag' => '"rc692736140cbc9d293c8efd829269f8e"', 'name' => 'Welding basics'], 'endsOn' => self::day('-90 days')],
             'startsAt' => null, 'endsAt' => null, 'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-80 days'), 'declineReason' => 'The class was moved.', ...$fields,
         ]);
     }
@@ -131,7 +131,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     {
         return [
             'etag' => '"rb7fe47d67b96c1e6b35b9eebc8bb7524"',
-            'registration' => ['id' => $registrationId, 'etag' => '"r933ec5ba96bf9d2f60c456a755f91cfc"', 'eventId' => self::EVENT, 'eventTitle' => $title, 'endsOn' => $endsOn ?? self::day('-3 days')],
+            'registration' => ['id' => $registrationId, 'etag' => '"r933ec5ba96bf9d2f60c456a755f91cfc"', 'event' => ['id' => self::EVENT, 'etag' => '"rc692736140cbc9d293c8efd829269f8e"', 'name' => $title], 'endsOn' => $endsOn ?? self::day('-3 days')],
             'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, ...$noShow],
             'noShowExcuse' => $excuse,
             'block' => $block,
@@ -858,8 +858,8 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => self::NO_SHOW,
-            'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
-            'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rbce1a29829fc58c9e8e51db1bcd42d90"', 'event' => ['id' => self::EVENT, 'etag' => '"rc692736140cbc9d293c8efd829269f8e"', 'name' => 'Laser basics'],
+            'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => CalendarAnswers::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,

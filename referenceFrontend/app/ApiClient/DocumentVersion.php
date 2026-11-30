@@ -24,7 +24,7 @@ final readonly class DocumentVersion
      * @param  DocumentVersionPdf|null  $pdf  The PDF of a version given as one, its size and digest; null for text.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the order they were first put, each saying whether its bytes are still kept.
      * @param  string|null  $madeByPersonId  The person who made it; null where an integration key or the system did. Given only to a caller who reads every document, since a version of an agreement is read by anyone.
-     * @param  string|null  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      * @param  string|null  $signAgainBy  The day by which everyone who signed an earlier version of the document must sign this one. From that day, in the organization's time zone, a signature of an earlier version no longer counts. Null where earlier signatures still count.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      */
@@ -39,7 +39,7 @@ final readonly class DocumentVersion
         public ?DocumentVersionPdf $pdf,
         public array $files,
         public ?string $madeByPersonId,
-        public ?string $madeByIntegrationKeyId,
+        public ?Reference $madeByIntegrationKey,
         public ?string $signAgainBy,
         public \DateTimeImmutable $createdAt,
     ) {}
@@ -64,7 +64,7 @@ final readonly class DocumentVersion
             pdf: (Decode::field($data, 'pdf')) === null ? null : DocumentVersionPdf::fromArray(Decode::asObject(Decode::field($data, 'pdf'))),
             files: array_map(static fn (mixed $item): DocumentVersionFile => DocumentVersionFile::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'files'))),
             madeByPersonId: ($data['madeByPersonId'] ?? null) === null ? null : Decode::asString($data['madeByPersonId'] ?? null),
-            madeByIntegrationKeyId: ($data['madeByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['madeByIntegrationKeyId'] ?? null),
+            madeByIntegrationKey: ($data['madeByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['madeByIntegrationKey'] ?? null)),
             signAgainBy: (Decode::field($data, 'signAgainBy')) === null ? null : Decode::asString(Decode::field($data, 'signAgainBy')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
         );
@@ -88,7 +88,7 @@ final readonly class DocumentVersion
         $fields['pdf'] = $this->pdf === null ? null : $this->pdf->toArray();
         $fields['files'] = array_map(static fn (DocumentVersionFile $item): array => $item->toArray(), $this->files);
         $fields['madeByPersonId'] = $this->madeByPersonId;
-        $fields['madeByIntegrationKeyId'] = $this->madeByIntegrationKeyId;
+        $fields['madeByIntegrationKey'] = $this->madeByIntegrationKey === null ? null : $this->madeByIntegrationKey->toArray();
         $fields['signAgainBy'] = $this->signAgainBy;
         $fields['createdAt'] = Decode::moment($this->createdAt);
 

@@ -8,19 +8,14 @@ use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\LimitedReach;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\ListReach;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Access\AccessRecord as AccessRecordAnswer;
 use App\Http\Resources\Access\AccessRuleRefusal;
-use App\Http\Resources\Access\HardwareSummary;
-use App\Http\Resources\Areas\AreaSummary;
-use App\Http\Resources\IntegrationKeys\IntegrationKeySummary;
-use App\Http\Resources\Roles\PersonSummary;
-use App\Http\Resources\Tools\ToolSummary;
+use App\Http\Resources\Reference;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
@@ -61,29 +56,43 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final readonly class AccessRecords
 {
-    /** How many people of a list are asked at once whether the caller may name them, before its page is cut. */
-    private const int ASK_BATCH = 500;
-
     /**
      * @param  CursorPager  $pager  Pages the list.
      * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
      * @param  Areas  $areas  The areas inside those.
-     * @param  VisibleClassesOfMany  $visible  Whose names the caller may see.
      * @param  AuditPath  $audit  Records the reading.
      * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
      * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events, and integration keys.
      * @param  AccessUnlocks  $unlocks  The event each unlock entry names, to a caller who may read it.
+     * @param  ListReach  $rows  The rows a list gives a caller by its permission.
      */
     public function __construct(
         private CursorPager $pager,
         private LimitedReach $limits,
         private Areas $areas,
-        private VisibleClassesOfMany $visible,
         private AuditPath $audit,
         private AccessRegistrations $registrations,
         private PermissionAnswer $permissions,
         private AccessUnlocks $unlocks,
+        private ListReach $rows,
     ) {}
+
+    /**
+     * The row keys of the areas whose rows a list gives a caller by its permission, from the list's reach
+     * ({@see ListReach::rowsReach()}): null for every row; otherwise the areas the caller's limits name and
+     * every area inside them, none where they name none. The access record and the tool sessions are under
+     * an area's limit alone, so a limit of another type reaches no row of theirs.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The list's permission.
+     * @return ?list<int>
+     */
+    public function rowAreas(Caller $caller, Permission $permission): ?array
+    {
+        $rows = $this->rows->rowsReach($caller, $permission);
+
+        return $rows->every ? null : $this->areas->keysWithin($rows->limitIds(HoldingLimitType::Area));
+    }
 
     /**
      * The row keys of the areas a caller reaches with a permission that may be limited to areas.
@@ -169,41 +178,6 @@ final readonly class AccessRecords
     }
 
     /**
-     * One page of the entries, newest first, with every entry that names a person the caller may not
-     * name left out before the page is cut, and an unlock entry, which names no person, kept: the people
-     * of the entries the filters keep are asked once, {@see ASK_BATCH} at a time, whose names the caller
-     * may see, and those are a condition of the list's query, so every page but the last is full.
-     *
-     * @param  PageRequest  $page  The page asked for.
-     * @param  AccessRecordFilters  $filters  Which entries are kept.
-     * @param  Caller  $caller  Who is asking.
-     * @return Page<AccessRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     */
-    public function pageNamedTo(PageRequest $page, AccessRecordFilters $filters, Caller $caller): Page|Refusal
-    {
-        $query = $this->listQuery($filters);
-        /** @var list<int> $personKeys */
-        $personKeys = (clone $query)->reorder()->whereNotNull('person_id')->distinct()->pluck('person_id')->all();
-        $named = [];
-        foreach (array_chunk($personKeys, self::ASK_BATCH) as $batch) {
-            $people = array_values(Person::query()->whereKey($batch)->get()->all());
-            $classes = $this->visible->visibleClassesOfMany($caller, $people);
-            foreach ($people as $person) {
-                if (in_array(VisibilityClass::Name, $classes[$person->public_id] ?? [], true)) {
-                    $named[] = $person->id;
-                }
-            }
-        }
-        $query->where(static fn (Builder $shown): Builder => $shown->where('action', AccessAction::Unlock->value)
-            ->orWhereRaw('person_id = any(?::bigint[])', ['{'.implode(',', $named).'}']));
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query;
-
-        /** @var Page<AccessRecord>|Refusal */
-        return $this->pager->page($ordered, $page);
-    }
-
-    /**
      * The query of the list, unpaged: the entries the filters keep, newest first, the later made first
      * among those of one moment. The list pages it, and its report reads it whole (REP-3).
      *
@@ -274,42 +248,38 @@ final readonly class AccessRecords
     }
 
     /**
-     * The answers for some entries, in their order, and one sensitive read recorded on each person they
-     * name to the caller, and on the person a filter looked up whatever the page holds, but for the caller
-     * themselves (AUD-2): the look-up is the act.
+     * The answers for some entries, in their order. Each person, tool, area and piece of hardware an entry
+     * names is a reference, given with the entry to whoever its own permission gives it. Looking up who entered
+     * is itself a sensitive read (AUD-2, ACC-13): one is recorded on each person the entries name, and on the
+     * person a filter looked up whatever the page holds, but for the caller themselves.
      *
      * @param  list<AccessRecord>  $records  The entries, saved.
      * @param  Caller  $caller  Who is asking.
-     * @param  ?Person  $lookedUp  The person a filter named, whose name the caller may see; null where none was named.
+     * @param  ?Person  $lookedUp  The person a filter named; null where none was named.
      * @return list<AccessRecordAnswer>
      */
     public function answers(array $records, Caller $caller, ?Person $lookedUp = null): array
     {
         $people = self::byKey(Person::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_person_id, $records)]);
-        $named = $this->visible->visibleClassesOfMany($caller, array_values($people));
         $tools = self::byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
         $areas = self::byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
         $keys = self::byKey(IntegrationKey::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_integration_key_id, $records)]);
-        $hardware = self::byKey(Hardware::query()->with('tool'), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
-        $toolReach = $this->reach($caller, Permission::AccessToolView);
-        $areaReach = $this->reach($caller, Permission::AccessAreaView);
-        $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
+        $hardware = self::byKey(Hardware::query(), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
         $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsEventRegistrationView) === true;
-        $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];
         $answers = [];
         foreach ($records as $record) {
-            $person = self::named($record->person_id, $people, $named);
+            $person = self::named($record->person_id, $people);
             if ($person !== null) {
                 $shown[$person->id] = $person;
             }
-            $unlocker = self::named($record->unlocked_by_person_id, $people, $named);
+            $unlocker = self::named($record->unlocked_by_person_id, $people);
             if ($unlocker !== null) {
                 $shown[$unlocker->id] = $unlocker;
             }
-            $unlockingKey = ! $seesKeys || $record->unlocked_by_integration_key_id === null ? null : $keys[$record->unlocked_by_integration_key_id] ?? null;
+            $unlockingKey = $record->unlocked_by_integration_key_id === null ? null : $keys[$record->unlocked_by_integration_key_id] ?? null;
             $tool = $record->tool_id === null ? null : $tools[$record->tool_id] ?? null;
             $area = $record->area_id === null ? null : $areas[$record->area_id] ?? null;
             $key = $record->integration_key_id === null ? null : $keys[$record->integration_key_id] ?? null;
@@ -322,16 +292,16 @@ final readonly class AccessRecords
                 $record->reason,
                 $record->agreements_not_asked,
                 $record->credential_type,
-                $person === null ? null : PersonSummary::of($person),
-                $tool !== null && self::reaches($toolReach, $tool->area_id) ? ToolSummary::of($tool) : null,
-                $area !== null && self::reaches($areaReach, $area->id) ? AreaSummary::of($area) : null,
-                $piece !== null && self::reaches($hardwareReach, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id) ? HardwareSummary::of($piece) : null,
+                $person === null ? null : Reference::of($person),
+                $tool === null ? null : Reference::of($tool),
+                $area === null ? null : Reference::ofAny($area),
+                $piece === null ? null : Reference::of($piece),
                 $record->class_pass_id === null || $person === null || ! ($seesRegistrations || $caller->personId?->value === $person->public_id) ? null : $registrationIds[$record->class_pass_id] ?? null,
                 AccessRuleRefusal::of($record),
                 $record->event_id === null ? null : $events[$record->event_id] ?? null,
                 $record->unlocked_until,
-                $unlocker === null ? null : PersonSummary::of($unlocker),
-                $unlockingKey === null ? null : IntegrationKeySummary::of($unlockingKey),
+                $unlocker === null ? null : Reference::of($unlocker),
+                $unlockingKey === null ? null : Reference::of($unlockingKey),
             );
         }
         foreach ($shown as $person) {
@@ -344,17 +314,14 @@ final readonly class AccessRecords
     }
 
     /**
-     * The person a column of an entry names, where the caller may see their name; null otherwise.
+     * The person a column of an entry mentions; null for none.
      *
      * @param  ?int  $personKey  The person, by row key; null for none.
      * @param  array<int, Person>  $people  The people the page names, by row key.
-     * @param  array<string, list<VisibilityClass>>  $named  What of each person the caller may see, by the person's id.
      */
-    private static function named(?int $personKey, array $people, array $named): ?Person
+    private static function named(?int $personKey, array $people): ?Person
     {
-        $person = $personKey === null ? null : $people[$personKey] ?? null;
-
-        return $person !== null && in_array(VisibilityClass::Name, $named[$person->public_id] ?? [], true) ? $person : null;
+        return $personKey === null ? null : $people[$personKey] ?? null;
     }
 
     /**

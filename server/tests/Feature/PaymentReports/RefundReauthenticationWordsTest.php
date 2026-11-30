@@ -31,11 +31,11 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
         $this->assertSame(['A refund of $7.50 to Refund Payer'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
     }
 
-    public function test_one_who_may_not_refund_or_not_see_the_payer_is_shown_the_order_by_its_id_as_for_a_made_up_one(): void
+    public function test_one_who_may_not_refund_is_shown_the_order_by_its_id_as_for_a_made_up_one(): void
     {
         $order = $this->order();
         $madeUp = $this->unknownId()->value;
-        foreach ([[Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView], [Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], []] as $held) {
+        foreach ([[Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], []] as $held) {
             $made = $this->callers->signedIn();
             if ($held !== []) {
                 $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
@@ -46,6 +46,16 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
             $this->assertSame([$order->public_id], $words->records($this->reauthenticationFor($made, $order->public_id)));
             $this->assertSame([$madeUp], $words->records($this->reauthenticationFor($made, $madeUp)));
         }
+    }
+
+    public function test_one_who_may_refund_and_see_every_payers_money_and_no_person_is_shown_the_order_described(): void
+    {
+        $order = $this->order();
+        $made = $this->callers->signedIn();
+        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->give($made['person'], [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView]);
+
+        $this->assertSame(['A refund of $7.50 to Refund Payer'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)), 'The payer is named, as every answer of the order names them.');
     }
 
     /**

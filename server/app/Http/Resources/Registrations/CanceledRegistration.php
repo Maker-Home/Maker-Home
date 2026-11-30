@@ -32,8 +32,8 @@ final readonly class CanceledRegistration implements BilledRecordAnswer
      * @param  ?PublicId  $payerId  The one payer what is given back and held as credit goes to; null where nothing is, or where it goes to more than one. Not a field of the answer.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $registrationId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $eventTitle,
+        #[AlwaysPresent] public PublicId $registrationId,
+        #[AlwaysPresent] public string $eventTitle,
         #[Visibility(VisibilityClass::Money)] public ?Money $givenBack,
         #[Visibility(VisibilityClass::Money)] public ?PublicId $refundOrderId,
         #[Visibility(VisibilityClass::Money)] public ?Money $heldAsCredit,

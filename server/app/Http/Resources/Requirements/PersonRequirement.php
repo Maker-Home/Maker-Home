@@ -6,9 +6,10 @@ namespace App\Http\Resources\Requirements;
 
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
-use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Documents\DocumentSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 
 /**
  * One requirement as it stands for one person (docs/design.md CERT-15, ACC-30, MEM-22): the certifications whose
@@ -20,8 +21,8 @@ use App\Support\Contract\Derived;
 final readonly class PersonRequirement
 {
     /**
-     * @param  CertificationSummary  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.
-     * @param  list<CertificationSummary>  $certifications  Every certification read whose joined list holds it, in the order read: the one certification where each is given under each.
+     * @param  Reference  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.
+     * @param  list<Reference>  $certifications  Every certification read whose joined list holds it, in the order read: the one certification where each is given under each.
      * @param  RequirementType  $type  What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.
      * @param  ?DocumentSummary  $document  The agreement, at the version it stands at; null for any other type.
      * @param  ?CredentialAccepts  $accepts  Which credential meets it: an access card assigned to the person, a badge they enrolled that has been scanned and accepted, or either; null for any other type.
@@ -29,8 +30,8 @@ final readonly class PersonRequirement
      * @param  RequirementFrom  $from  What it comes from: the certification, or the area that lists it.
      */
     public function __construct(
-        public CertificationSummary $certification,
-        public array $certifications,
+        #[References('certification')] public Reference $certification,
+        #[References('certification')] public array $certifications,
         public RequirementType $type,
         public ?DocumentSummary $document,
         public ?CredentialAccepts $accepts,
@@ -41,7 +42,7 @@ final readonly class PersonRequirement
     /**
      * The requirement as it stands for a person.
      *
-     * @param  non-empty-list<CertificationSummary>  $certifications  The certifications whose joined lists hold it, in the order read.
+     * @param  non-empty-list<Reference>  $certifications  The certifications whose joined lists hold it, in the order read.
      * @param  Requirement  $requirement  The requirement, as its holder's answer names it.
      * @param  ?bool  $met  Whether the person meets it now; null where it is not given.
      * @param  RequirementFrom  $from  What it comes from.

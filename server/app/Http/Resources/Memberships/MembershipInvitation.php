@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Memberships;
 
 use App\Enums\Memberships\MembershipInvitationState;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\Memberships\InvitationView;
 use App\Support\PublicId;
 
@@ -27,8 +28,8 @@ final readonly class MembershipInvitation
      * @param  string  $legalName  The legal name the payer gave.
      * @param  string  $email  The address it was sent to.
      * @param  int  $ageBand  The age the age group the payer invited them in starts at (AGE-2): the date of birth given as they accept is held to it.
-     * @param  ?PersonSummary  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
-     * @param  PlanSummary  $plan  The plan the membership is on today.
+     * @param  ?Reference  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
+     * @param  Reference  $plan  The plan the membership is on today.
      * @param  MembershipInvitationState  $state  Where it stands now.
      * @param  \DateTimeInterface  $expiresAt  When it runs out unanswered.
      * @param  \DateTimeInterface  $createdAt  When it was first sent.
@@ -40,8 +41,8 @@ final readonly class MembershipInvitation
         public string $legalName,
         public string $email,
         public int $ageBand,
-        #[Derived] public ?PersonSummary $payer,
-        #[Derived] public PlanSummary $plan,
+        #[Derived] #[References('person')] public ?Reference $payer,
+        #[Derived] #[References('plan')] public Reference $plan,
         public MembershipInvitationState $state,
         public \DateTimeInterface $expiresAt,
         public \DateTimeInterface $createdAt,
@@ -63,8 +64,8 @@ final readonly class MembershipInvitation
             $invitation->legal_name,
             $invitation->email,
             $invitation->age_band,
-            PersonSummary::of($view->payer),
-            PlanSummary::of($view->plan),
+            Reference::of($view->payer),
+            Reference::of($view->plan),
             $view->state,
             $invitation->expires_at,
             $invitation->created_at,

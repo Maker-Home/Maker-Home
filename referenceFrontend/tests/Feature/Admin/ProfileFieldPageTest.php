@@ -62,7 +62,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     public function test_the_list_leads_to_each_field_with_its_address_and_the_page_steps_through_it_by_key(): void
     {
         $this->signInManagingFields();
-        $listed = A::list([self::field('height', 'Height'), self::field('skills', 'Skills', 'name', true), self::field('tShirtSize', 'T-shirt size')]);
+        $listed = A::list([self::field('height', 'Height'), self::field('skills', 'Skills', 'profile', true), self::field('tShirtSize', 'T-shirt size')]);
         $this->api->answer('GET', self::FIELDS, 200, $listed);
         $this->api->answer('GET', self::FIELDS, 200, $listed);
         $this->api->answer('GET', self::FIELDS.'/skills/neighbors', 200, [
@@ -114,10 +114,10 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('first', 'First field')], 'later'));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'profile', false, 'choice', ['S', 'M'], 2)]));
+        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 2)]));
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 1)]));
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 0)]));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('height', 'Height', 'name', true, 'number')]));
+        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('height', 'Height', 'profile', true, 'number')]));
 
         $two = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
         $one = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
@@ -131,17 +131,17 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="name"\s+value="Size"#', $two);
         $this->assertMatchesRegularExpression('#name="choices"[^>]*>S\nM</textarea>#', $two);
         $this->assertStringContainsString('People who picked a choice you remove keep it until they change their answer.', $two);
-        $this->assertMatchesRegularExpression('#value="name"\s*disabled required[^>]*>#', $two);
-        $this->assertMatchesRegularExpression('#value="profile" required checked[^>]*>#', $two);
-        $this->assertMatchesRegularExpression('#value="admin" required[^>]*>#', $two, 'A narrower class stays open.');
+        $this->assertMatchesRegularExpression('#value="profile"\s*disabled required[^>]*>#', $two);
+        $this->assertMatchesRegularExpression('#value="admin" required checked[^>]*>#', $two);
+        $this->assertStringNotContainsString('value="name"', $two, 'A field is never seen with the name.');
         $this->assertStringContainsString('2 people have a value. To show this field to more people, delete it and make a new one.', $two);
-        $this->assertStringContainsString('data-mh-enabled-when="visibility:name profile"', $two);
+        $this->assertStringContainsString('data-mh-enabled-when="visibility:profile"', $two);
         $this->assertStringContainsString('A field only admins see is never shown in the website directory.', $two);
         $this->assertStringContainsString('<dd class="col-7" data-testid="profileFieldValues">2</dd>', $two);
         $this->assertStringContainsString('<p>2 people have a value for this field, and deleting it removes them all.</p>', $two);
         $this->assertStringContainsString("<code>size</code> can't be used again. Courses that let instructors edit this field no longer list it.", $two);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::ETAG).'">', $two);
-        $this->assertMatchesRegularExpression('#value="name"\s*disabled required[^>]*>.*value="profile"\s*disabled required[^>]*>#s', $one);
+        $this->assertMatchesRegularExpression('#value="profile"\s*disabled required[^>]*>#', $one);
         $this->assertStringContainsString('1 person has a value. To show this field to more people, delete it and make a new one.', $one);
         $this->assertDoesNotMatchRegularExpression('#name="visibility"[^>]*disabled#', $none);
         $this->assertStringNotContainsString('To show this field to more people', $none);
@@ -154,7 +154,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     public function test_save_sends_the_old_forms_body_with_the_fields_tag_and_a_form_sent_as_drawn_sends_nothing(): void
     {
         $this->signInManagingFields();
-        $this->api->fallback('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'name', true), self::field('size', 'Size', 'profile', false, 'multipleChoice', ['S', 'M'], 2)]));
+        $this->api->fallback('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'profile', true), self::field('size', 'Size', 'profile', false, 'multipleChoice', ['S', 'M'], 2)]));
         $this->api->fallback('GET', self::FIELDS.'/skills/neighbors', 200, ['etag' => '"r5e3a163a961535d1bce369dbf44b351d"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true]);
         $this->api->answer('PATCH', self::FIELDS.'/skills', 200, self::field('skills', 'Skills and trades', 'profile'));
         $this->api->answer('PATCH', self::FIELDS.'/size', 200, self::field('size', 'Size', 'profile', false, 'multipleChoice', ['M', 'L']));
@@ -184,12 +184,12 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::FIELDS.'/skills', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['visibility' => $words]));
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'admin')]));
 
-        $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'name', 'drawnName' => 'Skills', 'drawnVisibility' => 'admin', 'drawnInWebsiteDirectory' => '0'])
+        $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'admin', 'drawnInWebsiteDirectory' => '0'])
             ->assertRedirect(url('/admin/profileFields/skills'));
         $again = (string) $this->get('/admin/profileFields/skills')->assertOk()->getContent();
 
         $this->assertStringContainsString('<div class="invalid-feedback d-block" id="profileFieldChange-visibility-error">'.$words.'</div>', InPlace::part($again, ShowProfileField::FORM_PART));
-        $this->assertMatchesRegularExpression('#value="name" required checked#', $again);
+        $this->assertMatchesRegularExpression('#value="profile" required checked#', $again);
         $this->assertMatchesRegularExpression('#name="name"\s+value="Skills typed"#', $again);
         $this->assertStringContainsString('data-mh-record-changed', InPlace::part($again, ShowProfileField::HEAD), 'The head starts with its changes not saved.');
     }

@@ -8,9 +8,11 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\PlanChangeState;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\Memberships\PlanChangeView;
 use App\Support\PublicId;
 
@@ -30,8 +32,8 @@ final readonly class MembershipPlanChange implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The change's id.
      * @param  PublicId  $membershipId  The membership whose plan it changes.
-     * @param  PlanSummary  $fromPlan  The plan it moves from.
-     * @param  PlanSummary  $toPlan  The plan it moves to.
+     * @param  Reference  $fromPlan  The plan it moves from.
+     * @param  Reference  $toPlan  The plan it moves to.
      * @param  PlanChangeState  $state  Where it stands.
      * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the day after the paid-through day for one scheduled.
      * @param  ?PublicId  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan, for a change made at once; null for one scheduled.
@@ -43,8 +45,8 @@ final readonly class MembershipPlanChange implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $membershipId,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanSummary $fromPlan,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanSummary $toPlan,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('plan')] public Reference $fromPlan,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('plan')] public Reference $toPlan,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanChangeState $state,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $effectiveOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $invoiceId,
@@ -64,8 +66,8 @@ final readonly class MembershipPlanChange implements PersonRecordAnswer
         return new self(
             $view->change->publicId(),
             $view->membershipId,
-            PlanSummary::of($view->from),
-            PlanSummary::of($view->to),
+            Reference::of($view->from),
+            Reference::of($view->to),
             $view->change->state,
             $view->change->effective_on,
             $view->invoiceId,

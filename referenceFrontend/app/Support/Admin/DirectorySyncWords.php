@@ -141,7 +141,7 @@ final readonly class DirectorySyncWords
      */
     public static function channel(DirectorySync $sync): string
     {
-        return $sync->pluginName.': '.$sync->channelName;
+        return $sync->plugin->name.': '.$sync->channelName;
     }
 
     /**
@@ -181,7 +181,7 @@ final readonly class DirectorySyncWords
      */
     public static function stopSays(DirectorySync $sync): string
     {
-        return 'The '.$sync->pluginName.' channel and everyone in it stay. Nobody is added or removed any more.';
+        return 'The '.$sync->plugin->name.' channel and everyone in it stay. Nobody is added or removed any more.';
     }
 
     /**
@@ -201,7 +201,7 @@ final readonly class DirectorySyncWords
      */
     public static function added(DirectorySync $sync): string
     {
-        return $sync->pluginName.' channel '.$sync->channelName.' is now synced.';
+        return $sync->plugin->name.' channel '.$sync->channelName.' is now synced.';
     }
 
     /**

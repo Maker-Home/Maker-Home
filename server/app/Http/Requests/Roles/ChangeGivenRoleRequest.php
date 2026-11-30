@@ -6,6 +6,7 @@ namespace App\Http\Requests\Roles;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NamedInput;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\Contract\NamedInput;
 #[NamedInput('limit', 'givenRoleLimitInput')]
 #[Describes('The one record the holding is limited to from now on: the permissions of the role that may be limited to its type are given on that record alone, and nothing else of the role. Null takes the limit away; left out, the limit the holding has is kept.', field: 'limit')]
 #[Describes('The id of the record of that type.', field: 'limit.recordId')]
+#[IdTypedBy('limit.recordId', 'limit.type')]
 final class ChangeGivenRoleRequest extends ApiRequest
 {
     use ReadsEnd;

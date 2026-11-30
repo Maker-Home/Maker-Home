@@ -36,10 +36,10 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
         $key = 'key-press-'.$this->unknownId()->value;
 
         $first = $this->pressFor($person, $headers, key: $key)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('status', 'open')
-            ->assertJsonPath('createdBy', null)->assertJsonPath('createdByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('createdBy', null)->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id);
         $repeat = $this->pressFor($person, $headers, key: $key)->assertStatus(201);
         $this->assertSame([$first->json('id'), $first->json('secret')], [$repeat->json('id'), $repeat->json('secret')], 'The repeat answers the first.');
-        $this->emailFor($person, $headers)->assertStatus(201)->assertJsonPath('delivery', 'email')->assertJsonPath('createdByIntegrationKeyId', $made->key->public_id);
+        $this->emailFor($person, $headers)->assertStatus(201)->assertJsonPath('delivery', 'email')->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id);
 
         $this->assertSame(2, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count());
         $stored = $this->storedRequest($first);
@@ -60,7 +60,7 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
 
         $this->pressFor($person, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'Nothing refused is made.');
-        $first = $this->pressFor($person, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('createdBy', null)->assertJsonMissingPath('createdByIntegrationKeyId');
+        $first = $this->pressFor($person, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('createdBy', null)->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id);
         $stored = $this->storedRequest($first);
         $this->assertSame([$stored->id => SignatureRequestStatus::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
 

@@ -81,12 +81,12 @@ final readonly class ShowChangePricingLevel
         if ($registration instanceof Refusal) {
             return $this->answers->refusedPage($registration, 'readEventRegistration', OptionChangeWords::TITLE);
         }
-        $event = $this->api->readEvent($registration->eventId);
+        $event = $this->api->readEvent($registration->event->id);
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', OptionChangeWords::TITLE);
         }
         $place = OptionChangePlace::tryFrom(FormInput::query($request, OptionChangePlace::FIELD) ?? '') ?? OptionChangePlace::Registrations;
-        [$route, $parameters] = $place->back($registration->eventId);
+        [$route, $parameters] = $place->back($registration->event->id);
 
         return new Response($this->views->make('portal.registrations.option', [
             'registration' => $registration,
@@ -125,7 +125,7 @@ final readonly class ShowChangePricingLevel
             ];
         }
         $token = $this->person->token();
-        $methods = $token instanceof CurrentToken ? $this->api->listPersonPaymentMethods($token->personId) : null;
+        $methods = $token instanceof CurrentToken ? $this->api->listPersonPaymentMethods($token->person->id) : null;
         $saved = $methods instanceof PaymentsSavedMethodList ? $methods->items[0] ?? null : null;
         if ($saved === null) {
             return null;

@@ -102,7 +102,7 @@ final class ReadRecoveryCaseNeighborsTest extends PayerListNeighborsTestCase
     public function test_the_paths_case_is_refused_as_reading_it_refuses_it_and_as_an_id_that_names_nothing(): void
     {
         $case = $this->opened();
-        foreach (['no names' => [Permission::MoneyRecoveryCaseView, Permission::MoneyAccountView], 'no money' => [Permission::MoneyRecoveryCaseView, Permission::MembersPersonView]] as $who => $holds) {
+        foreach (['no money' => [Permission::MoneyRecoveryCaseView, Permission::MembersPersonView]] as $who => $holds) {
             [, $as] = $this->signedIn($holds);
             $before = $this->refusalsCounted();
             $read = $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $as)->assertStatus(403);

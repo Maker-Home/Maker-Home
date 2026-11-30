@@ -78,10 +78,10 @@ final readonly class SaveMethod
         $key = PaymentForms::keyOf($request, $this->keys);
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $replaces === true
-            ? $this->api->replacePaymentMethod($token->personId, new ReplacePaymentMethodRequest($plugin->id, $redirect), $key)
-            : $this->api->savePaymentMethod($token->personId, new SavePaymentMethodRequest($plugin->id, $redirect), $key);
+            ? $this->api->replacePaymentMethod($token->person->id, new ReplacePaymentMethodRequest($plugin->id, $redirect), $key)
+            : $this->api->savePaymentMethod($token->person->id, new SavePaymentMethodRequest($plugin->id, $redirect), $key);
         if ($started instanceof Refusal) {
-            return $this->outcome->refused($request, $started, $operation, ShowPayments::METHOD_FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $started, $operation, ShowPayments::METHOD_FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return new RedirectResponse($this->starts->keep($started, $redirect, $backTo, PaymentForms::BACK_LABEL), 303);

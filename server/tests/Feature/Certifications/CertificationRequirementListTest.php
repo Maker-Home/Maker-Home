@@ -125,7 +125,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
         }
         foreach (['not on record' => $this->ids->next()->value, 'not an agreement' => $notSigned->public_id, 'retired' => $retired->public_id] as $what => $documentId) {
             $refused = $this->change($id, $admin['headers'], ['requirements' => [['type' => 'identityCheck'], ['type' => 'agreement', 'documentId' => $documentId]]])->assertStatus(422);
-            $this->assertSame(['unknownReference', 'That names no agreement in use. Choose one from the list.'], [$refused->json('error.code'), $refused->json('error.message')], $what);
+            $this->assertSame(['unknownReference', 'Something this names could not be found.'], [$refused->json('error.code'), $refused->json('error.message')], $what);
             $this->assertSame(['requirements.1.documentId'], array_keys((array) $refused->json('error.fields')), $what);
         }
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refused '.$this->ids->next()->value, 'requirements' => [['type' => 'agreement', 'documentId' => $retired->public_id]]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Resources\Memberships;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -22,13 +22,13 @@ final readonly class MembershipAssignment implements PersonRecordAnswer
     /**
      * @param  string  $reason  The reason, as the admin wrote it.
      * @param  ?PublicId  $assignedByPersonId  The admin who assigned it; null where an integration key did.
-     * @param  ?PublicId  $assignedByIntegrationKeyId  The integration key that assigned it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $assignedByIntegrationKey  The integration key that assigned it, where a key did; null where a person did.
      * @param  PublicId  $holderId  The holder, whose record it is; not a field of the answer.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Admin)] public string $reason,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $assignedByPersonId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $assignedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $assignedByIntegrationKey,
         private PublicId $holderId,
     ) {}
 

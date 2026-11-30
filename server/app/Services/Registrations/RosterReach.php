@@ -23,9 +23,8 @@ use Illuminate\Http\Request;
 /**
  * How far a caller reads a class's roster and changes its marks (docs/design.md EVT-9, EVT-11, PRM-15,
  * R129), as the permission function answers it. Whose people a caller is given is decided here alone
- * ({@see shown()}): every person registered for a caller who reaches the event through the relationship
- * `instructor`, a role beside it or not, and for anyone else only those whose names they may see, as
- * every other list keeps. The roster's lists, the answers of a check-in and of each mark, and the
+ * ({@see shown()}): every person registered, to whoever reads the roster by its own permission, which the step
+ * for records asked of the event; a person registered is a mention, which hides no row. The roster's lists, the answers of a check-in and of each mark, and the
  * roster's photo all ask it, and so does the repeat of a check-in kept for its idempotency key
  * ({@see stillGives()}). A caller who holds the permission to see who is registered for every event
  * reads each row whole; an instructor only what taking attendance needs. A caller who manages events
@@ -67,13 +66,11 @@ final readonly class RosterReach implements PersonReach
 
     /**
      * The registrations of an event whose people a caller is given, the one rule for the roster, the
-     * check-ins, the answer of each mark and the roster's photo: every one for a caller who reaches the
-     * event through the relationship `instructor`, and for the key of hardware pointed at the event, a
-     * check-in tablet's, which checks them in as an instructor does (HW-11); and for anyone else those whose
-     * names they may see. A tablet's key never holds what lists the roster, so it is given a person only
-     * one at a time, by a scan or a name typed. A
-     * list asks it before its page is cut, so neither a count nor an empty page tells of a person left out;
-     * a mark or the photo asks it of its one registration and refuses one left out at the records.
+     * check-ins, the answer of each mark and the roster's photo: every one, to a caller the roster's own
+     * permission, its limits and its relationships gave the event (an instructor, the key of hardware pointed
+     * at the event, a check-in tablet's, HW-11, or a role), since the person a registration is for only
+     * mentions them. A tablet's key never holds what lists the roster, so it is given a person only one at a
+     * time, by a scan or a name typed.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Event  $event  The event whose roster it is.
@@ -82,18 +79,7 @@ final readonly class RosterReach implements PersonReach
      */
     public function shown(Caller $caller, Event $event, array $registrations): array
     {
-        if ($registrations === [] || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsEventRosterMineView, $event), true)
-            || ($this->reach->pointedAt($caller, Permission::EventsEventCheckInCreate, $event) || $this->reach->pointedAt($caller, Permission::EventsEventRegistrationSearchView, $event))) {
-            return $registrations;
-        }
-        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
-        $seen = $this->many->visibleClassesOfMany($caller, array_values($people));
-
-        return array_values(array_filter($registrations, static function (Registration $registration) use ($people, $seen): bool {
-            $person = $people[$registration->person_id] ?? null;
-
-            return $person !== null && in_array(VisibilityClass::Name, $seen[$person->public_id] ?? [], true);
-        }));
+        return $registrations;
     }
 
     /**
@@ -128,7 +114,7 @@ final readonly class RosterReach implements PersonReach
 
     /**
      * Whether the caller is given a person who is not on the roster, as the roster would give them: a
-     * person on the class's waiting list is named only where they would be named once registered.
+     * person on the class's waiting list is a mention, named as they would be once registered.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Event  $event  The event whose roster it is.
@@ -136,11 +122,7 @@ final readonly class RosterReach implements PersonReach
      */
     public function givesPerson(Caller $caller, Event $event, Person $person): bool
     {
-        if (in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsEventRosterMineView, $event), true)) {
-            return true;
-        }
-
-        return in_array(VisibilityClass::Name, $this->many->visibleClassesOfMany($caller, [$person])[$person->public_id] ?? [], true);
+        return true;
     }
 
     /**
@@ -175,9 +157,9 @@ final readonly class RosterReach implements PersonReach
 
     /**
      * The refusal of a mark, or of the roster's photo, of a registration whose person the caller is not
-     * given, as {@see shown()} decides it: the refusal at the records naming the key that shows a person's
-     * name to its holder for every person ({@see RecordPermissions::notPermitted()}), the request marked so the
-     * refusal is counted as one is. Null where the caller is given them.
+     * given, as {@see shown()} decides it: the refusal at the records naming the key that reads every person
+     * ({@see RecordPermissions::notPermitted()}), the request marked so the refusal is counted as one is. Null
+     * where the caller is given them.
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $event  The event whose roster it is.
@@ -189,6 +171,6 @@ final readonly class RosterReach implements PersonReach
             return null;
         }
 
-        return RecordPermissions::notPermitted($request, VisibilityClass::Name);
+        return RecordPermissions::notPermitted($request, Permission::MembersPersonView);
     }
 }

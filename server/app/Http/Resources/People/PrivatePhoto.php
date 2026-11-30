@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Roles\PersonSummary;
-use App\Support\Contract\ShownWith;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\People\PrivatePhotoView;
-use App\Support\PublicId;
 
 /**
  * A person's private photo on record, as their record gives it (docs/design.md MEM-13, MEM-22): when
@@ -18,13 +16,13 @@ final readonly class PrivatePhoto
 {
     /**
      * @param  \DateTimeInterface  $takenAt  When the picture on record now was taken.
-     * @param  ?PersonSummary  $takenBy  Who took it; null where nobody is recorded, an integration key took it, or the caller may not see their name.
-     * @param  ?PublicId  $takenByIntegrationKeyId  The integration key that took it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $takenBy  Who took it; null where nobody is recorded, an integration key took it, or the caller is not signed in.
+     * @param  ?Reference  $takenByIntegrationKey  The integration key that took it, where a key did; null otherwise.
      */
     public function __construct(
         public \DateTimeInterface $takenAt,
-        public ?PersonSummary $takenBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $takenByIntegrationKeyId = null,
+        #[References('person')] public ?Reference $takenBy,
+        #[References('integrationKey')] public ?Reference $takenByIntegrationKey = null,
     ) {}
 
     /**
@@ -34,6 +32,6 @@ final readonly class PrivatePhoto
      */
     public static function of(?PrivatePhotoView $view): ?self
     {
-        return $view === null ? null : new self($view->takenAt, $view->takenBy === null ? null : PersonSummary::of($view->takenBy), $view->takenByIntegrationKeyId);
+        return $view === null ? null : new self($view->takenAt, $view->takenBy === null ? null : Reference::of($view->takenBy), $view->takenByIntegrationKey);
     }
 }

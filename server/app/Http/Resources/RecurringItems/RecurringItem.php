@@ -13,12 +13,13 @@ use App\Enums\Memberships\PlanTerm;
 use App\Http\Resources\Items\IncludedWith;
 use App\Http\Resources\Items\ItemSummary;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Items\IncludedWith as IncludedWithRow;
 use App\Support\Items\RecurringItemView;
 use App\Support\PublicId;
@@ -40,8 +41,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
 {
     /**
      * @param  PublicId  $id  The holding's id.
-     * @param  PersonSummary  $holder  Who holds it.
-     * @param  ?PersonSummary  $payer  Who pays for it: whoever pays for the holder's membership, or the holder.
+     * @param  Reference  $holder  Who holds it.
+     * @param  ?Reference  $payer  Who pays for it: whoever pays for the holder's membership, or the holder.
      * @param  ItemSummary  $item  The item: its id, its name and whether it is a donation.
      * @param  PlanTerm  $term  The term it is billed on.
      * @param  Money  $amount  What each term costs before tax: the amount the giver chose, or its price as
@@ -68,8 +69,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $holder,
-        #[Visibility(VisibilityClass::Account)] #[Derived] public ?PersonSummary $payer,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public Reference $holder,
+        #[Visibility(VisibilityClass::Account)] #[Derived] #[References('person')] public ?Reference $payer,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ItemSummary $item,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanTerm $term,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public Money $amount,
@@ -107,8 +108,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
 
         return new self(
             $holding->publicId(),
-            PersonSummary::of($view->holder),
-            PersonSummary::of($view->payer),
+            Reference::of($view->holder),
+            Reference::of($view->payer),
             ItemSummary::of($view->item),
             $view->term->recurringTerm(),
             Money::of($view->amount()),

@@ -7,8 +7,9 @@ namespace App\Http\Resources\People;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\People\ReachablePoint;
-use App\Support\PublicId;
 
 /**
  * One way the person can be reached, and whether it works (docs/design.md MSG-6, SLK-2).
@@ -17,8 +18,7 @@ final readonly class ContactPoint
 {
     /**
      * @param  Channel  $channel  What a message to it travels on.
-     * @param  ?PublicId  $pluginId  For a chat account, the message transport it is at. Null for email.
-     * @param  ?string  $pluginName  For a chat account, the name of the message transport it is at, so a client names the service without another call. Null for email.
+     * @param  ?Reference  $plugin  For a chat account, the message transport it is at. Null for email.
      * @param  string  $address  The email address, or the transport's own id for the person's account.
      * @param  bool  $working  False once the transport reported that the address fails or that the person complained. Every later send obeys it.
      * @param  ?NotWorkingReason  $notWorkingReason  Why it stopped working; null while it works.
@@ -26,8 +26,7 @@ final readonly class ContactPoint
      */
     public function __construct(
         public Channel $channel,
-        public ?PublicId $pluginId,
-        public ?string $pluginName,
+        #[References('plugin')] public ?Reference $plugin,
         public string $address,
         public bool $working,
         public ?NotWorkingReason $notWorkingReason,
@@ -41,6 +40,6 @@ final readonly class ContactPoint
      */
     public static function of(ReachablePoint $point): self
     {
-        return new self($point->channel, $point->pluginId, $point->pluginName, $point->address, $point->notWorkingReason === null, $point->notWorkingReason, $point->tiedBy);
+        return new self($point->channel, $point->pluginId === null || $point->pluginName === null ? null : Reference::byId($point->pluginId, $point->pluginName), $point->address, $point->notWorkingReason === null, $point->notWorkingReason, $point->tiedBy);
     }
 }

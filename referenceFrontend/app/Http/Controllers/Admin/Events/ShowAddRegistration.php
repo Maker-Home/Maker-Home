@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationState;
-use App\ApiClient\CertificationSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
@@ -86,7 +86,7 @@ final readonly class ShowAddRegistration
             'personId' => $personId,
             'name' => $person instanceof Refusal ? null : $person->displayName,
             'key' => $this->keys->forForm($request, self::FORM),
-            'required' => array_map(static fn (CertificationSummary $certification): string => $certification->name, $required),
+            'required' => array_map(static fn (Reference $certification): string => $certification->name, $required),
             'lacking' => $this->lacking($required, $personId),
             'levels' => $event instanceof Refusal ? [] : PricingLevelChoices::options($event),
         ])->render());
@@ -97,7 +97,7 @@ final readonly class ShowAddRegistration
      * for renewal; null where the admin's view of the person's holdings is not whole, so that what they
      * lack cannot be said.
      *
-     * @param  list<CertificationSummary>  $required  What the class requires.
+     * @param  list<Reference>  $required  What the class requires.
      * @param  string  $personId  The person's id.
      * @return ?list<string> Empty where it requires none, or the person holds all of it.
      */
@@ -119,8 +119,8 @@ final readonly class ShowAddRegistration
         );
 
         return array_values(array_map(
-            static fn (CertificationSummary $certification): string => $certification->name,
-            array_filter($required, static fn (CertificationSummary $certification): bool => ! in_array($certification->id, $held, true)),
+            static fn (Reference $certification): string => $certification->name,
+            array_filter($required, static fn (Reference $certification): bool => ! in_array($certification->id, $held, true)),
         ));
     }
 

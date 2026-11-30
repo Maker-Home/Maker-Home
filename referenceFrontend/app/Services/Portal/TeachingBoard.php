@@ -82,7 +82,7 @@ final readonly class TeachingBoard
         if (! $token instanceof CurrentToken) {
             return ['needs' => null, 'courses' => null];
         }
-        $courses = $this->api->listCourses(instructorId: $token->personId, limit: self::MOST);
+        $courses = $this->api->listCourses(instructorId: $token->person->id, limit: self::MOST);
         if ($courses instanceof Refusal) {
             $refused = $this->refusals->forPerson($courses, 'listCourses');
 
@@ -149,7 +149,7 @@ final readonly class TeachingBoard
         if (! $token instanceof CurrentToken) {
             return null;
         }
-        $applications = $this->api->listPersonInstructorApplications($token->personId, status: InstructorApplicationStatus::Open, limit: self::MOST);
+        $applications = $this->api->listPersonInstructorApplications($token->person->id, status: InstructorApplicationStatus::Open, limit: self::MOST);
         if ($applications instanceof Refusal) {
             return $this->refusals->forPerson($applications, 'listPersonInstructorApplications');
         }
@@ -174,7 +174,7 @@ final readonly class TeachingBoard
      */
     private function needs(CurrentToken $token, array $courses): array|ShownRefusal
     {
-        $offers = $this->api->listPersonTeachingOffers($token->personId, status: TeachingOfferStatus::Open, limit: self::MOST);
+        $offers = $this->api->listPersonTeachingOffers($token->person->id, status: TeachingOfferStatus::Open, limit: self::MOST);
         if ($offers instanceof Refusal) {
             return $this->refusals->forPerson($offers, 'listPersonTeachingOffers');
         }

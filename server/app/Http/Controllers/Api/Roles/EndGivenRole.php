@@ -15,8 +15,8 @@ use Illuminate\Http\Request;
 
 /**
  * End a person's role now (docs/design.md PRM-7, SEC-21): it takes effect on the person's next request.
- * Nobody ends their own, and the last system admin's holding is not ended. A person whose name the caller
- * may not see is refused, by the API layer, before anything is done (R129).
+ * Nobody ends their own, and the last system admin's holding is not ended. A person the caller
+ * may not read is refused, by the API layer, before anything is done (R129).
  */
 final readonly class EndGivenRole
 {

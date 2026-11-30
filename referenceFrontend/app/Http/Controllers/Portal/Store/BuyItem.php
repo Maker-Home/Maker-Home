@@ -74,9 +74,9 @@ final readonly class BuyItem
         if ($shown === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $bought = $this->api->takeItem($token->personId, new TakeItemRequest($itemPriceId, $shown, $chosen ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
+        $bought = $this->api->takeItem($token->person->id, new TakeItemRequest($itemPriceId, $shown, $chosen ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
         if ($bought instanceof Refusal) {
-            return $this->outcome->refused($request, $bought, 'takeItem', ShowBuyItem::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $bought, 'takeItem', ShowBuyItem::FORM, $backTo, ['personId' => $token->person->id]);
         }
         if ($bought->charge !== null) {
             return new RedirectResponse($this->urls->route('portal.store.charge', ['chargeId' => $bought->charge->id], false), 303);

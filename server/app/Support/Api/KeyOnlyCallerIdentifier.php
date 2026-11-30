@@ -6,7 +6,6 @@ namespace App\Support\Api;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Enums\CredentialType;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -53,6 +52,6 @@ final readonly class KeyOnlyCallerIdentifier implements CallerIdentifier
             return StandardRefusals::noCredential();
         }
 
-        return new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id);
+        return $key->alone();
     }
 }

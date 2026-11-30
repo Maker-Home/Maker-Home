@@ -75,7 +75,7 @@ final class WholePathTest extends FrontendSignInTestCase
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $token)
             ->assertStatus(200)
-            ->assertJsonPath('personId', $person->public_id)
+            ->assertJsonPath('person.id', $person->public_id)
             ->assertJsonPath('signInSessionId', $session->public_id)
             ->assertJsonPath('clientId', $this->frontend->client->public_id);
     }

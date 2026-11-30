@@ -51,7 +51,7 @@ final class WaitlistLinkTokenTest extends TestCase
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
         ]);
-        $entry = ['id' => $this->entryId, 'etag' => '"r8cb445c169fb1b8f47299a1b7de6487f"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'offered', 'position' => 1,
+        $entry = ['id' => $this->entryId, 'etag' => '"r8cb445c169fb1b8f47299a1b7de6487f"', 'event' => ['id' => $this->eventId, 'etag' => '"r3bd1122526dde93865d439a69c91a13e"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'offered', 'position' => 1,
             'offerExpiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 1800), 'offerShared' => false, 'createdAt' => A::MOMENT];
         Http::fake(function (SentRequest $sent) use ($personId, $purchase, $entry): PromiseInterface {
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);

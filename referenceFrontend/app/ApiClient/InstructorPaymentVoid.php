@@ -16,14 +16,14 @@ final readonly class InstructorPaymentVoid
      *
      * @param  string  $reason  Why, in the words of who voided it.
      * @param  \DateTimeImmutable  $voidedAt  When.
-     * @param  PersonSummary|null  $voidedBy  The person who voided it; null where the caller may not see their name, and where a key did.
-     * @param  string|null  $voidedByIntegrationKeyId  The integration key that voided it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $voidedBy  The person who voided it; null to a caller not signed in, and where a key did.
+     * @param  Reference|null  $voidedByIntegrationKey  The integration key that voided it, where a key did; null where a person did.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $voidedAt,
-        public ?PersonSummary $voidedBy,
-        public ?string $voidedByIntegrationKeyId,
+        public ?Reference $voidedBy,
+        public ?Reference $voidedByIntegrationKey,
     ) {}
 
     /**
@@ -38,8 +38,8 @@ final readonly class InstructorPaymentVoid
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             voidedAt: Decode::asMoment(Decode::field($data, 'voidedAt')),
-            voidedBy: (Decode::field($data, 'voidedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'voidedBy'))),
-            voidedByIntegrationKeyId: ($data['voidedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['voidedByIntegrationKeyId'] ?? null),
+            voidedBy: (Decode::field($data, 'voidedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'voidedBy'))),
+            voidedByIntegrationKey: ($data['voidedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['voidedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -54,7 +54,7 @@ final readonly class InstructorPaymentVoid
         $fields['reason'] = $this->reason;
         $fields['voidedAt'] = Decode::moment($this->voidedAt);
         $fields['voidedBy'] = $this->voidedBy === null ? null : $this->voidedBy->toArray();
-        $fields['voidedByIntegrationKeyId'] = $this->voidedByIntegrationKeyId;
+        $fields['voidedByIntegrationKey'] = $this->voidedByIntegrationKey === null ? null : $this->voidedByIntegrationKey->toArray();
 
         return $fields;
     }

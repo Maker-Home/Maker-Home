@@ -110,7 +110,7 @@ final readonly class InvoiceListReport implements ListReport
     public function parameters(): array
     {
         return [
-            new ReportParameter('personId', 'Only the invoices this person pays now, by their id.', filters: VisibilityClass::Money, asks: VisibilityClass::Name->seenWith()),
+            new ReportParameter('personId', 'Only the invoices this person pays now, by their id.', filters: VisibilityClass::Money),
             new ReportParameter('type', 'Only the invoices of this type.', array_map(static fn (LedgerInvoiceType $type): string => $type->value, LedgerInvoiceType::cases()), filters: VisibilityClass::Money),
             new ReportParameter('state', 'Only the invoices with this status now.', array_map(static fn (LedgerInvoiceState $state): string => $state->value, LedgerInvoiceState::cases()), filters: VisibilityClass::Money),
             new ReportParameter('raisedFrom', 'Only the invoices raised at or after this moment, written as ISO 8601 with its offset.', filters: VisibilityClass::Money),
@@ -130,7 +130,7 @@ final readonly class InvoiceListReport implements ListReport
     {
         return [
             new ReportColumn('reference', 'Invoice', ReportColumnType::Text, VisibilityClass::Money),
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('type', 'Type', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('state', 'Status', ReportColumnType::Text, VisibilityClass::Money),

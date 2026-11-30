@@ -9,6 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\PersonNoShow;
 use App\Http\Resources\NoShows\PersonNoShowBlock;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -106,8 +107,10 @@ final readonly class PersonNoShowHistory
         /** @var array<int, Person> $people */
         $people = $excusers === [] ? [] : Person::query()->whereKey($excusers)->get()->keyBy('id')->all();
         $keyKeys = array_values(array_unique(array_filter(array_map(static fn (NoShow $noShow): ?int => $noShow->registration->no_show_excused_by_integration_key_id, $noShows), static fn (?int $key): bool => $key !== null)));
-        /** @var array<int, string> $keys */
-        $keys = $keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->pluck('public_id', 'id')->all();
+        $keys = [];
+        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get(['id', 'public_id', 'name']) as $key) {
+            $keys[$key->id] = Reference::of($key);
+        }
         $calledFor = self::blocksOf(array_map(static fn (NoShow $noShow): int => $noShow->registration->id, $noShows));
         $byKey = [];
         $counts = [];

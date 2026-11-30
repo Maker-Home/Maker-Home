@@ -357,7 +357,7 @@ final readonly class EventSamples implements SampleChapter
         $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $meetings);
         $event = self::made($previous === null
             ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
-            : $this->book->create(new EventInput([]), $previous->public_id, null, $times), $title);
+            : $this->book->create(new EventInput([]), $previous, null, $times), $title);
         if ($colour !== null && $event->course_id === null) {
             $this->pictures->set($event, self::flat($colour));
         } elseif ($colour !== null && $this->coursePictures->of([$event->course_id]) === []) {

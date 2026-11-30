@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Portal\Onboarding;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Certification;
 use App\ApiClient\CertificationState;
-use App\ApiClient\CertificationSummary;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -100,7 +100,7 @@ final readonly class ShowGrant
         if ($courseId !== null) {
             $course = $api->readCourse($courseId);
 
-            return $course instanceof Refusal ? $course : array_map(static fn (CertificationSummary $certification): array => ['id' => $certification->id, 'name' => $certification->name], $course->grantedCertifications);
+            return $course instanceof Refusal ? $course : array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $course->grantedCertifications);
         }
         $required = $api->listCertifications(requiredToEnter: true, limit: self::REQUIRED);
 

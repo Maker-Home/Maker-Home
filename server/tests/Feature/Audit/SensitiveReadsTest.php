@@ -38,20 +38,19 @@ final class SensitiveReadsTest extends TestCase
         return [
             'the person themselves, even of a class only an admin sees' => [[Relationship::Own], [VisibilityClass::Admin], false],
             'nothing shown' => [[], [], false],
-            'no relationship, a name' => [[], [VisibilityClass::Name], true],
-            'a payer, the name and account' => [[Relationship::Payer], [VisibilityClass::Name, VisibilityClass::Account], false],
-            'a payer, the profile too' => [[Relationship::Payer], [VisibilityClass::Name, VisibilityClass::Profile], true],
+            'no relationship, the profile' => [[], [VisibilityClass::Profile], true],
+            'a payer, the account' => [[Relationship::Payer], [VisibilityClass::Account], false],
+            'a payer, the profile too' => [[Relationship::Payer], [VisibilityClass::Profile], true],
             'a household adult, the account' => [[Relationship::HouseholdAdult], [VisibilityClass::Account], false],
             'a household adult, the profile' => [[Relationship::HouseholdAdult], [VisibilityClass::Profile], true],
-            'a household member under 18, the name' => [[Relationship::HouseholdUnder18], [VisibilityClass::Name], false],
             'a household member under 18, the account' => [[Relationship::HouseholdUnder18], [VisibilityClass::Account], true],
             'a guardian, the profile' => [[Relationship::Guardian], [VisibilityClass::Profile], false],
             'a guardian, the age' => [[Relationship::Guardian], [VisibilityClass::Age], true],
             'a child, the profile' => [[Relationship::Child], [VisibilityClass::Profile], false],
             'a child, the money' => [[Relationship::Child], [VisibilityClass::Money], true],
-            'a queue role, the name' => [[Relationship::QueueRole], [VisibilityClass::Name], true],
-            'an audience, the name' => [[Relationship::Audience], [VisibilityClass::Name], true],
-            'a scope subject, the name' => [[Relationship::ScopeSubject], [VisibilityClass::Name], true],
+            'a queue role, the profile' => [[Relationship::QueueRole], [VisibilityClass::Profile], true],
+            'an audience, the profile' => [[Relationship::Audience], [VisibilityClass::Profile], true],
+            'a scope subject, the profile' => [[Relationship::ScopeSubject], [VisibilityClass::Profile], true],
         ];
     }
 
@@ -135,6 +134,6 @@ final class SensitiveReadsTest extends TestCase
         $person = $actors->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->app->make(PublicIdGenerator::class)->next());
 
-        $this->assertTrue($this->app->make(SensitiveReads::class)->isRecorded($key, $person, [VisibilityClass::Name]));
+        $this->assertTrue($this->app->make(SensitiveReads::class)->isRecorded($key, $person, [VisibilityClass::Profile]));
     }
 }

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\AccessRecord;
-use App\ApiClient\AreaSummary;
 use App\ApiClient\EventAccess;
 use App\ApiClient\EventAccessTool;
 use App\ApiClient\EventAccessUnlock;
+use App\ApiClient\Reference;
 
 /**
  * What an event's Access card, its Access fields and its Access log say (docs/design.md EVT-34, EVT-37): the doors
@@ -127,7 +127,7 @@ final readonly class EventAccessWords
      */
     public static function doors(EventAccess $access): string
     {
-        $names = array_map(static fn (AreaSummary $area): string => $area->name, $access->areas);
+        $names = array_map(static fn (Reference $area): string => $area->name, $access->areas);
 
         return $names === [] ? self::NONE : implode(', ', $names);
     }

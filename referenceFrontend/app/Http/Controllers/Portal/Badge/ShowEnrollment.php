@@ -54,20 +54,20 @@ final readonly class ShowEnrollment
         $cursor = null;
         $pages = 0;
         do {
-            $list = $this->api->listBadgeEnrollments($token->personId, $cursor);
+            $list = $this->api->listBadgeEnrollments($token->person->id, $cursor);
             if ($list instanceof Refusal) {
                 return $this->refused($list, 'listBadgeEnrollments');
             }
             foreach ($list->items as $enrollment) {
                 if ($enrollment->id === $badgeEnrollmentId) {
-                    return self::answer($token->personId, $enrollment->revokedAt === null);
+                    return self::answer($token->person->id, $enrollment->revokedAt === null);
                 }
             }
             $cursor = $list->nextCursor;
             $pages++;
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
-        return self::answer($token->personId, false);
+        return self::answer($token->person->id, false);
     }
 
     /**

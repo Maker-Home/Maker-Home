@@ -12,10 +12,10 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
@@ -29,6 +29,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\KeepRequestMemo;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Middleware\ResolvePathRecords;
 use App\Http\Middleware\WrapInTransaction;
 use App\Services\Audit\WorkingStore;
@@ -98,7 +99,7 @@ final class PipelineTest extends ApiTestCase
     {
         $this->permissions->hold($this->memberId, Permission::MembersPersonView);
         $this->permissions->reach($this->memberId, $this->sample->id);
-        $this->permissions->see($this->memberId, $this->sample->id, VisibilityClass::Name);
+        $this->permissions->see($this->memberId, $this->sample->id);
 
         $response = $this->callOperation('GET', $this->samplePath(), headers: $this->as('memberToken'));
 
@@ -418,8 +419,8 @@ final class PipelineTest extends ApiTestCase
 
         $this->assertSame([
             KeepRequestMemo::class, IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, CheckPlainHttpCaller::class, RateLimit::class, CheckScope::class, CheckPermission::class,
-            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, KeepIdempotency::class,
-            CheckReauthentication::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
+            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, KeepIdempotency::class,
+            CheckReauthentication::class, WrapInTransaction::class, AnswerUnknownInputIds::class, DeclareRefusals::class, AnswerStatus::class,
         ], $classes);
     }
 
@@ -450,6 +451,6 @@ final class PipelineTest extends ApiTestCase
         $this->permissions->hold($this->memberId, Permission::MembersPersonCreate);
         $this->permissions->hold($this->memberId, Permission::MembersPersonalTokenDelete);
         $this->permissions->reach($this->memberId, $this->sample->id);
-        $this->permissions->see($this->memberId, $this->sample->id, VisibilityClass::Name);
+        $this->permissions->see($this->memberId, $this->sample->id);
     }
 }

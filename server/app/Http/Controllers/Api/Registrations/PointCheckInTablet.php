@@ -10,8 +10,8 @@ use App\Models\Events\Event;
 use App\Services\Hardware\CheckInTabletAnswers;
 use App\Services\Hardware\HardwarePointing;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Hardware\HardwareAtEvent;
 use App\Support\Refusal;
@@ -31,13 +31,11 @@ final readonly class PointCheckInTablet
      * @param  HardwarePointing  $pointing  Points it.
      * @param  CheckInTabletAnswers  $answers  The tablet's answer.
      * @param  ActedByCaller  $actors  Who points it: the caller's person, or an integration key.
-     * @param  RecordPermissions  $records  Asks of the tablet what a record of the path is asked.
      */
     public function __construct(
         private HardwarePointing $pointing,
         private CheckInTabletAnswers $answers,
         private ActedByCaller $actors,
-        private RecordPermissions $records,
     ) {}
 
     /**
@@ -54,10 +52,7 @@ final readonly class PointCheckInTablet
      */
     public function __invoke(PointCheckInTabletRequest $request, Event $eventId): CheckInTablet|Refusal
     {
-        $tablet = $this->records->fromBody($request, 'hardwareId', $request->hardwareId());
-        if ($tablet instanceof Refusal) {
-            return $tablet;
-        }
+        $tablet = InputRecords::of($request)->one('hardwareId', HardwareAtEvent::class);
         $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
             return StandardRefusals::noCredential();

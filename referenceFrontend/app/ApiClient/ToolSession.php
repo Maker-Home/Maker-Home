@@ -16,9 +16,9 @@ final readonly class ToolSession
      *
      * @param  string  $id  The session's id, which the reader that opened it ends it by.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  ToolSummary|null  $tool  The tool; null where the caller may not see that tool (`access.tool.view`).
-     * @param  PersonSummary|null  $person  Whom it is for; null where the caller may not see that person's name.
-     * @param  HardwareSummary|null  $hardware  The hardware whose key opened it; null where the caller may not see that hardware (`access.hardware.view`).
+     * @param  Reference|null  $tool  The tool; null where the caller may not see that tool (`access.tool.view`).
+     * @param  Reference|null  $person  Whom it is for; null where the caller may not see that person's name.
+     * @param  Reference|null  $hardware  The hardware whose key opened it; null where the caller may not see that hardware (`access.hardware.view`).
      * @param  ToolSessionMode|string  $mode  How it runs, as the tool was set when it opened.
      * @param  \DateTimeImmutable  $startedAt  When it started.
      * @param  \DateTimeImmutable  $endsAt  The limit as it stands: when it ends where no end is heard first. An extension of a session that runs on only moves it.
@@ -31,9 +31,9 @@ final readonly class ToolSession
     public function __construct(
         public string $id,
         public string $etag,
-        public ?ToolSummary $tool,
-        public ?PersonSummary $person,
-        public ?HardwareSummary $hardware,
+        public ?Reference $tool,
+        public ?Reference $person,
+        public ?Reference $hardware,
         public ToolSessionMode|string $mode,
         public \DateTimeImmutable $startedAt,
         public \DateTimeImmutable $endsAt,
@@ -56,9 +56,9 @@ final readonly class ToolSession
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            tool: (Decode::field($data, 'tool')) === null ? null : ToolSummary::fromArray(Decode::asObject(Decode::field($data, 'tool'))),
-            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            hardware: (Decode::field($data, 'hardware')) === null ? null : HardwareSummary::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
+            tool: (Decode::field($data, 'tool')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'tool'))),
+            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            hardware: (Decode::field($data, 'hardware')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
             mode: Decode::caseOrValue(ToolSessionMode::class, Decode::asString(Decode::field($data, 'mode'))),
             startedAt: Decode::asMoment(Decode::field($data, 'startedAt')),
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),

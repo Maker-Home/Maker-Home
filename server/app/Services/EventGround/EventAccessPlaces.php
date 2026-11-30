@@ -7,11 +7,10 @@ namespace App\Services\EventGround;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
 use App\Http\Resources\Events\EventAccessTool;
 use App\Http\Resources\Events\EventAccessUnlock;
-use App\Http\Resources\Tools\ToolSummary;
+use App\Http\Resources\Reference;
 use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
@@ -290,19 +289,19 @@ final readonly class EventAccessPlaces
             $areaSummaries = [];
             foreach ($areas as $key => $area) {
                 if (in_array($key, $access->areaKeys, true)) {
-                    $areaSummaries[] = new AreaSummary($area->publicId(), $area->name);
+                    $areaSummaries[] = Reference::of($area);
                 }
             }
             $toolLines = [];
             foreach ($tools as $key => $tool) {
                 if (array_key_exists($key, $access->tools)) {
-                    $toolLines[] = new EventAccessTool(new ToolSummary($tool->publicId(), $tool->name), $access->tools[$key], $access->toolUnlockSeconds[$key] ?? null);
+                    $toolLines[] = new EventAccessTool(Reference::of($tool), $access->tools[$key], $access->toolUnlockSeconds[$key] ?? null);
                 }
             }
             $unlockLines = [];
             foreach ($areas as $key => $area) {
                 if (array_key_exists($key, $access->unlockSeconds)) {
-                    $unlockLines[] = new EventAccessUnlock(new AreaSummary($area->publicId(), $area->name), $access->unlockSeconds[$key]);
+                    $unlockLines[] = new EventAccessUnlock(Reference::of($area), $access->unlockSeconds[$key]);
                 }
             }
             $answers[] = new EventAccessAnswer($areaSummaries, $toolLines, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors, $unlockLines);

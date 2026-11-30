@@ -178,7 +178,7 @@ final class ChargeWaitTest extends PortalTestCase
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
                 'id' => A::id('method'),
-                'etag' => '"r15a923cbaeafc4b8552144fbcaadc2fa"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
+                'etag' => '"r15a923cbaeafc4b8552144fbcaadc2fa"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"re41d9d73cb49a8fd822c15ecd99ee07b"', 'name' => 'samplePayments'], 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'runsOutBeforeNextRenewal' => false,
             ]]));
@@ -213,8 +213,8 @@ final class ChargeWaitTest extends PortalTestCase
         return [
             'registrations' => [[
                 'id' => A::id('registration'),
-                'etag' => '"r6bef2c01b75090c3fb6650950a32d938"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
-                'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
+                'etag' => '"r6bef2c01b75090c3fb6650950a32d938"', 'event' => ['id' => $this->eventId, 'etag' => '"r1ca2d4251ea6d45a9f335105e55b59f0"', 'name' => 'Sample class'],
+                'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
                 'state' => 'awaitingPayment', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
                 'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
             ]],

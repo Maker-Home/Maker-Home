@@ -104,7 +104,7 @@
                 </form>
             @else
                 <p class="mb-1 fw-bold" data-testid="paymentsMethodHints">{{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}</p>
-                <p class="mb-1 text-secondary" data-testid="paymentsMethodCompany">Saved with {{ $method->pluginName }}</p>
+                <p class="mb-1 text-secondary" data-testid="paymentsMethodCompany">Saved with {{ $method->plugin->name }}</p>
                 @if ($method->expiryMonth !== null && $method->expiryYear !== null)
                     <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
                 @endif

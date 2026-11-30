@@ -14,7 +14,7 @@ use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
 use App\Http\Resources\Memberships\MembershipGraceExtension;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -22,6 +22,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Includes\Included;
 use App\Support\Memberships\GraceExtensionView;
 use App\Support\PublicId;
@@ -46,7 +47,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The case's id.
-     * @param  PersonSummary  $payer  Who pays for the thing.
+     * @param  Reference  $payer  Who pays for the thing.
      * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  PublicId  $forId  The thing: the membership, the holding, the donation.
      * @param  string  $words  What its first line says, which names what is affected.
@@ -73,7 +74,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $payer,
+        #[AlwaysPresent] #[References('person')] public Reference $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public InvoiceLineType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $forId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $words,
@@ -131,7 +132,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
 
         return new self(
             $case->publicId(),
-            PersonSummary::of($view->payer),
+            Reference::of($view->payer),
             $case->type,
             $forId,
             $view->words,
@@ -149,7 +150,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
             $followUp->linkOpenedAt,
             $followUp->lastMessageAt,
             $followUp->lastContactAt,
-            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null, $followUp->heldByKeyId),
+            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null, $followUp->heldByKey),
             $graceEndsOn,
             $graceExtension === null ? null : MembershipGraceExtension::of($graceExtension, $view->payer->publicId()),
             $included?->values,

@@ -233,9 +233,9 @@ final class ContractGeneratorTest extends TestCase
             'description' => 'The person who drew a sketch: a person\'s record, every field with its visibility class, and the id and the name, which every caller of a sketch sees, always there.',
             'examples' => [['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"rbb450e632a14c731541148d414705f0d"', 'name' => 'Example Person']],
             'properties' => [
-                'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.', 'x-visibility' => 'name'],
+                'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.'],
                 'etag' => ['type' => 'string', 'description' => 'The record\'s version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.'],
-                'name' => ['type' => 'string', 'description' => 'The person\'s name.', 'x-visibility' => 'name'],
+                'name' => ['type' => 'string', 'description' => 'The person\'s name.'],
                 'email' => ['type' => ['string', 'null'], 'format' => 'email', 'description' => 'Where the person is written to.', 'x-visibility' => 'profile'],
             ],
         ], $this->contract()['components']['schemas']['sketchOwner']);

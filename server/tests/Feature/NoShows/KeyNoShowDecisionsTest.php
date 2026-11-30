@@ -49,8 +49,8 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'registration_blocks', $stored->id, 'decided', $person->id);
         KeyColumnChecks::assertHeld($this, $this->app, 'registration_blocks', $stored->id, 'ended', $person->id);
         [, $seeing] = $this->signedIn([...self::DECIDING, Permission::SystemIntegrationKeyView]);
-        $this->read($block, $seeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('endedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('decidedBy', null);
-        $this->read($block, $this->reader())->assertStatus(200)->assertJsonMissingPath('decidedByIntegrationKeyId')->assertJsonMissingPath('endedByIntegrationKeyId');
+        $this->read($block, $seeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('endedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('decidedBy', null);
+        $this->read($block, $this->reader())->assertStatus(200)->assertJsonPath('decidedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('endedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_declines_a_block_in_its_own_name(): void
@@ -76,7 +76,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::DECIDING, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->excuseThrough($missed[1], $headers)->assertStatus(200)->assertJsonPath('noShowExcuse.excusedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('noShowExcuse.excusedBy', null);
+        $first = $this->excuseThrough($missed[1], $headers)->assertStatus(200)->assertJsonPath('noShowExcuse.excusedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('noShowExcuse.excusedBy', null);
         $this->assertSame($first->json(), $this->excuseThrough($missed[1], $headers)->assertStatus(200)->json(), 'The repeat answers the first.');
 
         $stored = $this->registration($missed[1]);
@@ -85,7 +85,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'event_registrations', $stored->id, 'no_show_excused', $person->id);
         $listed = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows', headers: $this->reader())->assertStatus(200)->json('items');
         $excused = array_values(array_filter($listed, static fn (array $item): bool => $item['noShowExcuse'] !== null));
-        $this->assertArrayNotHasKey('excusedByIntegrationKeyId', $excused[0]['noShowExcuse'], 'Kept from a reader who may not see keys.');
+        $this->assertSame($made->key->public_id, $excused[0]['noShowExcuse']['excusedByIntegrationKey']['id'] ?? null, 'Given to a reader who may not read keys.');
         $this->clearThrough($missed[1], $this->decider())->assertStatus(200);
         $cleared = $this->registration($missed[1]);
         $this->assertSame([null, null, null], [$cleared->no_show_excused_at, $cleared->no_show_excused_by_person_id, $cleared->no_show_excused_by_integration_key_id]);
@@ -100,14 +100,14 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::DECIDING, Permission::SystemIntegrationKeyView]);
         $key = 'decline-'.bin2hex(random_bytes(6));
 
-        $first = $this->declineAppeal($appeal, KeysAlone::headers($made), $key)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declinedByIntegrationKeyId', $made->key->public_id);
+        $first = $this->declineAppeal($appeal, KeysAlone::headers($made), $key)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declinedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($first->json(), $this->declineAppeal($appeal, KeysAlone::headers($made), $key)->assertStatus(200)->json(), 'The repeat answers the first.');
 
         $stored = $this->stored(NoShowAppeal::class)->whereKey($appeal->id)->sole();
         $this->assertSame([null, $made->key->id], [$stored->declined_by_person_id, $stored->declined_by_integration_key_id]);
         $this->assertActorIsTheKey($appeal->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'no_show_appeals', $stored->id, 'declined', $person->id);
-        $this->readAppeal($appeal, $this->reader())->assertStatus(200)->assertJsonMissingPath('declinedByIntegrationKeyId');
+        $this->readAppeal($appeal, $this->reader())->assertStatus(200)->assertJsonPath('declinedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_decision_names_the_person(): void

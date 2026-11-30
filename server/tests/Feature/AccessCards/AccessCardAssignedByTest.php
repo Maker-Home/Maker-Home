@@ -15,13 +15,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who assigned an access card (docs/design.md ACC-18, MEM-22): assigning keeps the caller, and a card
- * answers `assignedBy`, null for a card assigned before it was kept and for a caller who may not see the
- * assigner's name; a merge names the person kept; while the column is pending a card is assigned as before
+ * answers `assignedBy`, null for a card assigned before it was kept and named to every reader of the card; a merge names the person kept; while the column is pending a card is assigned as before
  * and names nobody.
  */
 final class AccessCardAssignedByTest extends AccessCardsTestCase
 {
-    public function test_assigning_keeps_the_caller_and_the_card_names_them_to_whoever_may_see_their_name(): void
+    public function test_assigning_keeps_the_caller_and_the_card_names_them_to_every_reader_of_it(): void
     {
         $admin = $this->cardAdmin();
         $member = $this->callers->signedIn();
@@ -34,7 +33,7 @@ final class AccessCardAssignedByTest extends AccessCardsTestCase
         $this->callOperation('GET', $this->cardsOf($person), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('items.0.assignedBy.id', $admin['person']->public_id);
         $own = $this->callOperation('GET', $this->cardsOf($person), headers: $member['headers'])->assertStatus(200);
         $this->assertSame($assigned->json('id'), $own->json('items.0.id'));
-        $this->assertNull($own->json('items.0.assignedBy'), 'The member may not see the admin\'s name, so nobody is named.');
+        $this->assertSame($admin['person']->public_id, $own->json('items.0.assignedBy.id'), 'Who assigned it is named to the card\'s own holder too.');
     }
 
     public function test_a_card_assigned_with_nobody_kept_names_nobody(): void

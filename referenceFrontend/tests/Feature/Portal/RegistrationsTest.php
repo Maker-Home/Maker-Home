@@ -466,7 +466,7 @@ final class RegistrationsTest extends PortalTestCase
         $id = A::id('coming');
         $refusal = A::refusal('registrationsRestOnThis', 'Later registrations rest on this one.');
         // A refusal names a later registration as a summary, without the tag the registration's read gives it.
-        $refusal['error']['heldUp'] = [array_diff_key(self::later('router', 'Router Table', 10), ['etag' => true])];
+        $refusal['error']['heldUp'] = [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => self::ymd(10)]];
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
         $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
@@ -545,8 +545,8 @@ final class RegistrationsTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r1f60ddc8b60f508403e10f37ba4c4e27"', 'name' => $title],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
@@ -562,7 +562,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         return [
             'certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r4799a3e19ffa5fcbbd4c8f13adafecf6"', 'name' => 'Wood Shop Safety'],
-            'registration' => ['id' => A::id('earlier'), 'etag' => '"rb01ada44420390bdab609df2a81be015"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => self::ymd(5)],
+            'registration' => ['id' => A::id('earlier'), 'etag' => '"rb01ada44420390bdab609df2a81be015"', 'event' => ['id' => A::id('earlierEvent'), 'etag' => '"rf9b1f610961116d31bc1a371146d95ba"', 'name' => 'Intro to the Wood Shop'], 'endsOn' => self::ymd(5)],
         ];
     }
 
@@ -572,11 +572,11 @@ final class RegistrationsTest extends PortalTestCase
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its event's title.
      * @param  int  $days  How many days from now its first meeting is.
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     private static function later(string $word, string $title, int $days): array
     {
-        return ['id' => A::id($word), 'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'startsOn' => self::ymd($days)];
+        return ['id' => A::id($word), 'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r1f60ddc8b60f508403e10f37ba4c4e27"', 'name' => $title], 'startsOn' => self::ymd($days)];
     }
 
     /**

@@ -17,7 +17,7 @@ final readonly class CheckoutAlert
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  CheckoutGuardSource|string  $source  What was counted.
      * @param  string|null  $subject  The address (an IPv6 one as its /64), the link's id or the event's id; null for an email address or a payment method, which are kept only as fingerprints, for a payer, who is named in `payer`, and for every public form together.
-     * @param  PersonSummary|null  $payer  The signed-in payer counted, for a payer's count, and only where the caller may see the person's name; null otherwise.
+     * @param  Reference|null  $payer  The signed-in payer counted, for a payer's count, and only where the caller may see the person's name; null otherwise.
      * @param  int  $starts  The checkouts the guard let start from it, from 0; always 0 for a payment method, an event and every public form together, whose starts are not counted.
      * @param  int  $attempts  The outcomes noted, from 0.
      * @param  int  $declines  How many of them were declines, from 0.
@@ -29,7 +29,7 @@ final readonly class CheckoutAlert
         public string $etag,
         public CheckoutGuardSource|string $source,
         public ?string $subject,
-        public ?PersonSummary $payer,
+        public ?Reference $payer,
         public int $starts,
         public int $attempts,
         public int $declines,
@@ -51,7 +51,7 @@ final readonly class CheckoutAlert
             etag: Decode::asString(Decode::field($data, 'etag')),
             source: Decode::caseOrValue(CheckoutGuardSource::class, Decode::asString(Decode::field($data, 'source'))),
             subject: (Decode::field($data, 'subject')) === null ? null : Decode::asString(Decode::field($data, 'subject')),
-            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: (Decode::field($data, 'payer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             starts: Decode::asInt(Decode::field($data, 'starts')),
             attempts: Decode::asInt(Decode::field($data, 'attempts')),
             declines: Decode::asInt(Decode::field($data, 'declines')),

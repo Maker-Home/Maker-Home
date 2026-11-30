@@ -21,7 +21,7 @@ final readonly class MessageRecord
      * @param  \DateTimeImmutable|null  $sentAt  When a transport took it; null when none did.
      * @param  MessageState|string  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
-     * @param  BroadcastSummary|null  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
+     * @param  Reference|null  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
      */
     public function __construct(
         public string $id,
@@ -31,7 +31,7 @@ final readonly class MessageRecord
         public ?\DateTimeImmutable $sentAt,
         public MessageState|string $state,
         public bool $test,
-        public ?BroadcastSummary $broadcast,
+        public ?Reference $broadcast,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class MessageRecord
             sentAt: (Decode::field($data, 'sentAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sentAt')),
             state: Decode::caseOrValue(MessageState::class, Decode::asString(Decode::field($data, 'state'))),
             test: Decode::asBool(Decode::field($data, 'test')),
-            broadcast: (Decode::field($data, 'broadcast')) === null ? null : BroadcastSummary::fromArray(Decode::asObject(Decode::field($data, 'broadcast'))),
+            broadcast: (Decode::field($data, 'broadcast')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'broadcast'))),
         );
     }
 

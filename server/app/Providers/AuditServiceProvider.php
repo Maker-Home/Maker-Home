@@ -9,7 +9,6 @@ use App\Contracts\Activity\ActivitySource;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorFacts;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Activity\ActivityType;
 use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditChainWriter;
@@ -26,7 +25,6 @@ use App\Services\Audit\RequestReach;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
-use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
@@ -39,7 +37,6 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Database\Events\MigrationStarted;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -114,8 +111,6 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->make(ActivitySources::class)->add(ActivityType::Change, fn (): ActivitySource => new ChangeActivitySource(
             $this->app->make(ConnectionResolverInterface::class),
             $this->app->make(PersonRecords::class),
-            $this->app->make(VisibleClassesOfMany::class),
-            fn (): Caller => Caller::of($this->app->make(Request::class)),
         ));
 
         // Once every part has booted, so the settings' own store stays the first the command walks.

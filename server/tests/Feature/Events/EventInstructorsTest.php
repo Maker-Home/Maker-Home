@@ -65,7 +65,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->onCourseList($event, [$someone]);
 
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id, $this->unknownId()->value]], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['personIds.1' => 'It names no person on record.']);
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['personIds.1' => 'Nothing with this id could be found.']);
         $nine = array_map(fn (int $n): string => $this->people->person()->public_id, range(1, 9));
         $this->callOperationFromRead('PUT', $path, ['personIds' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');

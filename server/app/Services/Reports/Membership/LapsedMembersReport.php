@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Membership;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -39,7 +40,7 @@ use App\Support\Reports\ReportRowValues;
  * membership, so the class it tells is the list of memberships' ({@see MembershipListReport}). A run reads
  * the same few statements however many memberships there are, and stores nothing.
  */
-final readonly class LapsedMembersReport implements ReportDefinition
+final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
 {
     /**
      * @param  MembershipStandings  $standings  The facts of each membership, and where each holder stands.
@@ -118,7 +119,7 @@ final readonly class LapsedMembersReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('lastDayPaid', 'Last day paid', ReportColumnType::Date, VisibilityClass::Account),
             new ReportColumn('lapsedOn', 'Lapsed on', ReportColumnType::Date, VisibilityClass::Account),

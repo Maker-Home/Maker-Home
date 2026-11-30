@@ -39,11 +39,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             ->assertJsonPath('role', ['id' => $role->public_id, 'name' => $role->name])
             ->assertJsonPath('givenByPersonId', $admin->public_id)
             ->assertJsonPath('givenBy.name', $admin->display_name)
-            ->assertJsonPath('givenByIntegrationKeyId', null)
+            ->assertJsonPath('givenByIntegrationKey', null)
             ->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('lastUsedAt', null)
             ->assertJsonPath('limit', null);
-        $this->assertSame(['id', 'etag', 'person', 'role', 'givenByPersonId', 'givenByIntegrationKeyId', 'givenAt', 'endsAt', 'lastUsedAt', 'limit', 'status', 'unmetNeeds', 'stopsOn', 'givenBy', 'stopsOnCertifications'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'person', 'role', 'givenByPersonId', 'givenByIntegrationKey', 'givenAt', 'endsAt', 'lastUsedAt', 'limit', 'status', 'unmetNeeds', 'stopsOn', 'givenBy', 'stopsOnCertifications'], array_keys((array) $response->json()));
         $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);
@@ -100,7 +100,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->callOperation('GET', '/api/v1/givenRoles?personId=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
     }
 
-    public function test_a_person_reading_a_role_an_admin_gave_them_is_not_told_who_gave_it(): void
+    public function test_a_person_reading_a_role_an_admin_gave_them_is_told_who_gave_it(): void
     {
         $admin = $this->admin();
         $person = $this->person();
@@ -110,7 +110,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
         $byAdmin = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($admin))->assertStatus(200);
 
-        $this->assertSame([null], array_column((array) $own->json('roles'), 'givenByPersonId'), 'The person may not see the name of the admin who gave it.');
+        $this->assertSame([$admin->public_id], array_column((array) $own->json('roles'), 'givenByPersonId'), 'Who gave a role is named to every reader of it, its holder included.');
         $this->assertSame([$admin->public_id], array_column((array) $byAdmin->json('roles'), 'givenByPersonId'));
     }
 
@@ -258,7 +258,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         }
     }
 
-    public function test_a_caller_who_may_read_holdings_and_not_names_is_told_only_of_their_own(): void
+    public function test_a_caller_who_may_read_holdings_and_not_people_is_told_of_every_holding_and_not_given_another_persons_page(): void
     {
         $role = $this->role([Permission::SystemRoleView]);
         $viewer = $this->person();
@@ -270,9 +270,8 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)->json('items'), 'id');
         $holders = (array) $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=200', headers: $as)->assertStatus(200)->json('items');
 
-        $this->assertSame([$own->public_id], $listed);
-        $this->assertNotContains($theirs->public_id, $listed);
-        $this->assertSame([$viewer->public_id], array_values(array_unique(array_column(array_column($holders, 'person'), 'id'))));
+        $this->assertEqualsCanonicalizing([$own->public_id, $theirs->public_id], $listed, 'A holding is read by its own permission.');
+        $this->assertContains($other->public_id, array_column(array_column($holders, 'person'), 'id'));
         foreach ($holders as $holder) {
             $this->assertSame(['id', 'etag', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
         }
@@ -287,11 +286,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         }
     }
 
-    public function test_a_caller_who_may_read_holdings_and_not_names_has_lists_that_end_on_their_first_page(): void
+    public function test_a_caller_who_may_read_holdings_and_not_people_pages_through_every_holding(): void
     {
         $role = $this->role([Permission::SystemRoleView]);
         $viewer = $this->person();
-        $own = $this->give($viewer, $role);
+        $this->give($viewer, $role);
         for ($others = 0; $others < 3; $others++) {
             $this->give($this->person(), $role);
         }
@@ -301,11 +300,10 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $holders = $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=1', headers: $as)->assertStatus(200);
         $everyone = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $this->signedIn($this->admin()))->assertStatus(200);
 
-        $this->assertSame([$own->public_id], array_column((array) $given->json('items'), 'id'));
-        $this->assertNull($given->json('nextCursor'), 'No page is left for holdings the caller may not be told of.');
-        $this->assertSame([$viewer->public_id], array_column(array_column((array) $holders->json('items'), 'person'), 'id'));
-        $this->assertNull($holders->json('nextCursor'));
-        $this->assertIsString($everyone->json('nextCursor'), 'A caller who sees every name pages through every holding.');
+        $this->assertCount(1, (array) $given->json('items'));
+        $this->assertIsString($given->json('nextCursor'), 'A page is left: every holding is read by the list\'s own permission.');
+        $this->assertIsString($holders->json('nextCursor'));
+        $this->assertSame(array_column((array) $everyone->json('items'), 'id'), array_column((array) $given->json('items'), 'id'), 'The same first page as a caller who sees every person.');
     }
 
     public function test_a_person_who_does_not_exist_is_answered_not_found_before_input_and_one_who_does_is_answered_on_input(): void

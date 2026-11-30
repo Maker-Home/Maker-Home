@@ -52,16 +52,16 @@ final readonly class ShowSessions
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? SessionRefusals::unreadable(), 'readCurrentToken', 'Your sign-ins');
         }
-        $sessions = $this->api->listSignInSessions($token->personId, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $sessions = $this->api->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($sessions instanceof Refusal) {
             return $this->answers->refusedPage($sessions, 'listSignInSessions', 'Your sign-ins');
         }
-        $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
+        $tokens = $this->api->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', 'Your sign-ins');
         }
 
-        $choices = $this->choices->wordsFor($token->personId, array_map(static fn (PersonalToken $personalToken): array => $personalToken->scopes, $tokens->items));
+        $choices = $this->choices->wordsFor($token->person->id, array_map(static fn (PersonalToken $personalToken): array => $personalToken->scopes, $tokens->items));
 
         return new Response($this->views->make('admin.sessions.index', ['sessions' => $sessions, 'tokens' => $tokens, 'choices' => $choices])->render());
     }

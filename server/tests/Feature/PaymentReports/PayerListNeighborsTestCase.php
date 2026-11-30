@@ -33,7 +33,7 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
     protected const array EVERY_PAYER = [Permission::MoneyAccountView, Permission::MembersPersonView];
 
     /** The callers of {@see callersTheListRefuses()} who hold the list's permission and are refused at the path's record. */
-    private const array REFUSED_AT_THE_RECORD = ['an admin who holds the list and not every payer\'s money', 'an admin who sees every payer\'s money and not their names'];
+    private const array REFUSED_AT_THE_RECORD = ['an admin who holds the list and not every payer\'s money'];
 
     /**
      * Call an operation, forgetting the form requests of the lists and their reads after it.
@@ -100,7 +100,6 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
             'an adult of the payer\'s household' => $this->signedIn(person: $adult)[1],
             'an admin who holds no money permission' => $this->signedIn([Permission::MembersPersonView])[1],
             'an admin who holds the list and not every payer\'s money' => $this->signedIn([$list, Permission::MembersPersonView])[1],
-            'an admin who sees every payer\'s money and not their names' => $this->signedIn([$list, Permission::MoneyAccountView])[1],
             'a personal token whose person holds nothing' => $this->signedInWithPersonalToken()[1],
             'an integration key given another list' => $this->keyWith([Permission::MoneyInvoiceView, ...self::EVERY_PAYER]),
             'an admin whose powers are not live' => $lapsed['headers'],

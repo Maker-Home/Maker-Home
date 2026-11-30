@@ -53,7 +53,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['nameFields' => [], 'profileFields' => []]));
+        $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['profileFields' => []]));
 
         $this->patch(self::PAGE, [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => self::text('they/them'), 'skills' => self::text('Welding'), 'tshirt' => self::text('')]],
@@ -95,7 +95,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
     }
 
     /**
-     * The person's values of the fields, as the read gives them: the name and the profile classes, and
+     * The person's values of the fields, as the read gives them: the profile class, and
      * the admin class where it is given.
      *
      * @param  bool  $admin  Whether the read gives the admin class.
@@ -104,8 +104,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
     private static function values(bool $admin): array
     {
         $values = [
-            'nameFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']],
-            'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']],
+            'profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them'], ['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']],
         ];
 
         return $admin ? [...$values, 'adminFields' => [['fieldKey' => 'locker', 'name' => 'Cubby', 'type' => 'text', 'value' => 'Cubby 12']]] : $values;
@@ -120,6 +119,6 @@ final class PersonProfileFieldsTest extends AdminTestCase
     {
         $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r82c812250e799e697f421529fc8da0a1"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
 
-        return [$field('locker', 'Cubby', 'admin'), $field('pronouns', 'Pronouns', 'name'), $field('skills', 'Skills', 'profile'), $field('tshirt', 'T-shirt size', 'profile')];
+        return [$field('locker', 'Cubby', 'admin'), $field('pronouns', 'Pronouns', 'profile'), $field('skills', 'Skills', 'profile'), $field('tshirt', 'T-shirt size', 'profile')];
     }
 }

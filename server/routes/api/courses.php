@@ -155,14 +155,14 @@ Route::post('/courses/{courseId}/instructors', [AddCourseInstructor::class, '__i
 // is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship
 // courseInstructor reaches the course, and own the person, so an instructor reaches no one else's row.
 Route::patch('/courses/{courseId}/instructors/{personId}', [ChangeCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'courseInstructor', alsoForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(resource: 'courseInstructor', alsoForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('courseInstructor'),
 ]);
 Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'courseInstructor', namingPerson: []), AlsoAsks::using('certifications.certificationHolding.revoke'),
+    CheckPermission::byPath(resource: 'courseInstructor', addressesPerson: []), AlsoAsks::using('certifications.certificationHolding.revoke'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -21,11 +21,11 @@ final readonly class Broadcast
      * @param  list<BroadcastChannel|string>  $channels  The channels it goes by, in their fixed order.
      * @param  BroadcastLongVersion|null  $longVersion  The subject and body an email carries; null until written.
      * @param  BroadcastShortVersion|null  $shortVersion  The body a text and a post carry; null until written.
-     * @param  list<MailingListSummary>|null  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
+     * @param  list<Reference>|null  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
      * @param  list<BroadcastSharedPlace>|null  $sharedPlaces  The shared places a post goes to, each with where its post stands. Given by the read alone.
      * @param  \DateTimeImmutable|null  $sendAt  When its send is to start, or started; null while no send is ordered.
-     * @param  PersonSummary|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller may not see their name, or where an integration key ordered it.
-     * @param  string|null  $sendOrderedByIntegrationKeyId  The integration key that ordered the send, where a key did; null while none is, or where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
+     * @param  Reference|null  $sendOrderedByIntegrationKey  The integration key that ordered the send, where a key did; null while none is, or where a person did.
      * @param  \DateTimeImmutable|null  $startedAt  When the send started, and its recipients were worked out.
      * @param  \DateTimeImmutable|null  $finishedAt  When the send finished.
      * @param  \DateTimeImmutable|null  $canceledAt  When the send was canceled once it had started.
@@ -45,8 +45,8 @@ final readonly class Broadcast
         public ?array $lists,
         public ?array $sharedPlaces,
         public ?\DateTimeImmutable $sendAt,
-        public ?PersonSummary $sendOrderedBy,
-        public ?string $sendOrderedByIntegrationKeyId,
+        public ?Reference $sendOrderedBy,
+        public ?Reference $sendOrderedByIntegrationKey,
         public ?\DateTimeImmutable $startedAt,
         public ?\DateTimeImmutable $finishedAt,
         public ?\DateTimeImmutable $canceledAt,
@@ -73,11 +73,11 @@ final readonly class Broadcast
             channels: array_map(static fn (mixed $item): BroadcastChannel|string => Decode::caseOrValue(BroadcastChannel::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
             longVersion: (Decode::field($data, 'longVersion')) === null ? null : BroadcastLongVersion::fromArray(Decode::asObject(Decode::field($data, 'longVersion'))),
             shortVersion: (Decode::field($data, 'shortVersion')) === null ? null : BroadcastShortVersion::fromArray(Decode::asObject(Decode::field($data, 'shortVersion'))),
-            lists: ($data['lists'] ?? null) === null ? null : array_map(static fn (mixed $item): MailingListSummary => MailingListSummary::fromArray(Decode::asObject($item)), Decode::asList($data['lists'] ?? null)),
+            lists: ($data['lists'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['lists'] ?? null)),
             sharedPlaces: ($data['sharedPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastSharedPlace => BroadcastSharedPlace::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces'] ?? null)),
             sendAt: (Decode::field($data, 'sendAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sendAt')),
-            sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
-            sendOrderedByIntegrationKeyId: ($data['sendOrderedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['sendOrderedByIntegrationKeyId'] ?? null),
+            sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
+            sendOrderedByIntegrationKey: ($data['sendOrderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['sendOrderedByIntegrationKey'] ?? null)),
             startedAt: (Decode::field($data, 'startedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startedAt')),
             finishedAt: (Decode::field($data, 'finishedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'finishedAt')),
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
@@ -103,11 +103,11 @@ final readonly class Broadcast
         $fields['channels'] = array_map(static fn (BroadcastChannel|string $item): string => ($item instanceof BroadcastChannel ? $item->value : $item), $this->channels);
         $fields['longVersion'] = $this->longVersion === null ? null : $this->longVersion->toArray();
         $fields['shortVersion'] = $this->shortVersion === null ? null : $this->shortVersion->toArray();
-        $fields['lists'] = $this->lists === null ? null : array_map(static fn (MailingListSummary $item): array => $item->toArray(), $this->lists);
+        $fields['lists'] = $this->lists === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->lists);
         $fields['sharedPlaces'] = $this->sharedPlaces === null ? null : array_map(static fn (BroadcastSharedPlace $item): array => $item->toArray(), $this->sharedPlaces);
         $fields['sendAt'] = $this->sendAt === null ? null : Decode::moment($this->sendAt);
         $fields['sendOrderedBy'] = $this->sendOrderedBy === null ? null : $this->sendOrderedBy->toArray();
-        $fields['sendOrderedByIntegrationKeyId'] = $this->sendOrderedByIntegrationKeyId;
+        $fields['sendOrderedByIntegrationKey'] = $this->sendOrderedByIntegrationKey === null ? null : $this->sendOrderedByIntegrationKey->toArray();
         $fields['startedAt'] = $this->startedAt === null ? null : Decode::moment($this->startedAt);
         $fields['finishedAt'] = $this->finishedAt === null ? null : Decode::moment($this->finishedAt);
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);

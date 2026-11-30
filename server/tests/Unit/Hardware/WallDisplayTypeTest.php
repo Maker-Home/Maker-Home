@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The wall display's type and its layouts (docs/design.md HW-2, HW-3, HW-9, HW-14, SEC-67): it holds no
  * permission of its own, is located at a tool, an area or nowhere, and its preset gives its key every
- * layout's permissions, a pace of 60 seconds and the building's network; it states two layouts and no other
+ * layout's permissions, a pace of 60 seconds and the building's network; it states three layouts and no other
  * type states any; what its key may hold is its own together with the permissions of the layout set, where
  * the layout is one of its own, and nothing more for an empty layout or another name; a key tied to it
  * holds of what it was given only its screen's, whatever more it was given, while a key tied to a type that
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class WallDisplayTypeTest extends TestCase
 {
-    public function test_it_holds_nothing_of_its_own_and_states_two_layouts(): void
+    public function test_it_holds_nothing_of_its_own_and_states_three_layouts(): void
     {
         $type = HardwareType::WallDisplay;
 
@@ -34,9 +34,10 @@ final class WallDisplayTypeTest extends TestCase
         $this->assertSame([HardwareLocationType::Tool, HardwareLocationType::Area], $type->locationTypes());
         $this->assertSame([[Permission::AccessPresenceView], 60, true, []], [$type->preset()->permissions, $type->preset()->heartbeatIntervalSeconds, $type->preset()->allowedNetworks->buildingNetwork, $type->preset()->allowedNetworks->ranges]);
         $this->assertSame([false, false], [$type->asksTheAccessCheck(), $type->pointsAtAnEvent()]);
-        $this->assertSame([HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents], $type->layouts());
+        $this->assertSame([HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents], $type->layouts());
         $this->assertSame([Permission::AccessPresenceView], HardwareLayout::WhosHere->permissions());
         $this->assertSame([], HardwareLayout::UpcomingEvents->permissions());
+        $this->assertSame([Permission::AccessPresenceView], HardwareLayout::WhosHereAndUpcomingEvents->permissions());
         $this->assertSame([HardwareType::WallDisplay], array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->layouts() !== null && $type->layouts() !== [])));
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Payments;
 
+use App\Http\Resources\Reference;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Support\PublicId;
@@ -22,7 +23,7 @@ final readonly class ChargeView
      * @param  ?PublicId  $paymentMethodId  The method it is charged to.
      * @param  ?PublicId  $paymentId  The payment it made on the ledger.
      * @param  ?PublicId  $orderedById  The admin who ordered it for the payer.
-     * @param  ?PublicId  $orderedByKeyId  The integration key that ordered it for the payer; null where a person, the payer or the system did.
+     * @param  ?Reference  $orderedByKey  The integration key that ordered it for the payer; null where a person, the payer or the system did.
      * @param  ?PublicId  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      * @param  bool  $stuck  Whether it is stuck, sent or pending past the setting's age.
      */
@@ -33,7 +34,7 @@ final readonly class ChargeView
         public ?PublicId $paymentMethodId,
         public ?PublicId $paymentId,
         public ?PublicId $orderedById,
-        public ?PublicId $orderedByKeyId,
+        public ?Reference $orderedByKey,
         public ?PublicId $purchaseId,
         public bool $stuck,
     ) {}

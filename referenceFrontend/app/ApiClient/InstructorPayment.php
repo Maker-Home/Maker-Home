@@ -16,7 +16,7 @@ final readonly class InstructorPayment
      *
      * @param  string  $id  The payment's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  EarningInstructor  $instructor  Whom it was paid to.
+     * @param  Reference  $instructor  Whom it was paid to.
      * @param  LedgerOutsideMethod|string  $method  How it was paid.
      * @param  string|null  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
@@ -24,14 +24,14 @@ final readonly class InstructorPayment
      * @param  Money  $amount  The total of its lines, above nothing: a line below nothing is netted against the others. Derived.
      * @param  list<InstructorEarning>  $earnings  The lines it covers, the oldest first.
      * @param  \DateTimeImmutable  $recordedAt  When it was recorded.
-     * @param  PersonSummary|null  $recordedBy  The person who recorded it; null where the caller may not see their name, and where a key did.
-     * @param  string|null  $recordedByIntegrationKeyId  The integration key that recorded it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $recordedBy  The person who recorded it; null to a caller not signed in, and where a key did.
+     * @param  Reference|null  $recordedByIntegrationKey  The integration key that recorded it, where a key did; null where a person did.
      * @param  InstructorPaymentVoid|null  $void  Its void, where it was recorded by mistake and voided; null while it stands.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public EarningInstructor $instructor,
+        public Reference $instructor,
         public LedgerOutsideMethod|string $method,
         public ?string $reference,
         public string $paidOn,
@@ -39,8 +39,8 @@ final readonly class InstructorPayment
         public Money $amount,
         public array $earnings,
         public \DateTimeImmutable $recordedAt,
-        public ?PersonSummary $recordedBy,
-        public ?string $recordedByIntegrationKeyId,
+        public ?Reference $recordedBy,
+        public ?Reference $recordedByIntegrationKey,
         public ?InstructorPaymentVoid $void,
     ) {}
 
@@ -56,7 +56,7 @@ final readonly class InstructorPayment
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            instructor: EarningInstructor::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
+            instructor: Reference::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
             method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
             reference: (Decode::field($data, 'reference')) === null ? null : Decode::asString(Decode::field($data, 'reference')),
             paidOn: Decode::asString(Decode::field($data, 'paidOn')),
@@ -64,8 +64,8 @@ final readonly class InstructorPayment
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             earnings: array_map(static fn (mixed $item): InstructorEarning => InstructorEarning::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earnings'))),
             recordedAt: Decode::asMoment(Decode::field($data, 'recordedAt')),
-            recordedBy: (Decode::field($data, 'recordedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'recordedBy'))),
-            recordedByIntegrationKeyId: ($data['recordedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['recordedByIntegrationKeyId'] ?? null),
+            recordedBy: (Decode::field($data, 'recordedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'recordedBy'))),
+            recordedByIntegrationKey: ($data['recordedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['recordedByIntegrationKey'] ?? null)),
             void: (Decode::field($data, 'void')) === null ? null : InstructorPaymentVoid::fromArray(Decode::asObject(Decode::field($data, 'void'))),
         );
     }
@@ -89,7 +89,7 @@ final readonly class InstructorPayment
         $fields['earnings'] = array_map(static fn (InstructorEarning $item): array => $item->toArray(), $this->earnings);
         $fields['recordedAt'] = Decode::moment($this->recordedAt);
         $fields['recordedBy'] = $this->recordedBy === null ? null : $this->recordedBy->toArray();
-        $fields['recordedByIntegrationKeyId'] = $this->recordedByIntegrationKeyId;
+        $fields['recordedByIntegrationKey'] = $this->recordedByIntegrationKey === null ? null : $this->recordedByIntegrationKey->toArray();
         $fields['void'] = $this->void === null ? null : $this->void->toArray();
 
         return $fields;

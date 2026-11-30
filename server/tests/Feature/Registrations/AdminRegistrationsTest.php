@@ -65,7 +65,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_the_list_of_who_is_registered_names_each_with_their_state_and_agreement_and_leaves_out_who_the_caller_may_not_see(): void
+    public function test_the_list_of_who_is_registered_names_each_with_their_state_and_agreement_to_every_reader_of_registrations(): void
     {
         [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel, Permission::EventsEventRosterView]);
         [, $blind] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView]);
@@ -81,6 +81,6 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
         $response->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.id', $signed->public_id)->assertJsonPath('items.0.person.name', $signed->display_name)
             ->assertJsonPath('items.0.state', 'confirmed')->assertJsonPath('items.0.toSign', []);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.name', $signed->display_name);
     }
 }

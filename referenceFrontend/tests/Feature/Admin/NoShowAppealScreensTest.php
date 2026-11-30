@@ -359,7 +359,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         return [
             'id' => self::APPEAL,
             'etag' => '"r43b818c843acb011d0606f455de827a1"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'],
-            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down on the way.', 'appealedAt' => self::at('-1 day'),
             'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'], ...$fields,
         ];
@@ -376,7 +376,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     {
         return [
             'etag' => '"rcbf06270196a96df08857b7d5b672848"',
-            'registration' => ['id' => $registrationId, 'etag' => '"r08180b4e42774d5974ec2e2d7e7f825c"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'registration' => ['id' => $registrationId, 'etag' => '"r08180b4e42774d5974ec2e2d7e7f825c"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
             'noShowExcuse' => null,
             'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'],
@@ -393,7 +393,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         return [
             'id' => self::BLOCK,
             'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'status' => 'active',
-            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics', 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => self::at('-2 days'), 'endsAt' => self::at('+28 days'),
             'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-2 days'), 'declineReason' => null, 'endedBy' => null, 'endReason' => null,
         ];
@@ -418,8 +418,8 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => self::NO_SHOW,
-            'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'eventId' => self::EVENT, 'eventTitle' => 'Laser basics',
-            'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'],
+            'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => self::at('-1 minute')], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,

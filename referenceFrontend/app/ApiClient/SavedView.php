@@ -22,7 +22,7 @@ final readonly class SavedView
      * @param  array<string, string>  $parameters  The report's own parameters, by name: each the caller may filter on, those on a field the caller may not see for everyone left out.
      * @param  string|null  $sort  The order of the report's list; null for the list's own, and where it is on a field the caller may not see for everyone.
      * @param  bool  $shared  Whether its maker shares it with everyone who may open the report's list.
-     * @param  PersonSummary|null  $madeBy  The person who saved it; null where the caller may not see their name.
+     * @param  Reference|null  $madeBy  The person who saved it; null to a caller not signed in.
      * @param  SavedViewYours  $yours  What it is to the caller. Derived.
      * @param  \DateTimeImmutable  $createdAt  When it was saved.
      * @param  \DateTimeImmutable  $updatedAt  When it was last changed.
@@ -36,7 +36,7 @@ final readonly class SavedView
         public array $parameters,
         public ?string $sort,
         public bool $shared,
-        public ?PersonSummary $madeBy,
+        public ?Reference $madeBy,
         public SavedViewYours $yours,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -60,7 +60,7 @@ final readonly class SavedView
             parameters: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'parameters'))),
             sort: (Decode::field($data, 'sort')) === null ? null : Decode::asString(Decode::field($data, 'sort')),
             shared: Decode::asBool(Decode::field($data, 'shared')),
-            madeBy: (Decode::field($data, 'madeBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'madeBy'))),
+            madeBy: (Decode::field($data, 'madeBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'madeBy'))),
             yours: SavedViewYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),

@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
+use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -16,15 +17,16 @@ use Illuminate\Http\Request;
 
 /**
  * Whether a caller may be given the ledger's records of one payer (docs/design.md R129, SEC-10, D187):
- * every such record names its payer whole, by id and name, and is the payer's money, so it is given only
- * to a caller who sees both of that payer, as the permission function says. The one function the ledger's
+ * every such record is the payer's money, so it is given only to a caller who sees that payer's money, as the
+ * permission function says; the payer it names is a mention. A payer a body names is addressed, which
+ * {@see PersonReads} asks besides. The one function the ledger's
  * operations ask where the layer does not (a person's lists, a payer named in a body) and that its words
  * for a reauthentication ask, so a payer the caller may not be given is refused exactly as an id that names nobody.
  */
 final readonly class PayerSight
 {
     /** @var list<VisibilityClass> What a caller must see of a payer to be given a record of their ledger. */
-    public const array NEEDED = [VisibilityClass::Money, VisibilityClass::Name];
+    public const array NEEDED = [VisibilityClass::Money];
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -36,7 +38,7 @@ final readonly class PayerSight
     ) {}
 
     /**
-     * Whether the caller sees the payer's name and money.
+     * Whether the caller sees the payer's money.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $payerId  The payer.
@@ -49,7 +51,7 @@ final readonly class PayerSight
     }
 
     /**
-     * Whether the caller sees the name and the money of each of some payers, as {@see shows()} says it
+     * Whether the caller sees the money of each of some payers, as {@see shows()} says it
      * for one, read for them all at once, so a list of many payers' records costs what one does.
      *
      * @param  Caller  $caller  Who is calling.
@@ -91,13 +93,12 @@ final readonly class PayerSight
     }
 
     /**
-     * Whether the caller sees the money and the name of everyone, as a list of every payer's records needs:
+     * Whether the caller sees the money of everyone, as a list of every payer's records needs:
      * its rows would otherwise be left out one by one, and their count would tell what the rows do not.
      *
      * @param  Caller  $caller  Who is calling.
      * @return true|Refusal A refusal with code `permissionMissing` naming the permission that would show
-     *                      the first class the caller does not see for everyone, money before the name,
-     *                      or `secondFactorNeeded` where only their roles give it and those powers are not
+     *                      the money of everyone, or `secondFactorNeeded` where only their roles give it and those powers are not
      *                      live.
      */
     public function forEveryone(Caller $caller): true|Refusal

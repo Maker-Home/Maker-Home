@@ -255,7 +255,7 @@ final class PriceQuotesTest extends PricingTestCase
         $this->claim($usedUp->code, $payer, 'sampleOrderOne');
         $ended = $this->pricing->endedCode($this->fixture->day(-5), $this->fixture->day(-1));
         [$other] = $this->signedIn();
-        $forAnother = $this->pricing->shareCode(forPersonId: $other->public_id);
+        $forAnother = $this->pricing->shareCode(forPerson: $other);
         $forMemberships = $this->pricing->shareCode(type: InvoiceLineType::MembershipTerm);
         $item = $this->item(InvoiceLineType::Fee, 1000);
 

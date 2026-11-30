@@ -7,7 +7,7 @@ namespace App\Services\HardwareReleases;
 use App\Enums\Catalogue\HardwareType;
 use App\Http\Resources\Hardware\HardwareRelease as HardwareReleaseAnswer;
 use App\Http\Resources\Hardware\HardwareReleaseList;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Files\StoredFile;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
@@ -113,7 +113,7 @@ final readonly class HardwareReleaseAnswers
             $people[$person->id] = $person;
         }
         $shown = $this->names->for($caller);
-        $keyIds = $this->keys->publicIdsOf(array_map(static fn (HardwareRelease $release): ?int => $release->uploaded_by_integration_key_id, $releases));
+        $keyIds = $this->keys->referencesOf(array_map(static fn (HardwareRelease $release): ?int => $release->uploaded_by_integration_key_id, $releases));
         $stated = $this->statedByType(array_values(array_unique(array_map(static fn (HardwareRelease $release): string => $release->hardware_type, $releases))));
         $answers = [];
         foreach ($releases as $release) {
@@ -129,7 +129,7 @@ final readonly class HardwareReleaseAnswers
                 $program->size_bytes,
                 $program->sha256,
                 $release->created_at,
-                $person !== null && $shown($person) ? PersonSummary::of($person) : null,
+                $person !== null && $shown($person) ? Reference::of($person) : null,
                 self::inUse($release, $stated[$release->hardware_type] ?? []),
                 $release->uploaded_by_integration_key_id === null ? null : ($keyIds[$release->uploaded_by_integration_key_id] ?? null),
             );

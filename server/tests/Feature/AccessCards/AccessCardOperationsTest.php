@@ -40,7 +40,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $response = $this->callOperation('POST', $this->cardsOf($person), ['number' => $number], $admin['headers']);
 
         $response->assertStatus(201)->assertJsonPath('name', 'Card')->assertJsonPath('personId', $person->public_id)->assertJsonPath('unassignedAt', null);
-        $this->assertSame(['id', 'etag', 'personId', 'name', 'assignedAt', 'unassignedAt', 'assignedBy'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'personId', 'name', 'assignedAt', 'unassignedAt', 'assignedBy', 'assignedByIntegrationKey'], array_keys((array) $response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString($number, (string) $response->getContent(), 'The answer never holds the number.');
         $stored = $this->stored(AccessCard::class)->where('public_id', $response->json('id'))->sole();

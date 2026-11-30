@@ -93,34 +93,21 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->assertSame($admin->id, $this->fresh($block)->decided_by_person_id);
     }
 
-    public function test_a_block_of_a_person_the_caller_may_not_name_is_refused_and_on_no_page(): void
+    public function test_a_block_is_read_listed_and_decided_by_its_own_permissions_whoever_its_person_is(): void
     {
-        [$person, $block, $missed] = $this->waitingBlock();
-        $this->waitingBlock();
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
-        $before = $this->fresh($block)->updated_at;
+        [$person, $block] = $this->waitingBlock();
+        [$admin, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
 
-        $this->read($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->approve($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->excuseThrough($missed[1], $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $read = $this->read($block, $blind)->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
+        $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
         $this->read($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertNotContains($block->public_id, $this->listed('', $blind));
-        $this->assertSame([], $this->listed('personId='.$person->public_id, $blind));
-        $page = $this->callOperation('GET', '/api/v1/registrationBlocks?limit=1', headers: $blind)->assertStatus(200);
-        $this->assertSame([[], null], [$page->json('items'), $page->json('nextCursor')], 'Left out before the page is cut, so no page tells of them.');
-        $this->assertEquals($before, $this->fresh($block)->updated_at);
-        $this->assertSame('pending', $this->fresh($block)->state->value);
-        $this->decline($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->approve($block, $this->decider())->assertStatus(200);
-        $this->end($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame([null, null], [$this->fresh($block)->decline_reason, $this->fresh($block)->ended_by_person_id]);
-
-        $seen = $this->read($block, $this->reader())->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
-        $this->assertStringContainsString('no-store', (string) $seen->headers->get('Cache-Control'));
-        $this->assertSame([$block->public_id], $this->listed('personId='.$person->public_id, $this->reader()));
+        $this->assertSame([$block->public_id], $this->listed('personId='.$person->public_id, $blind));
+        $this->approve($block, $blind)->assertStatus(200)->assertJsonPath('decidedBy.id', $admin->public_id);
+        $this->end($block, $blind)->assertStatus(200);
+        $this->assertSame($admin->id, $this->fresh($block)->ended_by_person_id);
     }
 
-    public function test_who_decided_and_who_ended_a_block_are_left_out_for_a_caller_who_may_not_see_that_admin(): void
+    public function test_who_decided_and_who_ended_a_block_are_named_to_every_reader_of_it(): void
     {
         [$person, $block] = $this->waitingBlock();
         $this->approve($block, $this->decider())->assertStatus(200);
@@ -129,9 +116,9 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
 
         $read = $this->read($block, $ownReader)->assertStatus(200)->assertJsonPath('status', 'ended')->assertJsonPath('person.id', $person->public_id);
 
-        $read->assertJsonMissingPath('decidedBy')->assertJsonMissingPath('endedBy');
-        $this->assertIsString($read->json('decidedAt'), 'The rest of the block is answered.');
-        $this->assertIsString($this->read($block, $this->reader())->json('decidedBy.id'), 'A caller who sees every person is told who.');
+        $this->assertIsString($read->json('decidedBy.id'), 'The block\'s own person is told who decided it.');
+        $this->assertIsString($read->json('endedBy.id'), 'And who ended it.');
+        $this->assertSame($this->read($block, $this->reader())->json('decidedBy'), $read->json('decidedBy'), 'As a caller who sees every person is told.');
     }
 
     /**

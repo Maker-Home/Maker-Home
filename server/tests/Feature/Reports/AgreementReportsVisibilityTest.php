@@ -99,14 +99,12 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         }
     }
 
-    public function test_the_current_filter_is_refused_to_a_caller_who_does_not_see_everyones_name(): void
+    public function test_the_current_filter_is_given_to_a_reader_of_signatures_whether_or_not_they_see_people(): void
     {
         $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::ReportsReportRunExportPersonalData]);
         $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
-        $refused = $this->callOperation('POST', '/api/v1/reports/agreementStatus/runs', ['parameters' => ['current' => 'false']], $without)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
-        $this->assertNull($refused->json('result'), 'No rows are given, filtered or not.');
+        $this->runReport('agreementStatus', ['parameters' => ['current' => 'false']], $without);
         $this->runReport('agreementStatus', ['parameters' => ['current' => 'false']], $with);
     }
 

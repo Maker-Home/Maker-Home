@@ -24,7 +24,7 @@
 <x-choices class="mb-3" data-testid="profileFieldVisibility" name="visibility" :id="$form.'-visibility'" label="Visible to" required stacked :hide-label="false"
            :choices="ProfileFieldWords::VISIBLE_TO" :value="is_string($chosen) ? $chosen : ''" :disabled-choices="$widerClasses"
            :hint="$widerClasses === [] ? null : ProfileFieldWords::widerRefused($valueCount)" :form="$form" field="visibility" :faults="$faults" />
-<fieldset class="mb-3" data-mh-enabled-when="visibility:name profile" data-testid="profileFieldDirectory">
+<fieldset class="mb-3" data-mh-enabled-when="visibility:profile" data-testid="profileFieldDirectory">
     <legend class="visually-hidden">Website directory</legend>
     <x-field :form="$form" :faults="$faults" field="inWebsiteDirectory" :label="ProfileFieldWords::DIRECTORY_TICK" type="checkbox" :checked="$inDirectory" :aria-describedby="$form.'-directoryWhy'" />
     <div class="form-hint" id="{{ $form }}-directoryWhy" data-mh-disabled-words hidden>{{ ProfileFieldWords::DIRECTORY_ADMIN_ONLY }}</div>

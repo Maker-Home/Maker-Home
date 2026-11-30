@@ -269,7 +269,7 @@ final readonly class SignInFlow
     {
         try {
             $current = $this->api->readCurrentToken();
-            $ended = $current instanceof CurrentToken && $current->signInSessionId !== null ? $this->api->endSignInSession($current->personId, $current->signInSessionId) : $current;
+            $ended = $current instanceof CurrentToken && $current->signInSessionId !== null ? $this->api->endSignInSession($current->person->id, $current->signInSessionId) : $current;
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The API answered the end of the token\'s sign-in session with something unexpected', ['reason' => $failure->getMessage()]);
 

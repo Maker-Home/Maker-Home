@@ -56,7 +56,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $this->register($event, $body, $headers)->assertStatus(201)->assertJsonPath('registrations.0.id', $response->json('registrations.0.id'));
 
         $response->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('registrations.0.person.id', $member->public_id)
-            ->assertJsonPath('registrations.0.registeredBy', null)->assertJsonPath('registrations.0.registeredByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('registrations.0.registeredBy', null)->assertJsonPath('registrations.0.registeredByIntegrationKey.id', $made->key->public_id);
         $stored = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
         $this->assertSame([null, $made->key->id], [$stored->registered_by_person_id, $stored->registered_by_integration_key_id]);
         $entry = DB::table('audit_entries')->where('record_public_id', $stored->public_id)->orderBy('sequence')->first();
@@ -64,7 +64,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
     }
 
-    public function test_the_key_that_registered_is_given_only_to_a_reader_who_may_see_integration_keys(): void
+    public function test_the_key_that_registered_is_named_by_a_registration_and_never_by_the_roster(): void
     {
         $seeing = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView, Permission::EventsEventRegistrationCancel]);
         $unseeing = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
@@ -74,19 +74,19 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $member = $this->member();
         $other = $this->member();
         $body = ['reason' => 'A sample reason.', 'withoutCharge' => true];
-        $this->register($event, [...$body, 'personId' => $member->public_id], $this->as($seeing))->assertStatus(201)->assertJsonPath('registrations.0.registeredByIntegrationKeyId', $seeing->key->public_id);
-        $this->register($event, [...$body, 'personId' => $other->public_id], $this->as($unseeing))->assertStatus(201)->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
+        $this->register($event, [...$body, 'personId' => $member->public_id], $this->as($seeing))->assertStatus(201)->assertJsonPath('registrations.0.registeredByIntegrationKey.id', $seeing->key->public_id);
+        $this->register($event, [...$body, 'personId' => $other->public_id], $this->as($unseeing))->assertStatus(201)->assertJsonPath('registrations.0.registeredByIntegrationKey.id', $unseeing->key->public_id);
         $stored = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
         [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView, Permission::EventsEventRegistrationCancel]);
         [, $own] = $this->signedIn(person: $member);
         [, $instructor] = $this->signedIn(person: $teacher);
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$stored->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registeredBy', null)->assertJsonMissingPath('registeredByIntegrationKeyId');
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$stored->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registeredBy', null)->assertJsonPath('registeredByIntegrationKey.id', $seeing->key->public_id);
         $roster = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $instructor)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$stored->public_id.'/cancel', ['reason' => 'Moved to another night.'], $admin)->assertStatus(200)
-            ->assertJsonPath('registration.registeredByIntegrationKeyId', $seeing->key->public_id);
+            ->assertJsonPath('registration.registeredByIntegrationKey.id', $seeing->key->public_id);
         foreach ([0, 1] as $row) {
-            $roster->assertJsonMissingPath("items.{$row}.registeredByIntegrationKeyId");
+            $roster->assertJsonMissingPath("items.{$row}.registeredByIntegrationKey");
         }
     }
 
@@ -183,9 +183,9 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $body = ['reason' => 'A sample reason.', 'withoutCharge' => true];
 
         $this->register($event, [...$body, 'personId' => $first->public_id], [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201)
-            ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
+            ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonPath('registrations.0.registeredByIntegrationKey', null);
         $this->register($event, [...$body, 'personId' => $second->public_id], [...$as, ...$this->as($made)])->assertStatus(201)
-            ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
+            ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonPath('registrations.0.registeredByIntegrationKey', null);
 
         foreach ([$first, $second] as $person) {
             $stored = $this->stored(Registration::class)->where('person_id', $person->id)->sole();
@@ -211,7 +211,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
             $this->register($event, [...$body, 'personId' => $first->public_id], $this->as($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't register people with an integration key until the update finishes.");
             $this->register($event, [...$body, 'personId' => $second->public_id], [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)
-                ->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
+                ->assertJsonPath('registrations.0.registeredByIntegrationKey', null);
             $this->assertSame([0, 1], [$this->stored(Registration::class)->where('person_id', $first->id)->count(), $this->stored(Registration::class)->where('person_id', $second->id)->count()]);
         } finally {
             DB::rollBack();

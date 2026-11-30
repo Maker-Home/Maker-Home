@@ -14,26 +14,26 @@ final readonly class EventListing
     /**
      * The fields, as the contract names them.
      *
-     * @param  EventPublisherSummary  $publisher  The place.
+     * @param  Reference  $publisher  The place.
      * @param  bool  $posted  Whether the event is posted there: what whoever manages it chose, else the place's default for its type, else true. Fixed for each place when the event is published.
      * @param  EventListingStatus|string  $status  Where it stands, worked out now.
      * @param  EventListingDue|string|null  $due  What is due there now; null for nothing.
      * @param  string|null  $address  Its address at the place; null where none is known.
      * @param  \DateTimeImmutable|null  $postedAt  When it was last posted, changed or canceled there; null until it is.
-     * @param  PersonSummary|null  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller who may not see their name.
-     * @param  string|null  $postedByIntegrationKeyId  The integration key that marked it posted, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller not signed in.
+     * @param  Reference|null  $postedByIntegrationKey  The integration key that marked it posted, where a key did; null otherwise.
      * @param  string|null  $failure  The words of the last failure, or of why the place takes it only by hand; null when the last call went through.
      * @param  PreparedEventListing|null  $prepared  What to post at the place by hand, while it waits for a person; null otherwise.
      */
     public function __construct(
-        public EventPublisherSummary $publisher,
+        public Reference $publisher,
         public bool $posted,
         public EventListingStatus|string $status,
         public EventListingDue|string|null $due,
         public ?string $address,
         public ?\DateTimeImmutable $postedAt,
-        public ?PersonSummary $postedBy,
-        public ?string $postedByIntegrationKeyId,
+        public ?Reference $postedBy,
+        public ?Reference $postedByIntegrationKey,
         public ?string $failure,
         public ?PreparedEventListing $prepared,
     ) {}
@@ -48,14 +48,14 @@ final readonly class EventListing
     public static function fromArray(array $data): self
     {
         return new self(
-            publisher: EventPublisherSummary::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
+            publisher: Reference::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
             posted: Decode::asBool(Decode::field($data, 'posted')),
             status: Decode::caseOrValue(EventListingStatus::class, Decode::asString(Decode::field($data, 'status'))),
             due: (Decode::field($data, 'due')) === null ? null : Decode::caseOrValue(EventListingDue::class, Decode::asString(Decode::field($data, 'due'))),
             address: (Decode::field($data, 'address')) === null ? null : Decode::asString(Decode::field($data, 'address')),
             postedAt: (Decode::field($data, 'postedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'postedAt')),
-            postedBy: ($data['postedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['postedBy'] ?? null)),
-            postedByIntegrationKeyId: ($data['postedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['postedByIntegrationKeyId'] ?? null),
+            postedBy: ($data['postedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedBy'] ?? null)),
+            postedByIntegrationKey: ($data['postedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedByIntegrationKey'] ?? null)),
             failure: (Decode::field($data, 'failure')) === null ? null : Decode::asString(Decode::field($data, 'failure')),
             prepared: (Decode::field($data, 'prepared')) === null ? null : PreparedEventListing::fromArray(Decode::asObject(Decode::field($data, 'prepared'))),
         );
@@ -76,7 +76,7 @@ final readonly class EventListing
         $fields['address'] = $this->address;
         $fields['postedAt'] = $this->postedAt === null ? null : Decode::moment($this->postedAt);
         $fields['postedBy'] = $this->postedBy === null ? null : $this->postedBy->toArray();
-        $fields['postedByIntegrationKeyId'] = $this->postedByIntegrationKeyId;
+        $fields['postedByIntegrationKey'] = $this->postedByIntegrationKey === null ? null : $this->postedByIntegrationKey->toArray();
         $fields['failure'] = $this->failure;
         $fields['prepared'] = $this->prepared === null ? null : $this->prepared->toArray();
 

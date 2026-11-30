@@ -160,7 +160,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $own)->assertStatus(200)
             ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.lastFour', '4242')->assertJsonPath('items.0.brand', 'Fake')
-            ->assertJsonPath('items.0.pluginId', $plugin->id->value)->assertJsonPath('items.0.runsOutBeforeNextRenewal', true)
+            ->assertJsonPath('items.0.plugin.id', $plugin->id->value)->assertJsonPath('items.0.runsOutBeforeNextRenewal', true)
             ->assertHeader('Cache-Control', 'no-store');
 
         $this->assertStringNotContainsString($saved->token, (string) $response->getContent());

@@ -9,10 +9,12 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -29,8 +31,7 @@ use App\Support\PublicId;
 final readonly class CurrentToken implements PersonRecordAnswer
 {
     /**
-     * @param  PublicId  $personId  The person it stands for.
-     * @param  string  $personName  That person's display name.
+     * @param  Reference  $person  The person it stands for.
      * @param  ?string  $signInAddress  The address they sign in with; null where they have none.
      * @param  list<Permission>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
      * @param  ?PublicId  $clientId  The client it was issued to; null for a personal token.
@@ -50,8 +51,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $photoKeptAt  When the picture on file now was kept, so an address of it changes when it does; null where they have none. As the person's own read gives it to them. Worked out when asked.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $personId,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $personName,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Format(StringFormat::Email)] public ?string $signInAddress,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $permissionsHeld,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $clientId,
@@ -77,6 +77,6 @@ final readonly class CurrentToken implements PersonRecordAnswer
     #[\Override]
     public function belongsTo(): PublicId
     {
-        return $this->personId;
+        return $this->person->id;
     }
 }

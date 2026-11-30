@@ -11,7 +11,6 @@ use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 use App\Enums\Events\WaitlistMode;
 use App\Enums\Payments\PaymentPluginUse;
-use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
@@ -25,10 +24,12 @@ use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
+use App\Http\Resources\Reference;
 use App\Services\Events\EventAudiences;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -109,8 +110,8 @@ final readonly class CalendarEvent
      * @param  ?list<EventLink>  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its course's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every event, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
      * @param  ?bool  $inRun  Whether it is one of a repeating run, so that a change of its links may reach this and following events or all events (EVT-15): true where its run holds another event, or it keeps a recurrence that has made no other event yet. Given to a caller who reads every event, and to one who may set its links now (`yours.maySetLinks`), the short answer to its instructor included; left out for every other caller, who is told nothing of a run (EVT-11).
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
-     * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
-     * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
+     * @param  ?list<Reference>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
+     * @param  ?list<Reference>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
      * @param  ?EventState  $state  Where it stands, worked out from its moments; given only to a caller who reads every event.
      * @param  ?bool  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every event.
      * @param  ?string  $onlineLink  The link of an online event; null for any other event. Given only to a caller who reads every event.
@@ -163,8 +164,8 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] #[Derived] public ?CalendarYours $yours = null,
         #[MayBeLeftOut] public ?string $note = null,
         #[MayBeLeftOut] public ?int $guestLimit = null,
-        #[MayBeLeftOut] public ?array $requiredCertifications = null,
-        #[MayBeLeftOut] public ?array $grantedCertifications = null,
+        #[MayBeLeftOut] #[References('certification')] public ?array $requiredCertifications = null,
+        #[MayBeLeftOut] #[References('certification')] public ?array $grantedCertifications = null,
         #[MayBeLeftOut] public ?WaitlistMode $waitlistMode = null,
         #[MayBeLeftOut] public ?array $instructors = null,
         #[MayBeLeftOut] #[Derived] public ?int $registeredCount = null,

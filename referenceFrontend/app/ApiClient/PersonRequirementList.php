@@ -14,12 +14,12 @@ final readonly class PersonRequirementList
     /**
      * The fields, as the contract names them.
      *
-     * @param  PersonSummary  $person  The person.
-     * @param  list<CertificationSummary>  $certifications  The certifications read, in order: those named, or those the onboarding tool grants; empty where it grants none.
+     * @param  Reference  $person  The person.
+     * @param  list<Reference>  $certifications  The certifications read, in order: those named, or those the onboarding tool grants; empty where it grants none.
      * @param  list<PersonRequirement>  $items  Each requirement, with what it comes from and whether the person meets it now; empty where nothing asked for requires anything.
      */
     public function __construct(
-        public PersonSummary $person,
+        public Reference $person,
         public array $certifications,
         public array $items,
     ) {}
@@ -34,8 +34,8 @@ final readonly class PersonRequirementList
     public static function fromArray(array $data): self
     {
         return new self(
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            certifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            certifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
             items: array_map(static fn (mixed $item): PersonRequirement => PersonRequirement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
         );
     }
@@ -49,7 +49,7 @@ final readonly class PersonRequirementList
     {
         $fields = [];
         $fields['person'] = $this->person->toArray();
-        $fields['certifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->certifications);
+        $fields['certifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
         $fields['items'] = array_map(static fn (PersonRequirement $item): array => $item->toArray(), $this->items);
 
         return $fields;

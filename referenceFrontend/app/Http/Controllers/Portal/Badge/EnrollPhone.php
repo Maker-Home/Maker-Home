@@ -70,12 +70,12 @@ final readonly class EnrollPhone
         }
         $device = trim((string) $request->userAgent());
         $name = $device === '' ? Omitted::Field : mb_substr(DeviceName::of($device), 0, self::LONGEST_NAME);
-        $enrolled = $this->api->enrollBadge($token->personId, new EnrollBadgeRequest($publicKey, $name), 'badge-'.$publicKey);
+        $enrolled = $this->api->enrollBadge($token->person->id, new EnrollBadgeRequest($publicKey, $name), 'badge-'.$publicKey);
         if ($enrolled instanceof Refusal) {
             return self::refused($this->refusals->forPerson($enrolled, 'enrollBadge'));
         }
 
-        return new JsonResponse(['personId' => $token->personId, 'enrollmentId' => $enrolled->id, 'name' => $token->personName], 201, ['Cache-Control' => 'no-store']);
+        return new JsonResponse(['personId' => $token->person->id, 'enrollmentId' => $enrolled->id, 'name' => $token->person->name], 201, ['Cache-Control' => 'no-store']);
     }
 
     /**

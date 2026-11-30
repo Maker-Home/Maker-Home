@@ -21,7 +21,6 @@ use App\Services\People\NoContactDetailsCharge;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Support\People\EmergencyContact as EmergencyContactValue;
 use App\Support\People\ImportCharge;
-use App\Support\People\MergeReference;
 use App\Support\People\PostalAddress as PostalAddressValue;
 use App\Support\People\ReachablePoint;
 use App\Support\PublicId;
@@ -31,7 +30,7 @@ final class PeopleAnswersTest extends TestCase
 {
     public function test_each_order_of_the_roll_sorts_on_its_column_in_its_direction_and_names_its_field_s_class(): void
     {
-        $this->assertSame(['display_name', false, VisibilityClass::Name], [PersonSort::DisplayName->column(), PersonSort::DisplayName->isDescending(), PersonSort::DisplayName->visibility()]);
+        $this->assertSame(['display_name', false, null], [PersonSort::DisplayName->column(), PersonSort::DisplayName->isDescending(), PersonSort::DisplayName->visibility()]);
         $this->assertSame(['display_name', true], [PersonSort::DisplayNameDescending->column(), PersonSort::DisplayNameDescending->isDescending()]);
         $this->assertSame(['legal_name', false, VisibilityClass::Profile], [PersonSort::LegalName->column(), PersonSort::LegalName->isDescending(), PersonSort::LegalName->visibility()]);
         $this->assertSame(['legal_name', true], [PersonSort::LegalNameDescending->column(), PersonSort::LegalNameDescending->isDescending()]);
@@ -65,11 +64,7 @@ final class PeopleAnswersTest extends TestCase
 
     public function test_the_refusals_the_operations_share_carry_their_codes(): void
     {
-        $unknown = MergeReference::unknown('mergedPersonId');
-
         $this->assertSame(RefusalCode::InChargeElsewhere, ImportCharge::refusal()->code);
-        $this->assertSame(RefusalCode::UnknownReference, $unknown->code);
-        $this->assertSame(['mergedPersonId' => 'No such person.'], $unknown->fields);
         $this->assertSame(RefusalType::Conflict, RefusalCode::HouseholdConflict->type());
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\People;
 
 use App\Contracts\PersonRecordSight;
+use App\Contracts\ReadAsWhole;
 use App\Contracts\RowAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -15,11 +16,10 @@ use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\People\StatedAge;
 use App\Http\Resources\Ledger\LedgerBalance;
 use App\Http\Resources\Memberships\Membership;
-use App\Http\Resources\Memberships\PlanSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Referrals\ReferralCounts;
 use App\Http\Resources\Referrals\ReferredBy;
 use App\Http\Resources\Roles\GivenRole;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Services\People\PersonViews;
 use App\Support\Api\SeenBeyondClass;
 use App\Support\Api\Visibility;
@@ -28,6 +28,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
 use App\Support\Includes\Included;
 use App\Support\People\PersonView;
@@ -53,14 +54,14 @@ use App\Support\PublicId;
  * private photo's record, and nothing else by that (EVT-1); one who may set a field a course lists for
  * them is given, read alone, that field's present value and no other field of its class.
  */
-final readonly class Person implements PersonRecordSight, RowAnswer
+final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
 {
     /** @var PublicId The person's one stable id (SSO-12). */
-    #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
+    #[AlwaysPresent]
     public PublicId $id;
 
     /** @var string The name other people see: a copy of the legal name until the person changes it. */
-    #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
+    #[AlwaysPresent]
     public string $displayName;
 
     /** @var string The name as the person's government ID shows it, used on agreements, invoices and receipts. */
@@ -99,8 +100,9 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public array $guardians;
 
-    /** @var list<PersonSummary> The children under 18 this person is a guardian of. */
+    /** @var list<Reference> The children under 18 this person is a guardian of. */
     #[Visibility(VisibilityClass::Profile)]
+    #[References('person')]
     public array $guardianOf;
 
     /** @var bool True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25). */
@@ -163,9 +165,10 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?Standing $standing;
 
-    /** @var ?PlanSummary The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6). */
+    /** @var ?Reference The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6). */
     #[Visibility(VisibilityClass::Account)] #[Derived]
-    public ?PlanSummary $plan;
+    #[References('plan')]
+    public ?Reference $plan;
 
     /** @var ?string The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6). */
     #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)] #[Derived]
@@ -203,10 +206,6 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Messages)]
     public array $untiedChatAccounts;
 
-    /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen wherever the person's name is, of fields in use, in the fields' key order (MEM-13). */
-    #[Visibility(VisibilityClass::Name)] #[ReadAlone]
-    public ?array $nameFields;
-
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order. */
     #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.edit within that course): then it holds the values of the fields so listed alone.')]
     public ?array $profileFields;
@@ -219,7 +218,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $mayBeTexted;
 
-    /** @var ?Household The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none. */
+    /** @var ?Household The household they are in, with its payer, the people on it whom the caller may read and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none. */
     #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?Household $household;
 
@@ -240,19 +239,19 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?LedgerBalance $balance;
 
     /** @var ?PersonCourseFields Which of the fields the course the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonCourseFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no course. */
-    #[Visibility(VisibilityClass::Name)] #[ReadAlone] #[Derived]
+    #[ReadAlone] #[Derived]
     public ?PersonCourseFields $courseFields;
 
     /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
-    #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
+    #[IncludeDependent(PersonInclude::class)]
     public ?array $included;
 
     /** @var list<PersonInclude> Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`. */
-    #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
+    #[IncludeDependent(PersonInclude::class)]
     public ?array $includable;
 
     /** @var list<PersonInclude> The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`. */
-    #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
+    #[IncludeDependent(PersonInclude::class)]
     public ?array $includeWaiting;
 
     /** Whether this answer was made as a row of the list of people, written without its fields read alone. */
@@ -290,7 +289,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->emergencyContact = EmergencyContact::of($person->emergencyContact());
         $this->contactPoints = array_map(static fn (ReachablePoint $point): ContactPoint => ContactPoint::of($point), $view->reachablePoints);
         $this->guardians = array_map(Guardian::of(...), $view->guardians);
-        $this->guardianOf = array_map(PersonSummary::of(...), $view->guardianOf);
+        $this->guardianOf = array_map(Reference::of(...), $view->guardianOf);
         $this->inChargeElsewhere = $view->inChargeElsewhere;
         $this->importedAt = $view->importedAt;
         $this->hasPhoto = $view->hasPhoto;
@@ -305,26 +304,25 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->householdId = $view->householdId;
         $this->suspended = $view->suspension !== null;
         $this->standing = $view->standing;
-        $this->plan = $view->plan === null ? null : PlanSummary::of($view->plan);
+        $this->plan = $view->plan === null ? null : Reference::of($view->plan);
         $this->paidThrough = $view->paidThrough;
         $this->registrationBlockedUntil = $view->registrationBlockedUntil;
         $this->referralCode = $view->referrals?->code;
         $this->referrals = $view->referrals === null ? null : ReferralCounts::of($view->referrals);
         $this->referredBy = ReferredBy::of($view->referrals);
-        $this->suspension = Suspension::of($view->suspension, $view->suspendedBy, $view->suspendedByIntegrationKeyId);
+        $this->suspension = Suspension::of($view->suspension, $view->suspendedBy, $view->suspendedByIntegrationKey);
         $this->createdAt = $person->created_at;
         $this->updatedAt = $person->updated_at;
         $this->untiedChatAccounts = array_map(UntiedChatAccount::of(...), $view->untiedChatAccounts);
         $this->mayBeTexted = $view->mayBeTexted;
         $whole = $view->whole;
-        $values = [ProfileFieldVisibility::Name->value => [], ProfileFieldVisibility::Profile->value => [], ProfileFieldVisibility::Admin->value => []];
+        $values = [ProfileFieldVisibility::Profile->value => [], ProfileFieldVisibility::Admin->value => []];
         foreach ($whole === null ? [] : $whole->profileValues as [$field, $value]) {
             // A value of a class not seen is given only where a course the caller teaches the person in lists its field.
             if ($whole !== null && $whole->givesValueOf($field)) {
                 $values[$field->visibility->value][] = ProfileFieldValue::of($field, $value);
             }
         }
-        $this->nameFields = $whole?->givesValuesOf(ProfileFieldVisibility::Name) === true ? $values[ProfileFieldVisibility::Name->value] : null;
         $this->profileFields = $whole?->givesValuesOf(ProfileFieldVisibility::Profile) === true ? $values[ProfileFieldVisibility::Profile->value] : null;
         $this->adminFields = $whole?->givesValuesOf(ProfileFieldVisibility::Admin) === true ? $values[ProfileFieldVisibility::Admin->value] : null;
         $household = $whole?->household;

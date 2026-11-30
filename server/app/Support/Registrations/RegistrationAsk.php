@@ -25,9 +25,6 @@ use App\Support\Memberships\Money;
  */
 final readonly class RegistrationAsk
 {
-    /** What a person is told of an id of `attendeeIds` they may not register, whatever the cause (EVT-3). */
-    public const string ATTENDEE_NOT_YOURS = 'You can\'t register that person. You can register the people on your family account and your children.';
-
     /**
      * @param  Event  $event  The event.
      * @param  Person  $person  The person the call names.

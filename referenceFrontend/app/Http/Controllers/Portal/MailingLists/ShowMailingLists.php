@@ -61,7 +61,7 @@ final readonly class ShowMailingLists
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $subscriptions = $this->api->listPersonSubscriptions($token->personId);
+        $subscriptions = $this->api->listPersonSubscriptions($token->person->id);
 
         return new Response($this->views->make('portal.lists.show', [
             'subscriptions' => $subscriptions instanceof Refusal ? null : $subscriptions,

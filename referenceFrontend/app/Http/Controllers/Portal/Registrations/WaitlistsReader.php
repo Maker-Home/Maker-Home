@@ -72,7 +72,7 @@ final readonly class WaitlistsReader
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->api->listPersonEventWaitlistEntries($token->personId, null, null, self::MOST);
+        $list = $this->api->listPersonEventWaitlistEntries($token->person->id, null, null, self::MOST);
         if ($list instanceof Refusal) {
             return $this->refusals->forPerson($list, 'listPersonEventWaitlistEntries');
         }
@@ -81,14 +81,14 @@ final readonly class WaitlistsReader
         $offers = $this->starts->offered($this->api);
         $rows = [];
         foreach (array_filter($list->items, static fn (WaitlistEntry $entry): bool => WaitlistWords::standing($entry)) as $entry) {
-            $event = $this->api->readEvent($entry->eventId);
+            $event = $this->api->readEvent($entry->event->id);
             $offered = WaitlistWords::offered($entry);
             $rows[] = [
                 'entryId' => $entry->id,
                 'entryTag' => $entry->etag,
-                'eventId' => $entry->eventId,
-                'title' => $entry->eventTitle,
-                'href' => $this->urls->route('events.event', ['eventId' => $entry->eventId]),
+                'eventId' => $entry->event->id,
+                'title' => $entry->event->name,
+                'href' => $this->urls->route('events.event', ['eventId' => $entry->event->id]),
                 'when' => $event instanceof CalendarEvent ? RegistrationsReader::when($event, $zone, $now) : '',
                 'words' => WaitlistWords::place($entry, $zone, $now),
                 'offered' => $offered,

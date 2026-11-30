@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\People\UntiedChatAccountView;
-use App\Support\PublicId;
 
 /**
  * An account an admin untied from the person by hand at a chat transport (docs/design.md SLK-2): the
@@ -15,13 +16,11 @@ use App\Support\PublicId;
 final readonly class UntiedChatAccount
 {
     /**
-     * @param  PublicId  $pluginId  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
-     * @param  string  $pluginName  The name of that transport.
+     * @param  Reference  $plugin  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(
-        public PublicId $pluginId,
-        public string $pluginName,
+        #[References('plugin')] public Reference $plugin,
         public string $account,
     ) {}
 
@@ -32,6 +31,6 @@ final readonly class UntiedChatAccount
      */
     public static function of(UntiedChatAccountView $untied): self
     {
-        return new self($untied->pluginId, $untied->pluginName, $untied->account);
+        return new self(Reference::byId($untied->pluginId, $untied->pluginName), $untied->account);
     }
 }

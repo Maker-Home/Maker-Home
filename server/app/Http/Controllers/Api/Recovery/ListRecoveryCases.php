@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Recovery;
 
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Services\Ledger\PayerListSight;
@@ -24,8 +25,8 @@ use App\Support\Refusal;
  * it holds every case. A page costs a fixed number of statements, but for whether what an open case is
  * for has ended, which the one decider of an ended term answers of each.
  *
- * Every case names its payer whole with their money, so the list is refused to a caller who may not see
- * the money and the name of everyone, naming the permission that would show the first it lacks (R129),
+ * Every case is its payer's money, so the list is refused to a caller who may not see the money of everyone,
+ * and a filter by contact to one who may not see what admins record of everyone, naming the permission that would show the first it lacks (R129),
  * and the refusal is counted as a security event once the operation's transaction has ended (SEC-10,
  * SEC-28, API-5): the one answer a case's place in the list asks too ({@see PayerListSight}).
  */
@@ -49,7 +50,7 @@ final readonly class ListRecoveryCases
      *
      * @param  ListRecoveryCasesRequest  $request  The filters and the page.
      * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `permissionMissing` for a caller who may
-     *                                          not see the money and the name of every payer,
+     *                                          not see the money of every payer, or what a filter sent reads,
      *                                          `secondFactorNeeded` where only their roles would let them and
      *                                          those powers are not live, or `malformed` for a cursor this
      *                                          list did not give.
@@ -57,7 +58,7 @@ final readonly class ListRecoveryCases
     public function __invoke(ListRecoveryCasesRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $refused = $this->sight->refusal($caller);
+        $refused = $this->sight->refusal($caller, $request->query->has('contacted') ? [VisibilityClass::Admin] : []);
         if ($refused !== null) {
             return $refused;
         }

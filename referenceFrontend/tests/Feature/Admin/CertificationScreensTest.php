@@ -119,11 +119,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'removesFromCourseChannel' => true,
         ]));
         $this->api->answer('GET', '/api/v1/directorySyncs', 200, A::list([[
-            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0BASICS', 'channelName' => 'laser-basics', 'channelPrivate' => false,
+            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r7069dee660d72d35a9e8e0591adb12db"', 'name' => 'Chat'], 'place' => 'C0BASICS', 'channelName' => 'laser-basics', 'channelPrivate' => false,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
         ], [
-            'id' => A::id('basicsCrew'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048e"', 'pluginId' => A::id('otherChat'), 'pluginName' => 'Other chat', 'place' => 'C0CREW', 'channelName' => 'laser-crew', 'channelPrivate' => true,
+            'id' => A::id('basicsCrew'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048e"', 'plugin' => ['id' => A::id('otherChat'), 'etag' => '"ra721b118d948eff3d54ec2c243b37f1f"', 'name' => 'Other chat'], 'place' => 'C0CREW', 'channelName' => 'laser-crew', 'channelPrivate' => true,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
         ]]));

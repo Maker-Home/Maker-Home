@@ -14,11 +14,11 @@ final readonly class AreaHoursAbove
     /**
      * The fields, as the contract names them.
      *
-     * @param  AreaSummary  $area  The area above.
+     * @param  Reference  $area  The area above.
      * @param  list<HoursPeriod>  $hours  Its own hours, Monday first, then by the time each period opens.
      */
     public function __construct(
-        public AreaSummary $area,
+        public Reference $area,
         public array $hours,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class AreaHoursAbove
     public static function fromArray(array $data): self
     {
         return new self(
-            area: AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             hours: array_map(static fn (mixed $item): HoursPeriod => HoursPeriod::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'hours'))),
         );
     }

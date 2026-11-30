@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
@@ -24,6 +25,7 @@ use Illuminate\Validation\Validator;
 #[Describes('A line the payment paid, or it is refused with unknownReference.', field: 'lines.*.lineId')]
 #[Describes('What went back of it, tax included, a count of minor units above nothing: at most what is left of it to refund, or it is refused with refundTooLarge.', field: 'lines.*.amount')]
 #[Describes('The dispute of this payment it answers, as when a chargeback was taken at the bank. Left out, it answers none. A dispute of another payment is refused with unknownReference.', field: 'disputeId')]
+#[PartOf('lines.*.lineId', 'paymentId')]
 final class RecordOutsideRefundRequest extends ApiRequest
 {
     /**

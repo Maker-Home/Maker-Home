@@ -17,13 +17,13 @@ final readonly class AccessArea
      * @param  string  $id  The area's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  AreaSummary|null  $parent  The area it sits inside; null at the top, where it is a building or a site. Named to whoever is given the area, though reading that area asks its own permission.
+     * @param  Reference|null  $parent  The area it sits inside; null at the top, where it is a building or a site. Named to whoever is given the area, though reading that area asks its own permission.
      * @param  PostalAddress|null  $address  The address in force: its own, or the nearest one above. Null where none has one. Derived.
-     * @param  AreaSummary|null  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
+     * @param  Reference|null  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
      * @param  bool  $inService  False while it, or an area above it, is marked out of service, when every access check from hardware located at it or inside it is refused. Derived.
      * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
      * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
-     * @param  AreaSummary|null  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
+     * @param  Reference|null  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  list<Hardware>|null  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is not. A retired area takes no change.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -38,13 +38,13 @@ final readonly class AccessArea
         public string $id,
         public string $etag,
         public string $name,
-        public ?AreaSummary $parent,
+        public ?Reference $parent,
         public ?PostalAddress $address,
-        public ?AreaSummary $addressInheritedFrom,
+        public ?Reference $addressInheritedFrom,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeImmutable $outOfServiceSince,
-        public ?AreaSummary $outOfServiceInheritedFrom,
+        public ?Reference $outOfServiceInheritedFrom,
         public ?array $hardware,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
@@ -69,13 +69,13 @@ final readonly class AccessArea
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            parent: (Decode::field($data, 'parent')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'parent'))),
+            parent: (Decode::field($data, 'parent')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'parent'))),
             address: (Decode::field($data, 'address')) === null ? null : PostalAddress::fromArray(Decode::asObject(Decode::field($data, 'address'))),
-            addressInheritedFrom: (Decode::field($data, 'addressInheritedFrom')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'addressInheritedFrom'))),
+            addressInheritedFrom: (Decode::field($data, 'addressInheritedFrom')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'addressInheritedFrom'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
             outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             outOfServiceSince: (Decode::field($data, 'outOfServiceSince')) === null ? null : Decode::asMoment(Decode::field($data, 'outOfServiceSince')),
-            outOfServiceInheritedFrom: (Decode::field($data, 'outOfServiceInheritedFrom')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'outOfServiceInheritedFrom'))),
+            outOfServiceInheritedFrom: (Decode::field($data, 'outOfServiceInheritedFrom')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'outOfServiceInheritedFrom'))),
             hardware: ($data['hardware'] ?? null) === null ? null : array_map(static fn (mixed $item): Hardware => Hardware::fromArray(Decode::asObject($item)), Decode::asList($data['hardware'] ?? null)),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),

@@ -14,11 +14,11 @@ final readonly class CertificationRefresher
     /**
      * The fields, as the contract names them.
      *
-     * @param  CourseSummary  $course  The refresher course.
+     * @param  Reference  $course  The refresher course.
      * @param  ClassSummary|null  $nextClass  Its next class, the one whose first meeting starts first; null where none is scheduled.
      */
     public function __construct(
-        public CourseSummary $course,
+        public Reference $course,
         public ?ClassSummary $nextClass,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class CertificationRefresher
     public static function fromArray(array $data): self
     {
         return new self(
-            course: CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
+            course: Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             nextClass: (Decode::field($data, 'nextClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'nextClass'))),
         );
     }

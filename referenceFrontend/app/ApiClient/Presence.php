@@ -16,7 +16,7 @@ final readonly class Presence
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  The person's display name, shortened to fit a line as a reader shows it.
-     * @param  AreaSummary  $area  The area at the top their latest allowed scan was in.
+     * @param  Reference  $area  The area at the top their latest allowed scan was in.
      * @param  \DateTimeImmutable  $lastCheckAt  The moment of that scan.
      * @param  string|null  $personId  The person's id. Given only to a caller who may see people (`members.person.view`).
      * @param  string|null  $photoId  The id of the photo the roster shows of the person, read with `readPresencePhoto`: the photo they gave, where they are known to be 18 or older. Null where none is shown. A replaced photo has a new id.
@@ -24,7 +24,7 @@ final readonly class Presence
     public function __construct(
         public string $etag,
         public string $name,
-        public AreaSummary $area,
+        public Reference $area,
         public \DateTimeImmutable $lastCheckAt,
         public ?string $personId,
         public ?string $photoId,
@@ -42,7 +42,7 @@ final readonly class Presence
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            area: AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             lastCheckAt: Decode::asMoment(Decode::field($data, 'lastCheckAt')),
             personId: ($data['personId'] ?? null) === null ? null : Decode::asString($data['personId'] ?? null),
             photoId: (Decode::field($data, 'photoId')) === null ? null : Decode::asString(Decode::field($data, 'photoId')),

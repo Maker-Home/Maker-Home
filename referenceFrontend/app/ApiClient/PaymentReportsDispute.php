@@ -16,7 +16,7 @@ final readonly class PaymentReportsDispute
      *
      * @param  string  $id  The dispute's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $payer  The payer who disputed, named whole.
+     * @param  Reference  $payer  The payer who disputed, named whole.
      * @param  string  $chargeId  The charge disputed.
      * @param  string|null  $paymentId  The payment that charge made; null where none was recorded.
      * @param  PaymentDisputeState|string  $state  Where it stands now.
@@ -27,7 +27,7 @@ final readonly class PaymentReportsDispute
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $payer,
+        public Reference $payer,
         public string $chargeId,
         public ?string $paymentId,
         public PaymentDisputeState|string $state,
@@ -48,7 +48,7 @@ final readonly class PaymentReportsDispute
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             chargeId: Decode::asString(Decode::field($data, 'chargeId')),
             paymentId: (Decode::field($data, 'paymentId')) === null ? null : Decode::asString(Decode::field($data, 'paymentId')),
             state: Decode::caseOrValue(PaymentDisputeState::class, Decode::asString(Decode::field($data, 'state'))),

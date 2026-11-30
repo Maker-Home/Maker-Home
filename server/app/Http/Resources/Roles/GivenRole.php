@@ -9,12 +9,13 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Permissions\GivenRoleStatus;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\GrantNeeds;
 use App\Support\Permissions\HoldingLimit;
@@ -34,12 +35,12 @@ final readonly class GivenRole implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The holding's id.
-     * @param  PersonSummary  $person  Who holds it, as their record says at each read.
-     * @param  RoleSummary  $role  The role, as its record says at each read.
+     * @param  Reference  $person  Who holds it, as their record says at each read.
+     * @param  Reference  $role  The role, as its record says at each read.
      * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where
      *                                      an integration key gave it, and where the caller may not see the
      *                                      name of the person who gave it.
-     * @param  ?PublicId  $givenByIntegrationKeyId  The integration key that gave it, where a key did; null where a person or the command line did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $givenByIntegrationKey  The integration key that gave it, where a key did; null where a person or the command line did.
      * @param  \DateTimeInterface  $givenAt  When it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
@@ -47,15 +48,15 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  GivenRoleStatus  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  ?string  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
-     * @param  ?PersonSummary  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  ?Reference  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
      * @param  list<NeededCertification>  $stopsOnCertifications  The certifications its role needs that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; two due on the same day are both there. Empty where `stopsOn` is null.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public PersonSummary $person,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public RoleSummary $role,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[References('person')] public Reference $person,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[References('role')] public Reference $role,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?PublicId $givenByPersonId,
-        #[Visibility(VisibilityClass::Roles)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $givenByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Roles)] #[References('integrationKey')] public ?Reference $givenByIntegrationKey,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
@@ -63,7 +64,7 @@ final readonly class GivenRole implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public GivenRoleStatus $status,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $unmetNeeds,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[Format(StringFormat::Date)] public ?string $stopsOn,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public ?PersonSummary $givenBy,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[References('person')] public ?Reference $givenBy,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $stopsOnCertifications,
     ) {}
 
@@ -82,10 +83,10 @@ final readonly class GivenRole implements PersonRecordAnswer
 
         return new self(
             $view->grant->publicId(),
-            PersonSummary::of($view->person),
-            RoleSummary::of($view->role),
+            Reference::of($view->person),
+            Reference::of($view->role),
             $givenBy?->publicId(),
-            $view->givenByIntegrationKeyId,
+            $view->givenByIntegrationKey,
             $view->grant->created_at,
             $view->grant->ends_at,
             $view->lastUsedAt,
@@ -93,7 +94,7 @@ final readonly class GivenRole implements PersonRecordAnswer
             $needs->status,
             array_map(UnmetNeed::of(...), $needs->unmet),
             $needs->stopsOn,
-            $givenBy === null ? null : PersonSummary::of($givenBy),
+            $givenBy === null ? null : Reference::of($givenBy),
             array_map(NeededCertification::of(...), $needs->stopsOnCertifications),
         );
     }

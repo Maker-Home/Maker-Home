@@ -37,15 +37,15 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/paymentMethods', [ListPersonPaymentMethods::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaymentMethod::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -53,7 +53,7 @@ Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaym
 ]);
 Route::post('/invoices/{invoiceId}/pay', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
     // Its answer may hold no charge, so it names the payer the charge's fields are seen for.
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: [VisibilityClass::Money]),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -81,7 +81,7 @@ Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
 // sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
 // names nothing is (ADM-1, R129).
 Route::get('/charges/{chargeId}/neighbors', [ReadChargeNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'charge', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'charge', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

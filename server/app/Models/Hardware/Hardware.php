@@ -6,6 +6,7 @@ namespace App\Models\Hardware;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
+use App\Contracts\Referable;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HardwareType;
@@ -24,6 +25,7 @@ use App\Support\Audit\AuditReference;
 use App\Support\Hardware\Demonstration;
 use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -98,7 +100,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('hardware')]
 #[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
-final class Hardware extends Model implements AuditedRecord, LimitedRecord
+final class Hardware extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -389,5 +391,23 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

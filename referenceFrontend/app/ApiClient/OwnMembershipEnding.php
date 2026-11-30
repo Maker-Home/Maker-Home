@@ -15,14 +15,14 @@ final readonly class OwnMembershipEnding
      * The fields, as the contract names them.
      *
      * @param  string  $membershipId  The membership, which ends on the day before the accept.
-     * @param  PlanSummary  $plan  Its plan.
+     * @param  Reference  $plan  Its plan.
      * @param  Money  $unusedPart  What is left of its present term from today, worked out by the day, tax included; an amount of nothing where nothing is left, as for a term not paid or one billed in the old member system.
      * @param  Money  $refundAmount  How much of unusedPart is refunded to the payment method that paid the term, tax included; an amount of nothing where none can be. Send it back as acceptMembershipInvitation's refundAmount.
      * @param  Money  $creditAmount  How much of unusedPart is kept as the person's credit because it cannot go back to the payment method that paid, tax included; an amount of nothing where none is. It shows on their billing.
      */
     public function __construct(
         public string $membershipId,
-        public PlanSummary $plan,
+        public Reference $plan,
         public Money $unusedPart,
         public Money $refundAmount,
         public Money $creditAmount,
@@ -39,7 +39,7 @@ final readonly class OwnMembershipEnding
     {
         return new self(
             membershipId: Decode::asString(Decode::field($data, 'membershipId')),
-            plan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
+            plan: Reference::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
             unusedPart: Money::fromArray(Decode::asObject(Decode::field($data, 'unusedPart'))),
             refundAmount: Money::fromArray(Decode::asObject(Decode::field($data, 'refundAmount'))),
             creditAmount: Money::fromArray(Decode::asObject(Decode::field($data, 'creditAmount'))),

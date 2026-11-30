@@ -52,7 +52,7 @@ use Illuminate\Http\Response;
  * Its first section, Details, is the form, saved by the head's Save ({@see UpdateProfile}): the two names, the
  * email of a person with no sign-in, the phone, the date of birth, the postal address and the emergency
  * contact; then More about you (`listProfileFields`): one input for each field in use whose value a person
- * sees of themselves, those seen wherever their name is and those seen as their contact details are, never
+ * sees of themselves, those seen as their contact details are, never
  * the fields admins keep for their own work, each starting from the value on record; where the list is
  * refused, the card says so in the server's words and holds no field. Beside them the photo: the picture the
  * person is shown by now (`readPersonPhoto`, read only where their record says they have one, `hasPhoto`), the
@@ -217,7 +217,7 @@ final readonly class ShowProfile
      */
     private static function fieldsOfTheirOwn(array $fields): array
     {
-        return array_values(array_filter($fields, static fn (ProfileField $field): bool => $field->visibility === ProfileFieldVisibility::Name || $field->visibility === ProfileFieldVisibility::Profile));
+        return array_values(array_filter($fields, static fn (ProfileField $field): bool => $field->visibility === ProfileFieldVisibility::Profile));
     }
 
     /**
@@ -230,7 +230,7 @@ final readonly class ShowProfile
     private static function values(Person $record): array
     {
         $values = [];
-        foreach ([...($record->nameFields ?? []), ...($record->profileFields ?? [])] as $value) {
+        foreach ($record->profileFields ?? [] as $value) {
             $values[$value->fieldKey] = $value->value;
         }
 

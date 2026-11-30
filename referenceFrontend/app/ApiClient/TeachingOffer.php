@@ -16,8 +16,8 @@ final readonly class TeachingOffer
      *
      * @param  string  $id  The offer's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary|null  $person  The instructor who offers; left out to a caller who may not see their name.
-     * @param  CourseSummary  $course  The course.
+     * @param  Reference|null  $person  The instructor who offers; left out to a caller not signed in.
+     * @param  Reference  $course  The course.
      * @param  ClassSummary|null  $event  For an offer for a class, that class; for an offer for a course, the class made when it was accepted; null until then.
      * @param  list<\DateTimeImmutable>  $starts  For an offer for a course, the starts the instructor can teach, one to five; empty for an offer for a class.
      * @param  string|null  $note  The instructor's note; null for none.
@@ -28,8 +28,8 @@ final readonly class TeachingOffer
     public function __construct(
         public string $id,
         public string $etag,
-        public ?PersonSummary $person,
-        public CourseSummary $course,
+        public ?Reference $person,
+        public Reference $course,
         public ?ClassSummary $event,
         public array $starts,
         public ?string $note,
@@ -50,8 +50,8 @@ final readonly class TeachingOffer
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: ($data['person'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['person'] ?? null)),
-            course: CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
+            person: ($data['person'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['person'] ?? null)),
+            course: Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             event: (Decode::field($data, 'event')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             starts: array_map(static fn (mixed $item): \DateTimeImmutable => Decode::asMoment($item), Decode::asList(Decode::field($data, 'starts'))),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),

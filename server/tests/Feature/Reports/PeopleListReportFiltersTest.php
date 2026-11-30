@@ -142,7 +142,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $this->assertSame(['members.person.view'], $asked['search']);
         $sorts = array_column((array) $report->json('sorts'), 'requiredPermissions', 'value');
         $this->assertSame(['displayName', '-displayName', 'legalName', '-legalName', 'createdAt', '-createdAt'], array_keys($sorts));
-        $this->assertSame(['members.person.view'], $sorts['-displayName']);
+        $this->assertSame([], $sorts['-displayName']);
         $this->assertSame(['members.person.view'], $sorts['legalName']);
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => '-displayName'], $as)->assertStatus(202)->assertJsonPath('sort', '-displayName');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $as)->assertStatus(202)->assertJsonPath('sort', null);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Membership;
 
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -30,7 +31,7 @@ use App\Support\Reports\ReportRowValues;
  * 18, a fact of their age, so a row is given only to a caller who sees a date of birth on its person
  * (SEC-10). It reads the present and takes no day. A run reads the few statements the queue reads.
  */
-final readonly class YoungMembersWithoutGuardianReport implements ReportDefinition
+final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, ReportDefinition
 {
     /** How an age is known, by the first of the three on record. */
     public const string BY_DATE_OF_BIRTH = 'Date of birth';
@@ -112,7 +113,7 @@ final readonly class YoungMembersWithoutGuardianReport implements ReportDefiniti
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('ageKnownBy', 'Age known by', ReportColumnType::Text, VisibilityClass::Age),
             new ReportColumn('since', 'Since', ReportColumnType::Date, VisibilityClass::Account),
         ];

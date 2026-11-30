@@ -95,7 +95,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $personId = PublicId::fromText($person->public_id);
         $this->assertInstanceOf(PublicId::class, $personId);
         [$ageReaderId, $ageReader] = $this->person([Permission::SystemAuditEntryView]);
-        $this->permissions->see($ageReaderId, $personId, VisibilityClass::Name, VisibilityClass::Age);
+        $this->permissions->see($ageReaderId, $personId, VisibilityClass::Age);
         [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
         [$addressReaderId, $addressReader] = $this->person([Permission::SystemAuditEntryView]);
@@ -108,7 +108,8 @@ final class ListAuditEntriesTest extends SystemTestCase
         $byAddress = $read($addressReader);
         $byNobody = $read($auditOnly);
 
-        $this->assertSame($person->display_name, $byAge['person']['displayName']['after']);
+        $this->assertNull($byAge['person']['displayName']['after'], 'An earlier display name is read as the legal name is, by who may see the profile.');
+        $this->assertSame($person->display_name, $byProfile['person']['displayName']['after']);
         $this->assertNull($byAge['person']['legalName']['after'], 'The legal name is read by who may see the profile.');
         $this->assertSame($person->legal_name, $byProfile['person']['legalName']['after']);
         $this->assertSame($person->date_of_birth, $byAge['person']['dateOfBirth']['after']);
@@ -116,7 +117,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertNull($byProfile['person']['dateOfBirth']['after']);
         $this->assertStringStartsWith('person-', (string) $byProfile['contactPoint']['value']['after'], 'An address that is not the sign-in address is read by who may see the profile.');
         $this->assertStringStartsWith('person-', (string) $byAddress['contactPoint']['value']['after']);
-        $this->assertNull($byAddress['person']['displayName']['after']);
+        $this->assertSame($person->display_name, $byAddress['person']['displayName']['after']);
         foreach (['displayName', 'legalName', 'dateOfBirth'] as $field) {
             $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => $field], ApiTestCase::withoutTags($byNobody['person'][$field]));
         }

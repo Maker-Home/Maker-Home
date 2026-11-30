@@ -37,8 +37,8 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $member['headers'])->assertStatus(200);
 
         $lapsedNow->assertJsonPath('permissionsHeld', []);
-        $read->assertJsonPath('personId', $member['person']->public_id)
-            ->assertJsonPath('personName', $member['person']->display_name)
+        $read->assertJsonPath('person.id', $member['person']->public_id)
+            ->assertJsonPath('person.name', $member['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($member['person']))
             ->assertJsonPath('permissionsHeld', [Permission::AccessToolView->value, Permission::MembersPersonReferralMineView->value, Permission::MembersReferralCodeMineEdit->value]);
         $this->assertNotNull($read->json('signInAddress'));
@@ -104,8 +104,8 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', self::PATH, headers: $personal['headers'])->assertStatus(200);
 
-        $read->assertJsonPath('personId', $admin['personId'])
-            ->assertJsonPath('personName', $admin['person']->display_name)
+        $read->assertJsonPath('person.id', $admin['personId'])
+            ->assertJsonPath('person.name', $admin['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($admin['person']))
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
             ->assertJsonPath('scopes', ['everything'])
@@ -122,7 +122,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $beside = $this->callOperation('GET', self::PATH, headers: [...$member['headers'], ...$this->withKey($key['key'])]);
 
         $alone->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $beside->assertStatus(200)->assertJsonPath('personId', $member['person']->public_id)->assertJsonPath('permissionsHeld', []);
+        $beside->assertStatus(200)->assertJsonPath('person.id', $member['person']->public_id)->assertJsonPath('permissionsHeld', []);
         $this->assertStringNotContainsString($key['id'], (string) $beside->getContent());
         $this->assertStringNotContainsString('Sample frontend', (string) $beside->getContent());
         $this->assertStringNotContainsString('system.callerAddress.state', (string) $beside->getContent());
@@ -151,7 +151,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         foreach ([$other['personId'], $other['person']->display_name, $admin['role']->public_id, $admin['role']->name, $admin['grant']->public_id] as $absent) {
             $this->assertStringNotContainsString($absent, $read);
         }
-        $this->assertSame(['etag', 'personId', 'personName', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scopes', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount', 'member', 'hasPhoto', 'photoKeptAt'], array_keys((array) json_decode($read, true)));
+        $this->assertSame(['etag', 'person', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scopes', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount', 'member', 'hasPhoto', 'photoKeptAt'], array_keys((array) json_decode($read, true)));
     }
 
     public function test_the_read_makes_as_many_statements_for_twenty_roles_as_for_one(): void

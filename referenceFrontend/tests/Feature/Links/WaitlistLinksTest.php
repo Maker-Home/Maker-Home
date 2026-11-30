@@ -454,7 +454,7 @@ final class WaitlistLinksTest extends PortalTestCase
     {
         return array_filter([
             'id' => $this->entryId,
-            'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 2, 'state' => $state, 'position' => $position,
+            'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'event' => ['id' => $this->eventId, 'etag' => '"r16ab289c414dba66078714070e3319e7"', 'name' => 'Sample class'], 'quantity' => 2, 'state' => $state, 'position' => $position,
             'offerExpiresAt' => $shared === null ? null : CarbonImmutable::now('UTC')->addMinutes(30)->format(C::MOMENT), 'offerShared' => $shared,
             'createdAt' => A::MOMENT, 'endedAt' => in_array($state, ['left', 'accepted'], true) ? A::MOMENT : null,
         ], static fn (mixed $value): bool => $value !== null);

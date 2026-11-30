@@ -14,15 +14,13 @@ final readonly class QueueItemEventListing
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $eventId  The event's id, the first of its run for a run of repeats.
-     * @param  string  $eventTitle  What the event is called.
-     * @param  EventPublisherSummary  $publisher  The place it is posted to.
+     * @param  Reference  $event  The event's id, the first of its run for a run of repeats.
+     * @param  Reference  $publisher  The place it is posted to.
      * @param  EventListingDue|string  $due  What is due there: a post, a change or a cancel.
      */
     public function __construct(
-        public string $eventId,
-        public string $eventTitle,
-        public EventPublisherSummary $publisher,
+        public Reference $event,
+        public Reference $publisher,
         public EventListingDue|string $due,
     ) {}
 
@@ -36,9 +34,8 @@ final readonly class QueueItemEventListing
     public static function fromArray(array $data): self
     {
         return new self(
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
-            publisher: EventPublisherSummary::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            publisher: Reference::fromArray(Decode::asObject(Decode::field($data, 'publisher'))),
             due: Decode::caseOrValue(EventListingDue::class, Decode::asString(Decode::field($data, 'due'))),
         );
     }
@@ -51,8 +48,7 @@ final readonly class QueueItemEventListing
     public function toArray(): array
     {
         $fields = [];
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['event'] = $this->event->toArray();
         $fields['publisher'] = $this->publisher->toArray();
         $fields['due'] = ($this->due instanceof EventListingDue ? $this->due->value : $this->due);
 

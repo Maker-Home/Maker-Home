@@ -371,7 +371,7 @@ final readonly class RoleGrantService implements SystemAdmins
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
         $lastUsed = $this->uses->lastUsedAt(HoldingType::RoleGrant, array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
-        $keyIds = $this->keys->publicIdsOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
+        $keyIds = $this->keys->referencesOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
         $lacking = $this->needs->lackingOf($grants);
         $views = [];
         foreach ($grants as $grant) {

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Access\AccessCredentialType;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -21,7 +23,7 @@ final readonly class EventCheckIn
      * @param  PublicId  $id  The check-in's id.
      * @param  PublicId  $meetingId  The meeting.
      * @param  PublicId  $eventRegistrationId  The registration.
-     * @param  AttendeeSummary  $person  Who is registered.
+     * @param  Reference  $person  Who is registered.
      * @param  int  $guestCount  How many guests the registration brings.
      * @param  int  $guestsPresent  How many of those guests came, whom this check-in covers: 0 to `guestCount`, and 0 while it waits to sign.
      * @param  \DateTimeInterface  $arrivedAt  When they were marked as arrived.
@@ -35,7 +37,7 @@ final readonly class EventCheckIn
         public PublicId $id,
         public PublicId $meetingId,
         public PublicId $eventRegistrationId,
-        public AttendeeSummary $person,
+        #[References('person')] public Reference $person,
         public int $guestCount,
         public int $guestsPresent,
         public \DateTimeInterface $arrivedAt,

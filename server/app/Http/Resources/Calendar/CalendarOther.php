@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\EventGround\RegistrationOther;
 
 /**
@@ -17,13 +18,13 @@ use App\Support\EventGround\RegistrationOther;
 final readonly class CalendarOther
 {
     /**
-     * @param  PersonSummary  $person  The person.
+     * @param  Reference  $person  The person.
      * @param  bool  $under18  Whether they are under 18 now.
      * @param  bool  $mayRegister  Whether registering them now, alone, would pass every check before the payment.
      * @param  ?CalendarMissing  $missing  What keeps them from being registered now, alone; null where nothing does. A person whom the event takes only with a guardian is `guardianNeeded`, and is registered with a guardian of theirs in the same call.
      */
     public function __construct(
-        public PersonSummary $person,
+        #[References('person')] public Reference $person,
         public bool $under18,
         public bool $mayRegister,
         public ?CalendarMissing $missing,
@@ -38,7 +39,7 @@ final readonly class CalendarOther
     public static function of(RegistrationOther $other, ?array $seen = null): self
     {
         return new self(
-            PersonSummary::of($other->person, $seen),
+            Reference::of($other->person, $seen),
             $other->under18,
             $other->whyNot === null,
             $other->whyNot === null ? null : new CalendarMissing($other->whyNot->code, $other->whyNot->message),

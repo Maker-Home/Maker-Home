@@ -67,7 +67,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
 
         $first = $this->assign($holder, true, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('assignedWithoutCharge', true)->assertJsonPath('assignment.reason', 'Sponsored by a local business.')
-            ->assertJsonPath('assignment.assignedByPersonId', null)->assertJsonPath('assignment.assignedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('assignment.assignedByPersonId', null)->assertJsonPath('assignment.assignedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($first->json(), $this->assign($holder, true, $headers)->assertStatus(201)->json(), 'The repeat answers the first.');
 
         $membership = $this->stored(Membership::class)->where('person_id', $holder->id)->sole();
@@ -76,7 +76,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'memberships', $membership->id, 'assigned', $this->people->person()->id);
         [, $unseeing] = $this->signedIn(self::ASSIGNS);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('assignment.reason', 'Sponsored by a local business.')->assertJsonMissingPath('assignment.assignedByIntegrationKeyId');
+            ->assertJsonPath('assignment.reason', 'Sponsored by a local business.')->assertJsonPath('assignment.assignedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_assigns_one_to_be_paid_with_one_invoice_and_records_nobody(): void
@@ -135,7 +135,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
         $stored = $this->stored(Membership::class)->whereKey($membership->id)->sole();
         $this->assertSame([null, $membership->ends_on], [$stored->canceled_at, $stored->ends_on], 'Nothing is canceled or ended.');
 
-        $this->assign($holder, true, $as)->assertStatus(201)->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonMissingPath('assignment.assignedByIntegrationKeyId');
+        $this->assign($holder, true, $as)->assertStatus(201)->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonPath('assignment.assignedByIntegrationKey', null);
         $this->cancel($membership, $as)->assertStatus(200);
 
         $sponsored = $this->stored(Membership::class)->where('person_id', $holder->id)->sole();

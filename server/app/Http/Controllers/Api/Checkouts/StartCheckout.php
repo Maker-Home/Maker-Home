@@ -12,6 +12,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Payments\PaymentPluginUse;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Resources\Checkouts\CheckoutsStarted;
 use App\Models\Ledger\Invoice;
@@ -22,6 +23,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Ledger\InvoiceView;
@@ -99,14 +101,15 @@ final readonly class StartCheckout
             return $pending;
         }
         $invoices = [];
-        foreach ($request->invoiceIds() as $id) {
-            $invoice = $this->ledger->invoice($id);
+        foreach (array_keys($request->invoiceIds()) as $place) {
+            $invoice = InputRecords::of($request)->one("invoiceIds.{$place}", Invoice::class);
             if ($invoice === null) {
-                return self::unknown();
+                return ResolveInputIds::unknown("invoiceIds.{$place}");
             }
+            // An invoice the caller may not pay is answered as an id of none is, by the step that resolved it.
             $may = $this->permissions->forRecord($caller, [Permission::MoneyCheckoutCreate, Permission::MoneyCheckoutMineCreate], $invoice);
             if ($may instanceof Refusal) {
-                return $may->code === RefusalCode::SecondFactorNeeded ? $may : self::unknown();
+                return $may->code === RefusalCode::SecondFactorNeeded ? $may : ResolveInputIds::unknown("invoiceIds.{$place}");
             }
             $invoices[] = $invoice;
         }
@@ -172,13 +175,5 @@ final readonly class StartCheckout
         $references = array_map(static fn (Invoice $invoice): string => LedgerReferences::of($invoice->public_id), $invoices);
 
         return (count($references) === 1 ? 'Invoice ' : 'Invoices ').implode(', ', $references);
-    }
-
-    /**
-     * The refusal of an invoice that is not on file or that the caller may not pay, which are one answer.
-     */
-    private static function unknown(): Refusal
-    {
-        return new Refusal(RefusalCode::UnknownReference, 'That invoice was not found.', 'An invoice named is not on file, or is not one the caller may pay.', ['invoiceIds' => 'This names an invoice that was not found.']);
     }
 }

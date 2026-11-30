@@ -44,7 +44,6 @@ final class ListFilterRefusalsTest extends ReportsTestCase
     private const array DROPPED_BEFORE_PAGING = [
         'listAllPersonalTokens' => 'It leaves out every token whose person\'s sign-in the caller is not shown before the page is cut, so neither a page nor its cursor tells how many a filter keeps beside them, and a caller who sees only their own sign-in still lists their own tokens by it.',
         'listLegacySubscriptions' => 'It fills each page with the subscriptions the caller may be given, reading on past those whose person they may not see, so neither a page nor its cursor tells how many a filter keeps beside them.',
-        'listRegistrationBlocks' => 'It leaves out every block whose person the caller may not name before the page is cut, so neither a page nor its cursor tells how many a filter keeps beside them.',
     ];
 
     /** The filters that name a course whose certifications' holdings their permission shows. */
@@ -98,10 +97,11 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                     $query[$one['query']] = $this->grantingCourse();
                 }
                 $response = $this->callOperation('GET', $uri.'?'.http_build_query($query), null, $key);
-                if ($uri !== $path && $response->getStatusCode() === 403) {
-                    // The record the path names is refused to the key whatever it asks: the filter is never reached.
+                if ($uri !== $path && in_array($response->getStatusCode(), [403, 404], true)) {
+                    // The record the path names is refused to the key whatever it asks, or names none (the id a test
+                    // gives where it cannot make the record): the filter is never reached.
                     $bare = $this->callOperation('GET', $uri, null, $key);
-                    if ($bare->getStatusCode() === 403) {
+                    if ($bare->getStatusCode() === $response->getStatusCode()) {
                         $this->assertSame($bare->getContent(), $response->getContent(), "{$name} is refused at its record, as the list without the filter is.");
                         $unreached[] = $name;
 
@@ -116,15 +116,14 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             }
         }
 
-        $this->assertContains('listPeople search', $checked);
-        $this->assertContains('listPeople sort=displayName', $checked);
+        $this->assertContains('listPeople sort=legalName', $checked);
+        $this->assertContains('listPeople sort=createdAt', $checked);
         $this->assertContains('listAccessRecords toolId', $checked);
-        $this->assertContains('listEventAccessRecords allowed', $checked);
         $this->assertContains('listItemWaitlistEntries state', $checked);
         $this->assertContains('listRecurringItems expiringBefore', $checked);
         $this->assertContains('listEvents firstOfRunId', $checked);
         $this->assertContains('readPersonNeighbors savedMethod', $checked, 'A neighbors read whose record the key reaches refuses the filter itself.');
-        $this->assertNotContains('listPeople search', $unreached);
+        $this->assertNotContains('listPeople sort=legalName', $unreached);
         $this->assertSame(array_keys(self::DROPPED_BEFORE_PAGING), array_values($letOff), 'Each list let off has a filter the contract says asks a permission.');
     }
 
@@ -197,9 +196,8 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             'paymentId' => $this->app->make(LedgerFixture::class)->pay($this->app->make(LedgerFixture::class)->invoice())->public_id,
             // A charge, an order to give money back, a dispute or a case of a failed payment needs a payment
             // plugin's charge carried out or a case opened, and a block from registering needs classes missed. An
-            // id that names none is refused to a key without a class of every payer, or every person's name,
-            // exactly as a real one is, naming the same permission, so a refusal cannot tell whether the record
-            // exists (R129). A holding of an item is refused so too, by every holder's account and name.
+            // id that names none is answered as the step for records answers it, so the filter of such a read is
+            // held by its list's own case.
             'chargeId', 'refundOrderId', 'disputeId', 'recoveryCaseId', 'registrationBlockId', 'recurringItemId' => $this->ids->next()->value,
             'itemId' => $this->app->make(ItemFixture::class)->item()->public_id,
             'courseId' => $this->app->make(CourseFixture::class)->forMembers()->public_id,

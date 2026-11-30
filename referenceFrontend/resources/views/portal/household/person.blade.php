@@ -61,12 +61,12 @@
             <x-table label="Upcoming registrations of {{ $shown->displayName }}" :headings="['Event', 'Starts', 'Status', 'Actions']" actions>
                 @foreach ($registrations as $registration)
                     <tr data-testid="personRegistration">
-                        <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>
+                        <td><a href="{{ route('events.event', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a></td>
                         <td>{{ $registration->mayCancelUntil !== null ? $moments->show($registration->mayCancelUntil) : '—' }}</td>
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
                         <td class="text-end">
                             @if (($cancels[$registration->id] ?? null) !== null)
-                                <x-confirm-action :id="'cancel'.$registration->id" testid="householdCancel" label="Cancel registration" :title="'Cancel the registration of '.$shown->displayName.' for '.$registration->eventTitle.'?'"
+                                <x-confirm-action :id="'cancel'.$registration->id" testid="householdCancel" label="Cancel registration" :title="'Cancel the registration of '.$shown->displayName.' for '.$registration->event->name.'?'"
                                                   confirm="Cancel the registration" keep-label="Keep the registration" small level="3"
                                                   :action="route('portal.household.person.cancel', ['personId' => $shown->id, 'eventRegistrationId' => $registration->id])"
                                                   target="personRegistrationsList"

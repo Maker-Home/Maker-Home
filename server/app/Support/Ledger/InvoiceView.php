@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Ledger;
 
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Http\Resources\Reference;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
-use App\Support\PublicId;
 
 /**
  * An invoice as read (docs/design.md PAY-5, PAY-13, P6): the invoice, its payer, its lines with what each
@@ -26,7 +26,7 @@ final readonly class InvoiceView
      * @param  LedgerInvoiceState  $state  Where it stands, as the reader decided it.
      * @param  string  $today  Today, `Y-m-d` in the organization's time zone, which tells whether it is overdue.
      * @param  ?Person  $raisedBy  The admin who raised it by hand; null for one the system raised.
-     * @param  ?PublicId  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null otherwise.
+     * @param  ?Reference  $raisedByIntegrationKey  The integration key that raised it by hand, where a key did; null otherwise.
      */
     public function __construct(
         public Invoice $invoice,
@@ -38,7 +38,7 @@ final readonly class InvoiceView
         private LedgerInvoiceState $state,
         public string $today,
         public ?Person $raisedBy = null,
-        public ?PublicId $raisedByIntegrationKeyId = null,
+        public ?Reference $raisedByIntegrationKey = null,
     ) {}
 
     /**

@@ -17,7 +17,7 @@ final readonly class ItemWaitlistEntry
      * @param  string  $id  The entry's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  ItemSummary  $item  The item it waits for.
-     * @param  PersonSummary  $person  Whose it is.
+     * @param  Reference  $person  Whose it is.
      * @param  ItemWaitlistEntryState|string  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is no longer offered; offered, while its offer's time is ahead; waiting.
      * @param  int|null  $position  Its place among the entries of its item not ended, by joining, the first being 1; null once it has ended.
      * @param  \DateTimeImmutable|null  $offerExpiresAt  Until when a unit is held for it; null while none is offered.
@@ -30,7 +30,7 @@ final readonly class ItemWaitlistEntry
         public string $id,
         public string $etag,
         public ItemSummary $item,
-        public PersonSummary $person,
+        public Reference $person,
         public ItemWaitlistEntryState|string $state,
         public ?int $position,
         public ?\DateTimeImmutable $offerExpiresAt,
@@ -53,7 +53,7 @@ final readonly class ItemWaitlistEntry
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             item: ItemSummary::fromArray(Decode::asObject(Decode::field($data, 'item'))),
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             state: Decode::caseOrValue(ItemWaitlistEntryState::class, Decode::asString(Decode::field($data, 'state'))),
             position: (Decode::field($data, 'position')) === null ? null : Decode::asInt(Decode::field($data, 'position')),
             offerExpiresAt: (Decode::field($data, 'offerExpiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'offerExpiresAt')),

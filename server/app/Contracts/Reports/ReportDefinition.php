@@ -105,11 +105,13 @@ interface ReportDefinition
     public function isHeavy(): bool;
 
     /**
-     * The visibility class a row about a person tells by being there: a row is kept only for a caller who
-     * sees this class on its person (SEC-10, REP-7). A list of people tells a name; a list of memberships
-     * tells that its holder holds one, which is of the class `account`.
+     * The visibility class of a person's private fields a row about a person tells by being there: a row is
+     * kept only for a caller who sees this class on its person (SEC-10, REP-7). A list of memberships tells
+     * that its holder holds one, which is of the class `account`; null for a row that tells nothing private of
+     * its person, which the report's own permission gives. A report whose rows are people says so
+     * ({@see PeopleRows}).
      */
-    public function rowClass(): VisibilityClass;
+    public function rowClass(): ?VisibilityClass;
 
     /**
      * The visibility class a run for a day before today tells of every row, beside its cells: a list kept

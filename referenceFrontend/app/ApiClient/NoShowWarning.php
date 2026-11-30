@@ -15,14 +15,12 @@ final readonly class NoShowWarning
      * The fields, as the contract names them.
      *
      * @param  string  $registrationId  The registration that is the no-show, which is acknowledged.
-     * @param  string  $eventId  Its class.
-     * @param  string  $eventTitle  The class's title.
+     * @param  Reference  $event  Its class.
      * @param  string  $endsOn  The day the class ended, where the organization is.
      */
     public function __construct(
         public string $registrationId,
-        public string $eventId,
-        public string $eventTitle,
+        public Reference $event,
         public string $endsOn,
     ) {}
 
@@ -37,8 +35,7 @@ final readonly class NoShowWarning
     {
         return new self(
             registrationId: Decode::asString(Decode::field($data, 'registrationId')),
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             endsOn: Decode::asString(Decode::field($data, 'endsOn')),
         );
     }
@@ -52,8 +49,7 @@ final readonly class NoShowWarning
     {
         $fields = [];
         $fields['registrationId'] = $this->registrationId;
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['event'] = $this->event->toArray();
         $fields['endsOn'] = $this->endsOn;
 
         return $fields;

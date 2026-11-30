@@ -140,7 +140,7 @@ final class AnnouncementWords
     }
 
     /**
-     * Who posted it: the person by name, or an integration key.
+     * Who posted it: the person by name, or the integration key by its name.
      *
      * @param  Announcement  $announcement  The announcement.
      * @return ?string Null where the caller is shown neither.
@@ -151,7 +151,7 @@ final class AnnouncementWords
             return $announcement->postedBy->name;
         }
 
-        return $announcement->postedByIntegrationKeyId !== null ? 'An integration key' : null;
+        return $announcement->postedByIntegrationKey?->name;
     }
 
     /**

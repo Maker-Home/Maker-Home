@@ -24,6 +24,7 @@ use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\StudentReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Referrals\PersonReferrals;
+use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Courses\InstructorEditableField;
@@ -35,6 +36,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
 use App\Support\People\AgeOnRecord;
@@ -126,6 +128,7 @@ final readonly class PersonViews
      * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
      * @param  RecordReach  $reach  Whether the caller may set the private photo, asked without counting as a use.
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
+     * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
      */
     public function __construct(
         private PersonRecords $people,
@@ -154,6 +157,7 @@ final readonly class PersonViews
         private CourseFieldDecider $courseFields,
         private RecordReach $reach,
         private PersonReferrals $referrals,
+        private PersonReads $reads,
     ) {}
 
     /**
@@ -197,7 +201,6 @@ final readonly class PersonViews
         $whole = $this->wholeFields->of($person, $caller, $listed->profileFieldKeys());
         foreach ($whole->listed as $field) {
             $beyond[] = match ($field->visibility) {
-                ProfileFieldVisibility::Name => 'nameFields',
                 ProfileFieldVisibility::Profile => 'profileFields',
                 ProfileFieldVisibility::Admin => 'adminFields',
             };
@@ -227,8 +230,8 @@ final readonly class PersonViews
         }
         $plans = $this->plans->plansNow(array_values($memberships));
         $seen = $people === [] ? [] : $this->many->visibleClassesOfMany($caller, $people);
-        // A person the caller sees nothing of but the name, as an instructor sees a student, is read no further.
-        $nameOnly = static fn (Person $person): bool => array_diff(array_map(static fn (VisibilityClass $class): string => $class->value, $seen[$person->public_id] ?? []), [VisibilityClass::Name->value]) === [];
+        // A person the caller sees nothing private of, as an instructor sees a student, is read no further.
+        $nameOnly = static fn (Person $person): bool => ($seen[$person->public_id] ?? []) === [];
         // What a row says beyond the name is read for the page at once, of the people it is read of.
         $ages = $this->minors->agesOnRecord($people);
         $read = array_values(array_filter($people, static fn (Person $person): bool => ! $nameOnly($person)));
@@ -328,7 +331,7 @@ final readonly class PersonViews
         $suspensions = $this->suspensions->currentOfEach($people);
         $suspenderKeys = array_values(array_unique(array_filter(array_map(static fn (Suspension $suspension): ?int => $suspension->suspended_by_person_id, $suspensions), static fn (?int $key): bool => $key !== null)));
         $suspenders = $suspenderKeys === [] ? [] : Person::query()->whereKey($suspenderKeys)->get()->keyBy('id')->all();
-        $keys = $this->keys->publicIdsOf(array_values(array_map(static fn (Suspension $suspension): ?int => $suspension->suspended_by_integration_key_id, $suspensions)));
+        $keys = $this->keys->referencesOf(array_values(array_map(static fn (Suspension $suspension): ?int => $suspension->suspended_by_integration_key_id, $suspensions)));
 
         $facts = [];
         foreach ($people as $person) {
@@ -414,7 +417,8 @@ final readonly class PersonViews
     }
 
     /**
-     * The people of a list whose name the caller may see, in its order, asked of them all at once.
+     * The people of a list the caller is told of where an answer mentions them, in its order: every one for a
+     * person signed in and an integration key, and only its own for a caller not signed in (SEC-10).
      *
      * @param  list<Person>  $people  The people.
      * @param  Caller  $caller  Who is asking.
@@ -422,22 +426,35 @@ final readonly class PersonViews
      */
     public function nameable(array $people, Caller $caller): array
     {
-        if ($people === []) {
-            return [];
+        if ($people === [] || in_array($caller->type(), [CallerType::Person, CallerType::Key], true)) {
+            return $people;
         }
         $classes = $this->many->visibleClassesOfMany($caller, $people);
 
-        return array_values(array_filter($people, static fn (Person $person): bool => in_array(VisibilityClass::Name, $classes[$person->public_id] ?? [], true)));
+        return array_values(array_filter($people, static fn (Person $person): bool => ($classes[$person->public_id] ?? []) !== []));
     }
 
     /**
-     * Whether the caller may see a person's name.
+     * The people of a list the caller reaches as the list of people does, in its order ({@see PersonReads}): a
+     * list that gives people whole, such as the possible duplicates of a person, keeps to them.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Caller  $caller  Who is asking.
+     * @return list<Person>
+     */
+    public function reachable(array $people, Caller $caller): array
+    {
+        return array_values(array_filter($people, fn (Person $person): bool => $this->reads->reaches($caller, $person)));
+    }
+
+    /**
+     * Whether the caller may address a person a call names ({@see PersonReads}).
      *
      * @param  Person  $person  The person.
      * @param  Caller  $caller  Who is asking.
      */
-    public function mayName(Person $person, Caller $caller): bool
+    public function mayAddress(Person $person, Caller $caller): bool
     {
-        return in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true);
+        return $this->reads->reaches($caller, $person);
     }
 }

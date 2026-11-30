@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\People;
 
 use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\People\NoShowWarningView;
 use App\Support\PublicId;
 
@@ -18,14 +20,12 @@ final readonly class NoShowWarning
 {
     /**
      * @param  PublicId  $registrationId  The registration that is the no-show, which is acknowledged.
-     * @param  PublicId  $eventId  Its class.
-     * @param  string  $eventTitle  The class's title.
+     * @param  Reference  $event  Its class.
      * @param  string  $endsOn  The day the class ended, where the organization is.
      */
     public function __construct(
         public PublicId $registrationId,
-        public PublicId $eventId,
-        public string $eventTitle,
+        #[References('event')] public Reference $event,
         #[Format(StringFormat::Date)] public string $endsOn,
     ) {}
 
@@ -36,6 +36,6 @@ final readonly class NoShowWarning
      */
     public static function of(?NoShowWarningView $view): ?self
     {
-        return $view === null ? null : new self($view->registrationId, $view->eventId, $view->eventTitle, $view->endsOn);
+        return $view === null ? null : new self($view->registrationId, Reference::byId($view->eventId, $view->eventTitle), $view->endsOn);
     }
 }

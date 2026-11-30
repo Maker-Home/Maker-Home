@@ -10,7 +10,6 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarNamed;
-use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\Course as CourseAnswer;
 use App\Http\Resources\Courses\CoursePicture;
 use App\Http\Resources\Courses\EditableField;
@@ -18,6 +17,7 @@ use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
+use App\Http\Resources\Reference;
 use App\Models\Courses\Course;
 use App\Models\Items\Item;
 use App\Services\ClassDemand\ClassDemand;
@@ -184,10 +184,10 @@ final readonly class CourseAnswers
                 $this->rosterTypes->isDeclared($rosterType),
                 $course->rosterScope(),
                 array_map(EditableField::of(...), $editable[$course->id] ?? []),
-                array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['granted'] : $toAnyone[0][$course->id] ?? []),
-                array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
-                array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),
-                $certifications[$course->id]['teachers'] === null ? null : CertificationSummary::of($certifications[$course->id]['teachers']),
+                array_map(Reference::of(...), $toAnyone === null ? $certifications[$course->id]['granted'] : $toAnyone[0][$course->id] ?? []),
+                array_map(Reference::of(...), $certifications[$course->id]['refreshed']),
+                array_map(Reference::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),
+                $certifications[$course->id]['teachers'] === null ? null : Reference::of($certifications[$course->id]['teachers']),
                 $needsMore[$course->id] ?? false,
                 $instructorCounts[$course->id] ?? null,
                 $last[$course->id] ?? null,

@@ -10,6 +10,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
@@ -29,6 +30,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 #[InputDefault('withoutCharge', false)]
 #[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'itemPriceId' => 'Bn3vXc8LmQ2wRt6YpK9sJf', 'withoutCharge' => true, 'reason' => 'Included with an instructor\'s materials.', 'expectedTotal' => ['amount' => 0, 'currency' => 'USD']])]
+#[PartOf('itemPriceId', 'itemId')]
 final class AssignItemRequest extends ApiRequest
 {
     /** What the contract says of the amount the caller was shown. */

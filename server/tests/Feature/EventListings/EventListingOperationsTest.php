@@ -73,7 +73,7 @@ final class EventListingOperationsTest extends EventListingsTestCase
         $second = $this->markListing($event, $publisher, [], $headers)->assertStatus(200);
 
         $marked = $this->listingIn($first, $publisher);
-        $this->assertSame(['posted', null, 'https://listings.example.org/events/by-hand', $admin->public_id, null], [$marked['status'] ?? null, $marked['due'] ?? null, $marked['address'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKeyId'] ?? null]);
+        $this->assertSame(['posted', null, 'https://listings.example.org/events/by-hand', $admin->public_id, null], [$marked['status'] ?? null, $marked['due'] ?? null, $marked['address'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKey'] ?? null]);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the event as it stands.');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $listing->public_id)->count(), 'The repeat writes nothing.');
         $stored = $this->stored(EventListing::class)->whereKey($listing->id)->sole();
@@ -89,10 +89,10 @@ final class EventListingOperationsTest extends EventListingsTestCase
         [, $reader] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::SystemIntegrationKeyView]);
 
         $answer = $this->markListing($event, $publisher, [], KeysAlone::headers($made))->assertStatus(200);
-        $this->assertSame(['posted', null], [$this->listingIn($answer, $publisher)['status'] ?? null, $this->listingIn($answer, $publisher)['postedByIntegrationKeyId'] ?? null], 'The key is given only to a reader who may see keys.');
+        $this->assertSame(['posted', $made->key->public_id], [$this->listingIn($answer, $publisher)['status'] ?? null, $this->listingIn($answer, $publisher)['postedByIntegrationKey']['id'] ?? null], 'The key is named to every reader of the listing, the key itself among them.');
         $read = $this->markListing($event, $publisher, [], $reader)->assertStatus(200);
 
-        $this->assertSame($made->key->public_id, $this->listingIn($read, $publisher)['postedByIntegrationKeyId'] ?? null);
+        $this->assertSame($made->key->public_id, $this->listingIn($read, $publisher)['postedByIntegrationKey']['id'] ?? null);
         $this->assertNull($this->listingIn($read, $publisher)['postedBy'] ?? null);
         $stored = $this->stored(EventListing::class)->whereKey($listing->id)->sole();
         $this->assertSame([null, $made->key->id], [$stored->posted_by_person_id, $stored->posted_by_integration_key_id]);

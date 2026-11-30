@@ -16,10 +16,10 @@ final readonly class GivenRole
      *
      * @param  string  $id  The holding's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $person  Who holds it, as their record says at each read.
-     * @param  RoleSummary  $role  The role, as its record says at each read.
+     * @param  Reference  $person  Who holds it, as their record says at each read.
+     * @param  Reference  $role  The role, as its record says at each read.
      * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller may not see the name of the person who gave it.
-     * @param  string|null  $givenByIntegrationKeyId  The integration key that gave it, where a key did; null where a person or the command line did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $givenByIntegrationKey  The integration key that gave it, where a key did; null where a person or the command line did.
      * @param  \DateTimeImmutable  $givenAt  When it was given.
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this role allowed (PRM-8).
@@ -27,16 +27,16 @@ final readonly class GivenRole
      * @param  GivenRoleStatus|string  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  string|null  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
-     * @param  PersonSummary|null  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  Reference|null  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
      * @param  list<NeededCertification>  $stopsOnCertifications  The certifications its role needs that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; two due on the same day are both there. Empty where `stopsOn` is null.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $person,
-        public RoleSummary $role,
+        public Reference $person,
+        public Reference $role,
         public ?string $givenByPersonId,
-        public ?string $givenByIntegrationKeyId,
+        public ?Reference $givenByIntegrationKey,
         public \DateTimeImmutable $givenAt,
         public ?\DateTimeImmutable $endsAt,
         public ?\DateTimeImmutable $lastUsedAt,
@@ -44,7 +44,7 @@ final readonly class GivenRole
         public GivenRoleStatus|string $status,
         public array $unmetNeeds,
         public ?string $stopsOn,
-        public ?PersonSummary $givenBy,
+        public ?Reference $givenBy,
         public array $stopsOnCertifications,
     ) {}
 
@@ -60,10 +60,10 @@ final readonly class GivenRole
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            role: RoleSummary::fromArray(Decode::asObject(Decode::field($data, 'role'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            role: Reference::fromArray(Decode::asObject(Decode::field($data, 'role'))),
             givenByPersonId: (Decode::field($data, 'givenByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'givenByPersonId')),
-            givenByIntegrationKeyId: ($data['givenByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['givenByIntegrationKeyId'] ?? null),
+            givenByIntegrationKey: ($data['givenByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['givenByIntegrationKey'] ?? null)),
             givenAt: Decode::asMoment(Decode::field($data, 'givenAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
@@ -71,7 +71,7 @@ final readonly class GivenRole
             status: Decode::caseOrValue(GivenRoleStatus::class, Decode::asString(Decode::field($data, 'status'))),
             unmetNeeds: array_map(static fn (mixed $item): UnmetNeed => UnmetNeed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unmetNeeds'))),
             stopsOn: (Decode::field($data, 'stopsOn')) === null ? null : Decode::asString(Decode::field($data, 'stopsOn')),
-            givenBy: (Decode::field($data, 'givenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'givenBy'))),
+            givenBy: (Decode::field($data, 'givenBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'givenBy'))),
             stopsOnCertifications: array_map(static fn (mixed $item): NeededCertification => NeededCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'stopsOnCertifications'))),
         );
     }
@@ -89,7 +89,7 @@ final readonly class GivenRole
         $fields['person'] = $this->person->toArray();
         $fields['role'] = $this->role->toArray();
         $fields['givenByPersonId'] = $this->givenByPersonId;
-        $fields['givenByIntegrationKeyId'] = $this->givenByIntegrationKeyId;
+        $fields['givenByIntegrationKey'] = $this->givenByIntegrationKey === null ? null : $this->givenByIntegrationKey->toArray();
         $fields['givenAt'] = Decode::moment($this->givenAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);

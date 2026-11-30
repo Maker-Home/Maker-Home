@@ -61,13 +61,13 @@ final readonly class ShowSignInAddressForm
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $security = $this->api->readSignInSecurity($token->personId);
+        $security = $this->api->readSignInSecurity($token->person->id);
         if ($security instanceof Refusal) {
             return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
         $reauthentication = null;
         if ($security->signInAddressChangeWaitsUntil === null && ! $this->forms->reauthenticated(ChangeSignInAddress::OPERATION)) {
-            $reauthentication = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->personId);
+            $reauthentication = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->person->id);
             if ($reauthentication instanceof Refusal) {
                 return $this->answers->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
             }

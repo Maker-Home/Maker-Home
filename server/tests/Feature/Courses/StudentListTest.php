@@ -116,7 +116,7 @@ final class StudentListTest extends StudentsTestCase
         $this->assertEqualsCanonicalizing(self::ids($completed, $done), $this->listedIds($admin, $all, 'completedCourseId='.$course->public_id), 'Everyone who completed it.');
         $this->assertEqualsCanonicalizing(self::ids($registrant, $waiting, $nonmember), $this->listedIds($admin, $all, 'notCompletedCourseId='.$course->public_id), 'Everyone who has not.');
         $this->assertSame(self::ids($done), $this->listedIds($admin, $all, 'registeredForCourseId='.$course->public_id.'&completedCourseId='.$course->public_id), 'The filters keep to all they name together.');
-        $this->callOperation('GET', '/api/v1/people?completedCourseId='.$this->unknownId()->value, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/people?completedCourseId='.$this->unknownId()->value, headers: $admin)->assertStatus(200)->json('items'), 'A course of none keeps nobody.');
     }
 
     public function test_an_instructor_is_given_their_roster_and_the_members_in_good_standing_not_completed_and_nobody_else_on_full_pages(): void

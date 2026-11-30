@@ -108,7 +108,7 @@ final readonly class TeachingTime
     {
         $token = $this->person->token();
         $early = $this->early->allowed($request, $meetingId);
-        $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->personId, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
+        $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->person->id, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
         if ($early && $answer instanceof TimeEntry) {
             $this->early->remember($meetingId);
         }
@@ -126,7 +126,7 @@ final readonly class TeachingTime
     public function end(Request $request, string $eventId, string $meetingId): RedirectResponse
     {
         $token = $this->person->token();
-        $answer = $token instanceof CurrentToken ? $this->api->endClass($meetingId, $token->personId) : ($token ?? PortalRefusals::unreadable());
+        $answer = $token instanceof CurrentToken ? $this->api->endClass($meetingId, $token->person->id) : ($token ?? PortalRefusals::unreadable());
 
         return $this->after($request, $answer, 'endClass', self::END_FORM, $eventId, $meetingId, self::ENDED);
     }

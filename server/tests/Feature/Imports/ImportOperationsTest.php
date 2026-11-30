@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 final class ImportOperationsTest extends ImportsTestCase
 {
     /** The fields of a run, in order. */
-    private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount'];
+    private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount', 'startedByIntegrationKey'];
 
     public function test_a_run_whose_starter_is_merged_afterwards_names_the_person_kept(): void
     {

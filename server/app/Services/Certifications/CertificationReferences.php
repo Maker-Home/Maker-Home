@@ -7,6 +7,7 @@ namespace App\Services\Certifications;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
@@ -55,7 +56,7 @@ final readonly class CertificationReferences
             return $answer;
         }
 
-        return self::unknown($field, 'There is no such certification.');
+        return self::unknown($field);
     }
 
     /**
@@ -82,7 +83,7 @@ final readonly class CertificationReferences
                 return $answer;
             }
             if ($certification === null || $answer !== true) {
-                return self::unknown($field, 'There is no such certification.');
+                return self::unknown($field);
             }
             $certifications[] = $certification;
         }
@@ -116,17 +117,16 @@ final readonly class CertificationReferences
      */
     public static function unknownCourse(string $field): Refusal
     {
-        return self::unknown($field, 'There is no such course.');
+        return self::unknown($field);
     }
 
     /**
      * The refusal of a body that names a record the caller may not use.
      *
      * @param  string  $field  The field.
-     * @param  string  $words  What the field's refusal says.
      */
-    private static function unknown(string $field, string $words): Refusal
+    private static function unknown(string $field): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, $words.' Choose one from the list.', "{$field} names no record the caller may use here.", [$field => $words]);
+        return ResolveInputIds::unknown($field);
     }
 }

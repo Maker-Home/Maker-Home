@@ -7,11 +7,14 @@ namespace App\Http\Requests\Pricing;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountCodeRule;
+use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PersonCheckedByOperation;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\Millionths;
 use App\Support\Pricing\NewDiscountCode;
@@ -23,6 +26,7 @@ use Illuminate\Validation\Validator;
  * exactly one of an amount and a share, and its limits, each left out for none. Numbers are taken only as
  * JSON numbers.
  */
+#[PersonCheckedByOperation('forPersonId', 'A code kept for one person names whom it is for; making it acts on the codes, not on the person, and was never asked about them.')]
 #[NamedInput('amountOff', 'moneyInput')]
 #[Describes('The code a payer types: six to forty letters, digits and dashes, since a short code is soon guessed. It is kept in capitals, so it may be typed in any case.', field: 'code')]
 #[Describes('What the code is, as a line it takes something off says it.', field: 'words')]
@@ -97,7 +101,6 @@ final class CreateDiscountCodeRequest extends ApiRequest
     {
         $type = $this->validated('lineType');
         $share = $this->validated('shareOffMillionths');
-        $person = $this->validated('forPersonId');
         $usesAllowed = $this->validated('usesAllowed');
         $usesPerPerson = $this->validated('usesPerPerson');
         $startsOn = $this->validated('startsOn');
@@ -109,7 +112,7 @@ final class CreateDiscountCodeRequest extends ApiRequest
             lineType: is_string($type) ? InvoiceLineType::from($type) : null,
             amountOff: $this->has('amountOff') ? new Money((int) $this->validated('amountOff.amount'), (string) $this->validated('amountOff.currency')) : null,
             shareOffMillionths: is_int($share) ? $share : null,
-            forPersonId: is_string($person) ? $person : null,
+            forPerson: InputRecords::of($this)->one('forPersonId', Person::class),
             usesAllowed: is_int($usesAllowed) ? $usesAllowed : null,
             usesPerPerson: is_int($usesPerPerson) ? $usesPerPerson : null,
             startsOn: is_string($startsOn) ? $startsOn : null,

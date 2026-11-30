@@ -250,7 +250,7 @@ final class DoorUnlockTest extends AreasTestCase
         $listed = $this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock', headers: $events)->assertStatus(200);
         $this->assertAnswersAsDeclared($listed);
         $this->assertSame([$entry->public_id], array_column($listed->json('items'), 'id'));
-        $this->assertSame(['unlock', true, null, null, ['id' => $private->public_id, 'title' => 'Door night']], [$listed->json('items.0.action'), $listed->json('items.0.allowed'), $listed->json('items.0.person'), $listed->json('items.0.credentialType'), ApiTestCase::withoutTags($listed->json('items.0.event'))]);
+        $this->assertSame(['unlock', true, null, null, ['id' => $private->public_id, 'name' => 'Door night']], [$listed->json('items.0.action'), $listed->json('items.0.allowed'), $listed->json('items.0.person'), $listed->json('items.0.credentialType'), ApiTestCase::withoutTags($listed->json('items.0.event'))]);
         $this->assertMoment($opens->addHour(), $listed->json('items.0.unlockedUntil'));
         $this->assertSame([$entry->public_id], array_column($this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&allowed=true', headers: $events)->assertStatus(200)->json('items'), 'id'), 'A filter by result treats it as allowed.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=start', headers: $events)->assertStatus(200)->json('items'));

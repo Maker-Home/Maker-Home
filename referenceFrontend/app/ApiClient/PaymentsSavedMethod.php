@@ -17,8 +17,7 @@ final readonly class PaymentsSavedMethod
      * @param  string  $id  The method's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  Whose it is.
-     * @param  string  $pluginId  The plugin of the payment company that keeps it.
-     * @param  string  $pluginName  That plugin's name, as the list of plugins names it; the name its record keeps where its folder is gone.
+     * @param  Reference  $plugin  The plugin of the payment company that keeps it.
      * @param  PaymentMethodType|string  $type  What it draws on.
      * @param  string|null  $brand  Its brand as the payment company names it; null where it gave none.
      * @param  string|null  $lastFour  The last four digits of its number; null where the payment company gave none.
@@ -31,8 +30,7 @@ final readonly class PaymentsSavedMethod
         public string $id,
         public string $etag,
         public string $personId,
-        public string $pluginId,
-        public string $pluginName,
+        public Reference $plugin,
         public PaymentMethodType|string $type,
         public ?string $brand,
         public ?string $lastFour,
@@ -55,8 +53,7 @@ final readonly class PaymentsSavedMethod
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
-            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            pluginName: Decode::asString(Decode::field($data, 'pluginName')),
+            plugin: Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
             type: Decode::caseOrValue(PaymentMethodType::class, Decode::asString(Decode::field($data, 'type'))),
             brand: (Decode::field($data, 'brand')) === null ? null : Decode::asString(Decode::field($data, 'brand')),
             lastFour: (Decode::field($data, 'lastFour')) === null ? null : Decode::asString(Decode::field($data, 'lastFour')),
@@ -78,8 +75,7 @@ final readonly class PaymentsSavedMethod
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['personId'] = $this->personId;
-        $fields['pluginId'] = $this->pluginId;
-        $fields['pluginName'] = $this->pluginName;
+        $fields['plugin'] = $this->plugin->toArray();
         $fields['type'] = ($this->type instanceof PaymentMethodType ? $this->type->value : $this->type);
         $fields['brand'] = $this->brand;
         $fields['lastFour'] = $this->lastFour;

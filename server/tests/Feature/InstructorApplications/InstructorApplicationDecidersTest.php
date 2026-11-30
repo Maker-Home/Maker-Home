@@ -97,18 +97,16 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame($person->id, $this->applicationRecord($id)->ended_by_person_id);
     }
 
-    public function test_accepting_is_for_a_person_who_decides_manages_courses_sees_the_name_and_reauthenticated(): void
+    public function test_accepting_is_for_a_person_who_decides_manages_courses_and_reauthenticated(): void
     {
         [$id, $person, $as] = $this->opened();
         [$admin, $asAdmin] = $this->eventsAdmin();
         // Deciding and managing courses stand at one level of one area, so a role without one is without both.
         [, $notDeciding] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [, $blind] = $this->signedIn(self::DECIDING);
         $notLive = $this->callers->signedIn($admin, secondFactor: false)['headers'];
 
         $this->accept($id, $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->accept($id, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->reauthentications->given = false;
         $this->accept($id, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -186,18 +184,16 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $course->instructor_certification_id)->where('person_id', $admin->id)->count());
     }
 
-    public function test_declining_is_for_a_person_who_decides_and_sees_the_name(): void
+    public function test_declining_is_for_a_person_who_decides(): void
     {
         [$id, , $as] = $this->opened();
         [$admin, $asAdmin] = $this->eventsAdmin();
         [, $notDeciding] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [, $blind] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline]);
         $notLive = $this->callers->signedIn($admin, secondFactor: false)['headers'];
         $body = ['reason' => 'Not this term.'];
 
         $this->decline($id, $body, $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->decline($id, $body, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, $body, $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->decline($id, $body, $this->key([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::InstructorApplicationDeclined);

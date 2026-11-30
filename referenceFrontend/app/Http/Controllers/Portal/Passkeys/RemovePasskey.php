@@ -52,9 +52,9 @@ final readonly class RemovePasskey
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $removed = $this->api->removePasskey($token->personId, $passkeyId);
+        $removed = $this->api->removePasskey($token->person->id, $passkeyId);
         if ($removed instanceof Refusal) {
-            return $this->outcome->refused($request, $removed, 'removePasskey', self::FORM, $backTo, ['personId' => $token->personId, 'passkeyId' => $passkeyId]);
+            return $this->outcome->refused($request, $removed, 'removePasskey', self::FORM, $backTo, ['personId' => $token->person->id, 'passkeyId' => $passkeyId]);
         }
 
         return $this->outcome->done($request, $backTo, 'The passkey or security key was removed. It no longer signs you in.');

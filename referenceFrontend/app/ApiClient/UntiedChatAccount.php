@@ -14,13 +14,11 @@ final readonly class UntiedChatAccount
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $pluginId  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
-     * @param  string  $pluginName  The name of that transport.
+     * @param  Reference  $plugin  The message transport it was untied at, the path's `pluginId` of `tieChatAccount`.
      * @param  string  $account  The transport's own id for the account.
      */
     public function __construct(
-        public string $pluginId,
-        public string $pluginName,
+        public Reference $plugin,
         public string $account,
     ) {}
 
@@ -34,8 +32,7 @@ final readonly class UntiedChatAccount
     public static function fromArray(array $data): self
     {
         return new self(
-            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            pluginName: Decode::asString(Decode::field($data, 'pluginName')),
+            plugin: Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
             account: Decode::asString(Decode::field($data, 'account')),
         );
     }
@@ -48,8 +45,7 @@ final readonly class UntiedChatAccount
     public function toArray(): array
     {
         $fields = [];
-        $fields['pluginId'] = $this->pluginId;
-        $fields['pluginName'] = $this->pluginName;
+        $fields['plugin'] = $this->plugin->toArray();
         $fields['account'] = $this->account;
 
         return $fields;

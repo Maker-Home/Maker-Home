@@ -24,7 +24,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/secondFactors/reset', [ResetSecondFactor::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

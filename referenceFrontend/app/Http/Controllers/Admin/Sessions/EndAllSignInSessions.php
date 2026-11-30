@@ -55,9 +55,9 @@ final readonly class EndAllSignInSessions
         if (! $token instanceof CurrentToken) {
             return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo);
         }
-        $ended = $this->api->endAllSignInSessions($token->personId);
+        $ended = $this->api->endAllSignInSessions($token->person->id);
         if ($ended instanceof Refusal) {
-            return $this->answers->actionRefused($ended, 'endAllSignInSessions', ['personId' => $token->personId], $request, $backTo);
+            return $this->answers->actionRefused($ended, 'endAllSignInSessions', ['personId' => $token->person->id], $request, $backTo);
         }
         $this->tokens->refused();
 

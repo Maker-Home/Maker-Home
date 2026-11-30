@@ -82,9 +82,9 @@ final class KeySuspensionTest extends KeyActsTestCase
         [, $unseeing] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('suspension.suspendedBy', null)->assertJsonPath('suspension.suspendedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('suspension.suspendedBy', null)->assertJsonPath('suspension.suspendedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('suspension.suspendedBy', null)->assertJsonMissingPath('suspension.suspendedByIntegrationKeyId');
+            ->assertJsonPath('suspension.suspendedBy', null)->assertJsonPath('suspension.suspendedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_written(): void

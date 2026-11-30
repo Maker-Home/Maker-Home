@@ -14,7 +14,7 @@ use App\Support\Contract\Filter;
  * only, if wanted, and the page.
  */
 #[Describes('Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.', field: 'pluginId')]
-#[Filter('pluginId')]
+#[Filter('pluginId', reads: 'plugin')]
 final class ListChatChannelsRequest extends ApiRequest
 {
     use PagedRequest;

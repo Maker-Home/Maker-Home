@@ -29,10 +29,10 @@ final readonly class Course
      * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  RosterScope|string  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
      * @param  list<EditableField>  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, in the order they are shown; none where it lists none, as a course starts.
-     * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
-     * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
-     * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
-     * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
+     * @param  list<Reference>  $grantedCertifications  The certifications completing a class of it grants, by name.
+     * @param  list<Reference>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
+     * @param  list<Reference>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
+     * @param  Reference|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
      * @param  int|null  $instructorCount  How many people are on its list of instructors whom the caller may be shown by name, as listCourseInstructors gives them, active or not; given only to a caller who holds the permission to read the instructors of every course (CERT-11).
      * @param  ClassSummary|null  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; null where none has.
@@ -69,7 +69,7 @@ final readonly class Course
         public array $grantedCertifications,
         public array $refreshedCertifications,
         public array $requiredCertifications,
-        public ?CertificationSummary $instructorCertification,
+        public ?Reference $instructorCertification,
         public bool $needsMoreInstructors,
         public ?int $instructorCount,
         public ?ClassSummary $lastClass,
@@ -113,10 +113,10 @@ final readonly class Course
             rosterTypeDeclared: Decode::asBool(Decode::field($data, 'rosterTypeDeclared')),
             rosterScope: Decode::caseOrValue(RosterScope::class, Decode::asString(Decode::field($data, 'rosterScope'))),
             instructorEditableFields: array_map(static fn (mixed $item): EditableField => EditableField::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'instructorEditableFields'))),
-            grantedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
-            refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
-            requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
-            instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : CertificationSummary::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
+            grantedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
+            refreshedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
+            requiredCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
+            instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
             needsMoreInstructors: Decode::asBool(Decode::field($data, 'needsMoreInstructors')),
             instructorCount: ($data['instructorCount'] ?? null) === null ? null : Decode::asInt($data['instructorCount'] ?? null),
             lastClass: (Decode::field($data, 'lastClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'lastClass'))),
@@ -159,9 +159,9 @@ final readonly class Course
         $fields['rosterTypeDeclared'] = $this->rosterTypeDeclared;
         $fields['rosterScope'] = ($this->rosterScope instanceof RosterScope ? $this->rosterScope->value : $this->rosterScope);
         $fields['instructorEditableFields'] = array_map(static fn (EditableField $item): array => $item->toArray(), $this->instructorEditableFields);
-        $fields['grantedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->grantedCertifications);
-        $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
-        $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
+        $fields['grantedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->grantedCertifications);
+        $fields['refreshedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->refreshedCertifications);
+        $fields['requiredCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
         $fields['needsMoreInstructors'] = $this->needsMoreInstructors;
         $fields['instructorCount'] = $this->instructorCount;

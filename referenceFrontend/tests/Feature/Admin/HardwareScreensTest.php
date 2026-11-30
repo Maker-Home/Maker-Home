@@ -644,7 +644,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true), ['uploadedBy' => null, 'uploadedByIntegrationKeyId' => A::id('uploadKey')] + $this->release('r4', '0.4.0')]));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true), ['uploadedBy' => null, 'uploadedByIntegrationKey' => ['id' => A::id('uploadKey'), 'etag' => '"rbc340385f069c26e1886149cbee53685"', 'name' => 'Sample Upload Key']] + $this->release('r4', '0.4.0')]));
 
         $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
 
@@ -662,7 +662,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(['Type', 'File', 'Version'], array_map(static fn (Element $label): string => trim($label->textContent ?? ''), iterator_to_array($form->querySelectorAll('form[data-testid="uploadRelease"] label'))));
         $this->assertStringContainsString('data-mh-modal-body', $html, 'The form is a form\'s own page, which Add release opens in the modal.');
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary">Upload</button>#', $html);
-        $this->assertSeeInOrderIn($card, ['Version', 'Type', 'Size', 'Uploaded', 'Uploaded by', '0.5.0', 'Installed', 'Reader', '4.2 MB', app(OrganizationTime::class)->show(new \DateTimeImmutable($this->at('-2 days'))), 'Sample Admin', 'Delete release 0.5.0?', '0.4.0', 'Reader', 'An API key', 'Delete release 0.4.0?']);
+        $this->assertSeeInOrderIn($card, ['Version', 'Type', 'Size', 'Uploaded', 'Uploaded by', '0.5.0', 'Installed', 'Reader', '4.2 MB', app(OrganizationTime::class)->show(new \DateTimeImmutable($this->at('-2 days'))), 'Sample Admin', 'Delete release 0.5.0?', '0.4.0', 'Reader', 'Sample Upload Key', 'Delete release 0.4.0?']);
         $this->assertSame(1, substr_count($card, 'Installed'), 'Only the release a reader runs is marked.');
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/releases/'.A::id('r4').'" data-mh-target="'.ListHardware::RELEASE_PARTS.'"\s*>#', $card, 'Delete asks its question and redraws the card, the list and the head.');
     }

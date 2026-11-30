@@ -7,9 +7,7 @@ namespace App\Services\LegacySubscriptions;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NamedLock;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
@@ -19,6 +17,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\LegacySubscriptions\NewLegacySubscription;
 use App\Support\Refusal;
@@ -43,7 +42,7 @@ final readonly class LegacySubscriptionChanges
     /**
      * @param  Memberships  $memberships  Finds a membership by its id.
      * @param  MembershipStandings  $standings  Whether a membership is in force.
-     * @param  PermissionAnswer  $permissions  Whose name the caller may see.
+     * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  PluginRegistry  $registry  The payment plugins in use.
      * @param  LegacySubscriptionEnds  $ends  Acts on an end, as a report of one is acted on.
      * @param  NamedLock  $locks  Each subscription's lock.
@@ -53,7 +52,7 @@ final readonly class LegacySubscriptionChanges
     public function __construct(
         private Memberships $memberships,
         private MembershipStandings $standings,
-        private PermissionAnswer $permissions,
+        private PersonReads $reads,
         private PluginRegistry $registry,
         private LegacySubscriptionEnds $ends,
         private NamedLock $locks,
@@ -193,7 +192,7 @@ final readonly class LegacySubscriptionChanges
     {
         $membership = $this->memberships->find($membershipId);
         $person = $membership === null ? null : Person::query()->whereKey($membership->person_id)->first();
-        if ($membership === null || $person === null || ! in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true)) {
+        if ($membership === null || $person === null || ! $this->reads->reaches($caller, $person)) {
             return new Refusal(RefusalCode::UnknownReference, 'That names no membership on record.', 'membershipId names no membership the caller may be given.', ['membershipId' => 'No membership has this id.']);
         }
         if ($this->standings->membershipAt($membership, $this->days->now()) === Standing::Ended) {

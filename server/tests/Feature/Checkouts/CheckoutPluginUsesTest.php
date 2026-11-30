@@ -110,10 +110,9 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
         $unknown = ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value];
 
         $this->start($invoice, $plugin, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', self::NOT_SET_UP_WORDS);
-        $this->callOperationFromRead('POST', '/api/v1/checkouts', $unknown, $as)->assertStatus(422)->assertJsonPath('error.message', self::NOT_SET_UP_WORDS);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts', $unknown, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', self::NOT_SET_UP_WORDS);
         $this->start($invoice, $plugin, $admin)->assertStatus(422)->assertJsonPath('error.message', "You can't take a payment at {$plugin->name()} for someone else. Allow it in Payment settings first.");
-        $this->callOperationFromRead('POST', '/api/v1/checkouts', $unknown, $admin)->assertStatus(422)
-            ->assertJsonPath('error.message', "You can't take a payment for someone else yet. Allow a payment plugin for it in Payment settings first.");
+        $this->callOperationFromRead('POST', '/api/v1/checkouts', $unknown, $admin)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
     }
 
     public function test_a_customer_is_told_online_payment_is_not_set_up_where_the_column_their_checkout_asks_is_empty_whatever_the_other_holds(): void

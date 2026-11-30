@@ -90,9 +90,9 @@ final readonly class MakePersonalToken
         if ($scopes instanceof ShownRefusal) {
             return $this->outcome->refusedShown($request, $scopes, self::FORM, $backTo);
         }
-        $made = $this->api->makePersonalToken($token->personId, new MakePersonalTokenRequest(FormInput::text($request, 'name'), $scopes));
+        $made = $this->api->makePersonalToken($token->person->id, new MakePersonalTokenRequest(FormInput::text($request, 'name'), $scopes));
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'makePersonalToken', self::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $made, 'makePersonalToken', self::FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return new Response($this->views->make('portal.security.made', ['made' => $made])->render(), 201);

@@ -61,7 +61,7 @@ final class IncludesContractTest extends TestCase
             $this->assertNotContains($field, $person['required'] ?? [], $field);
             $this->assertStringContainsString('Given only by a read that sent `include`', (string) ($person['properties'][$field]['description'] ?? ''), $field);
         }
-        $this->assertSame(['$ref' => '#/components/schemas/personSummary'], $schemas['personSummaryList']['properties']['items']['items'] ?? null);
+        $this->assertSame(['$ref' => '#/components/schemas/reference'], $schemas['referenceList']['properties']['items']['items'] ?? null);
     }
 
     public function test_an_object_include_is_its_resource_whole_and_has_no_size_and_no_list(): void

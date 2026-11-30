@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Resources\Memberships;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Memberships\FreeMonthGrant as Grant;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -32,10 +31,10 @@ final readonly class FreeMonthGrant implements PersonRecordAnswer
      * @param  int  $monthsUsed  How many of its months renewals have used, worked out now: the months a membership's renewals use are counted against its grants not taken back, the oldest first. Always 0 for one taken back.
      * @param  \DateTimeInterface  $givenAt  When it was given.
      * @param  ?\DateTimeInterface  $takenBackAt  When an admin took it back, which they do only while none of its months is used; null while it stands. One taken back gives no month.
-     * @param  ?PersonSummary  $givenBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
-     * @param  ?PublicId  $givenByIntegrationKeyId  The integration key that gave it, where a key did; null otherwise. Given only to a caller who may see integration keys.
-     * @param  ?PersonSummary  $takenBackBy  The admin who took it back; null where a key did or it stands, and left out where the caller may not see the admin's name.
-     * @param  ?PublicId  $takenBackByIntegrationKeyId  The integration key that took it back, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $givenBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
+     * @param  ?Reference  $givenByIntegrationKey  The integration key that gave it, where a key did; null otherwise.
+     * @param  ?Reference  $takenBackBy  The admin who took it back; null where a key did or it stands, and left out where the caller may not see the admin's name.
+     * @param  ?Reference  $takenBackByIntegrationKey  The integration key that took it back, where a key did; null otherwise.
      * @param  PublicId  $memberId  The person the membership belongs to now; not a field of the answer.
      */
     public function __construct(
@@ -46,10 +45,10 @@ final readonly class FreeMonthGrant implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public int $monthsUsed,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $takenBackAt,
-        #[Visibility(VisibilityClass::Admin)] public ?PersonSummary $givenBy,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $givenByIntegrationKeyId,
-        #[Visibility(VisibilityClass::Admin)] public ?PersonSummary $takenBackBy,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $takenBackByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('person')] public ?Reference $givenBy,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $givenByIntegrationKey,
+        #[Visibility(VisibilityClass::Admin)] #[References('person')] public ?Reference $takenBackBy,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $takenBackByIntegrationKey,
         private PublicId $memberId,
     ) {}
 
@@ -60,12 +59,12 @@ final readonly class FreeMonthGrant implements PersonRecordAnswer
      * @param  PublicId  $membershipId  Its membership's id.
      * @param  int  $monthsUsed  How many of its months are used.
      * @param  array<int, Person>  $people  The people who gave and took back grants, by their row keys.
-     * @param  array<int, PublicId>  $keys  The integration keys that did, by their row keys.
+     * @param  array<int, Reference>  $keys  The integration keys that did, by their row keys.
      * @param  PublicId  $memberId  The person the membership belongs to now.
      */
     public static function of(Grant $grant, PublicId $membershipId, int $monthsUsed, array $people, array $keys, PublicId $memberId): self
     {
-        $person = static fn (?int $key): ?PersonSummary => $key === null || ! isset($people[$key]) ? null : PersonSummary::of($people[$key]);
+        $person = static fn (?int $key): ?Reference => $key === null || ! isset($people[$key]) ? null : Reference::of($people[$key]);
 
         return new self(
             $grant->publicId(),

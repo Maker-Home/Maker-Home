@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\EarlierRegistration;
 use App\Http\Resources\Registrations\HeldUpRegistration;
 use App\Http\Resources\Registrations\RegistrationRestsOn;
@@ -83,11 +83,10 @@ final readonly class OnItsWayAnswers
     private function restsOnWith(array $restsOn, array $titles): array
     {
         return array_map(fn (RestingOn $resting): RegistrationRestsOn => new RegistrationRestsOn(
-            CertificationSummary::of($resting->certification),
+            Reference::of($resting->certification),
             new EarlierRegistration(
                 $resting->earlier->registration->publicId(),
-                $resting->earlier->event->publicId(),
-                $titles[$resting->earlier->event->id],
+                Reference::byId($resting->earlier->event->publicId(), $titles[$resting->earlier->event->id]),
                 $resting->earlier->lastEnd === null ? '' : $this->days->dayOf($resting->earlier->lastEnd),
             ),
         ), $restsOn);
@@ -116,8 +115,7 @@ final readonly class OnItsWayAnswers
     {
         return array_map(fn (ClassSeat $seat): HeldUpRegistration => new HeldUpRegistration(
             $seat->registration->publicId(),
-            $seat->event->publicId(),
-            $titles[$seat->event->id],
+            Reference::byId($seat->event->publicId(), $titles[$seat->event->id]),
             $seat->firstStart === null ? '' : $this->days->dayOf($seat->firstStart),
         ), $later);
     }
@@ -132,8 +130,8 @@ final readonly class OnItsWayAnswers
     {
         return array_map(static fn (HeldUpRegistration $held): array => [
             'id' => $held->id->value,
-            'eventId' => $held->eventId->value,
-            'eventTitle' => $held->eventTitle,
+            'eventId' => $held->event->id->value,
+            'eventTitle' => $held->event->name,
             'startsOn' => $held->startsOn,
         ], $this->heldUp($later));
     }

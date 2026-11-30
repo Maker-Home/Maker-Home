@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Courses;
 
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
+use App\Support\Contract\References;
 
 /**
  * A person on a course's list of instructors, as the API gives it (docs/design.md CERT-11): who they are,
@@ -16,11 +17,11 @@ use App\Models\People\Person;
 final readonly class CourseInstructor
 {
     /**
-     * @param  PersonSummary  $person  The instructor.
+     * @param  Reference  $person  The instructor.
      * @param  bool  $active  Whether they are active for the course.
      */
     public function __construct(
-        public PersonSummary $person,
+        #[References('person')] public Reference $person,
         public bool $active,
     ) {}
 
@@ -32,6 +33,6 @@ final readonly class CourseInstructor
      */
     public static function of(Person $person, bool $active): self
     {
-        return new self(PersonSummary::of($person), $active);
+        return new self(Reference::of($person), $active);
     }
 }

@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Items\Item;
 use App\Models\Items\ItemIncludedUnit;
 use App\Models\Items\ItemPrice;
@@ -546,13 +547,14 @@ final readonly class Items
                 $found[self::recordOf($row)] = $keptRow->recordKey();
             }
             if (! isset($found[self::recordOf($row)])) {
-                [$words, $field] = match ($row->type) {
-                    IncludedUnitType::Plan => ['That plan does not exist.', 'planId'],
-                    IncludedUnitType::Role => ['That role does not exist.', 'roleId'],
-                    IncludedUnitType::Certification => ['That certification does not exist.', 'certificationId'],
+                $field = match ($row->type) {
+                    IncludedUnitType::Plan => 'planId',
+                    IncludedUnitType::Role => 'roleId',
+                    IncludedUnitType::Certification => 'certificationId',
                 };
 
-                return new Refusal(RefusalCode::UnknownReference, $words, "No {$row->type->value} has this id, or it is retired.", ["includedUnits.{$index}.{$field}" => "No {$row->type->value} has this id."]);
+                // A retired record is answered as one not on record, in the body step's own words.
+                return ResolveInputIds::unknown("includedUnits.{$index}.{$field}");
             }
         }
 

@@ -25,6 +25,7 @@ use App\Contracts\Permissions\InstructedRecord;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\LimitedRecord;
+use App\Contracts\Permissions\ListReach;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Contracts\Permissions\RecordOfPerson;
@@ -226,15 +227,8 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements CourseFieldDecider, FieldsShownByRole, LimitedReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
+final readonly class PermissionFunction implements CourseFieldDecider, FieldsShownByRole, LimitedReach, ListReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
 {
-    /**
-     * The permissions about one person that may be limited to a course, whose course limit reaches the
-     * holder's students through it (PRM-5, EVT-1). What a course grants or refreshes is reached by its own
-     * limit ({@see LimitedRecord}), never by a person.
-     */
-    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate];
-
     /** The words of the refusal to change a record shared with the caller to read, which only its maker changes. */
     private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
 
@@ -827,6 +821,12 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
                 $needed = $without;
             }
         }
+        // A record that is both under a limit and of one person is reached by a course limit only where its person is
+        // also the holder's student through that course, both together (PRM-5).
+        $byCourse = array_values(array_filter($needed, static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        if ($record instanceof RecordOfPerson && $byCourse !== [] && count($byCourse) === count($needed)) {
+            return $this->limitedToStudents($caller, $permission, $record, $byCourse, $use) ?? StandardRefusals::permissionMissing($permission);
+        }
         if ($use) {
             $this->uses->stamp($caller->personId, HoldingRef::distinct(array_values(array_map(static fn (LimitedGiving $giving): HoldingRef => $giving->ref, $needed))));
         }
@@ -835,8 +835,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
-     * Whether the caller's limited holdings reach a person, or a record of one person, by a permission about
-     * a person that may be limited to a course (PRM-5, EVT-1): only where the person is the holder's student
+     * Whether the caller's limited holdings reach a person, or a record of one person, by any permission a
+     * role limited to a course holds (PRM-5, EVT-1): only where the person is the holder's student
      * through a course of one of their limits, as the courses part answers it, and only while the holder
      * is on that course's list of instructors, counting now, so a holder who is no instructor of the course,
      * or is still named on a class of it but off its list, reaches nobody by it. A person under none is refused,
@@ -852,7 +852,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $givings, bool $use): true|Refusal|null
     {
         $byCourse = array_values(array_filter($givings, static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
-        if ($byCourse === [] || ! in_array($permission, self::ABOUT_A_PERSON, true) || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
+        if ($byCourse === [] || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
             return null;
         }
         $holder = $this->callerPerson($caller);
@@ -1529,6 +1529,61 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
 
         return $answers;
+    }
+
+    /**
+     * The rows of a list the caller reaches by its permission ({@see RowsReach}): every row where they hold
+     * it for every record, as {@see holdsForEveryRecord()} answers and stamps; otherwise, with a token and
+     * the roles' powers live, the ids each limit names, and for a course's limit the students of that
+     * course, only while the caller is on its list of instructors now, as one read for each such course
+     * (PRM-5); and the caller's own rows where the mine twin is built in for its holder. Nothing beyond what
+     * {@see holdsForEveryRecord()} stamps is stamped, since a list asks no record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $every  The list's permission for every record.
+     * @param  ?Permission  $mine  The list's mine twin, where its rows of the caller's own are given by it; null for none.
+     */
+    #[\Override]
+    public function rowsReach(Caller $caller, Permission $every, ?Permission $mine = null): RowsReach
+    {
+        if ($this->holdsForEveryRecord($caller, $every) === true) {
+            return RowsReach::every();
+        }
+        if (! self::cameWithToken($caller) || $caller->personId === null) {
+            return RowsReach::none();
+        }
+        $holder = $this->callerPerson($caller);
+        if ($holder === null) {
+            return RowsReach::none();
+        }
+        $own = $mine !== null && in_array('own', $mine->builtInFor(), true) ? [$holder->id] : [];
+        if (! $this->powers->areLive($caller) || self::reachesItsSubjectAlone($caller)) {
+            return RowsReach::limited([], [], $own);
+        }
+        $limits = [];
+        $courses = [];
+        foreach ($this->held($caller)->givesWithin($every) as $giving) {
+            if ($giving->limit->type === HoldingLimitType::Course) {
+                $courses[] = $giving->limit->recordId;
+            } else {
+                $limits[$giving->limit->type->value][] = $giving->limit->recordId;
+            }
+        }
+        $limits = array_map(static fn (array $ids): array => array_values(array_unique($ids)), $limits);
+        $students = [];
+        if ($courses !== []) {
+            $listedOn = $this->listedOn($caller);
+            // Only an instructor on the course's list, counting now, reaches its students by its limit (PRM-5).
+            foreach (Course::query()->whereIn('public_id', array_values(array_unique($courses)))->orderBy('id')->pluck('id')->all() as $courseKey) {
+                if (in_array((int) $courseKey, $listedOn, true)) {
+                    $set = $this->students->studentsOf($holder->id, (int) $courseKey);
+                    $people = array_values(Person::query()->whereIn('id', $set->candidates)->where('id', '<>', $holder->id)->orderBy('id')->get()->all());
+                    $students[(int) $courseKey] = array_map(static fn (Person $student): int => $student->id, $set->kept($people));
+                }
+            }
+        }
+
+        return RowsReach::limited($limits, $students, $own);
     }
 
     /**

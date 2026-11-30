@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventLink;
 use App\ApiClient\HeldUpRegistration;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\Registration;
@@ -158,7 +158,7 @@ final readonly class ShowChildRegistrations
      *
      * @param  string  $personId  The id from the path.
      */
-    private function child(string $personId): ?PersonSummary
+    private function child(string $personId): ?Reference
     {
         foreach ($this->person->children() as $child) {
             if ($child->id === $personId) {
@@ -186,8 +186,8 @@ final readonly class ShowChildRegistrations
     {
         return [
             'registrationId' => $registration->id,
-            'title' => $registration->eventTitle,
-            'href' => $this->urls->route('events.event', ['eventId' => $registration->eventId]),
+            'title' => $registration->event->name,
+            'href' => $this->urls->route('events.event', ['eventId' => $registration->event->id]),
             'when' => $registration->eventStartsAt?->setTimezone($zone)->format('D j F, g:i a') ?? '',
             'paying' => $registration->state === RegistrationState::AwaitingPayment,
             'bringing' => Guests::words($registration->guestCount),

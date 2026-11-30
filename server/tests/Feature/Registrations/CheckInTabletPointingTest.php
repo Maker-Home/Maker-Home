@@ -105,8 +105,8 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $this->point($other['event'], $tablet['hardware']->public_id, $other['teacher'])->assertStatus(200);
 
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
-        $this->point($at['event'], $reader['hardware']->public_id, $at['teacher'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->point($at['event'], $retired['hardware']->public_id, $at['teacher'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->point($at['event'], $reader['hardware']->public_id, $at['teacher'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->point($at['event'], $retired['hardware']->public_id, $at['teacher'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
         $this->assertSame($other['event']->id, $this->stored(Hardware::class)->whereKey($tablet['hardware']->id)->value('pointed_event_id'), 'A release at another class leaves it pointed.');
         $idle = $this->hardwareOf();

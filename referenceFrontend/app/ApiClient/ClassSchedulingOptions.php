@@ -16,7 +16,7 @@ final readonly class ClassSchedulingOptions
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  list<SchedulableCourse>  $courses  The courses the person is on the list of instructors of, not retired, by name; empty for none.
-     * @param  list<AreaSummary>  $areas  The areas a class may be held in, not retired, by name; empty where there is no course.
+     * @param  list<Reference>  $areas  The areas a class may be held in, not retired, by name; empty where there is no course.
      */
     public function __construct(
         public string $etag,
@@ -36,7 +36,7 @@ final readonly class ClassSchedulingOptions
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
             courses: array_map(static fn (mixed $item): SchedulableCourse => SchedulableCourse::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'courses'))),
-            areas: array_map(static fn (mixed $item): AreaSummary => AreaSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
+            areas: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class ClassSchedulingOptions
         $fields = [];
         $fields['etag'] = $this->etag;
         $fields['courses'] = array_map(static fn (SchedulableCourse $item): array => $item->toArray(), $this->courses);
-        $fields['areas'] = array_map(static fn (AreaSummary $item): array => $item->toArray(), $this->areas);
+        $fields['areas'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->areas);
 
         return $fields;
     }

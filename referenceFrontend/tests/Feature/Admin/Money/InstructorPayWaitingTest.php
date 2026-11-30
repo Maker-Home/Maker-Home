@@ -42,7 +42,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
             'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'title' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser cutter basics'],
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
@@ -102,14 +102,14 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', self::LIST, 200, A::list([
             self::line('pay'),
-            self::line('hourly', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => 6250, 'currency' => 'USD'],
+            self::line('hourly', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => 6250, 'currency' => 'USD'],
                 'facts' => self::facts(['type' => 'hourly', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'hours' => 'taught'])]),
             self::line('share', ['instructor' => ['id' => A::id('second'), 'etag' => '"r41dc8b2d3b7709735c39962e0d3462cf"', 'name' => 'Second Instructor'], 'amount' => ['amount' => 24000, 'currency' => 'USD'],
                 'facts' => self::facts(['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false], ['percent' => 50])]),
             self::line('fix', ['type' => 'correction', 'corrects' => A::id('pay'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -1500, 'currency' => 'USD'], 'facts' => null]),
-            self::line('older', ['type' => 'correction', 'corrects' => A::id('approved'), 'reason' => 'The second meeting was cut short.', 'event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => -500, 'currency' => 'USD']]),
+            self::line('older', ['type' => 'correction', 'corrects' => A::id('approved'), 'reason' => 'The second meeting was cut short.', 'event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => -500, 'currency' => 'USD']]),
         ], 'nextWaiting'));
-        $this->api->answer('GET', self::LIST, 200, A::list([self::line('approved', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => 7500, 'currency' => 'USD'], 'status' => 'approved'])]));
+        $this->api->answer('GET', self::LIST, 200, A::list([self::line('approved', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => 7500, 'currency' => 'USD'], 'status' => 'approved'])]));
 
         $page = $this->get('/admin/instructorPay');
 

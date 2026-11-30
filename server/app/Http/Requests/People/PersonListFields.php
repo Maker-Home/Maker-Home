@@ -26,15 +26,15 @@ use Illuminate\Validation\Rule;
  */
 trait PersonListFields
 {
-    /** The visibility class of the field each filter is on. */
+    /**
+     * The visibility class of the private field each filter is on. The search, and who registered for a class
+     * of a course, are on no private field: whoever reads the list may ask them.
+     */
     private const array FILTER_CLASSES = [
-        'search' => VisibilityClass::Name,
         'standing' => VisibilityClass::Account,
         'planId' => VisibilityClass::Account,
         'suspended' => VisibilityClass::Account,
         'hasSignIn' => VisibilityClass::SignIn,
-        // Who registered for a class of a course, which an instructor sees of their students by name.
-        PersonCourseFilters::REGISTERED_FOR => VisibilityClass::Name,
     ];
 
     /** The permission each filter asks for everyone, where it is on what no visibility class shows. */
@@ -85,7 +85,7 @@ trait PersonListFields
     }
 
     /**
-     * The visibility class of each field the call filters or sorts on, by the input field that asks.
+     * The visibility class of each private field the call filters or sorts on, by the input field that asks.
      *
      * @return array<string, VisibilityClass>
      */
@@ -97,9 +97,9 @@ trait PersonListFields
                 $asked[$field] = $class;
             }
         }
-        $sort = $this->sort();
-        if ($sort !== null) {
-            $asked['sort'] = $sort->visibility();
+        $sorted = $this->sort()?->visibility();
+        if ($sorted !== null) {
+            $asked['sort'] = $sorted;
         }
 
         return $asked;

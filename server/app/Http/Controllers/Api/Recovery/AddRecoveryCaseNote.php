@@ -64,6 +64,6 @@ final readonly class AddRecoveryCaseNote
         }
         $note = $this->notes->add($recoveryCaseId, $by, $request->words(), $request->contact());
 
-        return RecoveryCaseNote::of($note, $this->reader->payerOf($recoveryCaseId)->publicId(), $by->person, $this->integrationKeys->publicIdOf($note->written_by_integration_key_id));
+        return RecoveryCaseNote::of($note, $this->reader->payerOf($recoveryCaseId)->publicId(), $by->person, $this->integrationKeys->referenceOf($note->written_by_integration_key_id));
     }
 }

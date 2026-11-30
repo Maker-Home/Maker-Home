@@ -38,7 +38,7 @@
             <dt class="col-4">Subject</dt>
             <dd class="col-8" data-testid="sendSubject">{{ $broadcast->longVersion?->subject ?? '—' }}</dd>
             <dt class="col-4">Mailing lists</dt>
-            <dd class="col-8" data-testid="sendLists">{{ ($broadcast->lists ?? []) === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\MailingListSummary $list): string => $list->name, $broadcast->lists ?? [])) }}</dd>
+            <dd class="col-8" data-testid="sendLists">{{ ($broadcast->lists ?? []) === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\Reference $list): string => $list->name, $broadcast->lists ?? [])) }}</dd>
             <dt class="col-4">Send by</dt>
             <dd class="col-8" data-testid="sendChannels">{{ \App\Http\Controllers\Admin\Broadcasts\BroadcastWords::channels($broadcast->channels) }}</dd>
         </dl>

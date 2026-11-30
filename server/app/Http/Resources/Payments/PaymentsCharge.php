@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Resources\Payments;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\Payments\ChargeView;
 use App\Support\PublicId;
 
@@ -32,7 +31,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The charge's id.
-     * @param  ?PersonSummary  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
+     * @param  ?Reference  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
      * @param  PaymentsChargeState  $state  Where it stands: ordered, sending and pending are not yet settled.
      * @param  bool  $stuck  Whether it is stuck: sent or pending at its payment company past the setting's age since it was first sent, so an admin may settle it by hand.
      * @param  Money  $amount  How much.
@@ -44,13 +43,13 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
      * @param  ?PublicId  $paymentId  The payment it made on the ledger; null unless it succeeded.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
-     * @param  ?PublicId  $orderedByIntegrationKeyId  The integration key that ordered it for the payer, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $orderedByIntegrationKey  The integration key that ordered it for the payer, where a key did; null otherwise.
      * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      * @param  ?PublicId  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public ?PersonSummary $payer,
+        #[AlwaysPresent] #[Derived] #[References('person')] public ?Reference $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentsChargeState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $stuck,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
@@ -62,7 +61,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PaymentFailureReason $failureReason,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $orderedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $orderedByIntegrationKey,
         #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $purchaseId,
     ) {}
@@ -78,7 +77,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
 
         return new self(
             $charge->publicId(),
-            $view->payer === null ? null : PersonSummary::of($view->payer),
+            $view->payer === null ? null : Reference::of($view->payer),
             $charge->state,
             $view->stuck,
             new Money($charge->amount, $charge->currency),
@@ -90,7 +89,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
             $view->paymentId,
             $charge->failure_reason,
             $view->orderedById,
-            $view->orderedByKeyId,
+            $view->orderedByKey,
             $charge->reported_outcome,
             $view->purchaseId,
         );

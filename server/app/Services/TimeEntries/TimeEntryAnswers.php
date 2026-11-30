@@ -8,10 +8,9 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RecordReach;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\TimeEntries\TimeEntry;
 use App\Http\Resources\TimeEntries\TimeEntryCorrection;
-use App\Http\Resources\TimeEntries\TimeEntryInstructor;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -22,7 +21,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
@@ -100,7 +98,7 @@ final readonly class TimeEntryAnswers
         $event = Event::query()->whereKey($meeting->event_id)->firstOrFail();
         $corrector = $entry?->corrected_by_person_id === null ? null : Person::query()->whereKey($entry->corrected_by_person_id)->first();
 
-        return self::answer($event, $meeting, $person, $entry, $corrector, $this->keys->publicIdOf($entry?->corrected_by_integration_key_id));
+        return self::answer($event, $meeting, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
     }
 
     /**
@@ -163,7 +161,7 @@ final readonly class TimeEntryAnswers
                 $people[$person->id] = $person;
             }
         }
-        $keys = $this->keys->publicIdsOf(array_values(array_map(static fn (EventTimeEntry $row): ?int => $row->corrected_by_integration_key_id, $rows)));
+        $keys = $this->keys->referencesOf(array_values(array_map(static fn (EventTimeEntry $row): ?int => $row->corrected_by_integration_key_id, $rows)));
         $byMeeting = [];
         foreach ($rows as $row) {
             $byMeeting[$row->meeting_id][$row->person_id] = $row;
@@ -197,17 +195,17 @@ final readonly class TimeEntryAnswers
      * @param  Person  $person  The instructor.
      * @param  ?EventTimeEntry  $entry  Their row; null where none is stored.
      * @param  ?Person  $corrector  Who made the last correction; null where none was made, or a key made it.
-     * @param  ?PublicId  $correctorKey  The integration key that made the last correction; null where none did.
+     * @param  ?Reference  $correctorKey  The integration key that made the last correction; null where none did.
      */
-    private static function answer(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?PublicId $correctorKey): TimeEntry
+    private static function answer(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntry
     {
         $correction = $entry === null || $entry->correction_reason === null || $entry->corrected_at === null ? null
-            : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : PersonSummary::of($corrector), $correctorKey);
+            : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : Reference::of($corrector), $correctorKey);
 
         return new TimeEntry(
             $event->publicId(),
             $meeting->publicId(),
-            TimeEntryInstructor::of($person),
+            Reference::of($person),
             $meeting->starts_at,
             $meeting->ends_at,
             $entry?->started_at,

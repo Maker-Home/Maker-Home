@@ -6,6 +6,7 @@ namespace App\Services\Reports\Membership;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
@@ -40,7 +41,7 @@ use Illuminate\Database\Eloquent\Builder;
  * time, with each batch's standings, so its statements grow with the batches and never with each person: it
  * is heavy, and runs in the background.
  */
-final readonly class AgeBandChangesReport implements ReportDefinition
+final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinition
 {
     /** The most days that may be asked. */
     public const int MOST_DAYS = 365;
@@ -126,7 +127,7 @@ final readonly class AgeBandChangesReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('birthday', 'Birthday', ReportColumnType::Date, VisibilityClass::Age),
             new ReportColumn('turns', 'Turns', ReportColumnType::Integer, VisibilityClass::Age),
             new ReportColumn('band', 'Band', ReportColumnType::Text, VisibilityClass::Age),

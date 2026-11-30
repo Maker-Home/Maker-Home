@@ -66,12 +66,12 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
     }
 
-    public function test_a_list_is_refused_to_one_who_may_not_see_every_payer_and_so_is_a_hidden_payer_as_an_unknown_id_is(): void
+    public function test_a_list_is_given_to_one_who_sees_every_payers_money_and_a_payer_whose_money_is_hidden_is_refused_as_an_unknown_id_is(): void
     {
         [, $noNames] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView]);
-        $this->callOperation('GET', '/api/v1/disputes', headers: $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/disputes', headers: $noNames)->assertStatus(200);
 
-        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+        foreach ([VisibilityClass::Money] as $class) {
             [$dispute, $payer] = $this->dispute();
             [, $as] = $this->blindTo($class);
 

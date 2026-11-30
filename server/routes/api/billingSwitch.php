@@ -40,7 +40,7 @@ Route::get('/billerSwitches', [ListBillerSwitches::class, '__invoke'])->middlewa
 ]);
 // A membership whose holder or payer the caller may not be given, by name and money, is refused (R129).
 Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'billerSwitch', namingPerson: [VisibilityClass::Name, VisibilityClass::Money]),
+    CheckPermission::byPath(resource: 'billerSwitch', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

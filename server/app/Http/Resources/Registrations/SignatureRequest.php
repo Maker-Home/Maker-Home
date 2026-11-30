@@ -8,10 +8,11 @@ use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -39,12 +40,12 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  ?string  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
      * @param  ?PublicId  $eventCheckInId  The check-in that waits to sign; null for a request made for a person.
      * @param  ?SignatureRequestDelivery  $delivery  How it reaches the person.
-     * @param  ?PersonSummary  $createdBy  The instructor or admin who made it; null where the caller may not see their name.
+     * @param  ?Reference  $createdBy  The instructor or admin who made it; null to a caller not signed in.
      * @param  ?\DateTimeInterface  $createdAt  When it was made.
      * @param  ?string  $addressHint  The address an email went to, in part, as `s•••@g•••.com`; null for a code.
      * @param  ?bool  $addressTyped  Whether the sender typed the address an email went to; false for a code.
      * @param  ?\DateTimeInterface  $signedAt  When the agreement was signed through it; null until it is.
-     * @param  ?PublicId  $createdByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $createdByIntegrationKey  The integration key that made it, where a key did; null where a person did.
      * @param  Event|Person|null  $record  The class, or for a request made for a person the person, which the staff fields are asked of; never written in the answer.
      */
     public function __construct(
@@ -60,12 +61,12 @@ final readonly class SignatureRequest implements ShownForRecord
         #[MayBeLeftOut] public ?string $secret = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?PublicId $eventCheckInId = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?SignatureRequestDelivery $delivery = null,
-        #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?PersonSummary $createdBy = null,
+        #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] #[References('person')] public ?Reference $createdBy = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?\DateTimeInterface $createdAt = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?string $addressHint = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?bool $addressTyped = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::MembersSignatureRequestView)] public ?\DateTimeInterface $signedAt = null,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $createdByIntegrationKeyId = null,
+        #[References('integrationKey')] public ?Reference $createdByIntegrationKey = null,
         private Event|Person|null $record = null,
     ) {}
 

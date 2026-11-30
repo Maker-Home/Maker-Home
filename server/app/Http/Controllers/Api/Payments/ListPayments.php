@@ -17,7 +17,7 @@ use App\Support\Refusal;
 /**
  * List payments (docs/design.md ADM-1, PAY-5): every payment, or one payer's, the newest first. Every
  * field of a payment is of the visibility class `money`, and its payer is named whole, so the list is
- * refused to a caller who may not see the money and the name of everyone, naming the permission that would
+ * refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would
  * show the first it lacks (R129), and the refusal is counted as a security event once the operation's
  * transaction has ended (SEC-10, SEC-28, API-5): the one answer {@see PayerListSight} gives it and a
  * payment's place in it alike. A payer not on file keeps every payment out.
@@ -42,7 +42,7 @@ final readonly class ListPayments
      *
      * @param  ListPaymentsRequest  $request  The payer and the page.
      * @return Page<LedgerPayment>|Refusal A refusal with code `permissionMissing` for a caller who may not
-     *                                     see the money and the name of every payer, `secondFactorNeeded` where only
+     *                                     see the money of every payer or the permission to view people, `secondFactorNeeded` where only
      *                                     their roles would let them and those powers are not live, or
      *                                     `malformed` for a cursor this list did not give.
      */

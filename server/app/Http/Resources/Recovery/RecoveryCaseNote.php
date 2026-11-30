@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Recovery;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCaseNote as Note;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -28,8 +27,8 @@ final readonly class RecoveryCaseNote implements PersonRecordAnswer
      * @param  string  $words  What the admin wrote.
      * @param  bool  $contact  Whether it records a personal contact with the payer.
      * @param  \DateTimeInterface  $writtenAt  When it was written.
-     * @param  ?PersonSummary  $writtenBy  Who wrote it; null where the caller may not see their name, and where an integration key wrote it.
-     * @param  ?PublicId  $writtenByIntegrationKeyId  The integration key that wrote it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $writtenBy  Who wrote it; null to a caller not signed in, and where an integration key wrote it.
+     * @param  ?Reference  $writtenByIntegrationKey  The integration key that wrote it, where a key did; null where a person did.
      */
     public function __construct(
         private PublicId $payerId,
@@ -37,8 +36,8 @@ final readonly class RecoveryCaseNote implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Admin)] #[AlwaysPresent] public string $words,
         #[Visibility(VisibilityClass::Admin)] #[AlwaysPresent] public bool $contact,
         #[Visibility(VisibilityClass::Admin)] #[AlwaysPresent] public \DateTimeInterface $writtenAt,
-        #[Visibility(VisibilityClass::Admin)] #[AlwaysPresent] public ?PersonSummary $writtenBy,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $writtenByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[AlwaysPresent] #[References('person')] public ?Reference $writtenBy,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $writtenByIntegrationKey,
     ) {}
 
     /**
@@ -46,12 +45,12 @@ final readonly class RecoveryCaseNote implements PersonRecordAnswer
      *
      * @param  Note  $note  The note.
      * @param  PublicId  $payerId  The case's payer.
-     * @param  ?Person  $writtenBy  Who wrote it; null where the caller may not see their name, and where an integration key wrote it.
-     * @param  ?PublicId  $writtenByIntegrationKeyId  The integration key that wrote it, where a key did.
+     * @param  ?Person  $writtenBy  Who wrote it; null to a caller not signed in, and where an integration key wrote it.
+     * @param  ?Reference  $writtenByIntegrationKey  The integration key that wrote it, where a key did.
      */
-    public static function of(Note $note, PublicId $payerId, ?Person $writtenBy, ?PublicId $writtenByIntegrationKeyId): self
+    public static function of(Note $note, PublicId $payerId, ?Person $writtenBy, ?Reference $writtenByIntegrationKey): self
     {
-        return new self($payerId, $note->publicId(), $note->words, $note->contact, $note->written_at, $writtenBy === null ? null : PersonSummary::of($writtenBy), $writtenByIntegrationKeyId);
+        return new self($payerId, $note->publicId(), $note->words, $note->contact, $note->written_at, $writtenBy === null ? null : Reference::of($writtenBy), $writtenByIntegrationKey);
     }
 
     /**

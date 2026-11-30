@@ -131,7 +131,7 @@ final class OperationDeclarationsTest extends TestCase
         $declared = $operations->read($person);
         $plain = $operations->read($this->route([CheckPermission::byPath(resource: 'identityCheck', eachRecord: true), ...$rest]));
 
-        $this->assertSame([true, true, [VisibilityClass::Name], false], [$declared->asksEachRecord, $declared->namesPathPerson, $declared->pathPersonClasses, $declared->asksForEveryRecord()]);
+        $this->assertSame([true, true, [], false], [$declared->asksEachRecord, $declared->namesPathPerson, $declared->pathPersonClasses, $declared->asksForEveryRecord()]);
         $this->assertSame([true, false], [$plain->asksEachRecord, $plain->namesPathPerson], 'A path that names no person names nobody.');
     }
 
@@ -269,14 +269,14 @@ final class OperationDeclarationsTest extends TestCase
     public function test_an_operation_about_the_person_its_path_names_says_so_and_only_where_the_path_names_one(): void
     {
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
-        $about = new Route(['GET'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'person', namingPerson: []), ...$rest]]);
+        $about = new Route(['GET'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'person', addressesPerson: []), ...$rest]]);
 
         $declared = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($about);
 
         $this->assertSame([Permission::MembersPersonView, true, false], [$declared->permission, $declared->namesPathPerson, $declared->ownRecordsOnly]);
         $this->assertFalse((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::byPath(resource: 'person'), ...$rest]))->namesPathPerson);
-        $this->assertContains('declares that it names the person its path names, and its path names no personId and no record of one person', $this->problems([CheckPermission::byPath(resource: 'person', namingPerson: []), ...$rest]));
-        $record = new Route(['GET'], 'api/v1/memberships/{membershipId}/neighbors', ['uses' => ReadMembershipNeighbors::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'membership', namingPerson: []), ...$rest]]);
+        $this->assertContains('declares that it names the person its path names, and its path names no personId and no record of one person', $this->problems([CheckPermission::byPath(resource: 'person', addressesPerson: []), ...$rest]));
+        $record = new Route(['GET'], 'api/v1/memberships/{membershipId}/neighbors', ['uses' => ReadMembershipNeighbors::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'membership', addressesPerson: []), ...$rest]]);
         $this->assertNotContains('declares that it names the person its path names, and its path names no personId and no record of one person', (new OperationDeclarations(new RoutePermission(new ContractFrame)))->problems($record), 'A path that names a record of one person names that person too.');
         $this->assertTrue((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($record)->namesPathPerson);
     }
@@ -286,15 +286,15 @@ final class OperationDeclarationsTest extends TestCase
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $person = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(), ...$rest]]);
         $membership = new Route(['POST'], 'api/v1/memberships/{membershipId}/end', ['uses' => EndMembership::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(), ...$rest]]);
-        $marked = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(namingPerson: []), ...$rest]]);
+        $marked = new Route(['POST'], 'api/v1/memberships/{membershipId}/end', ['uses' => EndMembership::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(addressesPerson: [VisibilityClass::Account]), ...$rest]]);
 
         $readPerson = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($person);
         $endMembership = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($membership);
 
         $this->assertTrue($readPerson->namesPathPerson);
-        $this->assertSame([VisibilityClass::Name], $readPerson->pathPersonClasses, 'A person is answered by their id and name, which are always there.');
+        $this->assertSame([], $readPerson->pathPersonClasses, 'A person is answered by their id and name, which are always there.');
         $this->assertTrue($endMembership->namesPathPerson, 'A record of one person names that person by its answer, whatever its path calls it.');
-        $this->assertSame([VisibilityClass::Account, VisibilityClass::Name], $endMembership->pathPersonClasses, 'A membership is its account fields with its holder named whole.');
+        $this->assertSame([VisibilityClass::Account], $endMembership->pathPersonClasses, 'A membership is its account fields with its holder named whole.');
         $this->assertFalse((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::byPath(resource: 'person'), ...$rest]))->namesPathPerson, 'A person record given to every caller names nobody by its type.');
         $this->assertContains('declares that it names the person its path names, which its answer, one person\'s record, says already', (new OperationDeclarations(new RoutePermission(new ContractFrame)))->problems($marked));
     }

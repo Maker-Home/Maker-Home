@@ -7,6 +7,7 @@ namespace App\Http\Requests\FrontendSignInLinks;
 use App\Http\Requests\ApiRequest;
 use App\Services\SignInPages\Passwords;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NotARecord;
 use App\Support\Contract\SecretInput;
 use App\Support\PublicId;
 
@@ -19,6 +20,7 @@ use App\Support\PublicId;
 #[SecretInput('password')]
 #[Describes('The new password. Its least length is the person\'s, which opening the link answers.', field: 'password')]
 #[Describes('The id of the opening the page that is pressed showed, as `openSignInLink` answered it. A password sent for an opening the browser no longer holds, another link having been opened in it since, is refused `anotherLinkOpened` and nothing is changed.', field: 'openingId')]
+#[NotARecord('openingId', 'The id of a sign-in link\'s opening, a step of signing in that the link\'s own code reads, and no record.')]
 final class SetPasswordFromLinkRequest extends ApiRequest
 {
     /**

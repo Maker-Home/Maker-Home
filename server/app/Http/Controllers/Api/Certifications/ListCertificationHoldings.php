@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Certifications;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\ListReach;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ListCertificationHoldingsRequest;
 use App\Http\Resources\Certifications\CertificationHolding;
@@ -13,7 +14,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\RowsReach;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -25,8 +26,8 @@ use App\Support\Refusal;
  * filters it by state to find those due for renewal or expired. An area's steward is given the holdings of
  * the certifications managed from their area alone, and an instructor for their own classes those their
  * course grants or refreshes. An admin keeps it to the holdings of certifications that carry permissions,
- * each with what it carries and its last use, for the report of every admin's sources (PRM-8). A holding of a person whose name the caller may not see is left out, before
- * the page is cut, so neither a count nor an empty page tells of them (R129).
+ * each with what it carries and its last use, for the report of every admin's sources (PRM-8). Its rows are the holdings the caller reaches, cut in the list's own query by
+ * the caller's limits: under a course limit, only the holdings of that course's students (PRM-5).
  */
 final readonly class ListCertificationHoldings
 {
@@ -36,7 +37,7 @@ final readonly class ListCertificationHoldings
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  PermissionAnswer  $permissions  Whether a caller with no limit holds the permission for every record.
      * @param  CertificationAnswers  $answers  Each row.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  ListReach  $rows  The holdings the caller reaches, a course limit's students among them.
      * @param  CertificationSources  $sources  Which certifications carry permissions.
      */
     public function __construct(
@@ -45,7 +46,7 @@ final readonly class ListCertificationHoldings
         private CertificationLimits $limits,
         private PermissionAnswer $permissions,
         private CertificationAnswers $answers,
-        private PersonViews $views,
+        private ListReach $rows,
         private CertificationSources $sources,
     ) {}
 
@@ -83,7 +84,7 @@ final readonly class ListCertificationHoldings
         if ($request->certificationId() !== null && $certification === null) {
             return Page::empty($request->page());
         }
-        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), fn (array $people): array => $this->views->nameable($people, $caller), $carries);
+        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), $reach === null ? RowsReach::every() : $this->rows->rowsReach($caller, Permission::CertificationsCertificationHoldingView), $carries);
         if ($page instanceof Refusal) {
             return $page;
         }

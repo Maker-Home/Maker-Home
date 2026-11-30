@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\Items\ItemPrice;
 use App\Models\People\Person;
@@ -29,13 +29,11 @@ final readonly class ItemAssignments
     /**
      * @param  Items  $items  The term.
      * @param  RecurringItems  $holdings  The price of a take.
-     * @param  PersonRecords  $people  The person given it.
      * @param  PermissionAnswer  $permissions  Whether the caller may see the person, and charge or waive.
      */
     public function __construct(
         private Items $items,
         private RecurringItems $holdings,
-        private PersonRecords $people,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -43,7 +41,7 @@ final readonly class ItemAssignments
      * The person given it, the term, and what it would charge, or why the caller may not assign it.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  string  $personId  The public id of the person given it.
+     * @param  ?Person  $holder  The person given it, as the step that resolves input ids found them.
      * @param  string  $itemPriceId  The public id of the term.
      * @param  bool  $withoutCharge  Whether its first part of a term would be given without charge.
      * @return array{0: Person, 1: ItemPrice, 2: ItemTakePrice}|Refusal A refusal: `unknownReference`, with
@@ -55,17 +53,15 @@ final readonly class ItemAssignments
      *                                                                  record where it would charge, or for one
      *                                                                  given without charge, waive an amount.
      */
-    public function price(Caller $caller, string $personId, string $itemPriceId, bool $withoutCharge): array|Refusal
+    public function price(Caller $caller, ?Person $holder, string $itemPriceId, bool $withoutCharge): array|Refusal
     {
-        $holder = $this->people->find($personId);
-        if ($holder !== null && ! $this->shown($holder, $caller)) {
-            $holder = null;
+        // A holder whose record of items the caller may not be given is answered as an id of none is, by the step that resolved it.
+        if ($holder === null || ! $this->shown($holder, $caller)) {
+            return ResolveInputIds::unknown('personId');
         }
         $found = $this->items->findTerm($itemPriceId);
-        if ($holder === null || $found === null) {
-            $fields = array_filter(['personId' => $holder === null ? 'No such person.' : null, 'itemPriceId' => $found === null ? 'No such term.' : null]);
-
-            return new Refusal(RefusalCode::UnknownReference, 'That person or service was not found.', 'personId or itemPriceId names no record; fields says which.', $fields);
+        if ($found === null) {
+            return new Refusal(RefusalCode::UnknownReference, 'That service was not found.', 'itemPriceId names no price of an item.', ['itemPriceId' => 'No such term.']);
         }
         $price = $this->holdings->price($holder, $found[0], true);
         if ($price instanceof Refusal) {

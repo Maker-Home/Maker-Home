@@ -26,7 +26,7 @@ final readonly class Plan
      * @param  string|null  $description  What it is and who it is for, as plain text with its line breaks; null for none.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
-     * @param  list<AreaSummary>  $areas  The areas a membership on the plan lets its people into, by name; empty for every area. An area granted covers every area inside it and every tool in them, and lets the person through the areas above it on the way in. An area granted and retired later stays named here, so a plan whose areas are all retired grants no area. These limits bind a membership: a class's registration and a class pass keep to their class's window, and never to an area's hours.
+     * @param  list<Reference>  $areas  The areas a membership on the plan lets its people into, by name; empty for every area. An area granted covers every area inside it and every tool in them, and lets the person through the areas above it on the way in. An area granted and retired later stays named here, so a plan whose areas are all retired grants no area. These limits bind a membership: a class's registration and a class pass keep to their class's window, and never to an area's hours.
      * @param  list<HoursPeriod>  $hours  The weekly hours a membership on the plan lets its people in, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's own hours hold beside these.
      */
     public function __construct(
@@ -68,7 +68,7 @@ final readonly class Plan
             description: (Decode::field($data, 'description')) === null ? null : Decode::asString(Decode::field($data, 'description')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
-            areas: array_map(static fn (mixed $item): AreaSummary => AreaSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
+            areas: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
             hours: array_map(static fn (mixed $item): HoursPeriod => HoursPeriod::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'hours'))),
         );
     }
@@ -93,7 +93,7 @@ final readonly class Plan
         $fields['description'] = $this->description;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
-        $fields['areas'] = array_map(static fn (AreaSummary $item): array => $item->toArray(), $this->areas);
+        $fields['areas'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->areas);
         $fields['hours'] = array_map(static fn (HoursPeriod $item): array => $item->toArray(), $this->hours);
 
         return $fields;

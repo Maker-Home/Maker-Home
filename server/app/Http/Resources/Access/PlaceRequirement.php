@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Access;
 
-use App\Http\Resources\Areas\AreaSummary;
-use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Reference;
 use App\Support\Access\PlaceRequirement as Requirement;
+use App\Support\Contract\References;
 
 /**
  * One certification a tool or an area requires, in its read (docs/design.md CERT-2): the place's own, or
@@ -15,14 +15,14 @@ use App\Support\Access\PlaceRequirement as Requirement;
 final readonly class PlaceRequirement
 {
     /**
-     * @param  CertificationSummary  $certification  The certification.
+     * @param  Reference  $certification  The certification.
      * @param  bool  $required  True where it is asked of everyone who comes in: every one a tool lists, one an area marks as required, and one from above. False for one attached to an area and not marked, which lets its holder come in.
-     * @param  ?AreaSummary  $area  The area above that marks it as required; null for the place's own.
+     * @param  ?Reference  $area  The area above that marks it as required; null for the place's own.
      */
     public function __construct(
-        public CertificationSummary $certification,
+        #[References('certification')] public Reference $certification,
         public bool $required,
-        public ?AreaSummary $area,
+        #[References('area')] public ?Reference $area,
     ) {}
 
     /**
@@ -32,7 +32,7 @@ final readonly class PlaceRequirement
      */
     public static function of(Requirement $requirement): self
     {
-        return new self(CertificationSummary::of($requirement->certification), $requirement->required, AreaSummary::of($requirement->from));
+        return new self(Reference::of($requirement->certification), $requirement->required, Reference::ofAny($requirement->from));
     }
 
     /**

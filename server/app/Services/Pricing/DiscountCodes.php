@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Pricing;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
@@ -54,7 +53,6 @@ final readonly class DiscountCodes
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  NamedLock  $locks  The lock a code is made under.
-     * @param  PersonRecords  $people  Finds a person who stands.
      * @param  DiscountRedemptions  $redemptions  Counts each code's uses.
      * @param  ClockInterface  $clock  When a code is ended.
      */
@@ -64,7 +62,6 @@ final readonly class DiscountCodes
         private MembershipDays $days,
         private SettingsReader $settings,
         private NamedLock $locks,
-        private PersonRecords $people,
         private DiscountRedemptions $redemptions,
         private ClockInterface $clock,
     ) {}
@@ -86,8 +83,7 @@ final readonly class DiscountCodes
      * @return DiscountCode|Refusal A refusal: `codeTaken` naming `code` for a code there is already;
      *                              `malformed` naming `amountOff` for an amount of nothing or less, or
      *                              naming `endsOn` for an end before its start; `currencyRefused` naming
-     *                              `amountOff` for an amount in another currency; `unknownReference` naming
-     *                              `forPersonId` for a person not on file.
+     *                              `amountOff` for an amount in another currency.
      *
      * @throws \RuntimeException When another request making the same code holds it past the wait.
      */
@@ -106,13 +102,7 @@ final readonly class DiscountCodes
         }
 
         return $this->connections->connection()->transaction(function () use ($code): DiscountCode|Refusal {
-            $person = null;
-            if ($code->forPersonId !== null) {
-                $person = $this->person($code->forPersonId);
-                if ($person === null) {
-                    return self::unknownPerson();
-                }
-            }
+            $person = $code->forPerson;
             $kept = self::normalized($code->code);
             if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$kept, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another request making the same discount code did not finish in time.');
@@ -146,8 +136,7 @@ final readonly class DiscountCodes
      *
      * @param  DiscountCode  $code  The code; it is given the stored values after the change.
      * @param  DiscountCodeChange  $change  What changes.
-     * @return DiscountCode|Refusal A refusal: `malformed` naming `endsOn` for an end before its start;
-     *                              `unknownReference` naming `forPersonId` for a person not on file.
+     * @return DiscountCode|Refusal A refusal: `malformed` naming `endsOn` for an end before its start.
      */
     public function change(DiscountCode $code, DiscountCodeChange $change): DiscountCode|Refusal
     {
@@ -157,14 +146,7 @@ final readonly class DiscountCodes
                 $stored->words = $change->words;
             }
             if ($change->sets('forPersonId')) {
-                $person = null;
-                if ($change->forPersonId !== null) {
-                    $person = $this->person($change->forPersonId);
-                    if ($person === null) {
-                        return self::unknownPerson();
-                    }
-                }
-                $stored->for_person_id = $person?->id;
+                $stored->for_person_id = $change->forPerson?->id;
             }
             foreach (['usesAllowed' => 'uses_allowed', 'usesPerPerson' => 'uses_per_person', 'startsOn' => 'starts_on', 'endsOn' => 'ends_on'] as $limit => $column) {
                 if ($change->sets($limit)) {
@@ -259,24 +241,6 @@ final readonly class DiscountCodes
     public function forPersonPublicId(DiscountCode $code): ?string
     {
         return $code->for_person_id === null ? null : Person::query()->whereKey($code->for_person_id)->value('public_id');
-    }
-
-    /**
-     * A person who stands, by their public id: null also for one merged into another.
-     *
-     * @param  string  $publicId  The id as it arrived.
-     */
-    private function person(string $publicId): ?Person
-    {
-        return $this->people->find($publicId);
-    }
-
-    /**
-     * The refusal of a person not on file.
-     */
-    private static function unknownPerson(): Refusal
-    {
-        return new Refusal(RefusalCode::UnknownReference, 'No person was found with that id.', 'forPersonId names no person.', ['forPersonId' => 'No person was found with this id.']);
     }
 
     /**

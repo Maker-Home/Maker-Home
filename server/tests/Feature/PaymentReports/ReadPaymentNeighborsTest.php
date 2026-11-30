@@ -77,7 +77,7 @@ final class ReadPaymentNeighborsTest extends PayerListNeighborsTestCase
     public function test_the_paths_payment_is_refused_as_reading_it_refuses_it_and_as_an_id_that_names_nothing(): void
     {
         $payment = $this->madePayments(1)[0];
-        foreach (['no names' => [Permission::MoneyPaymentView, Permission::MoneyAccountView], 'no money' => [Permission::MoneyPaymentView, Permission::MembersPersonView]] as $who => $holds) {
+        foreach (['no money' => [Permission::MoneyPaymentView, Permission::MembersPersonView]] as $who => $holds) {
             [, $as] = $this->signedIn($holds);
             $before = $this->refusalsCounted();
             $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(403);

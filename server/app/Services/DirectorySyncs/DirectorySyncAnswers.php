@@ -7,6 +7,7 @@ namespace App\Services\DirectorySyncs;
 use App\Http\Resources\DirectorySyncs\DirectorySync;
 use App\Http\Resources\DirectorySyncs\DirectorySyncPeopleSet;
 use App\Http\Resources\PeopleSets\PeopleSetRecord;
+use App\Http\Resources\Reference;
 use App\Models\DirectorySyncs\DirectorySync as DirectorySyncRecord;
 use App\Models\Integrations\PluginRecord;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -68,8 +69,7 @@ final readonly class DirectorySyncAnswers
 
             return new DirectorySync(
                 $channel->publicId(),
-                $plugin->publicId(),
-                $plugin->name,
+                Reference::byId($plugin->publicId(), $plugin->name),
                 $channel->place,
                 $channel->channel_name,
                 $channel->channel_private,

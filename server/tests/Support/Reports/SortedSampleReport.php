@@ -142,7 +142,7 @@ final readonly class SortedSampleReport implements SortedReport
      * The class a row tells.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
         return $this->sample->rowClass();
     }

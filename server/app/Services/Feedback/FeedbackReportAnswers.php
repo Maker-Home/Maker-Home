@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Feedback;
 
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Feedback\FeedbackCaptureSurface;
 use App\Enums\Feedback\FeedbackStatus;
 use App\Http\Resources\Feedback\FeedbackClient;
@@ -14,7 +13,7 @@ use App\Http\Resources\Feedback\FeedbackNetworkRequest;
 use App\Http\Resources\Feedback\FeedbackPage;
 use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportAnswer;
 use App\Http\Resources\Feedback\FeedbackSize;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Feedback\FeedbackReport;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
@@ -57,7 +56,7 @@ final readonly class FeedbackReportAnswers
                 $report->type,
                 FeedbackStatus::of($report->closed_as),
                 $report->message,
-                $sender instanceof Person ? PersonSummary::of($sender, [VisibilityClass::Name]) : null,
+                $sender instanceof Person ? Reference::of($sender) : null,
                 $report->created_at,
                 $report->release,
                 $report->url,

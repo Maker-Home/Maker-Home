@@ -50,9 +50,9 @@ final class KeyHardwareTest extends KeyActsTestCase
         [, $unseeing] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
 
         $this->callOperation('GET', '/api/v1/hardware/'.$pieceId, headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('addedBy', null)->assertJsonPath('addedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('addedBy', null)->assertJsonPath('addedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/hardware/'.$pieceId, headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('addedBy', null)->assertJsonMissingPath('addedByIntegrationKeyId');
+            ->assertJsonPath('addedBy', null)->assertJsonPath('addedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_added(): void

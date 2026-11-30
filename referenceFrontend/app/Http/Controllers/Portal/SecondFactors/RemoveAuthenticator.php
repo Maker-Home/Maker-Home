@@ -52,9 +52,9 @@ final readonly class RemoveAuthenticator
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $removed = $this->api->removeAuthenticator($token->personId, $authenticatorId);
+        $removed = $this->api->removeAuthenticator($token->person->id, $authenticatorId);
         if ($removed instanceof Refusal) {
-            return $this->outcome->refused($request, $removed, 'removeAuthenticator', self::FORM, $backTo, ['personId' => $token->personId, 'authenticatorId' => $authenticatorId]);
+            return $this->outcome->refused($request, $removed, 'removeAuthenticator', self::FORM, $backTo, ['personId' => $token->person->id, 'authenticatorId' => $authenticatorId]);
         }
 
         return $this->outcome->done($request, $backTo, 'The app was removed. Its codes no longer work.');

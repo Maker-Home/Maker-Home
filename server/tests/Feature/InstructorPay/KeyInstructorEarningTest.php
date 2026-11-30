@@ -117,14 +117,12 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
         [, $unseeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $seen = $this->linesListed($event, $seeing);
-        $this->assertSame([$made->key->public_id, $made->key->public_id], [$seen[$correctionId]['madeByIntegrationKeyId'], $seen[$correctionId]['approvedByIntegrationKeyId']]);
-        $this->assertSame([null, $made->key->public_id], [$seen[$line->public_id]['madeByIntegrationKeyId'], $seen[$line->public_id]['approvedByIntegrationKeyId']], 'The system worked the pay line out, and the key approved it.');
+        $this->assertSame([$made->key->public_id, $made->key->public_id], [$seen[$correctionId]['madeByIntegrationKey']['id'] ?? null, $seen[$correctionId]['approvedByIntegrationKey']['id'] ?? null]);
+        $this->assertSame([null, $made->key->public_id], [$seen[$line->public_id]['madeByIntegrationKey']['id'] ?? null, $seen[$line->public_id]['approvedByIntegrationKey']['id'] ?? null], 'The system worked the pay line out, and the key approved it.');
         $approvedByAPerson = $this->linesListed($this->stored(Event::class)->whereKey($other->event_id)->sole(), $seeing)[$other->public_id];
-        $this->assertSame([null, null], [$approvedByAPerson['madeByIntegrationKeyId'], $approvedByAPerson['approvedByIntegrationKeyId']]);
-        foreach ($this->linesListed($event, $unseeing) as $hidden) {
-            $this->assertArrayNotHasKey('madeByIntegrationKeyId', $hidden);
-            $this->assertArrayNotHasKey('approvedByIntegrationKeyId', $hidden);
-        }
+        $this->assertSame([null, null], [$approvedByAPerson['madeByIntegrationKey'], $approvedByAPerson['approvedByIntegrationKey']]);
+        $keysOf = static fn (array $line): array => [$line['madeByIntegrationKey']['id'] ?? null, $line['approvedByIntegrationKey']['id'] ?? null];
+        $this->assertSame(array_map($keysOf, $seen), array_map($keysOf, $this->linesListed($event, $unseeing)), 'A reader who may not read keys is given the same keys.');
     }
 
     public function test_a_persons_act_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void

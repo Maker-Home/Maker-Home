@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
+use App\Contracts\Referable;
 use App\Enums\Events\EventPriceFor;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -14,7 +15,7 @@ use App\Support\PublicId;
  * whether it is retired, and the tax class each of its two lines is set apart in. A price left out is null,
  * and null is not zero.
  */
-final readonly class PricingLevelFacts
+final readonly class PricingLevelFacts implements Referable
 {
     /**
      * @param  int  $key  Its row key, which never leaves the server.
@@ -132,5 +133,23 @@ final readonly class PricingLevelFacts
             $keepTaxClasses ? $this->materialsFeeTaxClassKey : null,
             $keepTaxClasses ? $this->materialsFeeTaxClassAdvisedBy : null,
         );
+    }
+
+    /**
+     * The level's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The level's name, as a reference names it: "Standard" where its event has it alone and gave it none.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name ?? 'Standard';
     }
 }

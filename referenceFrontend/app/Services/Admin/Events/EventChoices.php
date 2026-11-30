@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Admin\Events;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\AreaSummary;
-use App\ApiClient\AreaSummaryList;
 use App\ApiClient\Certification;
 use App\ApiClient\Course;
 use App\ApiClient\CourseList;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\EventCategoryHeadingList;
+use App\ApiClient\Reference;
+use App\ApiClient\ReferenceList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RosterType;
 use App\Services\Api\RefusalsForPeople;
@@ -42,7 +42,7 @@ final readonly class EventChoices
     /**
      * The areas that are not retired, by name, which an event may be held in: the API offers no other.
      *
-     * @return list<AreaSummary>|ShownRefusal
+     * @return list<Reference>|ShownRefusal
      */
     public function areas(): array|ShownRefusal
     {
@@ -52,10 +52,10 @@ final readonly class EventChoices
     /**
      * The areas from listEventAreas's answer, as {@see areas()} gives them, for a page that read it with others.
      *
-     * @param  AreaSummaryList|Refusal  $areas  The answer.
-     * @return list<AreaSummary>|ShownRefusal
+     * @param  ReferenceList|Refusal  $areas  The answer.
+     * @return list<Reference>|ShownRefusal
      */
-    public function areasOf(AreaSummaryList|Refusal $areas): array|ShownRefusal
+    public function areasOf(ReferenceList|Refusal $areas): array|ShownRefusal
     {
         return $areas instanceof Refusal ? $this->refusals->forPerson($areas, 'listEventAreas') : $areas->items;
     }

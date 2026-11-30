@@ -28,11 +28,11 @@ final class SeenClassesTest extends TestCase
         $name = static function () use (&$asked): array {
             $asked++;
 
-            return [VisibilityClass::Name];
+            return [VisibilityClass::Profile];
         };
 
-        $this->assertSame([VisibilityClass::Name], $seen->of($caller, $one, $name));
-        $this->assertSame([VisibilityClass::Name], $seen->of($caller, $one, static fn (): array => []));
+        $this->assertSame([VisibilityClass::Profile], $seen->of($caller, $one, $name));
+        $this->assertSame([VisibilityClass::Profile], $seen->of($caller, $one, static fn (): array => []));
         $this->assertSame([], $seen->of($caller, $two, static fn (): array => []), 'Another person is asked of their own.');
         $this->assertSame([], $seen->of($other, $one, static fn (): array => []), 'Another caller is asked of their own.');
         $this->assertSame(1, $asked);

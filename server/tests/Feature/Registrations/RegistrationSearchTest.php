@@ -78,7 +78,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $this->assertSame([$at['registrations'][2]->public_id], array_column((array) $this->search($at['event'], 'ann--sm', $this->asHardware($tablet))->assertStatus(200)->json('items'), 'registrationId'), 'Three once folded is enough.');
     }
 
-    public function test_a_caller_who_is_not_given_a_persons_name_does_not_find_them(): void
+    public function test_a_caller_who_searches_registrations_finds_the_registrations_they_read_by_name(): void
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
@@ -89,7 +89,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
 
         $this->assertCount(1, (array) $this->search($at['event'], $name, $at['teacher'])->assertStatus(200)->json('items'), 'The instructor finds them.');
         $this->assertCount(1, (array) $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(200)->json('items'), 'The tablet pointed at the class finds them.');
-        $this->assertCount(0, (array) $this->search($at['event'], $name, KeysAlone::headers($key))->assertStatus(200)->json('items'), 'A key that is not given names finds nobody.');
-        $this->assertCount(0, (array) $this->search($at['event'], $name, $holder)->assertStatus(200)->json('items'), 'A role holder who is not given names finds nobody.');
+        $this->assertCount(1, (array) $this->search($at['event'], $name, KeysAlone::headers($key))->assertStatus(200)->json('items'), 'A key that searches registrations finds the registrations it reads.');
+        $this->assertCount(1, (array) $this->search($at['event'], $name, $holder)->assertStatus(200)->json('items'), 'So does a role holder.');
     }
 }

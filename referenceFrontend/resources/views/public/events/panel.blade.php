@@ -91,10 +91,10 @@
                 </x-facts>
             @endif
             @if (($event->requiredCertifications ?? []) !== [])
-                <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
+                <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
             @endif
             @if (($event->grantedCertifications ?? []) !== [])
-                <p class="mh-modal__notice" data-testid="eventGrants">Grants: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->grantedCertifications)) }}.</p>
+                <p class="mh-modal__notice" data-testid="eventGrants">Grants: {{ implode(', ', array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->name, $event->grantedCertifications)) }}.</p>
             @endif
             @if ($panel->meetingDays !== null)
                 <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>

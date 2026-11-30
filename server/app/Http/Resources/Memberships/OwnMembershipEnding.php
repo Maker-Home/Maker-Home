@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\Memberships\OwnMembershipEnding as EndingView;
 use App\Support\PublicId;
 
@@ -19,14 +21,14 @@ final readonly class OwnMembershipEnding
 {
     /**
      * @param  PublicId  $membershipId  The membership, which ends on the day before the accept.
-     * @param  PlanSummary  $plan  Its plan.
+     * @param  Reference  $plan  Its plan.
      * @param  Money  $unusedPart  What is left of its present term from today, worked out by the day, tax included; an amount of nothing where nothing is left, as for a term not paid or one billed in the old member system.
      * @param  Money  $refundAmount  How much of unusedPart is refunded to the payment method that paid the term, tax included; an amount of nothing where none can be. Send it back as acceptMembershipInvitation's refundAmount.
      * @param  Money  $creditAmount  How much of unusedPart is kept as the person's credit because it cannot go back to the payment method that paid, tax included; an amount of nothing where none is. It shows on their billing.
      */
     public function __construct(
         public PublicId $membershipId,
-        public PlanSummary $plan,
+        #[References('plan')] public Reference $plan,
         public Money $unusedPart,
         public Money $refundAmount,
         public Money $creditAmount,
@@ -39,6 +41,6 @@ final readonly class OwnMembershipEnding
      */
     public static function of(EndingView $ending): self
     {
-        return new self($ending->membership->publicId(), PlanSummary::of($ending->plan), Money::of($ending->unusedPart), Money::of($ending->refundAmount), Money::of($ending->creditAmount));
+        return new self($ending->membership->publicId(), Reference::of($ending->plan), Money::of($ending->unusedPart), Money::of($ending->refundAmount), Money::of($ending->creditAmount));
     }
 }

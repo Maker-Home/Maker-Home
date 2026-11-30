@@ -7,10 +7,10 @@ namespace App\Services\Portal;
 use App\ApiClient\AgreementSigner;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
-use App\ApiClient\CertificationSummary;
 use App\ApiClient\CheckInToSign;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventChangeRequestType;
+use App\ApiClient\Reference;
 use App\ApiClient\WhoCanCome;
 use App\Enums\CodePanelState;
 use App\Enums\ScanTone;
@@ -159,7 +159,7 @@ final readonly class PracticeClass
             id: self::ID, etag: self::practiceTag('event'), title: self::TITLE, whoCanCome: new WhoCanCome(EventAudience::Everyone, []), meetings: [$meeting], whole: true,
             cancellation: null, forWhom: null, description: null, type: null, course: null, categories: null, place: null, registration: null,
             seats: null, pricingLevels: null, priceFor: null, lowestPrice: null, severalPricingLevels: null, checkoutUse: null, savesMethod: null, asks: null, agreementsAsked: true, pricingLevelChangeHoursBefore: null, keepsMaterialsFee: null, agreements: null, dateOfBirthAsked: null, over: false, started: false, move: null, terms: null,
-            yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::practiceTag('certification'), self::CERTIFICATION)], waitlistMode: null, instructors: null,
+            yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new Reference(self::ID, self::practiceTag('certification'), self::CERTIFICATION)], waitlistMode: null, instructors: null,
             registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)), rosterType: 'standard',
             attendanceSubmittedAt: $this->submittedAt(), maySubmitAttendance: null, teachingClosedAt: null, pendingChangeRequest: null, picture: null, documents: null, links: null, inRun: null,
             state: null, private: null, onlineLink: null, lengthSeconds: null, recordedAt: null, createdAt: null, publishedAt: null, firstOfRunId: null, runEndsOn: null, recurrence: null,

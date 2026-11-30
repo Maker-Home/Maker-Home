@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * when it was raised and whether it is overdue, the newest first. Where an invoice stands is worked out
  * from the ledger's rows in the query that lists it, never stored. Every field of an invoice is of the
  * visibility class `money`, and its payer is named whole, so the list is refused, filtered or not, to a
- * caller who may not see the money and the name of everyone, as the permission function says, naming the
+ * caller who may not see the money of everyone or does not hold the permission to view people, as the permission function says, naming the
  * permission that would show the first it lacks (SEC-10, API-5, R129): its rows would otherwise be left
  * out one by one, and their count would tell what the rows do not. The refusal is
  * counted as a security event once the operation's transaction has ended (SEC-28). A payer not on file
@@ -52,7 +52,7 @@ final readonly class ListInvoices
      *
      * @param  ListInvoicesRequest  $request  The filters and the page.
      * @return Page<LedgerInvoice>|Refusal A refusal with code `permissionMissing` for a caller who may not
-     *                                     see the money and the name of every payer, `secondFactorNeeded` where only
+     *                                     see the money of every payer or the permission to view people, `secondFactorNeeded` where only
      *                                     their roles would let them and those powers are not live, or
      *                                     `malformed` for a cursor this list did not give.
      */

@@ -81,7 +81,7 @@ final class CurrentPersonPagesTest extends TestCase
     {
         $this->api->answer('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"rad832b8113b22a9ce899ae139637940d"',
-            'personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => $held, 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'person' => ['id' => self::PERSON_ID, 'etag' => '"r8c72afac02d88b70dbc509dc5f40f718"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => $held, 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
         ]);

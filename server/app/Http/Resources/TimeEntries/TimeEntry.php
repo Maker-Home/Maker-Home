@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\TimeEntries;
 
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -16,7 +18,7 @@ final readonly class TimeEntry
     /**
      * @param  PublicId  $eventId  The class.
      * @param  PublicId  $meetingId  The meeting.
-     * @param  TimeEntryInstructor  $instructor  Who taught it.
+     * @param  Reference  $instructor  Who taught it.
      * @param  \DateTimeInterface  $scheduledStartsAt  The meeting's scheduled start.
      * @param  \DateTimeInterface  $scheduledEndsAt  The meeting's scheduled end.
      * @param  ?\DateTimeInterface  $startedAt  When they started, by Start class or a correction; null for not recorded, where the scheduled start stands.
@@ -26,7 +28,7 @@ final readonly class TimeEntry
     public function __construct(
         public PublicId $eventId,
         public PublicId $meetingId,
-        public TimeEntryInstructor $instructor,
+        #[References('person')] public Reference $instructor,
         public \DateTimeInterface $scheduledStartsAt,
         public \DateTimeInterface $scheduledEndsAt,
         public ?\DateTimeInterface $startedAt,

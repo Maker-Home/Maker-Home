@@ -20,8 +20,8 @@ final readonly class MembershipInvitation
      * @param  string  $legalName  The legal name the payer gave.
      * @param  string  $email  The address it was sent to.
      * @param  int  $ageBand  The age the age group the payer invited them in starts at (AGE-2): the date of birth given as they accept is held to it.
-     * @param  PersonSummary|null  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
-     * @param  PlanSummary  $plan  The plan the membership is on today.
+     * @param  Reference|null  $payer  Who pays for the plan. Null where the caller may no longer be given their name: the invitation's link, once it is answered.
+     * @param  Reference  $plan  The plan the membership is on today.
      * @param  MembershipInvitationState|string  $state  Where it stands now.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out unanswered.
      * @param  \DateTimeImmutable  $createdAt  When it was first sent.
@@ -34,8 +34,8 @@ final readonly class MembershipInvitation
         public string $legalName,
         public string $email,
         public int $ageBand,
-        public ?PersonSummary $payer,
-        public PlanSummary $plan,
+        public ?Reference $payer,
+        public Reference $plan,
         public MembershipInvitationState|string $state,
         public \DateTimeImmutable $expiresAt,
         public \DateTimeImmutable $createdAt,
@@ -58,8 +58,8 @@ final readonly class MembershipInvitation
             legalName: Decode::asString(Decode::field($data, 'legalName')),
             email: Decode::asString(Decode::field($data, 'email')),
             ageBand: Decode::asInt(Decode::field($data, 'ageBand')),
-            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
-            plan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
+            payer: (Decode::field($data, 'payer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            plan: Reference::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
             state: Decode::caseOrValue(MembershipInvitationState::class, Decode::asString(Decode::field($data, 'state'))),
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),

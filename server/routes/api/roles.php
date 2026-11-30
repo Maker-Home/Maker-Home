@@ -125,7 +125,7 @@ Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::cl
     RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::class, '__invoke'])->middleware([
-    CheckPermission::allPermissions(namingPerson: []),
+    CheckPermission::allPermissions(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -133,7 +133,7 @@ Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::clas
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::get('/people/{personId}/permissions', [ListPersonPermissions::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'role', alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(resource: 'role', alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

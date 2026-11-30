@@ -137,7 +137,7 @@ final readonly class ShowHouseholdPerson
             if (! $registration->mayCancel || $registration->state === RegistrationState::AwaitingPayment || ($registration->registeredBy->id ?? null) !== $ownId) {
                 continue;
             }
-            $event = $events[$registration->eventId] ??= $this->api->readEvent($registration->eventId);
+            $event = $events[$registration->event->id] ??= $this->api->readEvent($registration->event->id);
             if ($event instanceof Refusal || $event->terms === null) {
                 continue;
             }

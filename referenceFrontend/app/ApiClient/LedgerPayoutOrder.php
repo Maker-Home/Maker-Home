@@ -16,7 +16,7 @@ final readonly class LedgerPayoutOrder
      *
      * @param  string  $id  The order's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $payer  The person whose credit is paid out, named whole.
+     * @param  Reference  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
      * @param  LedgerOutsideMethod|string  $method  How it is paid.
      * @param  string|null  $note  The note; null for none.
@@ -24,14 +24,14 @@ final readonly class LedgerPayoutOrder
      * @param  \DateTimeImmutable  $orderedAt  When it was ordered.
      * @param  \DateTimeImmutable|null  $confirmedAt  When it was confirmed as made; null while it waits.
      * @param  string|null  $orderedByPersonId  The admin who ordered it; null where an integration key did.
-     * @param  string|null  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $orderedByIntegrationKey  The integration key that ordered it, where a key did; null where a person did.
      * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits, and where an integration key did.
-     * @param  string|null  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person did, and while it waits. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $confirmedByIntegrationKey  The integration key that confirmed it, where a key did; null where a person did, and while it waits.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $payer,
+        public Reference $payer,
         public Money $amount,
         public LedgerOutsideMethod|string $method,
         public ?string $note,
@@ -39,9 +39,9 @@ final readonly class LedgerPayoutOrder
         public \DateTimeImmutable $orderedAt,
         public ?\DateTimeImmutable $confirmedAt,
         public ?string $orderedByPersonId,
-        public ?string $orderedByIntegrationKeyId,
+        public ?Reference $orderedByIntegrationKey,
         public ?string $confirmedByPersonId,
-        public ?string $confirmedByIntegrationKeyId,
+        public ?Reference $confirmedByIntegrationKey,
     ) {}
 
     /**
@@ -56,7 +56,7 @@ final readonly class LedgerPayoutOrder
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
@@ -64,9 +64,9 @@ final readonly class LedgerPayoutOrder
             orderedAt: Decode::asMoment(Decode::field($data, 'orderedAt')),
             confirmedAt: (Decode::field($data, 'confirmedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'confirmedAt')),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
-            orderedByIntegrationKeyId: ($data['orderedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['orderedByIntegrationKeyId'] ?? null),
+            orderedByIntegrationKey: ($data['orderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['orderedByIntegrationKey'] ?? null)),
             confirmedByPersonId: ($data['confirmedByPersonId'] ?? null) === null ? null : Decode::asString($data['confirmedByPersonId'] ?? null),
-            confirmedByIntegrationKeyId: ($data['confirmedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['confirmedByIntegrationKeyId'] ?? null),
+            confirmedByIntegrationKey: ($data['confirmedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['confirmedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -88,9 +88,9 @@ final readonly class LedgerPayoutOrder
         $fields['orderedAt'] = Decode::moment($this->orderedAt);
         $fields['confirmedAt'] = $this->confirmedAt === null ? null : Decode::moment($this->confirmedAt);
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
-        $fields['orderedByIntegrationKeyId'] = $this->orderedByIntegrationKeyId;
+        $fields['orderedByIntegrationKey'] = $this->orderedByIntegrationKey === null ? null : $this->orderedByIntegrationKey->toArray();
         $fields['confirmedByPersonId'] = $this->confirmedByPersonId;
-        $fields['confirmedByIntegrationKeyId'] = $this->confirmedByIntegrationKeyId;
+        $fields['confirmedByIntegrationKey'] = $this->confirmedByIntegrationKey === null ? null : $this->confirmedByIntegrationKey->toArray();
 
         return $fields;
     }

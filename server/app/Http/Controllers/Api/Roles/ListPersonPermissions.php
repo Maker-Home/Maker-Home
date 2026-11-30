@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Api\Roles;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Roles\GivenRoleLimit;
 use App\Http\Resources\Roles\PersonPermission;
 use App\Http\Resources\Roles\PersonPermissionList;
-use App\Http\Resources\Roles\RoleSummary;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -65,7 +65,7 @@ final readonly class ListPersonPermissions
         foreach (Permission::cases() as $permission) {
             $standing = in_array($permission, $byStanding, true);
             if ($held->gives($permission)) {
-                $rows[] = [$permission, array_map(RoleSummary::of(...), $held->rolesGiving($permission)), self::certificationsEverywhere($held, $permission), [], $standing];
+                $rows[] = [$permission, array_map(Reference::of(...), $held->rolesGiving($permission)), self::certificationsEverywhere($held, $permission), [], $standing];
 
                 continue;
             }
@@ -78,7 +78,7 @@ final readonly class ListPersonPermissions
         if ($page instanceof Refusal) {
             return $page;
         }
-        /** @var list<array{0: Permission, 1: list<RoleSummary>, 2: list<CertificationGiven>, 3: list<GivenRoleLimit>, 4: bool}> $items */
+        /** @var list<array{0: Permission, 1: list<Reference>, 2: list<CertificationGiven>, 3: list<GivenRoleLimit>, 4: bool}> $items */
         $items = $page->items;
         $certifications = $this->certifications->of(array_map(static fn (array $row): array => $row[2], $items), Caller::of($request));
         $answers = [];
@@ -132,14 +132,14 @@ final readonly class ListPersonPermissions
      * role's.
      *
      * @param  list<LimitedGiving>  $limited  The limited holdings.
-     * @return list<RoleSummary>
+     * @return list<Reference>
      */
     private static function rolesOf(array $limited): array
     {
         $roles = [];
         foreach ($limited as $giving) {
             if ($giving->source instanceof Role) {
-                $roles[$giving->source->id] ??= RoleSummary::of($giving->source);
+                $roles[$giving->source->id] ??= Reference::of($giving->source);
             }
         }
 

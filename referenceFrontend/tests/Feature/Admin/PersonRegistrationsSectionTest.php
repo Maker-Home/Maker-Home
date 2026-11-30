@@ -175,7 +175,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
 
         return [
             'id' => $id,
-            'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'eventId' => self::EVENT, 'eventTitle' => $title, 'eventStartsAt' => self::at('+7 days'), 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'event' => ['id' => self::EVENT, 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => $title], 'eventStartsAt' => self::at('+7 days'), 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => self::at('-7 days'), 'confirmedAt' => self::at('-7 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'mayCancelUntil' => self::at('+7 days'), 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
@@ -192,7 +192,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     {
         return [
             'etag' => '"r61613610e43cd7f80badec4c5e3376b2"',
-            'registration' => ['id' => 'RegRegRegRegRegRegReg9', 'etag' => '"re47f09635c75f3888a7aa9ea5fd5f09b"', 'eventId' => self::EVENT, 'eventTitle' => 'Wood shop', 'endsOn' => self::on('-10 days')],
+            'registration' => ['id' => 'RegRegRegRegRegRegReg9', 'etag' => '"re47f09635c75f3888a7aa9ea5fd5f09b"', 'event' => ['id' => self::EVENT, 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => 'Wood shop'], 'endsOn' => self::on('-10 days')],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null],
             'noShowExcuse' => null, 'block' => null,
         ];

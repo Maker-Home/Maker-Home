@@ -12,11 +12,11 @@ use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
 use App\Http\Resources\Areas\AreaHoursAbove;
 use App\Http\Resources\Areas\AreaRequirement as AreaRequirementAnswer;
-use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Areas\PlaceAgeLine;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Hours\HoursPeriod;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Tools\Tool as ToolAnswer;
 use App\Http\Resources\Tools\ToolYours;
 use App\Models\Areas\Area;
@@ -141,7 +141,7 @@ final readonly class PlaceAnswers
         $above = [];
         foreach (array_slice($chain->areas, 1) as $each) {
             if (isset($hours[$each->id])) {
-                $above[] = new AreaHoursAbove(new AreaSummary($each->publicId(), $each->name), HoursPeriod::list($hours[$each->id]));
+                $above[] = new AreaHoursAbove(Reference::of($each), HoursPeriod::list($hours[$each->id]));
             }
         }
 
@@ -183,7 +183,7 @@ final readonly class PlaceAnswers
                 $each->requirement->type,
                 // A requirement names an agreement, never a link, so there is no address to give.
                 $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false),
-                $each->areaKey === $own ? null : AreaSummary::of($byKey[$each->areaKey] ?? null),
+                $each->areaKey === $own ? null : Reference::ofAny($byKey[$each->areaKey] ?? null),
             );
         }, $listed);
     }

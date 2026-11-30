@@ -180,17 +180,17 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertIsArray($items);
         $this->assertSame([$readers['own']['id'], $readers['room tool']['id']], array_map(static fn (array $item): string => (string) $item['hardware']['id'], $items));
         $this->assertSame([$own, $roomTool], [$items[0]['area']['id'], $items[1]['tool']['id']]);
-        $this->assertSame([null, null], [$items[0]['person'], $items[1]['person']], 'A steward who may not see names is given none.');
+        $this->assertSame([$person->public_id, $person->public_id], [$items[0]['person']['id'], $items[1]['person']['id']], 'The person an entry mentions is named to a steward who may not read people.');
 
-        foreach (['areaId' => [$sibling, 'access.area.view'], 'toolId' => [$loneTool, 'access.tool.view'], 'hardwareId' => [$readers['building']['id'], 'access.hardware.view', 'access.hardwareRelease.view']] as $field => [$id, $permission]) {
+        foreach (['areaId' => $sibling, 'toolId' => $loneTool, 'hardwareId' => $readers['building']['id']] as $field => $id) {
             $hidden = $this->list($field.'='.$id, $steward['headers']);
-            $hidden->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
-            $this->assertSame($hidden->getContent(), $this->list($field.'='.$this->ids->next()->value, $steward['headers'])->getContent(), "A {$field} the steward may not see is refused as one that names nothing.");
+            $this->assertSame([], $this->ids($hidden), "A {$field} beyond the steward's limit keeps nothing.");
+            $this->assertSame($hidden->json('items'), $this->list($field.'='.$this->ids->next()->value, $steward['headers'])->assertStatus(200)->json('items'), "A {$field} beyond the limit is answered as one that names nothing.");
         }
         $this->assertCount(1, $this->ids($this->list('toolId='.$roomTool, $steward['headers'])), 'A tool of their own area is filtered by.');
-        $this->list('areaId='.$building, $steward['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.area.view');
+        $this->assertSame([], $this->ids($this->list('areaId='.$building, $steward['headers'])), 'An area above their own keeps nothing.');
         $this->assertCount(2, $this->ids($this->list('areaId='.$own, $steward['headers'])), 'Their own area is filtered by, and no wider than the limit.');
-        $this->assertSame([], $this->ids($this->list('personId='.$person->public_id, $steward['headers'])), 'A person whose name the steward may not see is filtered as nobody.');
+        $this->assertCount(2, $this->ids($this->list('personId='.$person->public_id, $steward['headers'])), 'A filter on a person narrows the entries the steward reads.');
         $this->assertCount(6, $this->ids($this->list('personId='.$person->public_id, $admin['headers'])));
     }
 
@@ -321,10 +321,10 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'Looking up oneself is not recorded.');
         $steward = $this->admin(self::everyPermissionOf([Area::Access]));
         $this->list('personId='.$person->public_id, $steward['headers'])->assertStatus(200);
-        $this->assertSame($before + 1, $this->readsOf($person), 'A person whose name the caller may not see is looked up as nobody, and nothing is recorded.');
+        $this->assertSame($before + 2, $this->readsOf($person), 'A filter on a person narrows the entries a caller who may not read people reads, and the look-up is recorded as for anyone.');
     }
 
-    public function test_the_place_and_the_hardware_are_held_back_from_a_caller_who_may_not_see_them(): void
+    public function test_the_place_and_the_hardware_are_named_to_a_caller_who_may_not_read_them(): void
     {
         $admin = $this->recordReader();
         $areaId = $this->area($admin['headers']);
@@ -339,14 +339,17 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
 
         $held = $this->list('personId='.$person->public_id, $admin['headers'])->json('items');
-        foreach (['areaId' => [$areaId, 'access.area.view'], 'toolId' => [$toolId, 'access.tool.view'], 'hardwareId' => [$atTool['id'], 'access.hardware.view', 'access.hardwareRelease.view']] as $field => [$id, $permission]) {
-            $this->list($field.'='.$id, $admin['headers'])->assertStatus(403)->assertJsonPath('error.permission', $permission);
+        // Held within limits that reach none of them, a filter by one keeps nothing; held nowhere, it is refused (ListFilterRefusalsTest).
+        foreach (['areaId' => $areaId, 'toolId' => $toolId, 'hardwareId' => $atTool['id']] as $field => $id) {
+            $this->assertSame([], $this->ids($this->list($field.'='.$id, $admin['headers'])), "A {$field} the caller does not reach keeps nothing.");
         }
 
         $this->assertIsArray($held);
         $this->assertCount(2, $held, 'The record\'s own permission is held for every record.');
         foreach ($held as $item) {
-            $this->assertSame([null, null, null], [$item['tool'], $item['area'], $item['hardware']], 'No access.tool.view, access.area.view or access.hardware.view.');
+            // A mention is a reference given with the entry, whoever may read the record it names.
+            $this->assertNotNull($item['tool'] ?? $item['area'], 'The tool or the area is named without access.tool.view or access.area.view.');
+            $this->assertNotNull($item['hardware'], 'The hardware is named without access.hardware.view.');
             $this->assertNotNull($item['person']);
         }
     }

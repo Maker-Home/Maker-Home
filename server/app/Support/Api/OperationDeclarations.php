@@ -37,6 +37,7 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\Permissions\PersonReads;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\SecretInput;
@@ -68,7 +69,10 @@ use Illuminate\Validation\Rules\In;
  * be answered at all: that is read
  * from the return type of its controller, and never marked. An operation whose answer is not one
  * person's record, a list of a person's records or an answer with no body, says so with
- * `namingPerson` beside its permission's form, and a caller must see the name of the person its path names.
+ * `addressesPerson` beside its permission's form, with the private classes of that person it needs besides, and a
+ * caller must reach the person its path names as the list of people does ({@see PersonReads}).
+ * A record of a person that the path names is read by its own permission alone; only a private class the
+ * operation needs of its person is asked of it besides.
  *
  * Two more declarations are made where they apply, each a middleware that takes no value (API-10, API-13).
  * First-party only ({@see self::FIRST_PARTY_ONLY}) says that only a first-party frontend's marked key may
@@ -244,7 +248,7 @@ final readonly class OperationDeclarations
             $found['reauthentication'],
             $found['scopes'],
             $found['takesIdempotencyKey'],
-            $found['refusals'],
+            $this->namesInputRecords($route) && ! in_array(RefusalCode::UnknownReference, $found['refusals'], true) ? [...$found['refusals'], RefusalCode::UnknownReference] : $found['refusals'],
             $found['answerStatus'],
             $found['ownRecordsOnly'],
             $found['namesPathPerson'] || $found['pathPersonClasses'] !== [],
@@ -267,6 +271,28 @@ final readonly class OperationDeclarations
             $found['heldInGoodStanding'],
             $found['alsoAsksBuiltIn'],
         );
+    }
+
+    /**
+     * Whether the step that resolves the input's ids can answer an operation `unknownReference`: it takes a body
+     * whose fields name a record by a key the one table lists ({@see InputIdNames}), at any depth.
+     *
+     * @param  Route  $route  The operation's route.
+     */
+    private function namesInputRecords(Route $route): bool
+    {
+        $request = $this->formRequestOf((string) $route->getControllerClass());
+        if ($request === null || ! is_a($request, ApiRequest::class, true) || in_array($route->methods()[0], ['GET', 'HEAD'], true)) {
+            return false;
+        }
+        foreach (array_keys((new \ReflectionClass($request))->newInstance()->rules()) as $field) {
+            $parts = explode('.', (string) preg_replace('/(\.\*)+$/', '', (string) $field));
+            if (InputIdNames::parameterOf((string) end($parts)) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -341,7 +367,7 @@ final readonly class OperationDeclarations
             $found['problems'][] = 'takes the step '.(is_string($excluded) ? $excluded : get_debug_type($excluded)).' off its route, where no operation leaves out a step of the layer';
         }
         // One whose own code asks each record, and whose path names a person, is about that person: the
-        // step for records asks of the person only that the caller sees their name (PRM-5, R129).
+        // step for records asks of the person only that the caller reaches them, as reading a person asks (PRM-5, PRM-15).
         if ($found['asksEachRecord'] && in_array(self::PERSON_PARAMETER, $route->parameterNames(), true)) {
             $found['namesPathPerson'] = true;
         }
@@ -355,10 +381,12 @@ final readonly class OperationDeclarations
                 $derived[$needed->value] = $needed;
             }
         }
-        if ($found['namesPathPerson'] && $derived !== []) {
+        if ($found['namesPathPerson'] && $namedClasses !== [] && $derived !== []) {
             $found['problems'][] = 'declares that it names the person its path names, which its answer, one person\'s record, says already';
         }
-        $found['pathPersonClasses'] = $found['namesPathPerson'] ? ($namedClasses === [] ? [VisibilityClass::Name] : $namedClasses) : array_values($derived);
+        // One that answers a person's record and is given its path's person addresses that person, whatever classes it asks.
+        $found['namesPathPerson'] = $found['namesPathPerson'] || ($answered !== [] && in_array(self::PERSON_PARAMETER, $route->parameterNames(), true));
+        $found['pathPersonClasses'] = $namedClasses !== [] ? $namedClasses : array_values($derived);
         $public = $found['permissionDeclared'] && $found['permissionKey'] === null;
         if ($found['permissionDeclared'] && $found['scopes'] !== null && $public !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
@@ -762,7 +790,7 @@ final readonly class OperationDeclarations
             $problems[] = 'declares inGoodStanding beside onlyFor, which asks nothing a role is given: built in alone, good standing is named among onlyFor';
         }
         $problems = [...$problems, ...self::reachProblems($route, $form, fn (string $uri): array => $this->routePermission->resourcesNamedAt($uri))];
-        $classes = $form->has(PermissionRoute::NAMING_PERSON) ? $this->many(VisibilityClass::class, $form->part(PermissionRoute::NAMING_PERSON), 'visibility class', $problems) : [];
+        $classes = $form->has(PermissionRoute::ADDRESSES_PERSON) ? $this->many(VisibilityClass::class, array_values(array_diff($form->part(PermissionRoute::ADDRESSES_PERSON), [PermissionRoute::MARKED])), 'visibility class', $problems) : [];
         try {
             $key = $this->routePermission->keyOf($route->methods()[0], $route->uri(), (string) $route->getControllerClass(), $form);
         } catch (\LogicException $failure) {
@@ -776,7 +804,7 @@ final readonly class OperationDeclarations
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }
 
-        return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::NAMING_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding()];
+        return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::ADDRESSES_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding()];
     }
 
     /**

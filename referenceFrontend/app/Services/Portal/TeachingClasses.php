@@ -136,11 +136,11 @@ final class TeachingClasses implements PooledReader
         }
         $now = $this->now();
         $today = $now->setTimezone($this->organization->zone());
-        $back = $this->api->listEvents($today->modify('-'.self::DAYS.' days')->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->personId, limit: self::MOST);
+        $back = $this->api->listEvents($today->modify('-'.self::DAYS.' days')->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
         if ($back instanceof Refusal) {
             return $this->refusals->forPerson($back, 'listEvents');
         }
-        $ahead = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->personId, limit: self::MOST);
+        $ahead = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
         if ($ahead instanceof Refusal) {
             return $this->refusals->forPerson($ahead, 'listEvents');
         }
@@ -187,7 +187,7 @@ final class TeachingClasses implements PooledReader
     {
         $day = $this->now()->setTimezone($this->organization->zone())->format('Y-m-d');
 
-        return $this->todayAsked ??= $this->pool->listEvents($day, $day, instructorId: $token->personId, limit: self::MOST);
+        return $this->todayAsked ??= $this->pool->listEvents($day, $day, instructorId: $token->person->id, limit: self::MOST);
     }
 
     /**

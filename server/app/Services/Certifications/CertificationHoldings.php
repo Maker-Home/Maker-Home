@@ -19,6 +19,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RowsReach;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -613,22 +614,21 @@ final readonly class CertificationHoldings
     }
 
     /**
-     * One page of the holdings a caller reaches, revoked ones included, by the holder's name, of the
-     * holders a caller may be shown: the others are left out before the page is cut, so neither a count
-     * nor an empty page tells of them.
+     * One page of the holdings a caller reaches, revoked ones included, by the holder's name: the others are
+     * left out in the query before the page is cut, so neither a count nor an empty page tells of them.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
-     * @param  \Closure(list<Person>): list<Person>  $shown  Of every holder found, those the page may show.
+     * @param  RowsReach  $rows  The rows the caller reaches by the list's permission ({@see listQuery()}).
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, \Closure $shown, ?string $carries = null): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, RowsReach $rows, ?string $carries = null): Page|Refusal
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $this->listQuery($reach, $certification, $state, $this->days->today(), $shown, $carries);
+        $ordered = $this->listQuery($reach, $certification, $state, $this->days->today(), $rows, $carries);
 
         /** @var Page<CertificationHolding>|Refusal */
         return $this->pager->page($ordered, $page);
@@ -643,17 +643,19 @@ final readonly class CertificationHoldings
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so on the day; null for any.
      * @param  string  $day  The day a state is asked about, `Y-m-d`.
-     * @param  ?\Closure(list<Person>): list<Person>  $shown  Of every holder found, those that may be kept; null for every holder.
+     * @param  ?RowsReach  $rows  The rows a caller reaches by the list's permission, which keeps a holding of a certification under a course's limit to that course's students, both together (PRM-5); null for every holding the certifications reached give.
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Builder<CertificationHolding>
      */
-    public function listQuery(?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, string $day, ?\Closure $shown, ?string $carries = null): Builder
+    public function listQuery(?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, string $day, ?RowsReach $rows, ?string $carries = null): Builder
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->join('people', 'people.id', '=', 'certification_holdings.person_id')
             ->select(['certification_holdings.*', 'people.display_name']);
-        if ($reach !== null) {
+        if ($rows !== null && ! $rows->every) {
+            self::keepReached($query->getQuery(), $reach, $rows);
+        } elseif ($reach !== null) {
             $reach->keep($query->getQuery(), 'certifications');
         }
         if ($certification !== null) {
@@ -666,12 +668,36 @@ final readonly class CertificationHoldings
         if ($carries !== null) {
             $query->whereRaw($carries);
         }
-        if ($shown !== null) {
-            $holders = Person::query()->whereIn('id', (clone $query)->getQuery()->reorder()->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
-            $query->whereIn('certification_holdings.person_id', array_map(static fn (Person $holder): int => $holder->id, $shown(array_values($holders))));
-        }
 
         return $query->orderBy('people.display_name')->orderBy('certification_holdings.id');
+    }
+
+    /**
+     * Keep a query of holdings to those a caller reaches who does not reach every one (PRM-5): a holding of a
+     * certification under an area of their limits; one of a certification a limited course grants or
+     * refreshes only where its holder is that course's student, both together; and their own, where the
+     * list gives them.
+     *
+     * @param  QueryBuilder  $query  The query, which joins `certifications`; changed in place.
+     * @param  ?CertificationReach  $reach  The certifications the caller's limits reach.
+     * @param  RowsReach  $rows  The rows the caller reaches.
+     */
+    private static function keepReached(QueryBuilder $query, ?CertificationReach $reach, RowsReach $rows): void
+    {
+        $query->where(static function (QueryBuilder $reached) use ($reach, $rows): void {
+            $reached->whereRaw('false');
+            if ($reach !== null && $reach->areaKeys !== []) {
+                $reached->orWhereIn('certifications.area_id', $reach->areaKeys);
+            }
+            foreach ($rows->students as $courseKey => $students) {
+                $reached->orWhere(static fn (QueryBuilder $one): QueryBuilder => $one
+                    ->where(static fn (QueryBuilder $course): QueryBuilder => $course->where('certifications.course_id', $courseKey)->orWhere('certifications.refresher_course_id', $courseKey))
+                    ->whereIn('certification_holdings.person_id', $students));
+            }
+            if ($rows->own !== []) {
+                $reached->orWhereIn('certification_holdings.person_id', $rows->own);
+            }
+        });
     }
 
     /**

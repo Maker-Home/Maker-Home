@@ -6,8 +6,9 @@ namespace App\Http\Resources\BillingSwitch;
 
 use App\Enums\BillingSwitch\SourceRenewal;
 use App\Enums\Memberships\MembershipBiller;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 
 /**
  * One membership on the list of the move off the import source (docs/design.md MIG-16, MIG-17, MIG-14):
@@ -20,7 +21,7 @@ final readonly class BillerSwitch
 {
     /**
      * @param  MembershipSummary  $membership  The membership.
-     * @param  PersonSummary  $payer  Who pays for it: the household's payer for a household's membership.
+     * @param  Reference  $payer  Who pays for it: the household's payer for a household's membership.
      * @param  MembershipBiller  $billedBy  Who bills it now.
      * @param  ?string  $paidThrough  The last day it is paid for, `Y-m-d`; null for none.
      * @param  ?\DateTimeImmutable  $lastBroughtAt  When the source last brought it; null for never.
@@ -37,7 +38,7 @@ final readonly class BillerSwitch
      */
     public function __construct(
         public MembershipSummary $membership,
-        public PersonSummary $payer,
+        #[References('person')] public Reference $payer,
         public MembershipBiller $billedBy,
         public ?string $paidThrough,
         public ?\DateTimeImmutable $lastBroughtAt,

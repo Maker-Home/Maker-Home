@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
@@ -20,6 +21,7 @@ use App\Support\Memberships\Money;
 #[Describes(PreviewItemTakeRequest::PRICE_WORDS, field: 'itemPriceId')]
 #[Describes(PreviewItemTakeRequest::AMOUNT_WORDS, field: 'amount')]
 #[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[PartOf('itemPriceId', 'itemId')]
 final class PreviewItemTakeRequest extends ApiRequest
 {
     /** What the contract says of the price. */

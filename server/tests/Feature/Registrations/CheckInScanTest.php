@@ -240,7 +240,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->assertSame(0, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Nobody is checked in.');
     }
 
-    public function test_a_caller_who_takes_attendance_and_is_not_shown_the_person_is_answered_as_for_nobody(): void
+    public function test_a_caller_who_takes_attendance_and_reads_the_roster_checks_in_whoever_is_registered_whatever_they_may_see_of_them(): void
     {
         $event = $this->eventWithAgeLines([], $this->at(3));
         $teacher = $this->teacherOf($event);
@@ -258,20 +258,16 @@ final class CheckInScanTest extends AttendanceTestCase
         $answers = [
             $this->scan($event, $this->codeOf($this->phoneOf($member), $member), $meeting->public_id, $blind),
             $this->scan($event, $this->passOf($guest), $meeting->public_id, $blind),
-            $this->scan($event, $this->codeOf($this->phoneOf($arrived), $arrived), $meeting->public_id, $blind),
         ];
 
         foreach ($answers as $answer) {
-            $answer->assertStatus(422)->assertJsonPath('error.code', 'notRegistered');
-            foreach ([$member, $arrived] as $named) {
-                $this->assertStringNotContainsString($named->display_name, (string) $answer->getContent());
-            }
-            $this->assertStringNotContainsString('Sample Guest One', (string) $answer->getContent());
+            $answer->assertStatus(201);
         }
-        $this->assertSame(1, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Only the tap checked anyone in.');
+        $this->assertSame(['Sample Guest One'], [$answers[1]->json('person.name')], 'A check-in names its person to a reader of the roster.');
+        $this->assertSame(3, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Each is checked in, beside the tap.');
     }
 
-    public function test_a_kept_answer_is_served_again_only_while_its_person_is_still_shown(): void
+    public function test_a_kept_answer_is_served_again_only_while_the_caller_may_still_check_people_in(): void
     {
         $event = $this->eventWithAgeLines([], $this->at(3));
         $this->teacherOf($event);
@@ -291,11 +287,12 @@ final class CheckInScanTest extends AttendanceTestCase
         $first = $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(201)->assertJsonPath('person.name', 'Sample Guest One');
         $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(201);
         $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(201)->assertJsonPath('id', $first->json('id'));
-        $view = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->orderByDesc('id')->firstOrFail();
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($view, ActedBy::system()));
+        foreach ($this->stored(RoleGrant::class)->where('person_id', $admin->id)->get() as $grant) {
+            $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
+        }
 
-        $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(422)->assertJsonPath('error.code', 'notRegistered');
-        $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_pass_of_a_class_the_caller_may_not_read_names_no_class(): void
@@ -393,7 +390,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->scan($event, $this->codeOf($old, $revoked), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'enrollmentRevoked');
         $this->scan($event, $this->codeOf($phone, $waiting, 2), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
             ->assertJsonPath('error.message', 'This person is on the waiting list for this class and holds no seat.');
-        $this->scan($event, $this->codeOf($phone, $waiting), $meeting->public_id, $blind)->assertStatus(422)->assertJsonPath('error.code', 'notRegistered');
+        $this->scan($event, $this->codeOf($phone, $waiting), $meeting->public_id, $blind)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
     }
 
     public function test_a_check_in_by_badge_leaves_the_notice_of_a_new_phone_for_the_next_badge_in_at_a_reader(): void

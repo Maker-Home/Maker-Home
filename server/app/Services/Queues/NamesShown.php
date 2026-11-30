@@ -8,8 +8,8 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
+use App\Services\Permissions\HoldingNames;
 use App\Support\Api\Caller;
 use App\Support\Permissions\ToldClasses;
 use App\Support\Queues\QueueFact;
@@ -25,33 +25,32 @@ use App\Support\Queues\QueueItemFactsShown;
  * the classes its queue declares ({@see QueueKey::tells()}); any other caller is not given the item at
  * all, so the person on an item that is given is always shown. That is the rule the permission function
  * asks of an item a path names ({@see ToldClasses}), so an item not given in a list is not found by its
- * id either. Of the other people an item names, who took it and who wrote its notes, each is named only
- * to a caller who may see their name.
+ * id either. A queue that tells nothing private of its person gives every item to whoever holds the queue. The
+ * other people an item names, who took it and who wrote its notes, are mentions ({@see HoldingNames}).
  */
 final readonly class NamesShown
 {
     /**
      * @param  PermissionAnswer  $permissions  Says which classes the caller sees.
      * @param  VisibleClassesOfMany  $many  Says it for many people at once.
+     * @param  HoldingNames  $names  Whom a caller is told of where an item mentions a person.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private VisibleClassesOfMany $many,
+        private HoldingNames $names,
     ) {}
 
     /**
-     * Whether a caller may see a person's name.
+     * Whether a caller is told of a person an item mentions, who took it or wrote a note: the one rule of a
+     * mention ({@see HoldingNames}).
      *
      * @param  Caller  $caller  Who is calling.
      * @return \Closure(Person): bool
      */
     public function for(Caller $caller): \Closure
     {
-        $known = [];
-
-        return function (Person $person) use ($caller, &$known): bool {
-            return $known[$person->public_id] ??= in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true);
-        };
+        return $this->names->shownTo($caller);
     }
 
     /**

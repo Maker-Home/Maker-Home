@@ -16,7 +16,7 @@
     <x-modal-page :title="ShowDeclineChangeRequest::TITLE" id="declineChangeRequest" testid="declineForm" save="Decline"
                   :back="route('admin.events.changeRequests.show', $at)" :action="route('admin.events.changeRequests.decline.send', $at)"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $asked->etag)">
-        <x-slot:line>{{ $asked->event->title }}</x-slot:line>
+        <x-slot:line>{{ $asked->event->name }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
     </x-modal-page>

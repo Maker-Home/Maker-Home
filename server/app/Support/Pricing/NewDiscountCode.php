@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Models\People\Person;
 use App\Support\Memberships\Money;
 
 /**
@@ -19,7 +20,7 @@ final readonly class NewDiscountCode
      * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any type but a donation.
      * @param  ?Money  $amountOff  What it takes off a line; null where it takes a share.
      * @param  ?int  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
-     * @param  ?string  $forPersonId  The public id of the one person who may use it; null for anyone.
+     * @param  ?Person  $forPerson  The one person who may use it, as the step that resolves input ids found them; null for anyone.
      * @param  ?int  $usesAllowed  How many uses it has in all; null for no limit.
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
      * @param  ?string  $startsOn  The first day it may be used, `Y-m-d`; null from today.
@@ -31,7 +32,7 @@ final readonly class NewDiscountCode
         public ?InvoiceLineType $lineType,
         public ?Money $amountOff,
         public ?int $shareOffMillionths,
-        public ?string $forPersonId = null,
+        public ?Person $forPerson = null,
         public ?int $usesAllowed = null,
         public ?int $usesPerPerson = null,
         public ?string $startsOn = null,

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Queues;
 
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Queues\QueueItemNoteView;
 
@@ -17,13 +18,13 @@ final readonly class QueueItemNote
 {
     /**
      * @param  PublicId  $id  The note's id.
-     * @param  ?PersonSummary  $by  Who wrote it; null where the caller may not see their name.
+     * @param  ?Reference  $by  Who wrote it; null to a caller not signed in.
      * @param  \DateTimeInterface  $at  When.
      * @param  string  $text  What they wrote.
      */
     public function __construct(
         public PublicId $id,
-        public ?PersonSummary $by,
+        #[References('person')] public ?Reference $by,
         public \DateTimeInterface $at,
         public string $text,
     ) {}
@@ -36,6 +37,6 @@ final readonly class QueueItemNote
      */
     public static function of(QueueItemNoteView $note, \Closure $nameShown): self
     {
-        return new self($note->id, $nameShown($note->by) ? PersonSummary::of($note->by) : null, $note->at, $note->text);
+        return new self($note->id, $nameShown($note->by) ? Reference::of($note->by) : null, $note->at, $note->text);
     }
 }

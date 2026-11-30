@@ -6,6 +6,7 @@ namespace App\Models\Broadcasts;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
@@ -18,6 +19,7 @@ use App\Models\People\WritesMoments;
 use App\Services\Broadcasts\BroadcastBook;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\HoldingLimit;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -58,7 +60,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('broadcasts')]
 #[Fillable(['name', 'subject', 'body', 'short_body', 'by_email', 'by_text', 'by_chat_channel', 'made_by_person_id', 'send_at', 'ordered_by_person_id', 'started_at', 'finished_at', 'canceled_at', 'made_by_integration_key_id', 'ordered_by_integration_key_id'])]
-final class Broadcast extends Model implements AuditedRecord, LimitedRecord
+final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -198,5 +200,23 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

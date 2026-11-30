@@ -16,7 +16,7 @@ final readonly class LegacySubscriptionDifference
      *
      * @param  LegacySubscriptionDifferenceType|string  $type  How they differ.
      * @param  string|null  $legacySubscriptionId  The subscription on record; null where none has the payment company's id.
-     * @param  PersonSummary|null  $person  The person it pays for; null where no subscription on record has the payment company's id.
+     * @param  Reference|null  $person  The person it pays for; null where no subscription on record has the payment company's id.
      * @param  string|null  $companyReference  The payment company's own id for the subscription; null where the record has none.
      * @param  string|null  $payerEmail  The payer's email address: the record's, or else the one the payment company gave with its newest payment; null where neither is known.
      * @param  Money|null  $amountHere  The amount on record, as last seen; null where none is known or none is on record.
@@ -30,7 +30,7 @@ final readonly class LegacySubscriptionDifference
     public function __construct(
         public LegacySubscriptionDifferenceType|string $type,
         public ?string $legacySubscriptionId,
-        public ?PersonSummary $person,
+        public ?Reference $person,
         public ?string $companyReference,
         public ?string $payerEmail,
         public ?Money $amountHere,
@@ -54,7 +54,7 @@ final readonly class LegacySubscriptionDifference
         return new self(
             type: Decode::caseOrValue(LegacySubscriptionDifferenceType::class, Decode::asString(Decode::field($data, 'type'))),
             legacySubscriptionId: (Decode::field($data, 'legacySubscriptionId')) === null ? null : Decode::asString(Decode::field($data, 'legacySubscriptionId')),
-            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             companyReference: (Decode::field($data, 'companyReference')) === null ? null : Decode::asString(Decode::field($data, 'companyReference')),
             payerEmail: (Decode::field($data, 'payerEmail')) === null ? null : Decode::asString(Decode::field($data, 'payerEmail')),
             amountHere: (Decode::field($data, 'amountHere')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amountHere'))),

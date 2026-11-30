@@ -58,19 +58,15 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         $this->assertSame([null, null, false, 0], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('inList'), $nobody->json('totalSize')]);
     }
 
-    public function test_an_invoice_whose_payer_the_caller_may_not_name_is_refused_as_an_id_that_names_nothing_is(): void
+    public function test_an_invoice_is_placed_for_a_caller_who_sees_every_payers_money_and_a_bad_query_is_refused(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [500]);
 
-        $badInput = $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors?undeclared=1", headers: $as);
-        $read = $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors", headers: $as);
-        $unknown = $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value.'/neighbors?undeclared=1', headers: $as);
-
-        $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
-        $this->assertSame($read->getContent(), $badInput->getContent());
-        $this->assertSame($read->getContent(), $unknown->getContent());
+        $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors", headers: $as)->assertStatus(200)->assertJsonPath('inList', true);
+        $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors?undeclared=1", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_the_call_refuses_what_the_list_refuses(): void

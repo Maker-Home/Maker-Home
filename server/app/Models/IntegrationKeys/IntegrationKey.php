@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\IntegrationKeys;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -15,6 +16,7 @@ use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Audit\AuditReference;
 use App\Support\IntegrationKeys\AllowedNetworks;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -56,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('integration_keys')]
 #[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'expires_at', 'heartbeat_interval_seconds', 'made_by_person', 'client_id', 'revoked_at', 'hardware_id', 'allowed_networks'])]
-final class IntegrationKey extends Model implements AuditedRecord
+final class IntegrationKey extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -180,5 +182,23 @@ final class IntegrationKey extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

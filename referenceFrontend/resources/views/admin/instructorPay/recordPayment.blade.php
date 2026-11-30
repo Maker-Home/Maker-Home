@@ -70,7 +70,7 @@
                 @foreach ($lines as $line)
                     <li data-testid="paidLine">
                         <input type="hidden" name="earningIds[]" value="{{ $line->id }}">
-                        {{ $line->event->title }}: {{ EarningWords::amount($line) }}
+                        {{ $line->event->name }}: {{ EarningWords::amount($line) }}
                         @if (isset($lineFaults[$line->id]))
                             <div class="invalid-feedback d-block">{{ $lineFaults[$line->id] }}</div>
                         @endif

@@ -101,8 +101,8 @@ final readonly class ShowBuyItem
         if (! $price instanceof ItemPrice || ($price->price === null && $chosen === null)) {
             throw new NotFoundHttpException;
         }
-        $preview = $this->api->previewItemTake($token->personId, new PreviewItemTakeRequest($itemPriceId, $chosen ?? Omitted::Field));
-        $methods = $this->api->listPersonPaymentMethods($token->personId);
+        $preview = $this->api->previewItemTake($token->person->id, new PreviewItemTakeRequest($itemPriceId, $chosen ?? Omitted::Field));
+        $methods = $this->api->listPersonPaymentMethods($token->person->id);
         $amount = $price->price ?? ($preview instanceof Refusal ? null : new Money((int) $chosen, $preview->total->currency));
         // Save a card is drawn where the press charges a card and none is saved: only then are its ways to pay read.
         $savesCard = ! $preview instanceof Refusal && ! ($preview->freeUnits !== null && $preview->freeUnits <= 0) && $preview->charges && $preview->amountDue->amount > 0

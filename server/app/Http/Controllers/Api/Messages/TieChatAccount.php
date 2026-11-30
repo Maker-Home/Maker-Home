@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Messages;
 
 use App\Contracts\Notifications\ChatAccounts;
+use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Messages\TieChatAccountRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
+use App\Services\Notifications\MessageTransports;
 use App\Services\People\PersonViews;
-use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
+use App\Support\Api\InputRecords;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
@@ -29,12 +31,10 @@ final readonly class TieChatAccount
     /**
      * @param  ChatAccounts  $chatAccounts  The chat accounts.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  RecordPermissions  $records  Asks of the transport what a record of the path is asked.
      */
     public function __construct(
         private ChatAccounts $chatAccounts,
         private PersonViews $views,
-        private RecordPermissions $records,
     ) {}
 
     /**
@@ -42,18 +42,16 @@ final readonly class TieChatAccount
      *
      * @param  TieChatAccountRequest  $request  The transport and the account.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `notFound` for a plugin that is not a chat transport;
+     * @return Person|Refusal A refusal with code `unknownReference` for a plugin that is not a chat transport;
      *                        `chatAccountTaken` for an account another person holds there;
      *                        `chatTransportOff` for a transport that takes no new tie.
      */
     public function __invoke(TieChatAccountRequest $request, PersonRecord $personId): Person|Refusal
     {
-        $plugin = $this->records->fromBody($request, 'pluginId', $request->pluginId());
-        if ($plugin instanceof Refusal) {
-            return $plugin;
-        }
-        if (! $plugin instanceof InstalledPlugin) {
-            return StandardRefusals::notFound();
+        $plugin = InputRecords::of($request)->one('pluginId', InstalledPlugin::class);
+        // A plugin that carries no chat is no transport to tie to, and is answered as a plugin of none.
+        if (! $plugin instanceof InstalledPlugin || $plugin->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatDirectMessage)) {
+            return ResolveInputIds::unknown('pluginId');
         }
         $tied = $this->chatAccounts->tie($personId, $plugin, $request->account(), TiedBy::Hand);
         if ($tied instanceof Refusal) {

@@ -16,15 +16,13 @@ final readonly class RegistrationBlockRegistration
      *
      * @param  string  $id  The registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventTitle  The class's title.
+     * @param  Reference  $event  The class.
      * @param  string|null  $endsOn  The day the class's last meeting ended, where the organization is; null for a class with no meeting.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public string $eventId,
-        public string $eventTitle,
+        public Reference $event,
         public ?string $endsOn,
     ) {}
 
@@ -40,8 +38,7 @@ final readonly class RegistrationBlockRegistration
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             endsOn: (Decode::field($data, 'endsOn')) === null ? null : Decode::asString(Decode::field($data, 'endsOn')),
         );
     }
@@ -56,8 +53,7 @@ final readonly class RegistrationBlockRegistration
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['event'] = $this->event->toArray();
         $fields['endsOn'] = $this->endsOn;
 
         return $fields;

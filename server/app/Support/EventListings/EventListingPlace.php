@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\EventListings;
 
+use App\Contracts\Referable;
 use App\Enums\Integrations\Capability;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
@@ -13,7 +14,7 @@ use App\Support\PublicId;
  * publisher, or a message transport that posts to a shared place. It is named by its plugin's id and its
  * manifest's name, and the core never names which plugin it is (P3).
  */
-final readonly class EventListingPlace
+final readonly class EventListingPlace implements Referable
 {
     /**
      * @param  InstalledPlugin  $plugin  The plugin.
@@ -42,5 +43,23 @@ final readonly class EventListingPlace
     public function isTransport(): bool
     {
         return $this->plugin->manifest->capability === Capability::MessageTransportInterface;
+    }
+
+    /**
+     * The place's id, as a reference names it: its plugin's.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->id();
+    }
+
+    /**
+     * The place's name, as a reference names it: its plugin's manifest's.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name();
     }
 }

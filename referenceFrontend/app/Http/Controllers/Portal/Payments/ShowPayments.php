@@ -155,7 +155,7 @@ final readonly class ShowPayments
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $personId = $token->personId;
+        $personId = $token->person->id;
         $account = $this->api->readAccount($personId);
         $invoices = $this->api->listPersonInvoices($personId, null, self::LIST_LIMIT);
         $payments = $this->api->listPersonPayments($personId, null, self::LIST_LIMIT);

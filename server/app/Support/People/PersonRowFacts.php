@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\People;
 
+use App\Http\Resources\Reference;
 use App\Models\People\ContactPoint;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\People\PersonViews;
-use App\Support\PublicId;
 
 /**
  * What an answer says of one person beyond their standing, read for a whole page of people at once
@@ -33,7 +33,7 @@ final readonly class PersonRowFacts
      * @param  ?Household  $household  The household they are in; null for none.
      * @param  ?Suspension  $suspension  The suspension that holds now; null for none.
      * @param  ?Person  $suspendedBy  The person who made it; null where none did.
-     * @param  ?PublicId  $suspendedByKey  The integration key that made it; null where none did.
+     * @param  ?Reference  $suspendedByKey  The integration key that made it; null where none did.
      */
     public function __construct(
         public ?ContactPoint $messageEmail,
@@ -50,6 +50,6 @@ final readonly class PersonRowFacts
         public ?Household $household,
         public ?Suspension $suspension,
         public ?Person $suspendedBy,
-        public ?PublicId $suspendedByKey,
+        public ?Reference $suspendedByKey,
     ) {}
 }

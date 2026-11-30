@@ -107,7 +107,7 @@ final class ListReportsTest extends ReportsTestCase
         $this->assertCount(2, $this->rows($this->runReport('invoiceList', ['personId' => $payer->public_id], $admin)), 'Today holds both.');
     }
 
-    public function test_a_caller_the_list_refuses_is_refused_the_report_or_given_no_row_of_a_person_it_may_not_see(): void
+    public function test_a_caller_the_list_refuses_is_refused_the_report_and_one_who_sees_every_payers_money_is_given_its_rows(): void
     {
         $payer = $this->people->person();
         $this->ledgerRows->invoice($payer, [700]);
@@ -119,14 +119,11 @@ final class ListReportsTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/reports/paymentList/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.view');
         $this->callOperation('POST', '/api/v1/reports/auditTrail/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'system.auditEntry.view');
 
-        $this->callOperation('GET', '/api/v1/invoices', null, $noNames)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/invoices', null, $noNames)->assertStatus(200);
         foreach (['invoiceList', 'paymentList'] as $key) {
-            $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', ['parameters' => ['personId' => $payer->public_id]], $noNames)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
+            $this->runReport($key, ['personId' => $payer->public_id], $noNames);
         }
-        $response = $this->runReport('invoiceList', [], $noNames);
-        $this->assertSame([], $this->rows($response), 'A row of a payer whose name the caller may not see is left out.');
-        $this->assertStringNotContainsString($payer->display_name, (string) $response->getContent());
+        $this->assertCount(1, $this->rows($this->runReport('invoiceList', ['personId' => $payer->public_id], $noNames)), 'A row is the list\'s own, given by its permissions whoever its payer is.');
     }
 
     public function test_a_filter_the_list_would_refuse_finds_nothing(): void

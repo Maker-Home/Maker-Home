@@ -50,13 +50,14 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', $body, [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
         $fresh = 'fresh'.bin2hex(random_bytes(4));
 
-        $this->callOperation('POST', '/api/v1/profileFields', ['key' => $fresh, 'name' => 'No key', 'type' => 'text', 'visibility' => 'name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $send(['key' => $taken->key, 'name' => 'Again', 'type' => 'text', 'visibility' => 'name'])->assertStatus(400)->assertJsonPath('error.fields.key', 'You can\'t use this key. A field has it already, or had it before it was deleted.');
-        $send(['key' => $retired->key, 'name' => 'Again', 'type' => 'text', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
+        $this->callOperation('POST', '/api/v1/profileFields', ['key' => $fresh, 'name' => 'No key', 'type' => 'text', 'visibility' => 'profile'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $send(['key' => $taken->key, 'name' => 'Again', 'type' => 'text', 'visibility' => 'profile'])->assertStatus(400)->assertJsonPath('error.fields.key', 'You can\'t use this key. A field has it already, or had it before it was deleted.');
+        $send(['key' => $retired->key, 'name' => 'Again', 'type' => 'text', 'visibility' => 'profile'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
         $send(['key' => $fresh, 'name' => 'Notes', 'type' => 'text', 'visibility' => 'admin', 'inWebsiteDirectory' => true])->assertStatus(400)->assertJsonPath('error.fields.inWebsiteDirectory', 'You can\'t show a field only admins see in the website directory.');
         $send(['key' => $fresh, 'name' => 'Odd', 'type' => 'text', 'visibility' => 'roles'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
-        $send(['key' => $fresh, 'name' => 'No type', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
-        $send(['key' => $fresh, 'name' => 'Extra', 'type' => 'text', 'visibility' => 'name', 'required' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
+        $send(['key' => $fresh, 'name' => 'Pronouns', 'type' => 'text', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+        $send(['key' => $fresh, 'name' => 'No type', 'visibility' => 'profile'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $send(['key' => $fresh, 'name' => 'Extra', 'type' => 'text', 'visibility' => 'profile', 'required' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
 
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', $fresh)->count());
     }
@@ -86,7 +87,6 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_the_fields_only_admins_see_are_listed_only_to_who_sees_that_class_of_everyone_or_manages_the_fields(): void
     {
-        $shared = $this->field(ProfileFieldVisibility::Name);
         $private = $this->field(ProfileFieldVisibility::Profile);
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
         [, $member] = $this->member();
@@ -95,7 +95,6 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
         foreach (['nobody' => [], 'a member' => $member] as $who => $as) {
             $keys = $this->listed($as);
-            $this->assertContains($shared->key, $keys, "{$who} reads the fields of the name's class.");
             $this->assertContains($private->key, $keys, "{$who} reads the fields of the profile's class.");
             $this->assertNotContains($notes->key, $keys, "{$who} is not told what admins record about members.");
         }
@@ -114,13 +113,10 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->setValue($person, $notes, 'An admin note');
         $this->setValue($person, $skills, 'Welding');
 
-        foreach (['name', 'profile'] as $wider) {
-            $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => $wider], $this->withRowTagOf('/api/v1/profileFields', 'key', $notes->key, $as))->assertStatus(400)
-                ->assertJsonPath('error.fields.visibility', 'You can\'t show this field to more people while people have values for it. Delete it and make a new field.');
-        }
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $skills->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => 'profile'], $this->withRowTagOf('/api/v1/profileFields', 'key', $notes->key, $as))->assertStatus(400)
+            ->assertJsonPath('error.fields.visibility', 'You can\'t show this field to more people while people have values for it. Delete it and make a new field.');
         $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'admin', 'inWebsiteDirectory' => false], $this->withRowTagOf('/api/v1/profileFields', 'key', $skills->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'admin');
-        $this->callOperation('PATCH', "/api/v1/profileFields/{$empty->key}", ['visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $empty->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'name');
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$empty->key}", ['visibility' => 'profile'], $this->withRowTagOf('/api/v1/profileFields', 'key', $empty->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'profile');
 
         $this->assertSame(ProfileFieldVisibility::Admin, $this->stored(ProfileField::class)->whereKey($notes->id)->firstOrFail()->visibility);
     }
@@ -128,7 +124,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     public function test_the_key_new_is_refused_when_a_field_is_made_and_a_field_keyed_new_is_still_read_changed_and_retired(): void
     {
         [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
-        $send = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['key' => $key, 'name' => 'Sample', 'type' => 'text', 'visibility' => 'name'], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
+        $send = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['key' => $key, 'name' => 'Sample', 'type' => 'text', 'visibility' => 'profile'], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
 
         $send('new')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.key', 'You can\'t use new as a key. Choose another key.');
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'new')->count());
@@ -168,8 +164,8 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $field = $this->field(ProfileFieldVisibility::Profile, inWebsiteDirectory: true);
         $path = "/api/v1/profileFields/{$field->key}";
 
-        $this->callOperation('PATCH', $path, ['name' => 'Interests', 'visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)
-            ->assertJsonPath('name', 'Interests')->assertJsonPath('visibility', 'name')->assertJsonPath('inWebsiteDirectory', true)->assertJsonPath('key', $field->key);
+        $this->callOperation('PATCH', $path, ['name' => 'Interests', 'visibility' => 'profile'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)
+            ->assertJsonPath('name', 'Interests')->assertJsonPath('visibility', 'profile')->assertJsonPath('inWebsiteDirectory', true)->assertJsonPath('key', $field->key);
         $this->callOperation('PATCH', $path, ['visibility' => 'admin'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inWebsiteDirectory']]]);
         $this->callOperation('PATCH', $path, ['visibility' => 'admin', 'inWebsiteDirectory' => false], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'admin');
         $this->callOperation('PATCH', $path, ['key' => 'another'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
@@ -183,7 +179,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     {
         $field = $this->field();
         [, $member] = $this->member();
-        $body = ['key' => 'memberMade', 'name' => 'No', 'type' => 'text', 'visibility' => 'name'];
+        $body = ['key' => 'memberMade', 'name' => 'No', 'type' => 'text', 'visibility' => 'profile'];
         $key = ['Idempotency-Key' => 'field-'.$this->unknownId()->value];
 
         $this->callOperation('POST', '/api/v1/profileFields', $body, [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

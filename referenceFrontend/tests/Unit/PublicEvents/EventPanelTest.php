@@ -152,7 +152,7 @@ final class EventPanelTest extends TestCase
     public function test_a_person_waiting_reads_how_a_seat_that_opens_is_given_out_and_anyone_else_until_when_it_is_for_the_waiting_list(): void
     {
         $zone = new \DateTimeZone('UTC');
-        $entry = ['id' => str_repeat('w', 22), 'etag' => '"r87335453b9a18cabcc50bc2a621aba2c"', 'eventId' => str_repeat('e', 22), 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting',
+        $entry = ['id' => str_repeat('w', 22), 'etag' => '"r87335453b9a18cabcc50bc2a621aba2c"', 'event' => ['id' => str_repeat('e', 22), 'etag' => '"r243e39a8d8890283701ffc07c2711880"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting',
             'person' => null, 'position' => 1, 'offerExpiresAt' => null, 'offerShared' => null, 'createdAt' => null, 'endedAt' => null];
         $yours = ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => $entry, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
         $until = (new \DateTimeImmutable('now', $zone))->setTime(23, 59);

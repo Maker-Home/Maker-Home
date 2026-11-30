@@ -100,7 +100,7 @@ final class DiscountRedemptionsTest extends PricingTestCase
         $payer = $this->people->person();
         $other = $this->people->person();
         $perPerson = $this->pricing->shareCode(usesPerPerson: 1);
-        $forOne = $this->pricing->shareCode(forPersonId: $payer->public_id);
+        $forOne = $this->pricing->shareCode(forPerson: $payer);
         $ended = $this->pricing->endedCode($this->fixture->day(-3), $this->fixture->day(-1));
 
         $this->assertInstanceOf(DiscountRedemption::class, $this->claim($perPerson->code, $payer, $this->order()));
@@ -219,7 +219,7 @@ final class DiscountRedemptionsTest extends PricingTestCase
     {
         $kept = $this->people->person();
         $merged = $this->people->person();
-        $code = $this->pricing->shareCode(forPersonId: $merged->public_id);
+        $code = $this->pricing->shareCode(forPerson: $merged);
         $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $merged, $this->order()));
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));

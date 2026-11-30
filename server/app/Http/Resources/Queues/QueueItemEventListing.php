@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Queues;
 
 use App\Enums\EventListings\EventListingDue;
-use App\Http\Resources\EventListings\EventPublisherSummary;
-use App\Support\PublicId;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\Queues\EventListingFacts;
 
 /**
@@ -16,15 +16,13 @@ use App\Support\Queues\EventListingFacts;
 final readonly class QueueItemEventListing
 {
     /**
-     * @param  PublicId  $eventId  The event's id, the first of its run for a run of repeats.
-     * @param  string  $eventTitle  What the event is called.
-     * @param  EventPublisherSummary  $publisher  The place it is posted to.
+     * @param  Reference  $event  The event's id, the first of its run for a run of repeats.
+     * @param  Reference  $publisher  The place it is posted to.
      * @param  EventListingDue  $due  What is due there: a post, a change or a cancel.
      */
     public function __construct(
-        public PublicId $eventId,
-        public string $eventTitle,
-        public EventPublisherSummary $publisher,
+        #[References('event')] public Reference $event,
+        #[References('eventPublisher')] public Reference $publisher,
         public EventListingDue $due,
     ) {}
 
@@ -35,6 +33,6 @@ final readonly class QueueItemEventListing
      */
     public static function of(EventListingFacts $facts): self
     {
-        return new self($facts->eventId, $facts->eventTitle, new EventPublisherSummary($facts->placeId, $facts->placeName), $facts->due);
+        return new self(Reference::byId($facts->eventId, $facts->eventTitle), Reference::byId($facts->placeId, $facts->placeName), $facts->due);
     }
 }

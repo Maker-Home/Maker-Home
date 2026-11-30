@@ -6,6 +6,7 @@ namespace App\Support\Memberships;
 
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\Standing;
+use App\Http\Resources\Reference;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
@@ -31,7 +32,7 @@ final readonly class MembershipView
      * @param  ?PlanChangeView  $pendingPlanChange  The change of plan pending its charge or scheduled for the next billing day; null for none.
      * @param  list<PlanPersonView>  $people  Each other person on its plan now, beside its payer.
      * @param  list<InvitationView>  $invitations  Its invitations pending, declined or run out, the latest of each address.
-     * @param  ?PublicId  $assignedByIntegrationKeyId  The integration key that assigned it, if a key assigned it.
+     * @param  ?Reference  $assignedByIntegrationKey  The integration key that assigned it, if a key assigned it.
      * @param  ?GraceExtensionView  $graceExtension  An admin's extension of its grace in force today; null for none.
      * @param  bool  $renewsByInvoice  Whether it renews by invoice, paid by hand and never charged to a saved method.
      * @param  int  $freeMonthsLeft  How many free months it has left, worked out when read.
@@ -49,7 +50,7 @@ final readonly class MembershipView
         public ?PlanChangeView $pendingPlanChange = null,
         public array $people = [],
         public array $invitations = [],
-        public ?PublicId $assignedByIntegrationKeyId = null,
+        public ?Reference $assignedByIntegrationKey = null,
         public ?GraceExtensionView $graceExtension = null,
         public bool $renewsByInvoice = false,
         public int $freeMonthsLeft = 0,

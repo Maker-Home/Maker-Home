@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Memberships;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Concerns\Audited;
@@ -13,6 +14,7 @@ use App\Models\People\WritesMoments;
 use App\Services\Memberships\PlanService;
 use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\Money;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -43,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('plans')]
 #[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'grace_applies_from', 'needs_approval', 'public_can_buy', 'description'])]
-final class Plan extends Model implements AuditedRecord
+final class Plan extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -120,5 +122,23 @@ final class Plan extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

@@ -65,7 +65,7 @@ final readonly class SetDateOfBirth
             return $this->outcome->untagged($request, 'changePersonDateOfBirth', self::FORM, $backTo);
         }
         $typed = FormInput::text($request, self::FIELD);
-        $given = $this->api->changePersonDateOfBirth($token->personId, new ChangePersonDateOfBirthRequest(dateOfBirth: $typed === '' ? null : $typed), $etag);
+        $given = $this->api->changePersonDateOfBirth($token->person->id, new ChangePersonDateOfBirthRequest(dateOfBirth: $typed === '' ? null : $typed), $etag);
         if ($given instanceof Refusal) {
             return $this->outcome->refused($request, $given, 'changePersonDateOfBirth', self::FORM, $backTo);
         }

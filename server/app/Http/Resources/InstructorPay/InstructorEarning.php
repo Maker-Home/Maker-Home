@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\InstructorPay;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\InstructorEarningStatus;
 use App\Enums\InstructorPay\InstructorEarningType;
 use App\Http\Resources\Memberships\Money;
-use App\Support\Contract\ShownWith;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -21,30 +21,30 @@ final readonly class InstructorEarning
 {
     /**
      * @param  PublicId  $id  The line's id.
-     * @param  EarningInstructor  $instructor  Whom it is for.
-     * @param  EarningClass  $event  The class it is for.
+     * @param  Reference  $instructor  Whom it is for.
+     * @param  Reference  $event  The class it is for, by its title, a class's from its course.
      * @param  InstructorEarningType  $type  A `pay` line, or a `correction`.
      * @param  Money  $amount  How much, with its sign: a correction may be below nothing.
      * @param  ?PublicId  $corrects  The line a correction corrects; null for a `pay` line.
      * @param  ?string  $reason  Why a correction was made; null for a `pay` line.
-     * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made a correction, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $madeByIntegrationKey  The integration key that made a correction, where a key did; null otherwise.
      * @param  ?EarningFacts  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
      * @param  InstructorEarningStatus  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
-     * @param  ?PublicId  $approvedByIntegrationKeyId  The integration key that approved it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $approvedByIntegrationKey  The integration key that approved it, where a key did; null otherwise.
      * @param  ?EarningPayment  $payment  The payment it is on, while it is paid; null otherwise.
      */
     public function __construct(
         public PublicId $id,
-        public EarningInstructor $instructor,
-        public EarningClass $event,
+        #[References('person')] public Reference $instructor,
+        #[References('event')] public Reference $event,
         public InstructorEarningType $type,
         public Money $amount,
         public ?PublicId $corrects,
         public ?string $reason,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId,
+        #[References('integrationKey')] public ?Reference $madeByIntegrationKey,
         public ?EarningFacts $facts,
         public InstructorEarningStatus $status,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $approvedByIntegrationKeyId,
+        #[References('integrationKey')] public ?Reference $approvedByIntegrationKey,
         public ?EarningPayment $payment,
     ) {}
 }

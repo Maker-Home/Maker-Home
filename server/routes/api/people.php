@@ -69,14 +69,13 @@ $member = static fn (string $permission): array => [
 ];
 
 // A caller who lists every person reads the roll; an instructor, through the relationship student, their students alone.
-// The roll is read by one who also sees every person's name: its code asks members.person.view, and a caller without
+// The roll is read by one who also holds the permission to view people: its code asks members.person.view, and a caller without
 // it is answered as an instructor is, their students alone, or refused naming it.
 Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], ownRecords: true), AlsoAsks::using('members.person.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
 Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
@@ -117,21 +116,21 @@ Route::patch('/people/{personId}/courseFields', [SetPersonCourseFields::class, '
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
     RequireIfMatch::of('personId'),
 ]);
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
 // Only a caller who lists every person compares records, which the operation asks: an instructor's students are no list to compare.
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', namingPerson: []),
+    CheckPermission::byPath(resource: 'personList', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A person's place in a list of people, read as the list is; a person whose name the caller may not see is
-// answered not found, as an id that names nobody (R129).
+// A person's place in a list of people, read as the list is; a person the caller does not reach by the view of
+// people or a relationship is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', namingPerson: []),
+    CheckPermission::byPath(resource: 'personList', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),    DeclareRefusals::using(RefusalCode::UnknownReference),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/merge', [MergePeople::class, '__invoke'])->middleware([
     ...$admin(CheckPermission::byPath()),
@@ -156,14 +155,14 @@ Route::post('/people/{personId}/reinstate', [ReinstatePerson::class, '__invoke']
     RequireIfMatch::of('personId'),
 ]);
 Route::post('/people/{personId}/guardians', [AddGuardian::class, '__invoke'])->middleware([
-    ...$naming(CheckPermission::byPath(namingPerson: [])),
+    ...$naming(CheckPermission::byPath(addressesPerson: [])),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(CheckPermission::byPath(namingPerson: [])), RequireIfMatch::none(NoIfMatch::SetMember)]);
+Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(CheckPermission::byPath(addressesPerson: [])), RequireIfMatch::none(NoIfMatch::SetMember)]);
 Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'importRefresh', namingPerson: []),
+    CheckPermission::byPath(resource: 'importRefresh', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -172,7 +171,7 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'importRefresh', namingPerson: []),
+    CheckPermission::byPath(resource: 'importRefresh', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -187,7 +186,7 @@ Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImport
 // granting asks, so one of the certifications without the admin work is refused here, and each way asks its own
 // of the token's choice.
 Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], namingPerson: []),
+    CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], addressesPerson: []),
     AlsoAsks::using('certifications.certificationHolding.create', 'members.identityCheck.create', 'members.privatePhoto.edit', 'members.courseField.edit', 'access.accessCard.create', 'members.paperSignature.create'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -195,7 +194,7 @@ Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '_
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/people/{personId}/sendEmailConfirmationLink', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
-    CheckPermission::byPath(action: 'edit', alsoFor: [Relationship::Guardian, Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(action: 'edit', alsoFor: [Relationship::Guardian, Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

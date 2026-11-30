@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
+use App\Models\People\Person;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -32,13 +34,18 @@ use Tests\Support\Api\ScriptedPermissionAnswer;
 
 /**
  * What an operation returns becomes its answer: typed fields in order, each value in its API form, a
- * person's fields only where the caller may see their class, and a record given whole or not at all.
+ * person's fields only where the caller may see their class, and a record given whole or not at all. A
+ * person signed in is given every person a record mentions; a caller not signed in, here a link's token,
+ * only a person it sees something of, as before.
  */
 final class AnswerWriterTest extends TestCase
 {
     private ScriptedPermissionAnswer $permissions;
 
     private Caller $caller;
+
+    /** A link's token of the same person: a caller not signed in. */
+    private Caller $link;
 
     private PublicId $subject;
 
@@ -47,12 +54,13 @@ final class AnswerWriterTest extends TestCase
     {
         $this->permissions = new ScriptedPermissionAnswer;
         $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $this->link = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
         $this->subject = PublicId::fromBits(str_repeat("\3", 16));
     }
 
     public function test_a_field_outside_the_callers_visibility_classes_is_absent_and_a_nested_record_is_judged_for_its_own_person(): void
     {
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name, VisibilityClass::Admin);
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Admin);
         $change = new SampleChange(new SampleAnswer($this->subject, 'Sample Person', 'a day', 'A note'), 2, 1);
 
         $fields = (new AnswerWriter($this->permissions))->fields($change, $this->caller);
@@ -86,23 +94,14 @@ final class AnswerWriterTest extends TestCase
         $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'payLink'], 'id' => PublicId::fromBits(str_repeat("\4", 16))->value], ApiTestCase::withoutTags($fields));
     }
 
-    public function test_a_person_record_with_a_field_that_has_no_visibility_class_is_refused(): void
+    public function test_a_field_with_a_visibility_class_on_a_record_that_is_no_persons_is_refused(): void
     {
-        $answer = new readonly class($this->subject) implements PersonRecordAnswer
+        $answer = new readonly class('A note')
         {
             /**
-             * @param  PublicId  $id  An id with no class.
+             * @param  string  $note  A classed field outside a person's record.
              */
-            public function __construct(public PublicId $id) {}
-
-            /**
-             * Whose.
-             */
-            #[\Override]
-            public function belongsTo(): PublicId
-            {
-                return $this->id;
-            }
+            public function __construct(#[Visibility(VisibilityClass::Admin)] public string $note) {}
         };
 
         $this->expectException(\LogicException::class);
@@ -166,10 +165,10 @@ final class AnswerWriterTest extends TestCase
         $writer->fields($row, $this->caller);
     }
 
-    public function test_a_record_with_no_field_the_caller_sees_is_an_empty_object(): void
+    public function test_a_record_with_no_field_a_caller_not_signed_in_sees_is_an_empty_object(): void
     {
         $request = Request::create('/');
-        $this->caller->keepOn($request);
+        $this->link->keepOn($request);
         $written = (new AnswerWriter($this->permissions))->write(new SampleAnswer($this->subject, 'Sample Person', 'a day', null), $request);
 
         $this->assertEquals(new \stdClass, ApiTestCase::withoutTags(json_decode((string) $written->getContent(), false, 8, JSON_THROW_ON_ERROR)));
@@ -198,24 +197,24 @@ final class AnswerWriterTest extends TestCase
         new Refusal(RefusalCode::NotFound, 'No.', 'Not there.', permission: Permission::SystemRoleView);
     }
 
-    public function test_a_list_leaves_out_an_item_whose_required_person_the_caller_may_not_name(): void
+    public function test_a_list_leaves_out_for_a_caller_not_signed_in_an_item_whose_required_person_it_sees_nothing_of_and_names_both_to_a_person(): void
     {
         $other = PublicId::fromBits(str_repeat("\5", 16));
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name);
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Profile);
         $list = $this->holdings([$this->holding($this->subject, 'Sample Person'), $this->holding($other, 'Hidden Person')]);
+        $writer = new AnswerWriter($this->permissions);
 
-        $fields = (new AnswerWriter($this->permissions))->fields($list, $this->caller);
-
-        $this->assertEquals(['items' => [(object) ['person' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person'], 'note' => 'kept']]], ApiTestCase::withoutTags($fields));
+        $this->assertEquals(['items' => [(object) ['person' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person'], 'note' => 'kept']]], ApiTestCase::withoutTags($writer->fields($list, $this->link)));
+        $this->assertCount(2, ApiTestCase::withoutTags($writer->fields($list, $this->caller))['items']);
     }
 
-    public function test_a_whole_answer_whose_required_person_the_caller_may_not_name_is_not_given(): void
+    public function test_a_whole_answer_whose_required_person_a_caller_not_signed_in_sees_nothing_of_is_not_given(): void
     {
         $writer = new AnswerWriter($this->permissions);
 
         // The refusal it is answered with is the records' (RecordRefusalTest).
-        $this->assertFalse($writer->gives($this->holding($this->subject, 'Hidden Person'), $this->caller, false));
-        $this->assertSame([], $writer->fields($this->holding($this->subject, 'Hidden Person'), $this->caller));
+        $this->assertFalse($writer->gives($this->holding($this->subject, 'Hidden Person'), $this->link, false));
+        $this->assertSame([], $writer->fields($this->holding($this->subject, 'Hidden Person'), $this->link));
     }
 
     public function test_a_field_that_may_be_left_out_and_holds_a_record_not_given_is_left_out_and_the_rest_is_answered(): void
@@ -228,7 +227,7 @@ final class AnswerWriterTest extends TestCase
             public function __construct(#[MayBeLeftOut] public ?object $holding, public string $kept = 'yes') {}
         };
 
-        $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
+        $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->link);
 
         $this->assertSame(['kept' => 'yes'], ApiTestCase::withoutTags($fields));
     }
@@ -243,37 +242,37 @@ final class AnswerWriterTest extends TestCase
             public function __construct(public ?object $takenBy, public string $kept = 'yes') {}
         };
 
-        $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
+        $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->link);
 
         $this->assertSame(['takenBy' => null, 'kept' => 'yes'], ApiTestCase::withoutTags($fields));
     }
 
     public function test_a_required_field_that_holds_a_record_not_given_makes_the_whole_answer_not_given(): void
     {
-        $answer = new readonly class(new PersonSummary($this->subject, 'Hidden Person'))
+        $answer = new readonly class(Reference::of((new Person)->forceFill(['public_id' => $this->subject->value, 'display_name' => 'Hidden Person'])))
         {
             /**
-             * @param  PersonSummary  $person  A record the contract requires, with no mark of its own.
+             * @param  Reference  $person  A record the contract requires, with no mark of its own.
              */
-            public function __construct(public PersonSummary $person, public string $id = 'made') {}
+            public function __construct(#[References('person')] public Reference $person, public string $id = 'made') {}
         };
         $writer = new AnswerWriter($this->permissions);
 
-        $this->assertFalse($writer->gives($answer, $this->caller, false));
-        $this->assertSame([], $writer->fields($answer, $this->caller));
+        $this->assertFalse($writer->gives($answer, $this->link, false));
+        $this->assertSame([], $writer->fields($answer, $this->link));
     }
 
     public function test_only_the_people_whose_records_are_written_are_counted(): void
     {
         $other = PublicId::fromBits(str_repeat("\5", 16));
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name);
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Profile);
         $request = Request::create('/');
-        $this->caller->keepOn($request);
+        $this->link->keepOn($request);
 
-        (new AnswerWriter($this->permissions))->write($this->holdings([$this->holding($this->subject, 'Sample Person'), $this->holding($other, 'Hidden Person')]), $request);
+        (new AnswerWriter($this->permissions))->write($this->holdings([new SampleAnswer($this->subject, 'Sample Person', 'a day', 'A note'), new SampleAnswer($other, 'Hidden Person', 'a day', 'A note')]), $request);
         $this->assertSame(1, PeopleAnswered::of($request));
 
-        (new AnswerWriter($this->permissions))->write($this->holdings([$this->holding($other, 'Hidden Person')]), $request);
+        (new AnswerWriter($this->permissions))->write($this->holdings([new SampleAnswer($other, 'Hidden Person', 'a day', 'A note')]), $request);
         $this->assertSame(0, PeopleAnswered::of($request));
     }
 
@@ -298,8 +297,8 @@ final class AnswerWriterTest extends TestCase
     public function test_the_classes_of_another_person_s_fields_that_left_are_told_once_and_one_s_own_are_not(): void
     {
         $caller = PublicId::fromBits(str_repeat("\1", 16));
-        $this->permissions->see($caller, $this->subject, VisibilityClass::Name, VisibilityClass::Admin);
-        $this->permissions->see($caller, $caller, VisibilityClass::Name);
+        $this->permissions->see($caller, $this->subject, VisibilityClass::Admin);
+        $this->permissions->see($caller, $caller);
         $shown = new RecordingFieldsShown;
         $request = Request::create('/');
         $this->caller->keepOn($request);
@@ -308,13 +307,13 @@ final class AnswerWriterTest extends TestCase
         (new AnswerWriter($this->permissions, $shown))->write($answer, $request);
         (new AnswerWriter($this->permissions, $shown))->fields($answer, $this->caller);
 
-        $this->assertSame([[$this->subject->value, ['name', 'admin']]], $shown->told);
+        $this->assertSame([[$this->subject->value, ['admin']]], $shown->told);
     }
 
     public function test_one_writer_gives_a_second_caller_nothing_of_what_the_first_saw_of_a_person(): void
     {
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name, VisibilityClass::Admin);
-        $other = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\5", 16)), PublicId::fromBits(str_repeat("\6", 16)), [TokenScope::Everything]);
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Admin);
+        $other = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\5", 16)), PublicId::fromBits(str_repeat("\6", 16)), [TokenScope::PayLink]);
         $answer = new SampleAnswer($this->subject, 'Sample Person', 'a day', 'A note');
         $writer = new AnswerWriter($this->permissions);
         $request = Request::create('/');
@@ -334,12 +333,12 @@ final class AnswerWriterTest extends TestCase
      */
     private function holding(PublicId $person, string $name): object
     {
-        return new readonly class(new PersonSummary($person, $name))
+        return new readonly class(Reference::of((new Person)->forceFill(['public_id' => $person->value, 'display_name' => $name])))
         {
             /**
-             * @param  PersonSummary  $person  The person, always there.
+             * @param  Reference  $person  The person, always there.
              */
-            public function __construct(#[AlwaysPresent] public PersonSummary $person, public string $note = 'kept') {}
+            public function __construct(#[AlwaysPresent] #[References('person')] public Reference $person, public string $note = 'kept') {}
         };
     }
 

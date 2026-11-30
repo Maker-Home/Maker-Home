@@ -125,19 +125,19 @@ final readonly class UpdateProfile
         }
         $save = new SeveralCallSave($etag, $calls, $photo ? 1 : 0);
         if ($change !== null) {
-            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changePerson($token->personId, $change, $tag)));
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changePerson($token->person->id, $change, $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $this->refusals->forPerson($refused, 'changePerson'), $profile, $upload->bytes);
             }
         }
         if ($values !== []) {
-            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonProfileFields($token->personId, new SetPersonProfileFieldsRequest($values), $tag)));
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonProfileFields($token->person->id, new SetPersonProfileFieldsRequest($values), $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $this->aboveTheFields($this->refusals->forPerson($refused, 'setPersonProfileFields'), $values), $profile, $upload->bytes);
             }
         }
         if ($photo) {
-            $sent = $this->sendPhoto($token->personId, $upload->bytes, $remove, $save->etag());
+            $sent = $this->sendPhoto($token->person->id, $upload->bytes, $remove, $save->etag());
             if ($sent instanceof ShownRefusal) {
                 return $save->fileRefusedAfterSaving($request, $this->outcome, $sent, self::FORM, $profile)
                     ?? $this->outcome->refusedShown($request, $sent, self::FORM, $profile);

@@ -20,7 +20,7 @@ final readonly class IntegrationKey
      * @param  string  $name  What it is called.
      * @param  list<string>  $permissions  What it was given.
      * @param  \DateTimeImmutable|null  $expiresAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
-     * @param  PersonSummary|null  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller may not see their name.
+     * @param  Reference|null  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the key last called (INT-14).
      * @param  int|null  $heartbeatIntervalSeconds  Set where the key is expected to call at least this often.
@@ -46,7 +46,7 @@ final readonly class IntegrationKey
         public string $name,
         public array $permissions,
         public ?\DateTimeImmutable $expiresAt,
-        public ?PersonSummary $madeBy,
+        public ?Reference $madeBy,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $lastUsedAt,
         public ?int $heartbeatIntervalSeconds,
@@ -82,7 +82,7 @@ final readonly class IntegrationKey
             name: Decode::asString(Decode::field($data, 'name')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             expiresAt: (Decode::field($data, 'expiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'expiresAt')),
-            madeBy: (Decode::field($data, 'madeBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'madeBy'))),
+            madeBy: (Decode::field($data, 'madeBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'madeBy'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
             heartbeatIntervalSeconds: (Decode::field($data, 'heartbeatIntervalSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'heartbeatIntervalSeconds')),

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Access;
 
-use App\Http\Resources\Events\EventSummary;
+use App\Http\Resources\Reference;
 use App\Services\Access\AccessDecision;
 use App\Support\Access\UnlockCandidate;
 use App\Support\Api\Caller;
@@ -50,7 +50,7 @@ interface AccessUnlocks
      *
      * @param  list<int>  $eventKeys  The events, by row key.
      * @param  Caller  $caller  Who is asking.
-     * @return array<int, EventSummary> By the event's row key; one the caller may not read, or not on file, is left out.
+     * @return array<int, Reference> By the event's row key; one the caller may not read, or not on file, is left out.
      */
     public function summariesFor(array $eventKeys, Caller $caller): array;
 }

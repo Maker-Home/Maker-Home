@@ -509,8 +509,8 @@ final class MemberRegisterTest extends PortalTestCase
         $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptEvent(['yours' => [...self::yours(false, registered: 'confirmed'), 'registration' => C::yoursRegistration(A::id('registration'),
-            restsOn: [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r0877ef60acc003bde9ba468885d471ef"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"rdd6ab0988ab034cb41f3ac3b9732d062"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            heldUp: [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]])]]);
+            restsOn: [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r0877ef60acc003bde9ba468885d471ef"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"rdd6ab0988ab034cb41f3ac3b9732d062"', 'event' => ['id' => A::id('earlierEvent'), 'etag' => '"rf96e32984eb997c6dc8ceef896ffe91d"', 'name' => 'Intro to the Wood Shop'], 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            heldUp: [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"r5558c4cc02528eba8bdf9f7e0aefd260"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d')]])]]);
 
         $side = $this->side();
 
@@ -1017,7 +1017,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         return [
             'id' => A::id('method'),
-            'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
+            'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'plugin' => ['id' => 'samplePayments', 'etag' => '"rb25c6b60edd8127b9ff7e37e551b5c17"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false, ...$fields,
         ];
@@ -1061,8 +1061,8 @@ final class MemberRegisterTest extends PortalTestCase
     {
         return [
             'id' => A::id('registration'),
-            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'event' => ['id' => A::id('event'), 'etag' => '"r9e129e696ba8cbff3c098524417afe64"', 'name' => 'Sample class'],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

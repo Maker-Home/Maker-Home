@@ -9,10 +9,13 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\Purchases\PurchaseSecretRequest;
+use App\Support\Api\Caller;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
+use App\Support\Contract\PartOf;
 use App\Support\Events\GuestRule;
 use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Registrations\TypedChild;
@@ -31,7 +34,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether the buyer takes a seat themselves. A parent who only registers a child sends false.', field: 'attends')]
 #[InputDefault('attends', true)]
 #[Describes('Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.', field: 'children', checkedBeyondRules: true)]
-#[Describes('Other people on record a signed-in caller may register, the people of their household and the children they are guardian of, registered along with them, each taking a seat at their own price, at most 8, each once. Refused from a caller nobody signed in.', field: 'attendeeIds')]
+#[Describes('Other people on record a signed-in caller may register, the people of their household and the children they are guardian of, registered along with them, each taking a seat at their own price, at most 8, each once. Refused from a caller nobody signed in.', field: 'attendeeIds', checkedBeyondRules: true)]
 #[Example(['name' => 'Example Person', 'email' => 'person@example.org', 'attends' => true])]
 #[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
 #[NamedInput('replacementFor', 'replacementForInput')]
@@ -43,8 +46,13 @@ use Illuminate\Validation\Validator;
 #[Describes('The code\'s id.', field: 'walkInCode.id')]
 #[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
 #[Describes('The code\'s secret.', field: 'walkInCode.secret')]
+#[PartOf('pricingLevelIds', 'eventId')]
+#[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]
 final class StartEventPurchaseRequest extends ApiRequest
 {
+    /** The fields that say who the buyer is, which a caller signed in does not send: they are on record. */
+    private const array ON_RECORD = ['name', 'email', 'dateOfBirth', 'children', 'replacementFor'];
+
     /** The most other people on record, or children typed, one purchase registers along with the buyer. */
     public const int MOST_ATTENDEES = 8;
 
@@ -78,7 +86,10 @@ final class StartEventPurchaseRequest extends ApiRequest
     }
 
     /**
-     * The checks that no day of birth is after today, and that each child is under 18 on it.
+     * The checks that no day of birth is after today, and that each child is under 18 on it; and that a caller signed
+     * in sends nothing of who they are, which is on record, while a caller not signed in names nobody on record. The
+     * last two are asked of the input, before any id it names is looked for, so a person named and an id of none are
+     * refused alike.
      *
      * @param  PersonAges  $ages  Today, as ages count it.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -86,6 +97,17 @@ final class StartEventPurchaseRequest extends ApiRequest
     public function after(PersonAges $ages): array
     {
         return [
+            'attendeeIds' => function (Validator $validator): void {
+                $signedIn = Caller::of($this)->signedInPersonId() !== null;
+                foreach ($signedIn ? self::ON_RECORD : [] as $field) {
+                    if ($this->has($field)) {
+                        $validator->errors()->add($field, 'This is on record already, so it is not sent when signed in.');
+                    }
+                }
+                if (! $signedIn && $this->has('attendeeIds')) {
+                    $validator->errors()->add('attendeeIds', 'Sign in to register people on your family account.');
+                }
+            },
             'dateOfBirth' => function (Validator $validator) use ($ages): void {
                 $day = $this->input('dateOfBirth');
                 if ($validator->errors()->isEmpty() && is_string($day) && $day > $ages->today()->format('Y-m-d')) {

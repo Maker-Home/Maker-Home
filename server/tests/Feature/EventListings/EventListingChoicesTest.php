@@ -186,7 +186,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->assertSame('canceled', $this->statusesIn($this->read($event, $admin))[$sent->id->value]);
     }
 
-    public function test_the_key_that_marked_a_listing_posted_is_read_only_by_a_reader_who_may_see_keys(): void
+    public function test_the_key_that_marked_a_listing_posted_is_named_to_every_reader_of_the_listing(): void
     {
         $publisher = $this->publisher();
         $this->script->misbehave($publisher->name(), 'post', 'refuse');
@@ -198,8 +198,8 @@ final class EventListingChoicesTest extends EventListingsTestCase
         [, $admin] = $this->admin();
         [, $keys] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::SystemIntegrationKeyView]);
 
-        $this->read($event, $admin)->assertJsonPath('listings.0.status', 'posted')->assertJsonPath('listings.0.postedByIntegrationKeyId', null);
-        $this->read($event, $keys)->assertJsonPath('listings.0.postedByIntegrationKeyId', $made->key->public_id);
+        $this->read($event, $admin)->assertJsonPath('listings.0.status', 'posted')->assertJsonPath('listings.0.postedByIntegrationKey.id', $made->key->public_id);
+        $this->read($event, $keys)->assertJsonPath('listings.0.postedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_repeat_answers_its_runs_listings(): void

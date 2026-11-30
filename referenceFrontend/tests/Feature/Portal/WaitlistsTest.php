@@ -117,7 +117,7 @@ final class WaitlistsTest extends PortalTestCase
     {
         return array_filter([
             'id' => A::id($word),
-            'etag' => '"r552d9f67c7ca103826d60772145f7678"', 'eventId' => A::id($eventWord), 'eventTitle' => $title, 'quantity' => 1, 'state' => $state,
+            'etag' => '"r552d9f67c7ca103826d60772145f7678"', 'event' => ['id' => A::id($eventWord), 'etag' => '"rcc5ec941b3470e55d40fbb99325223e5"', 'name' => $title], 'quantity' => 1, 'state' => $state,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'position' => $position,
             'offerExpiresAt' => $offerEnds?->format(C::MOMENT), 'offerShared' => $offerEnds === null ? null : false,
             'createdAt' => A::MOMENT, 'endedAt' => $state === 'left' ? A::MOMENT : null,

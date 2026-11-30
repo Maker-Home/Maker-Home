@@ -157,18 +157,17 @@ final readonly class LegacySubscriptionListing
     }
 
     /**
-     * Whether the caller sees the name and the money of everyone, so no row is cut.
+     * Whether the caller sees the money of everyone, so no row is cut.
      *
      * @param  Caller  $caller  Who asks.
      */
     private function seesEveryone(Caller $caller): bool
     {
-        return $this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Name->seenWith()) === true
-            && $this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Money->seenWith()) === true;
+        return $this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Money->seenWith()) === true;
     }
 
     /**
-     * The row keys of the people of a query's subscriptions whose name and money the caller may see, the
+     * The row keys of the people of a query's subscriptions whose money the caller may see, the
      * permission function asked of {@see BATCH} of them at a time.
      *
      * @param  Builder<LegacySubscription>  $query  The list's query; it is not changed.
@@ -242,12 +241,12 @@ final readonly class LegacySubscriptionListing
     }
 
     /**
-     * Whether the classes a caller sees of a person hold both the name and the money.
+     * Whether the classes a caller sees of a person hold the money; the person is a mention.
      *
      * @param  list<VisibilityClass>  $classes  The classes seen.
      */
     private static function seesBoth(array $classes): bool
     {
-        return in_array(VisibilityClass::Name, $classes, true) && in_array(VisibilityClass::Money, $classes, true);
+        return in_array(VisibilityClass::Money, $classes, true);
     }
 }

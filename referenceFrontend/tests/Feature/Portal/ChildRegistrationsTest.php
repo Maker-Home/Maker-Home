@@ -385,8 +385,8 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
-            'person' => A::personSummary('child', self::CHILD), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r7d8a12791e650b2ee9694b8991563a2b"', 'name' => $title],
+            'person' => A::personSummary('child', self::CHILD), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
             'eventStartsAt' => self::at('-10 days'), 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
@@ -405,7 +405,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         return [
             'id' => A::id('appeal'),
             'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'person' => A::personSummary('child', self::CHILD),
-            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'A missed class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"rb4836337bc6e7bba4a355548278481ef"', 'name' => 'A missed class'], 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'They were sick.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

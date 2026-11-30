@@ -14,9 +14,9 @@ final readonly class CertificationRequiredBy
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<ToolSummary>  $tools  The tools that require it, by name; empty for none.
-     * @param  list<AreaSummary>  $areas  The areas that require it, by name; empty for none.
-     * @param  list<CourseSummary>  $courses  The courses that require it before registering for a class of them (CERT-5), by name; empty for none. Every one to a caller who holds the permission to read or to manage every course, and to anyone else those of an audience they can come to, as the list of courses gives them.
+     * @param  list<Reference>  $tools  The tools that require it, by name; empty for none.
+     * @param  list<Reference>  $areas  The areas that require it, by name; empty for none.
+     * @param  list<Reference>  $courses  The courses that require it before registering for a class of them (CERT-5), by name; empty for none. Every one to a caller who holds the permission to read or to manage every course, and to anyone else those of an audience they can come to, as the list of courses gives them.
      */
     public function __construct(
         public array $tools,
@@ -34,9 +34,9 @@ final readonly class CertificationRequiredBy
     public static function fromArray(array $data): self
     {
         return new self(
-            tools: array_map(static fn (mixed $item): ToolSummary => ToolSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'tools'))),
-            areas: array_map(static fn (mixed $item): AreaSummary => AreaSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
-            courses: array_map(static fn (mixed $item): CourseSummary => CourseSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'courses'))),
+            tools: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'tools'))),
+            areas: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
+            courses: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'courses'))),
         );
     }
 
@@ -48,9 +48,9 @@ final readonly class CertificationRequiredBy
     public function toArray(): array
     {
         $fields = [];
-        $fields['tools'] = array_map(static fn (ToolSummary $item): array => $item->toArray(), $this->tools);
-        $fields['areas'] = array_map(static fn (AreaSummary $item): array => $item->toArray(), $this->areas);
-        $fields['courses'] = array_map(static fn (CourseSummary $item): array => $item->toArray(), $this->courses);
+        $fields['tools'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->tools);
+        $fields['areas'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->areas);
+        $fields['courses'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->courses);
 
         return $fields;
     }

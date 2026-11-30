@@ -8,7 +8,6 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
@@ -115,7 +114,7 @@ final readonly class TakeItem
         if ($refusal !== null) {
             return $refusal;
         }
-        $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
+        $shownPayerKey = $price->payer->id;
         // The same check is asked again under the take's lock, of the payer read there.
         $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey, expectedTotal: $request->expectedTotal(), notToCharge: $notToCharge));
 

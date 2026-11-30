@@ -134,7 +134,7 @@ final readonly class ShowStore
             'donations' => array_values(array_filter($offered, static fn (Item $item): bool => $item->donation)),
             'itemsRefused' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
             'faults' => $faults,
-            'offers' => $kept ? null : $this->offers($request, $token->personId, $faults),
+            'offers' => $kept ? null : $this->offers($request, $token->person->id, $faults),
             'keptTo' => $kept ? $this->keptTo($eventId, $courseId, $items instanceof Refusal) : null,
             'keptToCourse' => $eventId === null && $courseId !== null,
         ])->render());

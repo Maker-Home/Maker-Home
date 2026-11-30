@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Events;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -30,7 +30,7 @@ final readonly class ListEventAreas
      * One page of the areas.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<AreaSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Reference>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

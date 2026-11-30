@@ -15,14 +15,14 @@ final readonly class InstructorPaymentDue
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  EarningInstructor  $instructor  Whom it is owed to.
+     * @param  Reference  $instructor  Whom it is owed to.
      * @param  Money  $amount  The total of the lines, with its sign. Derived.
      * @param  bool  $payable  Whether the total is above nothing, so a payment can be recorded for it. Derived.
      * @param  list<InstructorEarning>  $earnings  The lines, the oldest first. Derived.
      */
     public function __construct(
         public string $etag,
-        public EarningInstructor $instructor,
+        public Reference $instructor,
         public Money $amount,
         public bool $payable,
         public array $earnings,
@@ -39,7 +39,7 @@ final readonly class InstructorPaymentDue
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            instructor: EarningInstructor::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
+            instructor: Reference::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             payable: Decode::asBool(Decode::field($data, 'payable')),
             earnings: array_map(static fn (mixed $item): InstructorEarning => InstructorEarning::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earnings'))),

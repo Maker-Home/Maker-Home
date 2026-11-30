@@ -741,7 +741,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => self::NOTICE, 'etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.', 'status' => 'current',
-            'startsAt' => A::MOMENT, 'endsAt' => self::ENDS_AT, 'websiteVisibility' => 'signedIn', 'postedAt' => A::MOMENT, 'postedBy' => A::personSummary('poster', 'Sample Poster'), 'postedByIntegrationKeyId' => null,
+            'startsAt' => A::MOMENT, 'endsAt' => self::ENDS_AT, 'websiteVisibility' => 'signedIn', 'postedAt' => A::MOMENT, 'postedBy' => A::personSummary('poster', 'Sample Poster'), 'postedByIntegrationKey' => null,
             'broadcastId' => null, 'retiredAt' => null, 'persistentPlaces' => [],
             ...$fields,
         ];

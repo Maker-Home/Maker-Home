@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Recovery;
 
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
-use App\Support\PublicId;
 
 /**
  * How admins follow a case through (docs/design.md PAY-26, R172), worked out when it is read and never
@@ -20,7 +20,7 @@ final readonly class RecoveryFollowUp
      * @param  ?\DateTimeInterface  $lastMessageAt  When the newest message about the case was made; null where none was.
      * @param  ?\DateTimeInterface  $lastContactAt  When the newest note that records a contact was written; null where none was.
      * @param  ?Person  $heldBy  The admin who holds the case; null where no hold is in force, or a key holds it.
-     * @param  ?PublicId  $heldByKeyId  The integration key that holds the case; null where no hold is in force, or a person holds it.
+     * @param  ?Reference  $heldByKey  The integration key that holds the case; null where no hold is in force, or a person holds it.
      */
     public function __construct(
         public ?RecoveryNextStep $nextStep,
@@ -28,6 +28,6 @@ final readonly class RecoveryFollowUp
         public ?\DateTimeInterface $lastMessageAt,
         public ?\DateTimeInterface $lastContactAt,
         public ?Person $heldBy,
-        public ?PublicId $heldByKeyId = null,
+        public ?Reference $heldByKey = null,
     ) {}
 }

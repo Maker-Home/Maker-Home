@@ -122,7 +122,7 @@ final readonly class ShowClasses
         $zone = $this->organization->zone();
         $courses = $this->reader->courses();
         $token = $this->person->token();
-        $requests = $token instanceof CurrentToken ? $this->reader->openRequests($token->personId) : ($token ?? PortalRefusals::unreadable());
+        $requests = $token instanceof CurrentToken ? $this->reader->openRequests($token->person->id) : ($token ?? PortalRefusals::unreadable());
 
         return new Response($this->views->make('portal.classes.index', [
             'cards' => is_array($courses) ? array_map(fn (Course $course): CourseCard => CourseCard::of($course, $this->urls->route('portal.classes.course', ['courseId' => $course->id]), $zone), self::scheduledFirst($courses)) : [],

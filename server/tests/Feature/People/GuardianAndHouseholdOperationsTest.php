@@ -47,7 +47,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => $minor->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'sameRecord');
         $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => $teen->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'guardianNotAdult');
         $this->callOperation('POST', '/api/v1/people/'.$adult->public_id.'/guardians', ['guardianPersonId' => $this->person(50)->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'notUnder18');
-        $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => (string) $this->unknownId()], $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => (string) $this->unknownId()], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians?since=now', ['guardianPersonId' => $adult->public_id], $as)->assertStatus(400);
 
         $this->assertSame([], $this->app->make(Guardianships::class)->guardiansOf($minor));

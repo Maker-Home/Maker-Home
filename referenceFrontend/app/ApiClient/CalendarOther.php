@@ -14,13 +14,13 @@ final readonly class CalendarOther
     /**
      * The fields, as the contract names them.
      *
-     * @param  PersonSummary  $person  The person.
+     * @param  Reference  $person  The person.
      * @param  bool  $under18  Whether they are under 18 now.
      * @param  bool  $mayRegister  Whether registering them now, alone, would pass every check before the payment.
      * @param  CalendarMissing|null  $missing  What keeps them from being registered now, alone; null where nothing does. A person whom the event takes only with a guardian is `guardianNeeded`, and is registered with a guardian of theirs in the same call.
      */
     public function __construct(
-        public PersonSummary $person,
+        public Reference $person,
         public bool $under18,
         public bool $mayRegister,
         public ?CalendarMissing $missing,
@@ -36,7 +36,7 @@ final readonly class CalendarOther
     public static function fromArray(array $data): self
     {
         return new self(
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             under18: Decode::asBool(Decode::field($data, 'under18')),
             mayRegister: Decode::asBool(Decode::field($data, 'mayRegister')),
             missing: (Decode::field($data, 'missing')) === null ? null : CalendarMissing::fromArray(Decode::asObject(Decode::field($data, 'missing'))),

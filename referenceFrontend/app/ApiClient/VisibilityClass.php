@@ -11,7 +11,6 @@ namespace App\ApiClient;
  */
 enum VisibilityClass: string
 {
-    case Name = 'name';
     case Profile = 'profile';
     case Age = 'age';
     case Account = 'account';

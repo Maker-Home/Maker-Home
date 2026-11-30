@@ -26,8 +26,8 @@ final readonly class SketchOwner implements PersonRecordAnswer
      * @param  ?string  $email  Where the person is written to.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
+        #[AlwaysPresent] public PublicId $id,
+        #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)] public ?string $email,
     ) {}
 

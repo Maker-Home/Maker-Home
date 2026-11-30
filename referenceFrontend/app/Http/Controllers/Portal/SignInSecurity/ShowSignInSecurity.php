@@ -75,11 +75,11 @@ final readonly class ShowSignInSecurity
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $security = $this->api->readSignInSecurity($token->personId);
+        $security = $this->api->readSignInSecurity($token->person->id);
         if ($security instanceof Refusal) {
             return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
-        $factors = $this->api->readSecondFactors($token->personId);
+        $factors = $this->api->readSecondFactors($token->person->id);
         if ($factors instanceof Refusal) {
             return $this->answers->refusedPage($factors, 'readSecondFactors', self::TITLE);
         }

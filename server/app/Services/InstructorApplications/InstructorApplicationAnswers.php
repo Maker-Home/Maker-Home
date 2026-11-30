@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Services\InstructorApplications;
 
 use App\Enums\InstructorApplications\InstructorApplicationStatus;
-use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
@@ -60,8 +59,8 @@ final readonly class InstructorApplicationAnswers
 
             return new InstructorApplicationAnswer(
                 $application->publicId(),
-                $person instanceof Person ? PersonSummary::of($person) : null,
-                new CourseSummary($course->publicId(), $course->name),
+                $person instanceof Person ? Reference::of($person) : null,
+                Reference::of($course),
                 $application->note,
                 InstructorApplicationStatus::of($application->ended_as),
                 $application->created_at,

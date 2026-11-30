@@ -86,8 +86,8 @@ final readonly class RegistrationBlockRecords
 
     /**
      * A block's place in the list as {@see Page()} gives it to the caller, from the same query: the blocks on
-     * either side, its place and the total. A block the filters do not keep, or whose person the caller may
-     * not name, holds its place and is not in the list. A person named who is on no record has no block.
+     * either side, its place and the total. A block the filters do not keep holds its place and is not in the
+     * list. A person named who is on no record has no block.
      *
      * @param  list<RegistrationBlockStatus>  $statuses  Only blocks in one of these statuses; none for any.
      * @param  ?string  $personId  Only this person's, by their public id; null for anyone's.
@@ -112,9 +112,7 @@ final readonly class RegistrationBlockRecords
 
     /**
      * The list of blocks as the caller is given it, the one query its page and a block's place in it are read
-     * from: the newest made first, of some statuses at a moment or any, of one person or anyone's. Its sight
-     * is here and nowhere else: a block whose person the caller may not name is left out before the page is
-     * cut, so neither a count, an empty page nor a neighbor tells of it.
+     * from: the newest made first, of some statuses at a moment or any, of one person or anyone's.
      *
      * @param  list<RegistrationBlockStatus>  $statuses  Only blocks in one of these statuses; none for any.
      * @param  ?string  $personId  Only this person's, by their public id; null for anyone's.

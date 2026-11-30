@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CertificationSummary;
 use App\ApiClient\CredentialAccepts;
 use App\ApiClient\PersonRequirement;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RequirementType;
 
@@ -73,7 +73,7 @@ final readonly class OnboardingRequirements
         }
 
         return [
-            'granted' => array_map(static fn (CertificationSummary $certification): array => ['id' => $certification->id, 'name' => $certification->name], $read->certifications),
+            'granted' => array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $read->certifications),
             'requirements' => $read->items,
         ];
     }
@@ -93,7 +93,7 @@ final readonly class OnboardingRequirements
         }
         $ids = array_column($left, 'id');
 
-        return array_values(array_filter($requirements, static fn (PersonRequirement $requirement): bool => array_intersect(array_map(static fn (CertificationSummary $certification): string => $certification->id, $requirement->certifications), $ids) !== []));
+        return array_values(array_filter($requirements, static fn (PersonRequirement $requirement): bool => array_intersect(array_map(static fn (Reference $certification): string => $certification->id, $requirement->certifications), $ids) !== []));
     }
 
     /**

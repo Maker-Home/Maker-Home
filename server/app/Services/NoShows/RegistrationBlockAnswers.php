@@ -9,7 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
 use App\Http\Resources\NoShows\RegistrationBlockRegistration;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -76,7 +76,7 @@ final readonly class RegistrationBlockAnswers
             }
         }
         $now = $this->terms->now();
-        $keys = $this->keys->publicIdsOf(array_merge(...array_map(static fn (RegistrationBlock $block): array => [$block->decided_by_integration_key_id, $block->ended_by_integration_key_id], $blocks)));
+        $keys = $this->keys->referencesOf(array_merge(...array_map(static fn (RegistrationBlock $block): array => [$block->decided_by_integration_key_id, $block->ended_by_integration_key_id], $blocks)));
 
         return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now, $keys): RegistrationBlockAnswer {
             $registration = $registrations[$block->event_registration_id];
@@ -91,18 +91,18 @@ final readonly class RegistrationBlockAnswers
 
             return new RegistrationBlockAnswer(
                 $block->publicId(),
-                PersonSummary::of($people[$block->person_id]),
+                Reference::of($people[$block->person_id]),
                 RegistrationBlockStatus::of($block->state, $block->ends_at, $now),
                 $answered[$registration->id],
                 $step,
                 $days,
                 $startsAt,
                 $endsAt,
-                $decider === null ? null : PersonSummary::of($decider),
+                $decider === null ? null : Reference::of($decider),
                 $block->decided_by_integration_key_id === null ? null : ($keys[$block->decided_by_integration_key_id] ?? null),
                 $block->decided_at,
                 $block->decline_reason,
-                $ender === null ? null : PersonSummary::of($ender),
+                $ender === null ? null : Reference::of($ender),
                 $block->ended_by_integration_key_id === null ? null : ($keys[$block->ended_by_integration_key_id] ?? null),
                 $block->end_reason,
             );
@@ -140,7 +140,7 @@ final readonly class RegistrationBlockAnswers
         }
         $answered = [];
         foreach ($registrations as $registration) {
-            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), $eventIds[$registration->event_id], $titles[$registration->event_id] ?? '', $endsOn[$registration->event_id] ?? null);
+            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), Reference::byId($eventIds[$registration->event_id], $titles[$registration->event_id] ?? ''), $endsOn[$registration->event_id] ?? null);
         }
 
         return $answered;

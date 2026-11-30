@@ -34,7 +34,7 @@ final class InstructorPaymentWords
     {
         return match (true) {
             $payment->recordedBy !== null => $payment->recordedBy->name,
-            $payment->recordedByIntegrationKeyId !== null => 'An integration key',
+            $payment->recordedByIntegrationKey !== null => $payment->recordedByIntegrationKey->name,
             default => null,
         };
     }
@@ -48,7 +48,7 @@ final class InstructorPaymentWords
     {
         $by = match (true) {
             $void->voidedBy !== null => 'Voided by '.$void->voidedBy->name,
-            $void->voidedByIntegrationKeyId !== null => 'Voided by an integration key',
+            $void->voidedByIntegrationKey !== null => 'Voided by '.$void->voidedByIntegrationKey->name,
             default => 'Voided',
         };
 

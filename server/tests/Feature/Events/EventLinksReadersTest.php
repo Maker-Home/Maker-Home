@@ -139,7 +139,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
     {
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items');
         foreach ($items as $item) {
-            if (is_array($item) && $item['eventId'] === $event->public_id) {
+            if (is_array($item) && $item['event']['id'] === $event->public_id) {
                 $this->assertArrayHasKey('links', $item);
 
                 return is_array($item['links']) ? $item['links'] : null;

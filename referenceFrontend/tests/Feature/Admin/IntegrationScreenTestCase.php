@@ -102,8 +102,7 @@ abstract class IntegrationScreenTestCase extends TestCase
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r62a6d8efb96f114c6b902ed64513ee90"',
-            'personId' => self::PERSON_ID,
-            'personName' => AdminScreenTestCase::ACCOUNT_NAME,
+            'person' => ['id' => self::PERSON_ID, 'etag' => '"rfc2041dd3c02c034f21b35fba6eb9617"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
             'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'FrontendClientId000001',

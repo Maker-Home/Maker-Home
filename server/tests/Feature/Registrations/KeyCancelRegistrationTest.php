@@ -99,9 +99,9 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         [, $unseeing] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$refundOrderId, headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/refundOrders/'.$refundOrderId, headers: $unseeing)->assertStatus(200)
-            ->assertJsonMissingPath('orderedByIntegrationKeyId')->assertJsonMissingPath('confirmedByIntegrationKeyId');
+            ->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_cancel_names_the_person(): void

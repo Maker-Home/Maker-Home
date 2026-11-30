@@ -93,7 +93,7 @@ final readonly class ShowManagedRegistration
         if ($registration instanceof Refusal) {
             return $this->page(['readRefusal' => $this->refusals->forPerson($registration, 'readEventRegistration')]);
         }
-        $event = $this->links->client(null)->readEvent($registration->eventId);
+        $event = $this->links->client(null)->readEvent($registration->event->id);
         $event = $event instanceof CalendarEvent ? $event : null;
         $panel = $event === null ? null : EventPanel::of($event, $this->organization->zone());
 

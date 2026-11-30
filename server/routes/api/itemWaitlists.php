@@ -42,7 +42,7 @@ Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, 
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/itemWaitlistEntries', [ListPersonItemWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -106,7 +106,7 @@ Route::post('/checkouts/{checkoutId}/retry', [RetryCheckout::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/paymentMethods/save', [SavePaymentMethod::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     // Its callers are always signed in, so each is counted as the person, never by the address (CH-25).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -119,7 +119,7 @@ Route::post('/people/{personId}/paymentMethods/save', [SavePaymentMethod::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/paymentMethods/replace', [ReplacePaymentMethod::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

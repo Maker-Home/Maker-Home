@@ -9,7 +9,7 @@ use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\People\Person;
@@ -99,7 +99,7 @@ final readonly class AnnouncementAnswers
         if ($readsAll) {
             $keys = array_values(array_unique(array_filter(array_map(static fn (Announcement $one): ?int => $one->posted_by_person_id, $announcements))));
             $posters = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->get()->keyBy('id')->all();
-            $postingKeys = $this->keys->publicIdsOf(array_map(static fn (Announcement $one): ?int => $one->posted_by_integration_key_id, $announcements));
+            $postingKeys = $this->keys->referencesOf(array_map(static fn (Announcement $one): ?int => $one->posted_by_integration_key_id, $announcements));
             $broadcastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->broadcast_id, $announcements)));
             $broadcasts = $broadcastKeys === [] ? [] : Broadcast::query()->whereIn('id', $broadcastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
             $shown = $this->names->for($caller);
@@ -118,7 +118,7 @@ final readonly class AnnouncementAnswers
                 $announcement->ends_at,
                 $announcement->website_visibility,
                 $announcement->created_at,
-                $poster instanceof Person && $shown($poster) ? PersonSummary::of($poster) : null,
+                $poster instanceof Person && $shown($poster) ? Reference::of($poster) : null,
                 $postingKeys[$announcement->posted_by_integration_key_id ?? 0] ?? null,
                 $broadcast instanceof Broadcast ? $broadcast->publicId() : null,
                 $announcement->retired_at,

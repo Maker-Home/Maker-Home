@@ -39,7 +39,7 @@ use Tests\Support\FakeActorContext;
 final class PersonWholeFieldsTest extends LedgerTestCase
 {
     /** The fields of a person's answer that its own read alone gives. */
-    private const array READ_ALONE = ['nameFields', 'profileFields', 'adminFields', 'household', 'memberships', 'roles', 'balance'];
+    private const array READ_ALONE = ['profileFields', 'adminFields', 'household', 'memberships', 'roles', 'balance'];
 
     public function test_a_person_reads_their_own_record_whole_with_the_memberships_not_ended_newest_first(): void
     {
@@ -52,7 +52,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
             return true;
         }));
         $own = $this->fixture->inGoodStanding(holder: $adult);
-        $this->values($adult, ['name' => 'they', 'profile' => 'Welding', 'admin' => 'An admin note']);
+        $this->values($adult, ['profile' => 'Welding', 'admin' => 'An admin note']);
         $this->ledgerRows->invoice($adult, [1500]);
         [, $as] = $this->signedIn([Permission::EventsEventView], person: $adult);
 
@@ -61,7 +61,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->assertSame([$own->public_id, $family->public_id], array_column((array) $read->json('memberships'), 'id'), 'The memberships that cover them and have not ended, newest first.');
         $this->assertSame(3, count((array) $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/memberships', headers: $as)->assertStatus(200)->json('items')), 'Every one they ever held is still their list.');
         $read->assertJsonPath('household.payer.id', $this->payerOfFamily($family->household_id))->assertJsonPath('household.id', $read->json('householdId'));
-        $read->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding')->assertJsonMissingPath('adminFields');
+        $read->assertJsonPath('profileFields.0.value', 'Welding')->assertJsonMissingPath('adminFields');
         $read->assertJsonPath('balance.owed.amount', 1500)->assertJsonPath('balance.overdue.currency', self::CURRENCY);
         $read->assertJsonCount(1, 'roles')->assertJsonPath('mayBeTexted', false);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
@@ -91,7 +91,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $outside = $this->people->person(44);
         $this->assertTrue($this->app->make(Guardianships::class)->add($outside, $minor));
         foreach ([$payer, $adult, $minor] as $person) {
-            $this->values($person, ['name' => 'Name of '.$person->public_id, 'profile' => 'Profile of '.$person->public_id]);
+            $this->values($person, ['profile' => 'Profile of '.$person->public_id]);
             $this->ledgerRows->invoice($person, [700]);
         }
         $this->give($adult, [Permission::EventsEventView]);
@@ -104,18 +104,18 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         // The payer and another adult on the account see the entire account, and never the roles or the contact details.
         foreach ([[$asPayer, $adult], [$asAdult, $payer]] as [$as, $subject]) {
             $read = $this->read($subject, $as)->assertStatus(200);
-            $this->assertSame(['nameFields', 'household', 'memberships', 'balance'], $this->wholeFieldsOf($read));
-            $read->assertJsonPath('memberships.0.id', $family->public_id)->assertJsonPath('nameFields.0.value', 'Name of '.$subject->public_id);
+            $this->assertSame(['household', 'memberships', 'balance'], $this->wholeFieldsOf($read));
+            $read->assertJsonPath('memberships.0.id', $family->public_id);
             $this->assertIsInt($read->json('balance.owed.amount'));
         }
         // The payer is also the young person's guardian: the account, and the profile a guardian sees.
-        $this->assertSame(['nameFields', 'profileFields', 'household', 'memberships', 'balance'], $this->wholeFieldsOf($this->read($minor, $asPayer)->assertStatus(200)));
+        $this->assertSame(['profileFields', 'household', 'memberships', 'balance'], $this->wholeFieldsOf($this->read($minor, $asPayer)->assertStatus(200)));
         // A guardian outside the account sees the child's profile and none of the account.
         $guardianRead = $this->read($minor, $asGuardian)->assertStatus(200);
-        $this->assertSame(['nameFields', 'profileFields'], $this->wholeFieldsOf($guardianRead));
+        $this->assertSame(['profileFields'], $this->wholeFieldsOf($guardianRead));
         $guardianRead->assertJsonPath('profileFields.0.value', 'Profile of '.$minor->public_id)->assertJsonPath('mayBeTexted', false);
         // A young person on the account reads their own record whole, and nobody else's.
-        $this->assertSame(self::wholeOf(['nameFields', 'profileFields', 'household', 'memberships', 'roles', 'balance']), $this->wholeFieldsOf($this->read($minor, $asMinor)->assertStatus(200)));
+        $this->assertSame(self::wholeOf(['profileFields', 'household', 'memberships', 'roles', 'balance']), $this->wholeFieldsOf($this->read($minor, $asMinor)->assertStatus(200)));
         // A child reads who their guardian is, and not the guardian's record; nor does someone with no relationship, as an instructor has none to a record.
         foreach ([[$asMinor, $payer], [$asMinor, $outside], [$asStranger, $adult], [$asGuardian, $payer]] as [$as, $subject]) {
             $this->assertSame($this->unknown($as)->getContent(), $this->read($subject, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->getContent());
@@ -125,7 +125,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_an_admin_whose_role_reads_people_sees_their_fields_and_account_and_neither_their_roles_nor_their_money(): void
     {
         $person = $this->people->person();
-        $this->values($person, ['name' => 'they', 'profile' => 'Welding', 'admin' => 'Prefers mornings']);
+        $this->values($person, ['profile' => 'Welding', 'admin' => 'Prefers mornings']);
         $this->fixture->inGoodStanding(holder: $person);
         $this->ledgerRows->invoice($person, [900]);
         $this->give($person, [Permission::EventsEventView]);
@@ -133,7 +133,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
 
         $read = $this->read($person, $lookUp)->assertStatus(200);
-        $this->assertSame(['nameFields', 'profileFields', 'adminFields', 'household', 'memberships'], $this->wholeFieldsOf($read), 'A role that sees people and their memberships sees the household and the memberships.');
+        $this->assertSame(['profileFields', 'adminFields', 'household', 'memberships'], $this->wholeFieldsOf($read), 'A role that sees people and their memberships sees the household and the memberships.');
         $read->assertJsonPath('adminFields.0.value', 'Prefers mornings');
 
         $whole = $this->read($person, $everything)->assertStatus(200);
@@ -181,7 +181,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $invoices = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyInvoiceView]);
         $accounts = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
-        $this->assertSame(['nameFields', 'profileFields', 'adminFields'], $this->wholeFieldsOf($this->read($person, $reads)->assertStatus(200)));
+        $this->assertSame(['profileFields', 'adminFields'], $this->wholeFieldsOf($this->read($person, $reads)->assertStatus(200)));
         $this->assertNotContains('balance', $this->wholeFieldsOf($this->read($person, $invoices)->assertStatus(200)), 'The balance is of the class of a person\'s money, which the permission to see invoices does not show.');
         $this->read($person, $accounts)->assertStatus(200)->assertJsonPath('balance.owed.amount', 1100);
     }
@@ -229,7 +229,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
             for ($n = 0; $n < $count; $n++) {
                 $person = $this->people->person(name: "{$tag} Member {$n}");
                 $this->fixture->inGoodStanding(holder: $person);
-                $this->values($person, ['name' => 'they']);
+                $this->values($person, ['profile' => 'they']);
                 $this->give($person, [Permission::EventsEventView]);
                 $this->ledgerRows->invoice($person, [300]);
             }

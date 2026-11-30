@@ -52,7 +52,7 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         $schedulesRole = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id;
 
         foreach (['steward' => $this->limited(HoldingLimitType::Area, $area), 'instructor' => $this->limited(HoldingLimitType::Course, $course)] as $who => $limited) {
-            $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} their own.");
+            $this->assertCount($who === 'steward' ? 1 : 0, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} what their limit reaches: the instructor reaches no holder who is not their student.");
             foreach (array_keys(self::REPORTS) as $report) {
                 $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $limited)
                     ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
@@ -82,7 +82,7 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         }
     }
 
-    public function test_a_caller_who_may_not_see_a_granters_name_is_given_only_the_rows_that_name_nobody(): void
+    public function test_a_caller_who_may_not_see_a_granter_is_given_every_row_the_list_gives(): void
     {
         $granter = $this->people->person(name: 'Hidden Granter');
         $keeper = $this->keeper($granter);
@@ -92,10 +92,9 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         [, $blind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView]);
         $body = $this->bodyOf('certificationGrants');
 
-        $response = $this->runReport('certificationGrants', $body, $blind);
-        $this->assertSame([['import', null]], array_map(static fn (array $row): array => [$row['method'], $row['personId']], $this->rowsOf($response, [$certification])));
-        $this->assertStringNotContainsString('Hidden Granter', (string) $response->getContent());
-        $this->assertSame(['hand', 'import'], array_column($this->rowsOf($this->runReport('certificationGrants', $body, $this->viewer()), [$certification]), 'method'), 'A caller who sees names is given both.');
+        $rows = $this->rowsOf($this->runReport('certificationGrants', $body, $blind), [$certification]);
+        $this->assertSame(['hand', 'import'], array_column($rows, 'method'), 'A granter hides no row: the rows are the list\'s own.');
+        $this->assertSame($rows, $this->rowsOf($this->runReport('certificationGrants', $body, $this->viewer()), [$certification]), 'The same rows as a caller who sees every person.');
     }
 
     public function test_an_integration_key_that_holds_the_permissions_runs_each_report(): void

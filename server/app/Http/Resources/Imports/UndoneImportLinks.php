@@ -28,7 +28,7 @@ final readonly class UndoneImportLinks implements PersonRecordAnswer
      * @param  ?PublicId  $leftHouseholdId  The household the source brought that the undoing took the person out of, their place in it closed today, so from tomorrow they stand through its membership no more. Null for none.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
+        #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Account)] public array $sourceReferences,
         #[Visibility(VisibilityClass::Account)] public array $membershipIds,
         #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,

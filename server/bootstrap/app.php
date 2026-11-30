@@ -45,6 +45,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AnswerOrigins;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckConnection;
 use App\Http\Middleware\CheckInput;
@@ -70,6 +71,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\ResolveCallerAddress;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Middleware\ResolvePathRecords;
 use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
@@ -127,7 +129,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ResolvePathRecords::class,
             CheckRecordPermission::class,
             CheckInput::class,
+            ResolveInputIds::class,
             WrapInTransaction::class,
+            AnswerUnknownInputIds::class,
         ]);
         $middleware->priority([
             KeepRequestMemo::class,
@@ -147,10 +151,12 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckInput::class,
             RequireIdempotencyKey::class,
             RequireIfMatch::class,
+            ResolveInputIds::class,
             KeepIdempotency::class,
             CheckReauthentication::class,
             WrapInTransaction::class,
             KeepsOwnTransactions::class,
+            AnswerUnknownInputIds::class,
             DeclareRefusals::class,
             AnswerStatus::class,
         ]);

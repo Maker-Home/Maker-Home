@@ -18,8 +18,8 @@ use App\Support\Refusal;
  * List the orders to give money back (docs/design.md PAY-10, PAY-16, ADM-1): every one, or only those that
  * stand in some states, or only those stuck at their payment company, the newest first, each as its read
  * gives it. The admin's page of stuck refunds calls it when it opens, to settle each by hand. An order is
- * its payer's money and names them whole, so the list is refused to a caller who may not see the money and
- * the name of everyone, naming the permission that would show the first it lacks (R129), and the refusal
+ * its payer's money and names them whole, so the list is refused to a caller who may not see the money of
+ * everyone or does not hold the permission to view people, naming the permission that would show the first it lacks (R129), and the refusal
  * is counted as a security event once the operation's transaction has ended (SEC-10, SEC-28): the one answer
  * {@see PayerListSight} gives it and a record's place in it alike.
  */
@@ -41,8 +41,8 @@ final readonly class ListRefundOrders
      *
      * @param  ListRefundOrdersRequest  $request  The filters and the page.
      * @return Page<PaymentReportsRefundOrder>|Refusal A refusal with code `permissionMissing` for a caller
-     *                                                 who may not see the money and the name of every
-     *                                                 payer, `secondFactorNeeded` where only their roles
+     *                                                 who may not see the money of every
+     *                                                 payer or the permission to view people, `secondFactorNeeded` where only their roles
      *                                                 would let them and those powers are not live, or
      *                                                 `malformed` for a cursor this list did not give.
      */

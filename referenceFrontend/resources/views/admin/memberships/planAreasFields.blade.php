@@ -20,7 +20,7 @@
     $again = $faults->form === $form && old(PlanLimitsInput::DRAWN_AREAS) !== null;
     $sent = $again ? old($field) : null;
     $sentIds = $again ? array_values(array_filter(is_array($sent) ? $sent : [], 'is_string')) : null;
-    $ticked = $sentIds ?? array_map(static fn (\App\ApiClient\AreaSummary $area): string => $area->id, $plan?->areas ?? []);
+    $ticked = $sentIds ?? array_map(static fn (\App\ApiClient\Reference $area): string => $area->id, $plan?->areas ?? []);
     $areaFaults = [];
     $listFaults = [];
     foreach ($refusal?->fields ?? [] as $named => $words) {

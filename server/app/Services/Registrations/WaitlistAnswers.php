@@ -9,9 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
-use App\Http\Resources\Events\PricingLevelSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -109,17 +108,16 @@ final readonly class WaitlistAnswers
             $event = $events->get($entry->event_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
             $state = $this->reader->stateOf($entry, $open[$event->id]);
             if (! $whole) {
-                return new WaitlistEntryAnswer($entry->publicId(), $event->publicId(), $titles[$event->id], $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? PricingLevelSummary::of($levels[(int) $entry->pricing_level_id]) : null);
+                return new WaitlistEntryAnswer($entry->publicId(), Reference::byId($event->publicId(), $titles[$event->id]), $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? Reference::of($levels[(int) $entry->pricing_level_id]) : null);
             }
             $person = $entry->person_id === null ? null : $people->get($entry->person_id);
 
             return new WaitlistEntryAnswer(
                 $entry->publicId(),
-                $event->publicId(),
-                $titles[$event->id],
+                Reference::byId($event->publicId(), $titles[$event->id]),
                 $entry->quantity,
                 $state,
-                $person instanceof Person ? PersonSummary::of($person) : null,
+                $person instanceof Person ? Reference::of($person) : null,
                 $positions[$entry->id] ?? null,
                 $this->reader->offerLive($entry) ? $entry->offer_expires_at : null,
                 $this->reader->offerLive($entry) && $entry->offer_shared,
@@ -128,7 +126,7 @@ final readonly class WaitlistAnswers
                 $admin ? $entry->address : null,
                 $admin ? $entry->offers_missed : null,
                 $state === WaitlistEntryState::Accepted && $entry->purchase_id !== null && isset($purchases[$entry->purchase_id]) ? $this->purchaseState($purchases[$entry->purchase_id]) : null,
-                isset($levels[(int) $entry->pricing_level_id]) ? PricingLevelSummary::of($levels[(int) $entry->pricing_level_id]) : null,
+                isset($levels[(int) $entry->pricing_level_id]) ? Reference::of($levels[(int) $entry->pricing_level_id]) : null,
             );
         }, $entries);
     }

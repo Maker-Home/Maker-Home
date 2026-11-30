@@ -11,6 +11,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\IdTypedBy;
 use App\Support\Hardware\HardwareFields;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -27,6 +28,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The id of that tool or area.', field: 'location.id')]
 #[Describes('The types of credential it reads, one or more, each once: what its maker says it reads, each one its type may read (x-catalogues.hardwareTypes, credentialTypes). A credential of another type shown to it is answered as one that belongs to nobody. Left out for what its type starts from, which for a reader is every type but the access card.', field: 'credentialTypes', checkedBeyondRules: true)]
 #[Example(['name' => 'Laser 1', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => 'Kq7mZx2NvR9tLb4WpY8sHd']])]
+#[IdTypedBy('location.id', 'location.type')]
 final class AddHardwareRequest extends ApiRequest
 {
     /**

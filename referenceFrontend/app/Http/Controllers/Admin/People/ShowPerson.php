@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
@@ -394,7 +394,7 @@ final readonly class ShowPerson
      * The people a person just made looks like, as the making flashed them.
      *
      * @param  Request  $request  The request.
-     * @return list<PersonSummary>
+     * @return list<Reference>
      */
     private static function looksLike(Request $request): array
     {
@@ -406,7 +406,7 @@ final readonly class ShowPerson
         foreach ($flashed as $summary) {
             // One kept before the API gave each record its version tag has none, and is not drawn.
             if (is_array($summary) && is_string($summary['id'] ?? null) && is_string($summary['etag'] ?? null) && is_string($summary['name'] ?? null)) {
-                $people[] = new PersonSummary($summary['id'], $summary['etag'], $summary['name']);
+                $people[] = new Reference($summary['id'], $summary['etag'], $summary['name']);
             }
         }
 

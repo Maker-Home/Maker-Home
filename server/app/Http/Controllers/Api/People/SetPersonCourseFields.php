@@ -85,6 +85,11 @@ final readonly class SetPersonCourseFields
                 $refused[$field] = 'Your course does not let you set this field for this person.';
             }
         }
+        // A course that gives the caller none of what was sent, for this person, is refused as a course of none, so the
+        // answer never tells a course the caller does not teach in from one that is not there.
+        if ($sent !== [] && count($refused) === count($sent)) {
+            $course = null;
+        }
         if ($course === null || $refused !== []) {
             return new Refusal(
                 RefusalCode::PermissionMissing,

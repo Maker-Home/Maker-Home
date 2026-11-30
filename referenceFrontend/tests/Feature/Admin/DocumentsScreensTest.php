@@ -725,7 +725,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([
             self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900, 'bytesKept' => false]]]),
-            self::version(2, ['madeByPersonId' => null, 'madeByIntegrationKeyId' => A::id('key')]),
+            self::version(2, ['madeByPersonId' => null, 'madeByIntegrationKey' => ['id' => A::id('key'), 'etag' => '"r563acde3a50074ecdd337f66c5bcf70c"', 'name' => 'Sample Key']]),
         ], 'moreVersions'));
 
         $page = $this->get('/admin/documents/'.A::id('page'));
@@ -740,7 +740,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['id="documentDetailsSection"', 'data-testid="pageBody"', 'id="documentFilesSection"', 'id="documentVersions"', 'The document stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved'], false);
         $versions = InPlace::part($html, ShowDocument::VERSIONS);
         $this->assertStringContainsString('Version 1', $versions);
-        $this->assertStringContainsString('An integration key', $versions);
+        $this->assertStringContainsString('Sample Key', $versions);
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'/versions/1').'"', $versions);
         $this->assertStringContainsString('href="'.url('/admin/people/'.A::id('writer')).'"', $versions);
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'?cursor=moreVersions').'" rel="next" data-testid="nextPage" data-mh-target="'.ShowDocument::VERSIONS.'"', $versions);

@@ -8,7 +8,9 @@ use App\Contracts\Permissions\LimitedReach;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
+use App\Models\People\Person;
 use App\Services\Areas\Areas;
+use App\Services\Permissions\RowsReach;
 use App\Support\Api\Caller;
 
 /**
@@ -47,5 +49,26 @@ final readonly class CertificationLimits
             $this->areas->keysWithin($areas),
             $courses === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) $key, Course::query()->whereIn('public_id', $courses)->pluck('id')->all())),
         );
+    }
+
+    /**
+     * What a list's reach ({@see RowsReach}) gives of one person's holdings to a caller who does not reach every
+     * row: the certifications managed from the areas of their limits and every area inside them, and those a
+     * limited course grants or refreshes only where the person is that course's student, both together, as a
+     * holding read by its id is reached (PRM-5).
+     *
+     * @param  RowsReach  $rows  The list's reach for the caller.
+     * @param  Person  $person  The person whose holdings are listed.
+     */
+    public function ofPerson(RowsReach $rows, Person $person): CertificationReach
+    {
+        $courses = [];
+        foreach ($rows->students as $courseKey => $students) {
+            if (in_array($person->id, $students, true)) {
+                $courses[] = $courseKey;
+            }
+        }
+
+        return new CertificationReach($this->areas->keysWithin($rows->limitIds(HoldingLimitType::Area)), $courses);
     }
 }

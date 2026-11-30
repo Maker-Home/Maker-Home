@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\DirectorySyncs;
 
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -15,8 +17,7 @@ final readonly class DirectorySync
 {
     /**
      * @param  PublicId  $id  The directory sync's id.
-     * @param  PublicId  $pluginId  The chat transport's id.
-     * @param  string  $pluginName  The chat service's name, as its plugin gives it, so a client names the service without another call.
+     * @param  Reference  $plugin  The chat transport's id.
      * @param  string  $place  The chat service's own id for the channel.
      * @param  string  $channelName  The channel's name, as the chat service gave it.
      * @param  bool  $channelPrivate  Whether only its members see it, as the chat service gave it.
@@ -28,8 +29,7 @@ final readonly class DirectorySync
      */
     public function __construct(
         public PublicId $id,
-        public PublicId $pluginId,
-        public string $pluginName,
+        #[References('plugin')] public Reference $plugin,
         public string $place,
         public string $channelName,
         public bool $channelPrivate,

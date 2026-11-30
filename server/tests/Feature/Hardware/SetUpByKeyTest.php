@@ -104,7 +104,7 @@ final class SetUpByKeyTest extends HardwareTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
 
         foreach (['not on record' => $this->ids->next()->value, 'retired' => $retired['id']] as $case => $id) {
-            $this->setUpWithKey($admin['headers'], $id)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.hardwareId', 'No such hardware.');
+            $this->setUpWithKey($admin['headers'], $id)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.hardwareId', 'Nothing with this id could be found.');
         }
         $this->assertSame(0, $this->keysOf($retired['id']));
         $this->setUpWithKey($admin['headers'], 'not-an-id')->assertStatus(400)->assertJsonPath('error.code', 'malformed');

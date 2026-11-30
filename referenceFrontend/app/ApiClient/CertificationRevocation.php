@@ -15,14 +15,14 @@ final readonly class CertificationRevocation
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable  $revokedAt  When it was revoked, from which moment it counts nowhere.
-     * @param  PersonSummary|null  $revokedBy  Who revoked it; null where nobody on record did, or the caller may not see that person's name.
-     * @param  string|null  $revokedByIntegrationKeyId  The integration key that revoked it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $revokedBy  Who revoked it; null where nobody on record did, or the caller may not see that person's name.
+     * @param  Reference|null  $revokedByIntegrationKey  The integration key that revoked it, where a key did; null otherwise.
      * @param  string  $reason  Why, in the words of whoever revoked it.
      */
     public function __construct(
         public \DateTimeImmutable $revokedAt,
-        public ?PersonSummary $revokedBy,
-        public ?string $revokedByIntegrationKeyId,
+        public ?Reference $revokedBy,
+        public ?Reference $revokedByIntegrationKey,
         public string $reason,
     ) {}
 
@@ -37,8 +37,8 @@ final readonly class CertificationRevocation
     {
         return new self(
             revokedAt: Decode::asMoment(Decode::field($data, 'revokedAt')),
-            revokedBy: (Decode::field($data, 'revokedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'revokedBy'))),
-            revokedByIntegrationKeyId: ($data['revokedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['revokedByIntegrationKeyId'] ?? null),
+            revokedBy: (Decode::field($data, 'revokedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'revokedBy'))),
+            revokedByIntegrationKey: ($data['revokedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['revokedByIntegrationKey'] ?? null)),
             reason: Decode::asString(Decode::field($data, 'reason')),
         );
     }
@@ -53,7 +53,7 @@ final readonly class CertificationRevocation
         $fields = [];
         $fields['revokedAt'] = Decode::moment($this->revokedAt);
         $fields['revokedBy'] = $this->revokedBy === null ? null : $this->revokedBy->toArray();
-        $fields['revokedByIntegrationKeyId'] = $this->revokedByIntegrationKeyId;
+        $fields['revokedByIntegrationKey'] = $this->revokedByIntegrationKey === null ? null : $this->revokedByIntegrationKey->toArray();
         $fields['reason'] = $this->reason;
 
         return $fields;

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\RecurringItems;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\RecurringItems\AssignItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\People\Person;
@@ -15,6 +13,7 @@ use App\Services\Items\ItemAssignments;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItems;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Items\ItemTake;
 use App\Support\Refusal;
@@ -47,7 +46,6 @@ final readonly class AssignItem
      * @param  ItemAssignments  $assignments  The person, the term and the price, as the preview finds them.
      * @param  RecurringItems  $holdings  Assigns it.
      * @param  RecurringItemAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether the admin may see the payer's name.
      * @param  ActedByCaller  $actors  Who assigns it: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a holding and a charge keep the key yet.
      */
@@ -55,7 +53,6 @@ final readonly class AssignItem
         private ItemAssignments $assignments,
         private RecurringItems $holdings,
         private RecurringItemAnswers $answers,
-        private PermissionAnswer $permissions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -88,12 +85,12 @@ final readonly class AssignItem
         if ($pending !== null) {
             return $pending;
         }
-        $priced = $this->assignments->price($caller, $request->personId(), $request->itemPriceId(), $request->withoutCharge());
+        $priced = $this->assignments->price($caller, InputRecords::of($request)->one('personId', Person::class), $request->itemPriceId(), $request->withoutCharge());
         if ($priced instanceof Refusal) {
             return $priced;
         }
         [$holder, $term, $price] = $priced;
-        $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
+        $shownPayerKey = $price->payer->id;
         // The permission to charge is asked again under the item's lock, where the assignment comes to charge there.
         $taken = $this->holdings->take(new ItemTake($holder, $term, $actor->person, $request->expectedTotal(), true, $request->withoutCharge(), $request->reason(), shownPayerKey: $shownPayerKey, byKey: $actor->key, notToCharge: fn (Person $payer): ?Refusal => $this->assignments->notToCharge($caller)));
 

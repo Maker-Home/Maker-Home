@@ -169,7 +169,7 @@ final readonly class EventBook
      * Make an event: a draft, or a private event.
      *
      * @param  EventInput  $input  Its facts as sent.
-     * @param  ?string  $fromEventId  The public id of a previous event it starts from; null for none.
+     * @param  ?Event  $from  A previous event it starts from, as the step that resolves input ids found it; null for none.
      * @param  ?EventPlaceInput  $place  Where it is; null to take the previous event's, or none.
      * @param  list<MeetingInput>  $meetings  Its meetings; none for none yet.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
@@ -186,15 +186,8 @@ final readonly class EventBook
      *                       `unavailable` where the previous event's picture cannot be read or kept again
      *                       now.
      */
-    public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
+    public function create(EventInput $input, ?Event $from, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
-        $from = null;
-        if ($fromEventId !== null) {
-            $from = $this->find($fromEventId);
-            if ($from === null) {
-                return self::unknown('fromEventId', 'No event has that id.');
-            }
-        }
         $base = $from !== null ? $this->startedFrom($from) : $this->blank();
         $access = null;
         if ($input->has('courseId') && $input->courseId !== null) {
@@ -1247,10 +1240,10 @@ final readonly class EventBook
         $categoryKeys = $from === null ? $base->categoryKeys : $from->categoryKeys;
         if ($input->has('categoryIds')) {
             $categoryKeys = [];
-            foreach ($input->categoryIds ?? [] as $id) {
+            foreach ($input->categoryIds ?? [] as $index => $id) {
                 $category = $this->categories->find($id);
                 if ($category === null || ($category->retired && ! in_array($category->key, $current->categoryKeys ?? [], true))) {
-                    return self::unknown('categoryIds', 'No category in use has the id '.$id.'.');
+                    return self::unknown("categoryIds.{$index}", 'No category in use has this id.');
                 }
                 $categoryKeys[] = $category->key;
             }

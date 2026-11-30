@@ -13,7 +13,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonInclude;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Contracts\PooledReader;
@@ -87,7 +87,7 @@ final class PortalPerson implements PooledReader
         }
         $token = $this->token();
         if ($token instanceof CurrentToken) {
-            $this->pending = $this->pool->readPerson($token->personId, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
+            $this->pending = $this->pool->readPerson($token->person->id, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
         }
     }
 
@@ -135,7 +135,7 @@ final class PortalPerson implements PooledReader
             return $this->record;
         }
         try {
-            $this->record = $this->pending !== null ? $this->pending->answer() : $this->api->readPerson($token->personId, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
+            $this->record = $this->pending !== null ? $this->pending->answer() : $this->api->readPerson($token->person->id, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The person\'s own record could not be read', ['reason' => $failure->getMessage()]);
             $this->record = PortalRefusals::unreadable();
@@ -202,7 +202,7 @@ final class PortalPerson implements PooledReader
             return $this->agreements;
         }
         try {
-            $this->agreements = $this->api->listPersonAgreements($token->personId, null, self::AGREEMENTS_READ);
+            $this->agreements = $this->api->listPersonAgreements($token->person->id, null, self::AGREEMENTS_READ);
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The person\'s agreements could not be read', ['reason' => $failure->getMessage()]);
             $this->agreements = PortalRefusals::unreadable();
@@ -231,7 +231,7 @@ final class PortalPerson implements PooledReader
     /**
      * The children the person is a guardian of, as their own record names them (PRM-15, W-87).
      *
-     * @return list<PersonSummary> None when the record names none, or could not be read.
+     * @return list<Reference> None when the record names none, or could not be read.
      */
     public function children(): array
     {

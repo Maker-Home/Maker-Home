@@ -16,12 +16,12 @@ final readonly class EventWalkInCodeRegistration
      *
      * @param  string  $id  The registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  AttendeeSummary  $person  The person registered, as the roster names them.
+     * @param  Reference  $person  The person registered, as the roster names them.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public AttendeeSummary $person,
+        public Reference $person,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class EventWalkInCodeRegistration
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: AttendeeSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
         );
     }
 

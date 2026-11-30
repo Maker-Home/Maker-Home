@@ -6,12 +6,14 @@ namespace App\Http\Requests\Courses;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\JudgedAsPath;
 
 /**
  * The input of adding a person to a course's instructors (docs/design.md CERT-11): the person. Whether that
  * id names a person the caller may reach is the operation's to answer, as not found.
  */
 #[Describes('The person added to the course\'s instructors.', field: 'personId')]
+#[JudgedAsPath('personId', aboutPerson: true)]
 final class AddCourseInstructorRequest extends ApiRequest
 {
     /** What a public id is. */

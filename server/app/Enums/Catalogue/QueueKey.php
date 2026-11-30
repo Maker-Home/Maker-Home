@@ -108,48 +108,49 @@ enum QueueKey: string
     case Feedback = 'feedback';
 
     /**
-     * The visibility classes of a person's fields that an item of the queue tells of the person it is
-     * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
-     * A queue whose items are about no person tells none.
+     * The private visibility classes of a person's fields that an item of the queue tells of the person it is
+     * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item. A
+     * queue whose items tell nothing private of their person tells none, and its items are reached by the
+     * queue's own permission.
      *
      * @return list<VisibilityClass>
      */
     public function tells(): array
     {
         return match ($this) {
-            self::GuardianMissing => [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age],
-            self::Unreachable => [VisibilityClass::Name, VisibilityClass::Profile],
+            self::GuardianMissing => [VisibilityClass::Profile, VisibilityClass::Age],
+            self::Unreachable => [VisibilityClass::Profile],
             self::GoneQuiet, self::SystemFaults, self::SecurityEvents => [],
             // The recovery part.
-            self::PaymentsToRecover => [VisibilityClass::Name, VisibilityClass::Money],
+            self::PaymentsToRecover => [VisibilityClass::Money],
             // The billing switch part.
-            self::SourceOutOfStep => [VisibilityClass::Name, VisibilityClass::Account],
+            self::SourceOutOfStep => [VisibilityClass::Account],
             // The services part.
-            self::ExpiredItems => [VisibilityClass::Name, VisibilityClass::Account],
+            self::ExpiredItems => [VisibilityClass::Account],
             // The payment reports part.
-            self::Disputes => [VisibilityClass::Name, VisibilityClass::Money],
+            self::Disputes => [VisibilityClass::Money],
             // The legacy subscriptions part.
-            self::PaymentsWithNoMember => [VisibilityClass::Name, VisibilityClass::Money],
+            self::PaymentsWithNoMember => [VisibilityClass::Money],
             // The registrations part.
-            self::CertificationNotEarned => [VisibilityClass::Name],
+            self::CertificationNotEarned => [],
             self::AttendanceDue => [],
             // The class change requests part.
-            self::InstructorRequests => [VisibilityClass::Name],
+            self::InstructorRequests => [],
             // The no-shows part.
-            self::NoShows => [VisibilityClass::Name, VisibilityClass::Account],
+            self::NoShows => [VisibilityClass::Account],
             // The class demand part.
             self::ClassDemand => [],
             // The teaching offers part.
             self::NeedsTeacher => [],
-            self::TeachingOffers => [VisibilityClass::Name],
+            self::TeachingOffers => [],
             // The instructor applications part.
-            self::InstructorApplications => [VisibilityClass::Name],
+            self::InstructorApplications => [],
             // The instructor pay part.
-            self::InstructorPay => [VisibilityClass::Name, VisibilityClass::Money],
+            self::InstructorPay => [VisibilityClass::Money],
             // The event listings part.
             self::ListingsToPost => [],
             // The feedback part.
-            self::Feedback => [VisibilityClass::Name],
+            self::Feedback => [],
         };
     }
 

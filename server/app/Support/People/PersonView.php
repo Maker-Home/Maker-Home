@@ -6,6 +6,7 @@ namespace App\Support\People;
 
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
+use App\Http\Resources\Reference;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
@@ -47,7 +48,7 @@ final readonly class PersonView
      * @param  ?\DateTimeImmutable  $registrationBlockedUntil  When the block from registering that holds now ends; null where none holds.
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name, derived from the checks on record (MEM-13).
      * @param  ?PrivatePhotoView  $privatePhoto  Their private photo on record, when and by whom it was taken; null where there is none.
-     * @param  ?PublicId  $suspendedByIntegrationKeyId  The integration key that made the suspension; null where a person did, or none holds.
+     * @param  ?Reference  $suspendedByIntegrationKey  The integration key that made the suspension; null where a person did, or none holds.
      * @param  bool  $hasPhoto  Whether they have given a photo, as the website directory decides who has one.
      * @param  ?list<VisibilityClass>  $classesSeen  The classes of their fields the caller sees, read with a page of people; null where they were not.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class, by the answer's property name (EVT-1).
@@ -79,7 +80,7 @@ final readonly class PersonView
         public ?\DateTimeImmutable $registrationBlockedUntil = null,
         public bool $legalNameLocked = false,
         public ?PrivatePhotoView $privatePhoto = null,
-        public ?PublicId $suspendedByIntegrationKeyId = null,
+        public ?Reference $suspendedByIntegrationKey = null,
         public bool $hasPhoto = false,
         public ?array $classesSeen = null,
         public array $seenBeyondClass = [],

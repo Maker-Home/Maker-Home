@@ -88,7 +88,7 @@ final readonly class FreeMonthGrantAnswers
         }
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey(array_values(array_unique(array_filter($personKeys, static fn (?int $key): bool => $key !== null))))->get()->keyBy('id')->all();
-        $keys = array_filter($keyKeys, static fn (?int $key): bool => $key !== null) === [] ? [] : $this->keys->publicIdsOf($keyKeys);
+        $keys = array_filter($keyKeys, static fn (?int $key): bool => $key !== null) === [] ? [] : $this->keys->referencesOf($keyKeys);
         $used = $this->counts->usedByGrant($membership, $grants);
         $member = ($people[$memberKey] ?? throw new \LogicException('A membership\'s person is always on file.'))->publicId();
 

@@ -9,7 +9,9 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -36,6 +38,10 @@ use Illuminate\Validation\Validator;
 #[Describes('The pricing level of the one thing, a seat at an event or its materials, as for an item.', field: 'pricingLevelId')]
 #[Describes('A discount code the payer typed, in any case. A code that cannot be used is refused, whatever the reason, and counted as a wrong guess against the caller\'s address.', field: 'code')]
 #[Example(['type' => 'membershipTerm', 'thingId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'code' => 'SPRING-25'])]
+#[IdTypedBy('thingId', 'type')]
+#[IdTypedBy('items.*.thingId', 'items.*.type')]
+#[PartOf('pricingLevelId', 'thingId')]
+#[PartOf('items.*.pricingLevelId', 'items.*.thingId')]
 final class QuotePriceRequest extends ApiRequest
 {
     /** The most things, and the most lines, one quote prices together. */

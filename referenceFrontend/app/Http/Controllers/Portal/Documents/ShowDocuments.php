@@ -90,7 +90,7 @@ final readonly class ShowDocuments
         $documents = $this->api->listDocuments(inMenu: true, cursor: $cursor, limit: self::PAGE_SIZE, returnTotalSize: true);
         $token = $this->person->token();
         $registrations = $token instanceof CurrentToken
-            ? $this->api->listPersonEventRegistrations($token->personId, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)
+            ? $this->api->listPersonEventRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)
             : $token ?? PortalRefusals::unreadable();
         $general = $documents instanceof Refusal ? [] : $documents->items;
         $taken = $registrations instanceof Refusal ? [] : $registrations->items;

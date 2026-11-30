@@ -20,8 +20,8 @@ final readonly class AccessCard
      * @param  string  $name  What it is listed by.
      * @param  \DateTimeImmutable  $assignedAt  When it was assigned.
      * @param  \DateTimeImmutable|null  $unassignedAt  When it stopped being the person's; null while it is.
-     * @param  PersonSummary|null  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller may not see their name, and one an integration key assigned.
-     * @param  string|null  $assignedByIntegrationKeyId  The integration key that assigned it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller is not signed in, and one an integration key assigned.
+     * @param  Reference|null  $assignedByIntegrationKey  The integration key that assigned it, where a key did; null otherwise.
      */
     public function __construct(
         public string $id,
@@ -30,8 +30,8 @@ final readonly class AccessCard
         public string $name,
         public \DateTimeImmutable $assignedAt,
         public ?\DateTimeImmutable $unassignedAt,
-        public ?PersonSummary $assignedBy,
-        public ?string $assignedByIntegrationKeyId,
+        public ?Reference $assignedBy,
+        public ?Reference $assignedByIntegrationKey,
     ) {}
 
     /**
@@ -50,8 +50,8 @@ final readonly class AccessCard
             name: Decode::asString(Decode::field($data, 'name')),
             assignedAt: Decode::asMoment(Decode::field($data, 'assignedAt')),
             unassignedAt: (Decode::field($data, 'unassignedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'unassignedAt')),
-            assignedBy: (Decode::field($data, 'assignedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'assignedBy'))),
-            assignedByIntegrationKeyId: ($data['assignedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['assignedByIntegrationKeyId'] ?? null),
+            assignedBy: (Decode::field($data, 'assignedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'assignedBy'))),
+            assignedByIntegrationKey: ($data['assignedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['assignedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -70,7 +70,7 @@ final readonly class AccessCard
         $fields['assignedAt'] = Decode::moment($this->assignedAt);
         $fields['unassignedAt'] = $this->unassignedAt === null ? null : Decode::moment($this->unassignedAt);
         $fields['assignedBy'] = $this->assignedBy === null ? null : $this->assignedBy->toArray();
-        $fields['assignedByIntegrationKeyId'] = $this->assignedByIntegrationKeyId;
+        $fields['assignedByIntegrationKey'] = $this->assignedByIntegrationKey === null ? null : $this->assignedByIntegrationKey->toArray();
 
         return $fields;
     }

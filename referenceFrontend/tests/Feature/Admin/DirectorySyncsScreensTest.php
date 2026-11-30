@@ -422,7 +422,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private, 'peopleSet' => $peopleSet,
+            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"rf73ccbf5062489fa24d307e734050c83"', 'name' => 'Chat'], 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private, 'peopleSet' => $peopleSet,
             'removesPeople' => $removesPeople, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];
     }
@@ -451,6 +451,6 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
      */
     private static function chat(string $place, string $name, ?string $directorySyncId = null, bool $private = false, string $plugin = 'chatPlugin'): array
     {
-        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'pluginId' => A::id($plugin), 'pluginName' => $plugin === 'chatPlugin' ? 'Chat' : 'Other chat', 'place' => $place, 'name' => $name, 'private' => $private, 'directorySyncId' => $directorySyncId];
+        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'plugin' => ['id' => A::id($plugin), 'etag' => '"rad99a1ffef5867ab5b7367bcabde692a"', 'name' => $plugin === 'chatPlugin' ? 'Chat' : 'Other chat'], 'place' => $place, 'name' => $name, 'private' => $private, 'directorySyncId' => $directorySyncId];
     }
 }

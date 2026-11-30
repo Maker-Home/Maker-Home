@@ -133,7 +133,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     public function columns(): array
     {
         return [
-            new ReportColumn('holder', 'Holder', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('holder', 'Holder', ReportColumnType::Text),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('endsOn', 'Ends on', ReportColumnType::Date, VisibilityClass::Account),

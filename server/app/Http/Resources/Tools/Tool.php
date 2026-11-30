@@ -7,15 +7,16 @@ namespace App\Http\Resources\Tools;
 use App\Enums\Access\ToolSessionMode;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AreaRequirement;
-use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Areas\PlaceAgeLine;
 use App\Http\Resources\Hardware\Hardware;
+use App\Http\Resources\Reference;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Tools\Tool as ToolRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -28,11 +29,11 @@ final readonly class Tool
     /**
      * @param  PublicId  $id  The tool's id.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
+     * @param  ?Reference  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
      * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
      * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
      * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
-     * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
+     * @param  ?Reference  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  bool  $inUse  Whether it has an open session now, when a scan by anyone but its holder at the reader that opened it is refused; it names nobody. Derived.
      * @param  ToolSessionMode  $sessionMode  How its sessions run: `onOnly`, on only for a set time, which the holder's scan again extends, or `onAndOff`, which the holder's scan again ends.
      * @param  int  $sessionSeconds  How long a session runs, in seconds, from 60 to 86400; an allowed check at it opens one for this long.
@@ -48,11 +49,11 @@ final readonly class Tool
     public function __construct(
         public PublicId $id,
         public string $name,
-        public ?AreaSummary $area,
+        #[References('area')] public ?Reference $area,
         #[Derived] public bool $inService,
         #[Derived] public ?string $outOfServiceReason,
         #[Derived] public ?\DateTimeInterface $outOfServiceSince,
-        #[Derived] public ?AreaSummary $outOfServiceInheritedFrom,
+        #[Derived] #[References('area')] public ?Reference $outOfServiceInheritedFrom,
         #[Derived] public bool $inUse,
         public ToolSessionMode $sessionMode,
         public int $sessionSeconds,
@@ -90,11 +91,11 @@ final readonly class Tool
         return new self(
             $tool->publicId(),
             $tool->name,
-            AreaSummary::of($chain->areas[0] ?? null),
+            Reference::ofAny($chain->areas[0] ?? null),
             $mark === null,
             $mark?->out_of_service_reason,
             $mark?->out_of_service_since,
-            $mark instanceof AreaRecord ? AreaSummary::of($mark) : null,
+            $mark instanceof AreaRecord ? Reference::ofAny($mark) : null,
             $inUse,
             $tool->sessionMode(),
             $tool->sessionSeconds(),

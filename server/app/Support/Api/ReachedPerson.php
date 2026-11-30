@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\ReachedPersonAnswer;
 use App\Enums\PersonReachType;
+use App\Http\Resources\Reference;
 use App\Support\PublicId;
 
 /**
- * A person an answer named by a rule of its part ({@see ReachedPersonAnswer}), as the row kept for a
+ * A person an answer named by a rule of its part ({@see Reference::onRoster()}), as the row kept for a
  * repeat records them (docs/design.md API-4, SEC-10): who, by which rule, and the record that rule asks
  * about, by its public id.
  */

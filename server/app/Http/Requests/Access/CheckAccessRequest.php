@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PersonCheckedByOperation;
 use App\Support\Contract\PresentedCredentialInput;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Validator;
  * refuses as blank in every field. Exactly one of the credential and the person is sent, and at most one
  * of the tool and the area.
  */
+#[PersonCheckedByOperation('personId', 'An ask about a person is answered only to a caller who sees what its answer tells of them, their account and their age, which the check asks itself.')]
 #[Describes('Exactly what was scanned, with the line ending stripped and nothing else changed. Any text is taken but one of spaces alone: a scan that is no code is answered as a code not known, never refused. Sent where no person is.', field: 'credential')]
 #[Describes('The person asked about, by their id, with `ask` and a tool or an area; sent where no credential is, and never with one. A person the caller may not see is answered as an id that names nobody.', field: 'personId', checkedBeyondRules: true)]
 #[Describes('What the caller is doing: start, a credential was scanned and the caller acts on the answer; ask, the caller asks what the answer is and nothing is acted on. Every check is recorded with its action.', field: 'action')]

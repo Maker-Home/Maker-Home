@@ -121,7 +121,7 @@ final class QueueWords
      */
     public static function instructorEarning(QueueItemInstructorEarning $earning, ?string $instructor): string
     {
-        $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->eventTitle;
+        $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->event->name;
 
         return $line.match ($earning->status) {
             InstructorEarningStatus::Approved => ', approved, not paid',
@@ -216,7 +216,7 @@ final class QueueWords
     {
         $place = $listing->publisher->name;
 
-        return $listing->eventTitle.': '.match ($listing->due) {
+        return $listing->event->name.': '.match ($listing->due) {
             EventListingDue::Change => 'change at '.$place,
             EventListingDue::Cancel => 'cancel at '.$place,
             default => 'post to '.$place,

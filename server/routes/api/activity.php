@@ -17,10 +17,10 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
 // The operation asks no reauthentication of its own: a type that asks one is held back without it, and named.
 Route::get('/people/{personId}/activity', [ListPersonActivity::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

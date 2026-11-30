@@ -98,7 +98,7 @@
                     </div>
                     <div class="mh-fact">
                         <dt class="mh-fact__label">Class</dt>
-                        <dd class="mh-fact__value"><a href="{{ route('admin.events.show', ['eventId' => $registration->eventId]) }}" data-testid="appealClass">{{ $registration->eventTitle }}</a></dd>
+                        <dd class="mh-fact__value"><a href="{{ route('admin.events.show', ['eventId' => $registration->event->id]) }}" data-testid="appealClass">{{ $registration->event->name }}</a></dd>
                     </div>
                     <x-facts.fact label="Day" :value="NoShowWords::calendarDay($registration->endsOn)" />
                     <x-facts.fact label="Reason" :value="$appeal->reason" />

@@ -10,7 +10,7 @@ use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Events\EventPlaceType;
-use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Reference;
 use App\Jobs\Events\SendClassScheduledNotice;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -107,7 +107,7 @@ final readonly class ClassScheduling
      * offered nothing to hold one in.
      *
      * @param  list<CourseFacts>  $courses  The courses the person may schedule.
-     * @return list<AreaSummary>
+     * @return list<Reference>
      */
     public function areasFor(array $courses): array
     {

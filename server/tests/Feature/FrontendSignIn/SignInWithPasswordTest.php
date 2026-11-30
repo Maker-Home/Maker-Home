@@ -43,7 +43,7 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
         $token->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$token->json('access_token')])
             ->assertStatus(200)
-            ->assertJsonPath('personId', $person->public_id)
+            ->assertJsonPath('person.id', $person->public_id)
             ->assertJsonPath('signInSessionId', $sessions[0]->public_id)
             ->assertJsonPath('clientId', $this->frontend->client->public_id);
     }

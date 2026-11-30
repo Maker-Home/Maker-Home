@@ -6,8 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiPool;
-use App\ApiClient\AreaSummary;
-use App\ApiClient\AreaSummaryList;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\CourseList;
@@ -16,6 +14,8 @@ use App\ApiClient\EventCategoryHeadingList;
 use App\ApiClient\EventPublisherList;
 use App\ApiClient\ItemList;
 use App\ApiClient\PendingCall;
+use App\ApiClient\Reference;
+use App\ApiClient\ReferenceList;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaxClass;
 use App\ApiClient\TaxTable;
@@ -88,7 +88,7 @@ final class EventFormReader implements PooledReader
     /** @var ?PendingCall<ToolList> The tools a registration may let its holder use; null where they were not asked. */
     private ?PendingCall $accessTools = null;
 
-    /** @var ?PendingCall<AreaSummaryList> The areas the event may be held in; null where they were not asked. */
+    /** @var ?PendingCall<ReferenceList> The areas the event may be held in; null where they were not asked. */
     private ?PendingCall $areas = null;
 
     /** @var ?PendingCall<EventPublisherList> The places it may be posted to; null where they were not asked. */
@@ -196,7 +196,7 @@ final class EventFormReader implements PooledReader
      * What the event's fields draw from these reads, by the names its views take: each read's answer, or
      * its refusal fit to show.
      *
-     * @return array{classCourse: Course|ShownRefusal|null, classTaxClasses: ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal}, categories: list<EventCategoryHeading>|ShownRefusal, courses: list<Course>|ShownRefusal, accessChoices: ?array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int}, areas: list<AreaSummary>|ShownRefusal, pay: ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}, listingChoices: ListingFieldset, taxChoices: ?array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}, itemRows: list<array{id: string, name: string, shown: bool, chosen: bool, position: string}>|ShownRefusal|null}
+     * @return array{classCourse: Course|ShownRefusal|null, classTaxClasses: ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal}, categories: list<EventCategoryHeading>|ShownRefusal, courses: list<Course>|ShownRefusal, accessChoices: ?array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int}, areas: list<Reference>|ShownRefusal, pay: ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}, listingChoices: ListingFieldset, taxChoices: ?array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}, itemRows: list<array{id: string, name: string, shown: bool, chosen: bool, position: string}>|ShownRefusal|null}
      *
      * @throws \LogicException When the page has not said which event it draws.
      */

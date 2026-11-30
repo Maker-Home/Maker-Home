@@ -7,11 +7,12 @@ namespace App\Http\Resources\Reports;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Http\Resources\Messages\SharedPlace;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\Notifications\SharedPlace as Place;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -42,7 +43,7 @@ final readonly class ReportSchedule
      *                               schedule sends nothing until it is removed or its maker holds them again.
      *                               A schedule an integration key made has outlived it once the key is
      *                               revoked, past its end, or no longer holds those. Derived.
-     * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person did.
      */
     public function __construct(
         public PublicId $id,
@@ -55,14 +56,14 @@ final readonly class ReportSchedule
         public ?PublicId $madeBy,
         public \DateTimeInterface $createdAt,
         #[Derived] public bool $outlivedMaker,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId = null,
+        #[References('integrationKey')] public ?Reference $madeByIntegrationKey = null,
     ) {}
 
     /**
      * The answer for a schedule.
      *
      * @param  ReportScheduleRecord  $schedule  The schedule.
-     * @param  array{role: ?Role, maker: ?Person, makerKey: ?PublicId, outlivedMaker: bool}  $names  What it names.
+     * @param  array{role: ?Role, maker: ?Person, makerKey: ?Reference, outlivedMaker: bool}  $names  What it names.
      */
     public static function of(ReportScheduleRecord $schedule, array $names): self
     {

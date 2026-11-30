@@ -8,12 +8,12 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventState;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Registrations\RegisterForEventRequest;
 use App\Http\Resources\Registrations\RegistrationsMade;
+use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Registrations\EventWalkInCodes;
@@ -21,6 +21,7 @@ use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\Registrations;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
@@ -78,7 +79,6 @@ use App\Support\Registrations\RegistrationAsk;
 final readonly class RegisterForEvent
 {
     /**
-     * @param  EventBook  $events  The event.
      * @param  PersonRecords  $people  The caller and the other people named.
      * @param  PermissionAnswer  $permissions  Whether the caller may register each other person named.
      * @param  Registrations  $registrations  Registers them.
@@ -89,7 +89,6 @@ final readonly class RegisterForEvent
      * @param  MembershipDays  $days  Today.
      */
     public function __construct(
-        private EventBook $events,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
         private Registrations $registrations,
@@ -129,15 +128,16 @@ final readonly class RegisterForEvent
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $event = $this->events->find($request->eventId());
+        $named = InputRecords::of($request);
+        $event = $named->one('eventId', Event::class);
         if ($event === null || in_array($event->state(), [EventState::Draft, EventState::Private], true)) {
-            return new Refusal(RefusalCode::UnknownReference, 'That event is not on the calendar.', 'eventId names no published event.', ['eventId' => 'No such event.']);
+            return ResolveInputIds::unknown('eventId');
         }
         $attendees = [];
-        foreach ($request->attendeeIds() as $place => $attendeeId) {
-            $attendee = $this->people->find($attendeeId);
+        foreach (array_keys($request->attendeeIds()) as $place) {
+            $attendee = $named->one("attendeeIds.{$place}", Person::class);
             if ($attendee === null || $attendee->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) !== true) {
-                return new Refusal(RefusalCode::UnknownReference, RegistrationAsk::ATTENDEE_NOT_YOURS, 'An id of attendeeIds names nobody the caller may register: no person, the path\'s person, or a person the permission function gives the caller no relationship to that registers.', ["attendeeIds.{$place}" => RegistrationAsk::ATTENDEE_NOT_YOURS]);
+                return ResolveInputIds::unknown("attendeeIds.{$place}");
             }
             $attendees[] = $attendee;
         }

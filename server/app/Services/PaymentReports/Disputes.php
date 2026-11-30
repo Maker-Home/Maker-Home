@@ -175,7 +175,7 @@ final readonly class Disputes
             $events[$event->dispute_id][] = new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency));
         }
         $written = array_values(DisputeNote::query()->whereIn('dispute_id', $keys)->orderBy('id')->get()->all());
-        $integrationKeys = $this->integrationKeys->publicIdsOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
+        $integrationKeys = $this->integrationKeys->referencesOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
         $writers = Person::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (DisputeNote $note): ?int => $note->written_by_person_id, $written)))))->get()->keyBy('id');
         $notes = [];
         foreach ($written as $note) {

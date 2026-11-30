@@ -14,6 +14,7 @@ use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
+use App\Http\Resources\Reference;
 use App\Http\Resources\SignIn\CurrentToken;
 use App\Http\Resources\SignIn\FactorProof;
 use App\Support\Api\Caller;
@@ -90,8 +91,7 @@ final readonly class ReadCurrentToken
         $photo = $this->photos->givenPhotos([$person->id])[$person->id] ?? null;
 
         return new CurrentToken(
-            $person->publicId(),
-            $person->display_name,
+            Reference::of($person),
             $this->signIns->of($person)?->value,
             $this->held->heldApartFromRecords(Caller::of($request)),
             $clientId instanceof PublicId ? $clientId : null,

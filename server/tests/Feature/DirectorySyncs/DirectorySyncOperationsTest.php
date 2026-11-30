@@ -36,8 +36,8 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $second = $this->callOperation('POST', '/api/v1/directorySyncs', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(['id', 'etag', 'pluginId', 'pluginName', 'place', 'channelName', 'channelPrivate', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
-        $first->assertJsonPath('pluginId', $chat->id->value)->assertJsonPath('pluginName', $chat->name())->assertJsonPath('place', $place)
+        $this->assertSame(['id', 'etag', 'plugin', 'place', 'channelName', 'channelPrivate', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
+        $first->assertJsonPath('plugin.id', $chat->id->value)->assertJsonPath('plugin.name', $chat->name())->assertJsonPath('place', $place)
             ->assertJsonPath('channelName', $this->fake->places[$place]['name'])->assertJsonPath('channelPrivate', false)
             ->assertJsonPath('peopleSet', ['set' => 'roleHolders', 'record' => ['id' => $role->public_id, 'name' => $role->name]])
             ->assertJsonPath('removesPeople', true)->assertJsonPath('syncedAt', null)->assertJsonPath('problem', null);
@@ -205,8 +205,8 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
             foreach ((array) $page->json('items') as $item) {
                 $this->assertIsArray($item);
                 $seen[$item['place']] = $item['directorySyncId'];
-                $this->assertSame(['etag', 'pluginId', 'pluginName', 'place', 'name', 'private', 'directorySyncId'], array_keys($item));
-                $this->assertSame($chat->name(), $item['pluginName']);
+                $this->assertSame(['etag', 'plugin', 'place', 'name', 'private', 'directorySyncId'], array_keys($item));
+                $this->assertSame($chat->name(), $item['plugin']['name']);
             }
             $cursor = $page->json('nextCursor');
             if ($cursor === null) {
@@ -218,7 +218,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertSame($channel->public_id, $seen[$places[1]]);
         $this->assertNull($seen[$places[0]]);
 
-        $this->callOperation('GET', '/api/v1/chatChannels?pluginId='.$this->unknownId()->value, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/chatChannels?pluginId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->json('items'), 'A filter by a plugin of none keeps nothing.');
         $this->callOperation('GET', '/api/v1/chatChannels?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/chatChannels', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->fake->down = true;

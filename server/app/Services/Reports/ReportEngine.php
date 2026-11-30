@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\Reports\ListReport;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\Reports\RowPermissionReport;
 use App\Contracts\Reports\SortedReport;
@@ -24,6 +25,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Lists\DayRanges;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\PersonReads;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -80,6 +82,7 @@ final readonly class ReportEngine
      * @param  RefusedPermissions  $refusals  Counts a run refused for a class the caller does not see.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end before counting.
      * @param  DayRanges  $ranges  Turns a list's preset of days into the bounds a run covers.
+     * @param  PersonReads  $reads  Whether the caller reaches a person a report whose rows are people gives.
      */
     public function __construct(
         private ReportRuns $runs,
@@ -91,6 +94,7 @@ final readonly class ReportEngine
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
         private DayRanges $ranges,
+        private PersonReads $reads,
     ) {}
 
     /**
@@ -604,7 +608,8 @@ final readonly class ReportEngine
     /**
      * A done run's result as the caller may see it, through the permission function and the visibility
      * classes: a row about a person is kept only where the caller holds the report's permission for that
-     * person and sees their name and the class the row tells by being there, and, for a report of a list
+     * person and sees the private class the row tells by being there, where it tells one, and reaches the
+     * person as the list of people does where the rows are people ({@see PeopleRows}); for a report of a list
      * with a mine twin whose permissions ({@see ListReport::listPermissions()}) the caller does not hold
      * for every record, only where that twin reaches the person, as the list gives its rows (a report with
      * no mine twin keeps its rows to the classes each row tells); a cell of a person's field
@@ -637,7 +642,8 @@ final readonly class ReportEngine
         $given = [];
         foreach ($people as $publicId => $person) {
             $classes = $visible[$publicId] ?? [];
-            if (in_array(VisibilityClass::Name, $classes, true) && in_array($definition->rowClass(), $classes, true)
+            if (($definition->rowClass() === null || in_array($definition->rowClass(), $classes, true))
+                && (! $definition instanceof PeopleRows || $this->reads->reaches($caller, $person))
                 && ($listsEveryone ? ($everyRecord || $this->permissions->forRecord($caller, $definition->permissions(), $person) === true)
                     : $this->permissions->forRecord($caller, $mine, $person) === true)) {
                 $given[$publicId] = $classes;
@@ -771,7 +777,7 @@ final readonly class ReportEngine
             if (! isset($totals[$column->key])) {
                 continue;
             }
-            $classes = array_filter([VisibilityClass::Name, $definition->rowClass(), $column->visibility]);
+            $classes = array_filter([$definition->rowClass(), $column->visibility]);
             $forEveryone = $everyRecord;
             foreach ($classes as $class) {
                 $forEveryone = $forEveryone && $this->permissions->holdsForEveryRecord($caller, $class->seenWith()) === true;
@@ -848,7 +854,7 @@ final readonly class ReportEngine
                 continue;
             }
             $cells = [];
-            $classes = [VisibilityClass::Name];
+            $classes = [];
             foreach ($definition->columns() as $column) {
                 $value = isset($withheld[$column->key]) ? null : $row->cells[$column->key] ?? null;
                 if ($column->visibility !== null) {

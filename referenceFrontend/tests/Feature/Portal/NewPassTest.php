@@ -155,8 +155,8 @@ final class NewPassTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rce9efdc958bcc8ef4ca12bb70cef74f1"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rce9efdc958bcc8ef4ca12bb70cef74f1"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r24b0c5a61d1963d73e6dfec9540c1b5f"', 'name' => $title],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => $pass ? A::MOMENT : null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];

@@ -103,7 +103,7 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
         $this->assertArrayHasKey($id, $this->items($notDeciding), 'A holder of the queue sees the offer.');
         $this->accept($id, ['startsAt' => $this->starts()[0]], $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, ['reason' => 'Not this term.'], $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertArrayNotHasKey($id, $this->items($notNaming), 'A holder who may not see the instructor\'s name is not given the item.');
+        $this->assertArrayHasKey($id, $this->items($notNaming), 'A holder of the queue who may not see people is given the item by the queue\'s permission.');
         $this->callOperation('GET', '/api/v1/queues/teachingOffers/items', headers: $notGiven)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/queues/teachingOffers/items', headers: ['MH-Integration-Key' => $this->key()])->assertStatus(403);
         $this->assertNull($this->offerRecord($id)->ended_as);

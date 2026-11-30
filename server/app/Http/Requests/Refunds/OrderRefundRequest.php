@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
@@ -25,6 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('What goes back of it, tax included, a count of minor units above nothing.', field: 'lines.*.amount')]
 #[Describes('Whether the member\'s paid-through day moves back once the money went back: the term it gives back no longer counts toward it. Left out, it is no, and nothing moves. A yes is taken only where every line it gives back is a membership term, given back whole, or it is refused with paidThroughStays.', field: 'movesPaidThroughBack')]
 #[Example(['amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The class was cancelled.'])]
+#[PartOf('lines.*.lineId', 'paymentId')]
 final class OrderRefundRequest extends ApiRequest
 {
     /**

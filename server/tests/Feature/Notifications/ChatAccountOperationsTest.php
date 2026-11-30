@@ -47,8 +47,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
             ->assertJsonPath('email', $this->emailOf($person))->assertJsonPath('suspended', false)->assertJsonPath('postalAddress.country', 'US')
             ->assertJsonPath('emergencyContact.relationship', 'Friend');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
-        $this->assertContains(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
+        $this->assertContains(['channel' => 'chatDirectMessage', 'plugin' => ['id' => $chat->id->value, 'name' => $chat->name()], 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
+        $this->assertContains(['channel' => 'email', 'plugin' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags((array) $response->json('contactPoints')));
         $entry = DB::table('audit_entries')->where('record_type', 'chatAccount')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'tieChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
@@ -70,7 +70,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $other = $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0004SAMPLE'], $as)->assertStatus(200);
 
-        $this->assertSame([['pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'account' => 'U0003SAMPLE']], ApiTestCase::withoutTags($other->json('untiedChatAccounts')));
+        $this->assertSame([['plugin' => ['id' => $chat->id->value, 'name' => $chat->name()], 'account' => 'U0003SAMPLE']], ApiTestCase::withoutTags($other->json('untiedChatAccounts')));
         $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
         [, $stranger] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0005SAMPLE'], $stranger)->assertStatus(403);
@@ -101,8 +101,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $stranger = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $email->id->value, 'account' => 'U1'], $as)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $this->unknownId()->value, 'account' => 'U1'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $email->id->value, 'account' => 'U1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $this->unknownId()->value, 'account' => 'U1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$stranger->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $as);
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $as);
         $notTheirs->assertStatus(403);

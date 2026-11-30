@@ -216,7 +216,7 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->read($membership, $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('graceExtension.until', $this->fixture->day(5))->assertJsonPath('graceExtension.reason', self::REASON)
             ->assertJsonPath('graceExtension.extendedBy.id', $admin->public_id)->assertJsonPath('graceExtension.extendedAt', now()->utc()->format('Y-m-d\TH:i:s\Z'))
-            ->assertJsonMissingPath('graceExtension.extendedByIntegrationKeyId');
+            ->assertJsonPath('graceExtension.extendedByIntegrationKey', null);
         $this->read($membership, $own)->assertStatus(200)->assertJsonPath('standing', 'grace')->assertJsonMissingPath('graceExtension');
         $this->assertStringNotContainsString(self::REASON, json_encode($log->entries(), JSON_THROW_ON_ERROR), 'The reason is never logged.');
         $this->assertStringContainsString($membership->public_id, json_encode($log->entries(), JSON_THROW_ON_ERROR), 'The search of the log finds what is put there on purpose.');
@@ -298,8 +298,8 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->assertSame(0, $this->stored(GraceExtension::class)->where('membership_id', $membership->id)->count());
         $this->extend($membership, $this->fixture->day(5), KeysAlone::headers($made))->assertStatus(200);
 
-        $this->read($membership, $seeing)->assertJsonPath('graceExtension.extendedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('graceExtension.extendedBy', null);
-        $this->read($membership, $unseeing)->assertJsonMissingPath('graceExtension.extendedByIntegrationKeyId')->assertJsonPath('graceExtension.until', $this->fixture->day(5));
+        $this->read($membership, $seeing)->assertJsonPath('graceExtension.extendedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('graceExtension.extendedBy', null);
+        $this->read($membership, $unseeing)->assertJsonPath('graceExtension.extendedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('graceExtension.until', $this->fixture->day(5));
     }
 
     public function test_a_personal_token_records_its_person(): void

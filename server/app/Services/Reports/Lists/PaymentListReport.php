@@ -100,7 +100,7 @@ final readonly class PaymentListReport implements ListReport
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('personId', 'Only the payments this person made, by their id.', filters: VisibilityClass::Money, asks: VisibilityClass::Name->seenWith())];
+        return [new ReportParameter('personId', 'Only the payments this person made, by their id.', filters: VisibilityClass::Money)];
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class PaymentListReport implements ListReport
     {
         return [
             new ReportColumn('reference', 'Payment', ReportColumnType::Text, VisibilityClass::Money),
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('receivedOn', 'Received on', ReportColumnType::Date, VisibilityClass::Money),

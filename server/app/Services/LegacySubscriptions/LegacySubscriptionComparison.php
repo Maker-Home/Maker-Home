@@ -411,13 +411,13 @@ final readonly class LegacySubscriptionComparison
     /**
      * Whether the caller is given a difference about a subscription no record here has: it holds a payer's
      * address and the company's id, as a payment that matched no member does, and names nobody yet, so it
-     * is given to a caller who may see those payments and the name and money of everyone.
+     * is given to a caller who may see those payments, every person and the money of everyone.
      *
      * @param  Caller  $caller  Who asks.
      */
     private function seesNobodysYet(Caller $caller): bool
     {
-        foreach ([Permission::MoneyHeldPaymentView, VisibilityClass::Name->seenWith(), VisibilityClass::Money->seenWith()] as $permission) {
+        foreach ([Permission::MoneyHeldPaymentView, Permission::MembersPersonView, VisibilityClass::Money->seenWith()] as $permission) {
             if ($this->permissions->holdsForEveryRecord($caller, $permission) !== true) {
                 return false;
             }

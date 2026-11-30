@@ -64,8 +64,8 @@ final readonly class ShowLinkChatAccount
         $transports = $this->transports();
         $linked = [];
         foreach ($person->contactPoints ?? [] as $point) {
-            if ($point->pluginId !== null) {
-                $linked[$point->pluginId] = $point->address;
+            if ($point->plugin !== null) {
+                $linked[$point->plugin->id] = $point->address;
             }
         }
 

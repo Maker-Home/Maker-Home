@@ -25,8 +25,8 @@
         <x-slot:line>
             <span class="text-secondary" data-testid="versionSaved">Saved <x-moment :at="$version->createdAt" />@if ($version->madeByPersonId !== null)
                 by <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">the person who made it</a>.
-            @elseif ($version->madeByIntegrationKeyId !== null)
-                by an integration key.
+            @elseif ($version->madeByIntegrationKey !== null)
+                by the integration key {{ $version->madeByIntegrationKey->name }}.
             @else.
             @endif</span>
         </x-slot:line>

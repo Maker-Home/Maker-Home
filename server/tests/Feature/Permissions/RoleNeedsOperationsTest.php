@@ -105,7 +105,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         foreach (['deleted' => $deleted->public_id, 'never made' => 'Zz9Zz9Zz9Zz9Zz9Zz9Zz9Z'] as $what => $id) {
             $refused = $this->callOperation('PATCH', $path, ['needsCertifications' => [$kept->public_id, $id]], $this->withTagOf($path, $as))
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-            $this->assertSame(['needsCertifications.1' => 'There is no such certification.'], ApiTestCase::withoutTags($refused->json('error.fields')), "One {$what} is named by its field.");
+            $this->assertSame(['needsCertifications.1' => 'Nothing with this id could be found.'], ApiTestCase::withoutTags($refused->json('error.fields')), "One {$what} is named by its field.");
             $this->callOperation('POST', $path.'/previewNeeds', ['needsCertifications' => [$id]], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
             $this->assertSame(0, $this->stored(RoleNeededCertification::class)->where('role_id', $role->id)->count(), "One {$what} sets nothing.");

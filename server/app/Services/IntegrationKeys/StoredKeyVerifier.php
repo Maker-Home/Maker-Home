@@ -111,7 +111,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
             $this->watchMarked($key, $seen, KeyAddresses::countedAs($calledFrom));
         }
 
-        return new VerifiedIntegrationKey($key->publicId());
+        return new VerifiedIntegrationKey($key->publicId(), IntegrationKeyType::of($key->givenPermissions()));
     }
 
     /**

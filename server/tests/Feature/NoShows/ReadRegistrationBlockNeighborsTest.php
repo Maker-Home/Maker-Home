@@ -250,7 +250,7 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         $person = (array) $row['person'];
         $registration = (array) $row['registration'];
 
-        return ((string) $person['name']).', '.((string) $registration['eventTitle']);
+        return ((string) $person['name']).', '.((string) $registration['event']['name']);
     }
 
     /**

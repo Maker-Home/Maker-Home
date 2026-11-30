@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\Access\AccessUnlocks;
-use App\Http\Resources\Events\EventSummary;
+use App\Http\Resources\Reference;
 use App\Support\Access\UnlockCandidate;
 use App\Support\Api\Caller;
 
@@ -60,7 +60,7 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
      *
      * @param  list<int>  $eventKeys  The events, by row key.
      * @param  Caller  $caller  Who is asking.
-     * @return array<int, EventSummary>
+     * @return array<int, Reference>
      */
     #[\Override]
     public function summariesFor(array $eventKeys, Caller $caller): array

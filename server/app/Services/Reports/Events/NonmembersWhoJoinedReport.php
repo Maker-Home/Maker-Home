@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Events;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -47,7 +48,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * names alone is given none of them. A run reads a few statements, and the standings at every event's
  * start someone is asked about together, in a number of statements that does not grow with the events.
  */
-final readonly class NonmembersWhoJoinedReport implements ReportDefinition
+final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefinition
 {
     /** How a moment is handed to a query. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
@@ -155,7 +156,7 @@ final readonly class NonmembersWhoJoinedReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('event', 'Event', ReportColumnType::Text),
             new ReportColumn('eventDay', 'Event day', ReportColumnType::Date),
             new ReportColumn('memberSince', 'Member since', ReportColumnType::Date, VisibilityClass::Account),

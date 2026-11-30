@@ -15,8 +15,7 @@ final readonly class ChatChannel
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $pluginId  The chat transport's id.
-     * @param  string  $pluginName  The chat service's name, as its plugin gives it, so a client names the service without another call.
+     * @param  Reference  $plugin  The chat transport's id.
      * @param  string  $place  The chat service's own id for the channel, which making it a directory sync names.
      * @param  string  $name  The channel's name there.
      * @param  bool  $private  Whether only its members see it.
@@ -24,8 +23,7 @@ final readonly class ChatChannel
      */
     public function __construct(
         public string $etag,
-        public string $pluginId,
-        public string $pluginName,
+        public Reference $plugin,
         public string $place,
         public string $name,
         public bool $private,
@@ -43,8 +41,7 @@ final readonly class ChatChannel
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            pluginName: Decode::asString(Decode::field($data, 'pluginName')),
+            plugin: Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
             place: Decode::asString(Decode::field($data, 'place')),
             name: Decode::asString(Decode::field($data, 'name')),
             private: Decode::asBool(Decode::field($data, 'private')),
@@ -61,8 +58,7 @@ final readonly class ChatChannel
     {
         $fields = [];
         $fields['etag'] = $this->etag;
-        $fields['pluginId'] = $this->pluginId;
-        $fields['pluginName'] = $this->pluginName;
+        $fields['plugin'] = $this->plugin->toArray();
         $fields['place'] = $this->place;
         $fields['name'] = $this->name;
         $fields['private'] = $this->private;

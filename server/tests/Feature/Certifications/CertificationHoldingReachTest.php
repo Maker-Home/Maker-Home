@@ -58,7 +58,7 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_the_list_leaves_out_before_the_page_is_cut_the_holders_the_caller_may_not_name(): void
+    public function test_the_list_gives_every_holding_under_the_limit_naming_its_holder_whether_or_not_the_caller_reads_people(): void
     {
         $admin = $this->keeper();
         $shop = $this->area($admin['headers']);
@@ -69,9 +69,9 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $blind = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
         $list = '/api/v1/certificationHoldings?limit=1&certificationId='.$id;
 
-        $this->callOperation('GET', $list, headers: $naming['headers'])->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.person.name', 'Avery Example');
-        $hidden = $this->callOperation('GET', $list, headers: $blind['headers'])->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->assertStringNotContainsString('Example', (string) $hidden->getContent());
+        foreach ([$naming, $blind] as $who) {
+            $this->callOperation('GET', $list, headers: $who['headers'])->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.person.name', 'Avery Example');
+        }
     }
 
     public function test_an_instructor_grants_what_their_course_grants_or_refreshes_and_nothing_else(): void
@@ -89,7 +89,9 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $this->grant($instructor['headers'], $person, $other)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $revoke = (string) $this->grant($admin['headers'], $person, $other)->assertStatus(200)->json('id');
 
-        $this->assertCount(2, $this->ids($this->callOperation('GET', $this->holdingsOf($person), headers: $instructor['headers'])));
+        // The person is no student of a course they are listed on, so a holding of theirs is not the role's to read,
+        // in the list of their holdings as by its id (PRM-5; RowsReachTest holds a student's).
+        $this->callOperation('GET', $this->holdingsOf($person), headers: $instructor['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoke.'/revoke', ['reason' => 'Not theirs.'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.revoke');
     }
 

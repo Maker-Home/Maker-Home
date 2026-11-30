@@ -15,5 +15,6 @@ final class HardwareLayouts
     public const array ROWS = [
         'whosHere' => ['access.presence.view'],
         'upcomingEvents' => [],
+        'whosHereAndUpcomingEvents' => ['access.presence.view'],
     ];
 }

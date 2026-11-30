@@ -7,11 +7,8 @@ namespace App\Http\Resources\Access;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
-use App\Http\Resources\Areas\AreaSummary;
-use App\Http\Resources\Events\EventSummary;
-use App\Http\Resources\IntegrationKeys\IntegrationKeySummary;
-use App\Http\Resources\Roles\PersonSummary;
-use App\Http\Resources\Tools\ToolSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -35,16 +32,16 @@ final readonly class AccessRecord
      * @param  ?AccessReason  $reason  Why it refused; null when it allowed.
      * @param  bool  $agreementsNotAsked  Whether it let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them (MIG-24); false for every other entry.
      * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where it belongs to nobody on record, and where a person was asked about.
-     * @param  ?PersonSummary  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
-     * @param  ?ToolSummary  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).
-     * @param  ?AreaSummary  $area  The area the hardware that asked was located at then, or the area an ask named; null where it was at none, or the caller may not see that area (`access.area.view`).
-     * @param  ?HardwareSummary  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
+     * @param  ?Reference  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
+     * @param  ?Reference  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).
+     * @param  ?Reference  $area  The area the hardware that asked was located at then, or the area an ask named; null where it was at none, or the caller may not see that area (`access.area.view`).
+     * @param  ?Reference  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
      * @param  ?PublicId  $eventRegistrationId  The registration whose class pass was shown; null for every other credential, and where the caller may not see that registration.
      * @param  ?AccessRuleRefusal  $ruleRefusal  The plugin's rule that refused the check first, with its own code, none where it could not answer; null where no rule refused it.
-     * @param  ?EventSummary  $event  The event a door was kept unlocked for; null for a check, and where the caller may not read that event.
+     * @param  ?Reference  $event  The event a door was kept unlocked for; null for a check, and where the caller may not read that event.
      * @param  ?\DateTimeInterface  $unlockedUntil  The moment the door stopped, or stops, being kept unlocked; null for a check.
-     * @param  ?PersonSummary  $unlockedBy  The person whose unlock by hand kept it unlocked (HW-16); null for a check, for an event's unlock, where a key unlocked it, and where the caller may not see that person's name.
-     * @param  ?IntegrationKeySummary  $unlockedByIntegrationKey  The integration key whose unlock by hand kept it unlocked, where a key called alone (HW-16); null otherwise, and where the caller may not see integration keys (`system.integrationKey.view`).
+     * @param  ?Reference  $unlockedBy  The person whose unlock by hand kept it unlocked (HW-16); null for a check, for an event's unlock, where a key unlocked it, and where the caller may not see that person's name.
+     * @param  ?Reference  $unlockedByIntegrationKey  The integration key whose unlock by hand kept it unlocked, where a key called alone (HW-16); null otherwise.
      */
     public function __construct(
         public PublicId $id,
@@ -54,15 +51,15 @@ final readonly class AccessRecord
         public ?AccessReason $reason,
         public bool $agreementsNotAsked,
         public ?AccessCredentialType $credentialType,
-        public ?PersonSummary $person,
-        public ?ToolSummary $tool,
-        public ?AreaSummary $area,
-        public ?HardwareSummary $hardware,
+        #[References('person')] public ?Reference $person,
+        #[References('tool')] public ?Reference $tool,
+        #[References('area')] public ?Reference $area,
+        #[References('hardware')] public ?Reference $hardware,
         public ?PublicId $eventRegistrationId,
         public ?AccessRuleRefusal $ruleRefusal,
-        public ?EventSummary $event,
+        #[References('event')] public ?Reference $event,
         public ?\DateTimeInterface $unlockedUntil,
-        public ?PersonSummary $unlockedBy,
-        public ?IntegrationKeySummary $unlockedByIntegrationKey,
+        #[References('person')] public ?Reference $unlockedBy,
+        #[References('integrationKey')] public ?Reference $unlockedByIntegrationKey,
     ) {}
 }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\RateLimits;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\RateLimits\BlockAddressRequest;
 use App\Http\Resources\RateLimits\BlockedAddress;
+use App\Http\Resources\Reference;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\RateLimits\BlockedAddresses;
@@ -65,6 +66,6 @@ final readonly class BlockAddress
             );
         }
 
-        return BlockedAddress::of($this->blocks->block($range, $request->reason(), $request->endsAt(), $by), $by->key?->publicId());
+        return BlockedAddress::of($this->blocks->block($range, $request->reason(), $request->endsAt(), $by), Reference::ofAny($by->key));
     }
 }

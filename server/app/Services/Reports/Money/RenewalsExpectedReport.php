@@ -123,7 +123,7 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
     {
         return [
             new ReportColumn('dueOn', 'Due', ReportColumnType::Date),
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('things', 'What renews', ReportColumnType::Text),
             new ReportColumn('byInvoice', 'By invoice', ReportColumnType::Boolean),
             new ReportColumn('held', 'Held', ReportColumnType::Text),

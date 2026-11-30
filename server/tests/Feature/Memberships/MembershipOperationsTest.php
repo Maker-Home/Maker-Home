@@ -185,7 +185,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         }
         $asAdminRead = $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200);
         $asAdminRead->assertJsonPath('assignedWithoutCharge', true);
-        $this->assertSame(['reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], ApiTestCase::withoutTags($asAdminRead->json('assignment')));
+        $this->assertSame(['reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id, 'assignedByIntegrationKey' => null], ApiTestCase::withoutTags($asAdminRead->json('assignment')));
         $asAdminRead->assertJsonPath('endReason', null);
 
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(403);

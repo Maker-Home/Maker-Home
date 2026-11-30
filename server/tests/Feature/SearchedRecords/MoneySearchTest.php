@@ -145,7 +145,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         }
     }
 
-    public function test_an_admin_whom_the_lists_refuse_for_want_of_every_payers_name_finds_no_invoice_or_payment_and_the_engine_is_not_asked(): void
+    public function test_an_admin_who_sees_every_payers_money_and_no_person_finds_every_invoice_and_payment_as_the_lists_give_them(): void
     {
         [$self, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView]);
         $hidden = $this->people->person();
@@ -156,14 +156,12 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         $this->rebuilt(SearchGroup::Invoices);
         $this->rebuilt(SearchGroup::Payments);
 
-        $this->callOperation('GET', '/api/v1/invoices', null, $admin)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/payments', null, $admin)->assertStatus(403);
-        $this->assertFindsNothing(SearchGroup::Invoices, $own->public_id, $admin, 'Not even the admin\'s own invoice: the list refuses them, so search asks nothing.');
-        $this->assertFindsNothing(SearchGroup::Payments, $ownPaid->reference, $admin, 'Nor their own payment.');
-        $this->assertFindsNothing(SearchGroup::Invoices, $other->public_id, $admin, 'No line of a payer the admin may not see, by the id whole.');
-        $this->assertFindsNothing(SearchGroup::Payments, $otherPaid->reference, $admin, 'No line of a payer the admin may not see, by the reference.');
-        $this->assertSourceRefuses(SearchGroup::Invoices, $self, $own->public_id, 'The engine is asked nothing for a caller the invoices\' list refuses, so no count of the dropped can be read');
-        $this->assertSourceRefuses(SearchGroup::Payments, $self, $ownPaid->public_id, 'Nor for one the payments\' list refuses');
+        $this->callOperation('GET', '/api/v1/invoices', null, $admin)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/payments', null, $admin)->assertStatus(200);
+        $this->assertNotSame([], $this->linesOf(SearchGroup::Invoices, $own->public_id, $admin), 'The admin\'s own invoice.');
+        $this->assertNotSame([], $this->linesOf(SearchGroup::Payments, $ownPaid->reference, $admin), 'Their own payment.');
+        $this->assertNotSame([], $this->linesOf(SearchGroup::Invoices, $other->public_id, $admin), 'An invoice is read by its own permission, whoever its payer is.');
+        $this->assertNotSame([], $this->linesOf(SearchGroup::Payments, $otherPaid->reference, $admin), 'And a payment.');
     }
 
     public function test_a_write_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void

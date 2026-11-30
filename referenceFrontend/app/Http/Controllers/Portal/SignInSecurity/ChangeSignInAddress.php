@@ -80,7 +80,7 @@ final readonly class ChangeSignInAddress
         if ($refused !== null) {
             return $this->forms->back($request, $refused, self::FORM, $backTo, $putBack);
         }
-        $asked = $this->api->requestOwnSignInAddressChange($token->personId, new RequestOwnSignInAddressChangeRequest($address));
+        $asked = $this->api->requestOwnSignInAddressChange($token->person->id, new RequestOwnSignInAddressChangeRequest($address));
         if ($asked instanceof Refusal) {
             return $this->forms->back($request, $this->forms->shown($asked, self::OPERATION), self::FORM, $backTo, $putBack);
         }

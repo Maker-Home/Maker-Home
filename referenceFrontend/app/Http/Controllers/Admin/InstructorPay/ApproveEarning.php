@@ -60,6 +60,6 @@ final readonly class ApproveEarning
             return $this->outcome->refused($request, $approved, 'approveInstructorEarning', self::form($instructorEarningId), $backTo, ['instructorEarningId' => $instructorEarningId]);
         }
 
-        return $this->outcome->done($request, $backTo, $approved->instructor->name.'\'s pay for '.$approved->event->title.' is approved.');
+        return $this->outcome->done($request, $backTo, $approved->instructor->name.'\'s pay for '.$approved->event->name.' is approved.');
     }
 }

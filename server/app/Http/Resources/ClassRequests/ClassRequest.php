@@ -7,9 +7,9 @@ namespace App\Http\Resources\ClassRequests;
 use App\Enums\ClassRequests\ClassRequestStatus;
 use App\Enums\ClassRequests\TimeOfDay;
 use App\Enums\ClassRequests\Weekday;
-use App\Http\Resources\Courses\CourseSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -21,8 +21,8 @@ final readonly class ClassRequest
 {
     /**
      * @param  PublicId  $id  The request's id.
-     * @param  ?PersonSummary  $person  Who asked; left out to a caller who may not see their name.
-     * @param  ?CourseSummary  $course  The course asked for; null for a suggestion not yet put under a course.
+     * @param  ?Reference  $person  Who asked; left out to a caller not signed in.
+     * @param  ?Reference  $course  The course asked for; null for a suggestion not yet put under a course.
      * @param  ?ClassSuggestion  $suggestion  The class suggested, as the person typed it; null for an ask for a course.
      * @param  list<Weekday>  $weekdays  The days that suit, in the order of the week; empty for any.
      * @param  list<TimeOfDay>  $timesOfDay  The times that suit, in the order of the day; empty for any.
@@ -33,8 +33,8 @@ final readonly class ClassRequest
      */
     public function __construct(
         public PublicId $id,
-        #[MayBeLeftOut] public ?PersonSummary $person,
-        public ?CourseSummary $course,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $person,
+        #[References('course')] public ?Reference $course,
         public ?ClassSuggestion $suggestion,
         public array $weekdays,
         public array $timesOfDay,

@@ -83,7 +83,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['facts']['terms']));
         $this->assertSame([1, 7200, 7200, 0, 70], [$line['facts']['meetings'], $line['facts']['scheduledSeconds'], $line['facts']['taughtSeconds'], $line['facts']['headCount'], $line['facts']['percent']]);
         $this->assertSame($event->public_id, $line['event']['id']);
-        $this->assertStringStartsWith('Safety class one', $line['event']['title']);
+        $this->assertStringStartsWith('Safety class one', $line['event']['name']);
     }
 
     public function test_a_flat_amount_for_each_meeting_of_a_class_of_three_meetings_is_divided_in_equal_parts(): void

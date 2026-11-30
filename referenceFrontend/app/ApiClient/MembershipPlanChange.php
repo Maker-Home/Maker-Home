@@ -17,8 +17,8 @@ final readonly class MembershipPlanChange
      * @param  string  $id  The change's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $membershipId  The membership whose plan it changes.
-     * @param  PlanSummary  $fromPlan  The plan it moves from.
-     * @param  PlanSummary  $toPlan  The plan it moves to.
+     * @param  Reference  $fromPlan  The plan it moves from.
+     * @param  Reference  $toPlan  The plan it moves to.
      * @param  PlanChangeState|string  $state  Where it stands.
      * @param  string  $effectiveOn  The day it takes effect: today for a change made at once, and the day its charge succeeded once it is applied; the day after the paid-through day for one scheduled.
      * @param  string|null  $invoiceId  The invoice of its two lines, the credit for the old plan's days still to come and the charge for the new plan, for a change made at once; null for one scheduled.
@@ -30,8 +30,8 @@ final readonly class MembershipPlanChange
         public string $id,
         public string $etag,
         public string $membershipId,
-        public PlanSummary $fromPlan,
-        public PlanSummary $toPlan,
+        public Reference $fromPlan,
+        public Reference $toPlan,
         public PlanChangeState|string $state,
         public string $effectiveOn,
         public ?string $invoiceId,
@@ -53,8 +53,8 @@ final readonly class MembershipPlanChange
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             membershipId: Decode::asString(Decode::field($data, 'membershipId')),
-            fromPlan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'fromPlan'))),
-            toPlan: PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'toPlan'))),
+            fromPlan: Reference::fromArray(Decode::asObject(Decode::field($data, 'fromPlan'))),
+            toPlan: Reference::fromArray(Decode::asObject(Decode::field($data, 'toPlan'))),
             state: Decode::caseOrValue(PlanChangeState::class, Decode::asString(Decode::field($data, 'state'))),
             effectiveOn: Decode::asString(Decode::field($data, 'effectiveOn')),
             invoiceId: (Decode::field($data, 'invoiceId')) === null ? null : Decode::asString(Decode::field($data, 'invoiceId')),

@@ -41,8 +41,9 @@ final readonly class Report
      *                              (`exportPersonalReportRun`): only the voting roll and the accounting
      *                              export are, since each is read into another system.
      * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.
-     * @param  VisibilityClass  $rowClass  The class a row about a person tells by being there: a caller is
-     *                                     given only the rows of people on whom they see it.
+     * @param  ?VisibilityClass  $rowClass  The private class a row about a person tells by being there: a caller
+     *                                      is given only the rows of people on whom they see it. Null where a
+     *                                      row tells nothing private of its person.
      * @param  ?VisibilityClass  $pastDayClass  The class a run for a day before today tells of every
      *                                          row: such a run is refused to a caller who does not see
      *                                          it for everyone. Null where a past day tells nothing more.
@@ -61,7 +62,7 @@ final readonly class Report
         public bool $holdsPersonalData,
         public bool $downloadable,
         public bool $heavy,
-        public VisibilityClass $rowClass,
+        public ?VisibilityClass $rowClass,
         public ?VisibilityClass $pastDayClass,
     ) {}
 

@@ -176,7 +176,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['nameFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page([]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 

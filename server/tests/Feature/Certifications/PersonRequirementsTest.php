@@ -345,7 +345,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertArrayHasKey('courseId', (array) $both->json('error.fields'), 'A course only where no certification is named.');
     }
 
-    public function test_the_read_counts_the_person_as_their_holdings_do_and_is_not_stored(): void
+    public function test_the_read_counts_the_person_as_a_read_of_their_record_and_is_not_stored(): void
     {
         $admin = $this->keeper();
         $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
@@ -354,10 +354,8 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->grant($admin['headers'], $person, $other)->assertStatus(200);
 
         $read = $this->read($admin['headers'], $person, [$id, $other])->assertStatus(200);
-        $holdings = $this->callOperation('GET', $this->holdingsOf($person), headers: $admin['headers'])->assertStatus(200);
 
         $this->assertSame([$person->public_id], $this->peopleIn($read), 'Counted once, as the person.');
-        $this->assertContains($person->public_id, $this->peopleIn($holdings));
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
     }
 

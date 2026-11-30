@@ -16,37 +16,37 @@ final readonly class RegistrationBlock
      *
      * @param  string  $id  The block's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $person  Who it blocks.
+     * @param  Reference  $person  Who it blocks.
      * @param  RegistrationBlockStatus|string  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      * @param  RegistrationBlockRegistration  $registration  The no-show that called for it.
      * @param  int|null  $noShowCount  That no-show's step on the person's ladder now; null where it no longer counts.
      * @param  int|null  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show no longer calls for a block.
      * @param  \DateTimeImmutable|null  $startsAt  When it starts: while it waits, now; once approved, when it was approved; null where declined or withdrawn.
      * @param  \DateTimeImmutable|null  $endsAt  When it ends, the start of a day where the organization is, the moment itself counting as over: while it waits, what an approval would write now; once approved, what was written, or when an admin ended it early; null where declined or withdrawn.
-     * @param  PersonSummary|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.
-     * @param  string|null  $decidedByIntegrationKeyId  The integration key that approved or declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.
+     * @param  Reference|null  $decidedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.
      * @param  \DateTimeImmutable|null  $decidedAt  When it was decided or withdrawn; null while it waits.
      * @param  string|null  $declineReason  Why it was declined, in the admin's words; null for any other.
-     * @param  PersonSummary|null  $endedBy  Who ended it early; null for one not ended early. Left out for a caller who may not see that admin's name.
-     * @param  string|null  $endedByIntegrationKeyId  The integration key that ended it early, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $endedBy  Who ended it early; null for one not ended early. Left out for a caller who may not see that admin's name.
+     * @param  Reference|null  $endedByIntegrationKey  The integration key that ended it early, where a key did; null otherwise.
      * @param  string|null  $endReason  Why it was ended early, in the admin's words; null for one not ended early.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $person,
+        public Reference $person,
         public RegistrationBlockStatus|string $status,
         public RegistrationBlockRegistration $registration,
         public ?int $noShowCount,
         public ?int $days,
         public ?\DateTimeImmutable $startsAt,
         public ?\DateTimeImmutable $endsAt,
-        public ?PersonSummary $decidedBy,
-        public ?string $decidedByIntegrationKeyId,
+        public ?Reference $decidedBy,
+        public ?Reference $decidedByIntegrationKey,
         public ?\DateTimeImmutable $decidedAt,
         public ?string $declineReason,
-        public ?PersonSummary $endedBy,
-        public ?string $endedByIntegrationKeyId,
+        public ?Reference $endedBy,
+        public ?Reference $endedByIntegrationKey,
         public ?string $endReason,
     ) {}
 
@@ -62,19 +62,19 @@ final readonly class RegistrationBlock
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             status: Decode::caseOrValue(RegistrationBlockStatus::class, Decode::asString(Decode::field($data, 'status'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             noShowCount: (Decode::field($data, 'noShowCount')) === null ? null : Decode::asInt(Decode::field($data, 'noShowCount')),
             days: (Decode::field($data, 'days')) === null ? null : Decode::asInt(Decode::field($data, 'days')),
             startsAt: (Decode::field($data, 'startsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
-            decidedBy: ($data['decidedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
-            decidedByIntegrationKeyId: ($data['decidedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['decidedByIntegrationKeyId'] ?? null),
+            decidedBy: ($data['decidedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
+            decidedByIntegrationKey: ($data['decidedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['decidedByIntegrationKey'] ?? null)),
             decidedAt: (Decode::field($data, 'decidedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'decidedAt')),
             declineReason: (Decode::field($data, 'declineReason')) === null ? null : Decode::asString(Decode::field($data, 'declineReason')),
-            endedBy: ($data['endedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['endedBy'] ?? null)),
-            endedByIntegrationKeyId: ($data['endedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['endedByIntegrationKeyId'] ?? null),
+            endedBy: ($data['endedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedBy'] ?? null)),
+            endedByIntegrationKey: ($data['endedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedByIntegrationKey'] ?? null)),
             endReason: (Decode::field($data, 'endReason')) === null ? null : Decode::asString(Decode::field($data, 'endReason')),
         );
     }
@@ -97,11 +97,11 @@ final readonly class RegistrationBlock
         $fields['startsAt'] = $this->startsAt === null ? null : Decode::moment($this->startsAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['decidedBy'] = $this->decidedBy === null ? null : $this->decidedBy->toArray();
-        $fields['decidedByIntegrationKeyId'] = $this->decidedByIntegrationKeyId;
+        $fields['decidedByIntegrationKey'] = $this->decidedByIntegrationKey === null ? null : $this->decidedByIntegrationKey->toArray();
         $fields['decidedAt'] = $this->decidedAt === null ? null : Decode::moment($this->decidedAt);
         $fields['declineReason'] = $this->declineReason;
         $fields['endedBy'] = $this->endedBy === null ? null : $this->endedBy->toArray();
-        $fields['endedByIntegrationKeyId'] = $this->endedByIntegrationKeyId;
+        $fields['endedByIntegrationKey'] = $this->endedByIntegrationKey === null ? null : $this->endedByIntegrationKey->toArray();
         $fields['endReason'] = $this->endReason;
 
         return $fields;

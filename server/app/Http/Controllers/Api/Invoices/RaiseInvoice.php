@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Invoices;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Invoices\RaiseInvoiceRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
+use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
@@ -19,6 +20,7 @@ use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\CreditFirstCharges;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
@@ -48,9 +50,8 @@ final readonly class RaiseInvoice
      * @param  Ledger  $ledger  Raises it.
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  PriceQuotes  $quotes  Prices its lines.
-     * @param  PersonRecords  $people  The payer.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
-     * @param  PayerSight  $sight  Whether the caller may be given the payer.
+     * @param  PayerSight  $sight  Whether the caller may be given the payer's money.
      * @param  ActedByCaller  $actors  Who raises it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      * @param  CreditFirstCharges  $credits  What of the payer's credit would come off paying it now, for the answer.
@@ -59,7 +60,6 @@ final readonly class RaiseInvoice
         private Ledger $ledger,
         private LedgerReader $reader,
         private PriceQuotes $quotes,
-        private PersonRecords $people,
         private MembershipDays $days,
         private PayerSight $sight,
         private ActedByCaller $actors,
@@ -80,9 +80,10 @@ final readonly class RaiseInvoice
     public function __invoke(RaiseInvoiceRequest $request): LedgerInvoice|Refusal
     {
         $caller = Caller::of($request);
-        $payer = $this->people->find($request->personId());
+        // The step that resolves the input's ids found the payer and judged that the caller reaches them.
+        $payer = InputRecords::of($request)->one('personId', Person::class);
         if ($payer === null || ! $this->sight->shows($caller, $payer->publicId())) {
-            return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person.', ['personId' => 'No such person.']);
+            return ResolveInputIds::unknown('personId');
         }
         $by = $this->actors->of($caller);
         if ($by === null) {

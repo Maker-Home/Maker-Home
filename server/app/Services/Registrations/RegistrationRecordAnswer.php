@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ShapedPathRecordAnswer;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\NoShows\ListPersonNoShows;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
@@ -18,6 +16,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\NoShows\PersonNoShowHistory;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\RecordShape;
@@ -51,14 +50,14 @@ final readonly class RegistrationRecordAnswer implements ShapedPathRecordAnswer
      * @param  ReadPermission  $reads  Whether the caller holds the permission each read or list declares for its record.
      * @param  RosterReach  $reach  Whether the roster gives the caller the person registered, and how much of them.
      * @param  PersonNoShowHistory  $noShows  The rows of a person's history of no-shows.
-     * @param  PermissionAnswer  $permissions  Whether the caller sees the name of the person a list of a person names.
+     * @param  PersonReads  $people  Whether the caller may address the person a list of a person names.
      */
     public function __construct(
         private RegistrationAnswers $answers,
         private ReadPermission $reads,
         private RosterReach $reach,
         private PersonNoShowHistory $noShows,
-        private PermissionAnswer $permissions,
+        private PersonReads $people,
     ) {}
 
     /**
@@ -119,7 +118,7 @@ final readonly class RegistrationRecordAnswer implements ShapedPathRecordAnswer
 
     /**
      * Whether a list of the registration's person gives the caller that person: the permission it declares for
-     * them, and their name, which such a list asks to see.
+     * them, and the person, whom such a list addresses ({@see PersonReads}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  class-string  $list  The list's controller.
@@ -130,6 +129,6 @@ final readonly class RegistrationRecordAnswer implements ShapedPathRecordAnswer
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
 
         return $this->reads->holdsFor($caller, $list, $person)
-            && in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true);
+            && $this->people->reaches($caller, $person);
     }
 }

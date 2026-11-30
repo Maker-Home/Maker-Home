@@ -6,16 +6,13 @@ namespace App\Services\Audit;
 
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Audit\ChangeActivity;
 use App\Enums\AuditAction;
 use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Activity\ActivityLine;
-use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\MergedBound;
 use App\Support\PublicId;
@@ -33,7 +30,7 @@ use Illuminate\Support\Str;
  *
  * A line names the fields its entry lists, less the record's timestamps and ids, and never a value; who
  * made it; and the key that made it. The person who made it is named by their id, under the person kept
- * where they were merged since, and by their name only to a caller who may see it.
+ * where they were merged since, with their name as a mention.
  */
 final readonly class ChangeActivitySource implements ActivitySource
 {
@@ -43,14 +40,10 @@ final readonly class ChangeActivitySource implements ActivitySource
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  PersonRecords  $people  The records merged into the person.
-     * @param  VisibleClassesOfMany  $visible  Whose names the caller may see.
-     * @param  \Closure(): Caller  $caller  Who is calling now: a source is made once and asked in each request.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PersonRecords $people,
-        private VisibleClassesOfMany $visible,
-        private \Closure $caller,
     ) {}
 
     /**
@@ -184,7 +177,7 @@ final readonly class ChangeActivitySource implements ActivitySource
 
     /**
      * The people who made some entries, by the id the trail names them by: each under the person kept
-     * where they were merged since, with their name where the caller may see it. Two statements, however
+     * where they were merged since, with their name. Two statements, however
      * many people.
      *
      * @param  list<string>  $ids  The ids the entries name.
@@ -208,10 +201,9 @@ final readonly class ChangeActivitySource implements ActivitySource
             $leads[(string) $id] = $lead;
             $people[$lead->public_id] = $lead;
         }
-        $seen = $this->visible->visibleClassesOfMany(($this->caller)(), array_values($people));
         $actors = [];
         foreach ($leads as $id => $one) {
-            $actors[$id] = ['id' => $one->public_id, 'name' => in_array(VisibilityClass::Name, $seen[$one->public_id] ?? [], true) ? $one->display_name : null];
+            $actors[$id] = ['id' => $one->public_id, 'name' => $one->display_name];
         }
 
         return $actors;

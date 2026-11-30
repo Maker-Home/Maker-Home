@@ -44,7 +44,6 @@ Route::get('/recurringItems', [ListRecurringItems::class, '__invoke'])->middlewa
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
@@ -79,11 +78,10 @@ Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__in
 // sees the account and the name of every holder; a holding whose holder the caller may not be given is refused as
 // an id that names nothing is (ADM-1, R129).
 Route::get('/recurringItems/{recurringItemId}/neighbors', [ReadRecurringItemNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'recurringItem', namingPerson: [VisibilityClass::Account, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'recurringItem', addressesPerson: [VisibilityClass::Account]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
@@ -94,7 +92,7 @@ Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '
 ]);
 // A holding of a person the caller may not see by name is refused, as an id that names nothing is (R129).
 Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     // Its callers are always signed in, or a key, so each is counted as itself, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
@@ -109,15 +107,15 @@ Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::clas
     // A renewal pays for the holding as the caller was shown it, so it takes the holding's tag (API-26).
     RequireIfMatch::of('recurringItemId'),
 ]);
-// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/recurringItems/previewTake', [PreviewItemTake::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -125,7 +123,7 @@ Route::post('/people/{personId}/recurringItems/previewTake', [PreviewItemTake::c
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/recurringItems/take', [TakeItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], addressesPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.

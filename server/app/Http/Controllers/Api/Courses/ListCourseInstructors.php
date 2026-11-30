@@ -20,8 +20,7 @@ use App\Support\Refusal;
  * names for its teachers, current or due for renewal, by name, a page at a time, each with whether they
  * are active for the course, read for the page in one statement. One whose holding has
  * expired, lapsed or been revoked is on it no more. The Instructors card of the course's admin page reads
- * it. A person whose name the caller may not see is on no page, and is left out before the page is cut,
- * so neither a count nor an empty page tells of them (R129). Its permission is given by a role alone: a
+ * it. Each teacher is named to every caller who reads the list. Its permission is given by a role alone: a
  * person who reads the course only as one of the people who can come to it (EVT-17) is refused the list.
  */
 final readonly class ListCourseInstructors

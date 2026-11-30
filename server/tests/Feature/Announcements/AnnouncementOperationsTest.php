@@ -31,7 +31,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
 
         $posted = $this->announce($as, ['body' => "# Notice\n\n- *one* [link](https://example.org)", 'websiteVisibility' => 'everyone'])->assertStatus(201);
 
-        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'broadcastId', 'retiredAt', 'persistentPlaces'], array_keys((array) $posted->json()));
+        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'postedByIntegrationKey', 'broadcastId', 'retiredAt', 'persistentPlaces'], array_keys((array) $posted->json()));
         $posted->assertJsonPath('body', "# Notice\n\n- *one* [link](https://example.org)")->assertJsonPath('status', 'current')->assertJsonPath('websiteVisibility', 'everyone')
             ->assertJsonPath('postedBy.id', $admin->public_id)->assertJsonPath('broadcastId', null)->assertJsonPath('retiredAt', null);
         $this->assertSame('no-store', $posted->headers->get('Cache-Control'));
@@ -127,7 +127,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $this->assertSame([null, $made->key->id], [$broadcast->ordered_by_person_id, $broadcast->ordered_by_integration_key_id]);
         [, $seeing] = $this->signedIn([...self::ADMIN, Permission::SystemIntegrationKeyView]);
         $this->callOperation('GET', '/api/v1/announcements/'.$announcement->public_id, headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('postedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('postedBy', null)->assertJsonPath('broadcastId', $broadcast->public_id);
+            ->assertJsonPath('postedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('postedBy', null)->assertJsonPath('broadcastId', $broadcast->public_id);
     }
 
     public function test_the_broadcast_operations_refuse_an_announcements_broadcast_and_leave_it_to_the_announcement(): void

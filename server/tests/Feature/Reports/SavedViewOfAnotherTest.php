@@ -161,15 +161,14 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
 
     public function test_a_shared_view_is_listed_only_to_one_who_could_open_its_list_by_every_permission_the_list_asks(): void
     {
-        $invoices = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyAccountView];
-        [, $invoicer] = $this->signedIn([...$invoices, Permission::MembersPersonView]);
+        $invoices = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView];
+        [, $invoicer] = $this->signedIn([...$invoices, Permission::MoneyAccountView]);
         [, $noPayers] = $this->signedIn($invoices);
         $open = $this->made($invoicer, 'Open invoices', ['state' => 'open'], reportKey: 'invoiceList');
 
-        $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', [], $noPayers)->assertStatus(202);
-        $this->callOperation('GET', '/api/v1/invoices', null, $noPayers)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
-        $this->assertArrayNotHasKey($open, $this->given($noPayers), 'The list of invoices asks to see every payer\'s name, so one who may run its report and not open it is not given its views.');
-        $this->assertArrayHasKey($open, $this->given($this->signedIn([...$invoices, Permission::MembersPersonView])[1]));
+        $this->callOperation('GET', '/api/v1/invoices', null, $noPayers)->assertStatus(403)->assertJsonPath('error.permission', 'money.account.view');
+        $this->assertArrayNotHasKey($open, $this->given($noPayers), 'The list of invoices asks to see every payer\'s money, so one who may not open it is not given its views.');
+        $this->assertArrayHasKey($open, $this->given($this->signedIn([...$invoices, Permission::MoneyAccountView])[1]));
         $this->assertArrayHasKey($open, $this->given($invoicer, mine: true), 'Its maker\'s own listing is as it was.');
     }
 

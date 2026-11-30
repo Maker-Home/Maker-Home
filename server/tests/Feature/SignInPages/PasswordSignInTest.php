@@ -100,7 +100,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$exchanged->json('access_token')])
             ->assertStatus(200)
             ->assertJsonPath('signInSessionId', $session->public_id)
-            ->assertJsonPath('personId', $person->public_id);
+            ->assertJsonPath('person.id', $person->public_id);
     }
 
     public function test_a_wrong_password_an_unknown_address_and_no_password_are_told_the_same_after_the_same_work(): void

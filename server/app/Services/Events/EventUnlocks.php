@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\Access\AccessUnlocks;
-use App\Http\Resources\Events\EventSummary;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Services\Access\AccessDecision;
 use App\Support\Access\UnlockCandidate;
@@ -148,7 +148,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      *
      * @param  list<int>  $eventKeys  The events, by row key.
      * @param  Caller  $caller  Who is asking.
-     * @return array<int, EventSummary> By the event's row key; one the caller may not read, or not on file, is left out.
+     * @return array<int, Reference> By the event's row key; one the caller may not read, or not on file, is left out.
      */
     #[\Override]
     public function summariesFor(array $eventKeys, Caller $caller): array
@@ -175,7 +175,7 @@ final readonly class EventUnlocks implements AccessUnlocks
         $rules = $this->rules->of($shown);
         $summaries = [];
         foreach ($shown as $event) {
-            $summaries[$event->id] = new EventSummary($event->publicId(), $rules[$event->id]->title);
+            $summaries[$event->id] = Reference::byId($event->publicId(), $rules[$event->id]->title);
         }
 
         return $summaries;

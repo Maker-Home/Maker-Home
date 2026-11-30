@@ -737,7 +737,7 @@ final readonly class MembershipService implements Memberships
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personIds)))->get()->keyBy('id');
-        $assigningKeys = $this->integrationKeys->publicIdsOf(array_map(static fn (Membership $membership): ?int => $membership->assigned_by_integration_key_id, $memberships));
+        $assigningKeys = $this->integrationKeys->referencesOf(array_map(static fn (Membership $membership): ?int => $membership->assigned_by_integration_key_id, $memberships));
         $plans = $this->plans->plansOn($memberships, $today);
         $waiting = $this->plans->waiting($memberships, $today);
         $waitingViews = [];

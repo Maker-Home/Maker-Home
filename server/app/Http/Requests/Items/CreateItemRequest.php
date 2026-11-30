@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\NotARecord;
 use App\Support\Items\NewItem;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -43,6 +44,9 @@ use Illuminate\Validation\Validator;
 #[InputDefault('shownInStore', true)]
 #[InputDefault('donation', false)]
 #[Example(['name' => 'Storage bin', 'description' => 'One tote on the rack by the door.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600])]
+#[NotARecord('includedUnits.*.planId', 'The item\'s own step finds the record of each row with the rows the item holds, so that a row it holds whose role or certification was retired since is kept, and answers one not on record as the body step does.')]
+#[NotARecord('includedUnits.*.roleId', 'The item\'s own step finds the record of each row with the rows the item holds, so that a row it holds whose role or certification was retired since is kept, and answers one not on record as the body step does.')]
+#[NotARecord('includedUnits.*.certificationId', 'The item\'s own step finds the record of each row with the rows the item holds, so that a row it holds whose role or certification was retired since is kept, and answers one not on record as the body step does.')]
 final class CreateItemRequest extends ApiRequest
 {
     /**

@@ -85,7 +85,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
             $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$order->public_id, headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', headers: $headers)->assertStatus(403);
         }
-        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+        foreach ([VisibilityClass::Money] as $class) {
             $hidden = $this->people->person();
             $hiddenOrder = $this->order($hidden, 100, $admin);
             [, $blind] = $this->signedIn(array_values(array_filter(self::ADMIN, static fn (Permission $held): bool => $held !== $class->seenWith())));

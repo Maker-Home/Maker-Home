@@ -201,6 +201,21 @@ final class HolderCallers
     }
 
     /**
+     * The token and the public id of a fresh person signed in with a role of the run's own that holds exactly
+     * these permissions, as {@see self::holding()} makes one: for a test that also names the caller's own record.
+     *
+     * @param  list<string>  $keys  The role's permissions, by key.
+     * @return array{0: string, 1: string}
+     */
+    public function holdingWithId(array $keys): array
+    {
+        $person = $this->freshPerson();
+        $this->giveRole($person, $this->role($keys));
+
+        return [$this->signIn($person), $person->publicId()->value];
+    }
+
+    /**
      * The token of a personal token of the person who holds All permissions, narrowed to scopes: a caller of one
      * test's own, made outside any call.
      *

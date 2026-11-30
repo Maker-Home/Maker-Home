@@ -142,7 +142,7 @@ final class PermissionFormsTest extends TestCase
     public function test_today_s_marks_beside_a_form_change_nothing_at_the_call(): void
     {
         $this->permissions->hold($this->person, Permission::AccessToolView);
-        $route = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(ownRecords: true, eachRecord: true, namingPerson: [VisibilityClass::Admin])]);
+        $route = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(ownRecords: true, eachRecord: true, addressesPerson: [VisibilityClass::Admin])]);
 
         $this->assertSame(200, $this->call($route)->getStatusCode());
     }
@@ -170,7 +170,7 @@ final class PermissionFormsTest extends TestCase
         $this->assertSame($prefix.'partOf,record=event,onlyFor=instructor', CheckPermission::partOf('event', onlyFor: [Relationship::Instructor]));
         $this->assertSame($prefix.'preview,operation=retireArea', CheckPermission::preview('retireArea'));
         $this->assertSame($prefix.'allPermissions', CheckPermission::allPermissions());
-        $this->assertSame($prefix.'allPermissions,namingPerson=name', CheckPermission::allPermissions(namingPerson: []));
+        $this->assertSame($prefix.'allPermissions,addressesPerson=true', CheckPermission::allPermissions(addressesPerson: []));
         $this->assertSame($prefix.'byPath,alsoFor=own|payer', CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]));
         $this->assertSame($prefix.'byPath,onlyFor=own|guardian', CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Guardian]));
         $this->assertSame($prefix.'byPath,onlyFor=goodStanding', CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding]));
@@ -178,8 +178,8 @@ final class PermissionFormsTest extends TestCase
         $this->assertSame($prefix.'byPath,onlyFor=', CheckPermission::byPath(onlyFor: []), 'A list given empty is written, so the walk finds it built in for nobody.');
         $this->assertSame($prefix.'byPath,alsoForEach=courseId:courseInstructor|personId:own', CheckPermission::byPath(alsoForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own]));
         $this->assertSame($prefix.'byPath,onlyForEach=meetingId:instructor|personId:own', CheckPermission::byPath(onlyForEach: ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own]));
-        $this->assertSame($prefix.'byPath,inGoodStanding=true,ownRecords=true,eachRecord=true,namingPerson=name', CheckPermission::byPath(inGoodStanding: true, ownRecords: true, eachRecord: true, namingPerson: []));
-        $this->assertSame($prefix.'byPath,namingPerson=signIn|admin', CheckPermission::byPath(namingPerson: [VisibilityClass::SignIn, VisibilityClass::Admin]));
+        $this->assertSame($prefix.'byPath,inGoodStanding=true,ownRecords=true,eachRecord=true,addressesPerson=true', CheckPermission::byPath(inGoodStanding: true, ownRecords: true, eachRecord: true, addressesPerson: []));
+        $this->assertSame($prefix.'byPath,addressesPerson=true|signIn|admin', CheckPermission::byPath(addressesPerson: [VisibilityClass::SignIn, VisibilityClass::Admin]));
 
         $read = PermissionRoute::of(CheckPermission::byPath(alsoFor: [BuiltInHolder::GoodStanding], inGoodStanding: true));
         $this->assertSame([['goodStanding'], true, false], [$read->builtInFor(), $read->heldInGoodStanding(), $read->isBuiltInAlone()], 'The string reads back as the form.');

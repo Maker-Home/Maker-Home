@@ -9,6 +9,7 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\PartOf;
 
 /**
  * The input of asking what assigning an extra item would charge (docs/design.md SVC-2): the person, the
@@ -21,6 +22,7 @@ use App\Support\Contract\InputDefault;
 #[Describes(PreviewItemAssignmentRequest::WITHOUT_CHARGE_WORDS, field: 'withoutCharge')]
 #[InputDefault('withoutCharge', false)]
 #[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'itemPriceId' => 'Bn3vXc8LmQ2wRt6YpK9sJf', 'withoutCharge' => false])]
+#[PartOf('itemPriceId', 'itemId')]
 final class PreviewItemAssignmentRequest extends ApiRequest
 {
     /** What the contract says of the person. */

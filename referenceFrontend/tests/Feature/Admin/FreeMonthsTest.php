@@ -162,7 +162,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['freeMonthsLeft' => 3]));
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP.'/freeMonthGrants', 200, self::page([
-            self::grant(['reason' => 'Ran the open night.', 'months' => 2, 'givenBy' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Giver'], 'givenByIntegrationKeyId' => null, 'takenBackBy' => null, 'takenBackByIntegrationKeyId' => null]),
+            self::grant(['reason' => 'Ran the open night.', 'months' => 2, 'givenBy' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Giver'], 'givenByIntegrationKey' => null, 'takenBackBy' => null, 'takenBackByIntegrationKey' => null]),
             self::grant(['id' => 'GrantGrantGrantGrant02', 'reason' => 'Referred a friend.', 'months' => 2, 'monthsUsed' => 1]),
         ]));
 

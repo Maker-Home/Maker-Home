@@ -16,12 +16,12 @@ final readonly class AuditCredential
      *
      * @param  CredentialType|string  $type  The type of credential.
      * @param  list<Scope|string>  $scopes  The token's scopes, when a token came; none for every other credential.
-     * @param  AuditPersonalToken|null  $personalToken  The personal token, when one came; null for every other credential.
+     * @param  Reference|null  $personalToken  The personal token, when one came: its id and the name its person gave it, named still after it is revoked or has ended, so that what one token did can be read after it leaked; null for every other credential.
      */
     public function __construct(
         public CredentialType|string $type,
         public array $scopes,
-        public ?AuditPersonalToken $personalToken,
+        public ?Reference $personalToken,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class AuditCredential
         return new self(
             type: Decode::caseOrValue(CredentialType::class, Decode::asString(Decode::field($data, 'type'))),
             scopes: array_map(static fn (mixed $item): Scope|string => Decode::caseOrValue(Scope::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'scopes'))),
-            personalToken: (Decode::field($data, 'personalToken')) === null ? null : AuditPersonalToken::fromArray(Decode::asObject(Decode::field($data, 'personalToken'))),
+            personalToken: (Decode::field($data, 'personalToken')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'personalToken'))),
         );
     }
 

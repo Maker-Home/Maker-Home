@@ -17,6 +17,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -65,7 +66,7 @@ final readonly class SignAgreement
      */
     public function __invoke(SignAgreementRequest $request, Person $personId): AgreementSignature|Refusal
     {
-        $agreement = $this->book->find($request->documentId());
+        $agreement = $this->book->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }

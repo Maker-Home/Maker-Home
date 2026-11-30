@@ -172,10 +172,8 @@ final class CatalogueAdditionsTest extends TestCase
         foreach (QueueKey::cases() as $queue) {
             $this->assertContains($queue->startingRole(), $names, $queue->value);
             $this->assertNotNull(StartingRoles::keyOf($queue->startingRole()), $queue->value);
-            $tells = $queue->tells();
-            $this->assertTrue($tells === [] || $tells[0] === VisibilityClass::Name, $queue->value);
         }
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Money], QueueKey::Disputes->tells());
+        $this->assertSame([VisibilityClass::Money], QueueKey::Disputes->tells());
         $this->assertSame('Treasurer', QueueKey::Disputes->startingRole());
     }
 

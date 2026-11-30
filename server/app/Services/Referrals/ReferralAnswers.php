@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Referrals;
 
-use App\Contracts\Permissions\VisibleClassesOfMany;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Referrals\ReferralSettlement;
 use App\Enums\Referrals\ReferralStatus;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Referrals\Referral as Answer;
 use App\Http\Resources\Referrals\ReferralReward;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
 use App\Services\Memberships\MembershipDays;
@@ -18,7 +16,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\SeenClasses;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -26,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * The referrals as the API lists and reads them (docs/design.md REF-1, REF-4, SEC-10): the newest first,
  * paged by cursor, each with where it stands now as {@see ReferralStanding} works it out. A page reads its
- * referrals, the people they name and whose names the caller may see once each, kept for the answer writer,
+ * referrals and the people they name once each,
  * so it costs the same however long it is.
  *
  * A list kept to some statuses is kept to them before it is paged (docs/design.md API-5). A settled
@@ -46,16 +43,12 @@ final readonly class ReferralAnswers
     /**
      * @param  CursorPager  $pager  Pages the referrals.
      * @param  ReferralStanding  $standing  Where each stands.
-     * @param  VisibleClassesOfMany  $many  Whose names the caller may see.
      * @param  MembershipDays  $days  The day each was made, in the organization's time zone.
-     * @param  SeenClasses  $kept  Keeps what the caller sees of each person for their request, so the answer does not ask it again.
      */
     public function __construct(
         private CursorPager $pager,
         private ReferralStanding $standing,
-        private VisibleClassesOfMany $many,
         private MembershipDays $days,
-        private SeenClasses $kept,
     ) {}
 
     /**
@@ -165,14 +158,9 @@ final readonly class ReferralAnswers
         }
         /** @var list<Person> $people */
         $people = array_values(Person::query()->whereKey(array_values(array_unique($keys)))->get()->all());
-        $seen = $this->many->visibleClassesOfMany($caller, $people);
         $named = [];
         foreach ($people as $person) {
-            // Kept for the caller's request, so the answer writer asks nothing more of each person named.
-            $classes = $this->kept->of($caller, $person->publicId(), static fn (): array => $seen[$person->public_id] ?? []);
-            if (in_array(VisibilityClass::Name, $classes, true)) {
-                $named[$person->id] = PersonSummary::of($person);
-            }
+            $named[$person->id] = Reference::of($person);
         }
         $answers = [];
         foreach ($referrals as $referral) {

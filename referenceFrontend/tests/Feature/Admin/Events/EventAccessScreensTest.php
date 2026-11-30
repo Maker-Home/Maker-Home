@@ -489,7 +489,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptPage();
         $until = self::at('+3 hours');
         $this->api->answer('GET', self::LOG, 200, A::list([
-            ['etag' => '"r972d4ecd411272ad2f43148a79800aa1"', ...self::record('unlock', '-5 minutes', true, null, null), 'action' => 'unlock', 'credentialType' => null, 'eventRegistrationId' => null, 'event' => ['id' => self::EVENT, 'etag' => '"r8a1b52a83fedf694f8ff3e0f632184b5"', 'title' => 'Safety class one'], 'unlockedUntil' => $until],
+            ['etag' => '"r972d4ecd411272ad2f43148a79800aa1"', ...self::record('unlock', '-5 minutes', true, null, null), 'action' => 'unlock', 'credentialType' => null, 'eventRegistrationId' => null, 'event' => ['id' => self::EVENT, 'etag' => '"r8a1b52a83fedf694f8ff3e0f632184b5"', 'name' => 'Safety class one'], 'unlockedUntil' => $until],
         ]));
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');

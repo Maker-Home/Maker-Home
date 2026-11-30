@@ -8,10 +8,12 @@ use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Hardware\Hardware;
 use App\Http\Resources\Hours\HoursPeriod;
 use App\Http\Resources\People\PostalAddress;
+use App\Http\Resources\Reference;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -25,13 +27,13 @@ final readonly class AccessArea
     /**
      * @param  PublicId  $id  The area's id.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  ?AreaSummary  $parent  The area it sits inside; null at the top, where it is a building or a site. Named to whoever is given the area, though reading that area asks its own permission.
+     * @param  ?Reference  $parent  The area it sits inside; null at the top, where it is a building or a site. Named to whoever is given the area, though reading that area asks its own permission.
      * @param  ?PostalAddress  $address  The address in force: its own, or the nearest one above. Null where none has one. Derived.
-     * @param  ?AreaSummary  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
+     * @param  ?Reference  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
      * @param  bool  $inService  False while it, or an area above it, is marked out of service, when every access check from hardware located at it or inside it is refused. Derived.
      * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
      * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
-     * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
+     * @param  ?Reference  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  ?list<Hardware>  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired area takes no change.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -45,13 +47,13 @@ final readonly class AccessArea
     public function __construct(
         public PublicId $id,
         public string $name,
-        public ?AreaSummary $parent,
+        #[References('area')] public ?Reference $parent,
         #[Derived] public ?PostalAddress $address,
-        #[Derived] public ?AreaSummary $addressInheritedFrom,
+        #[Derived] #[References('area')] public ?Reference $addressInheritedFrom,
         #[Derived] public bool $inService,
         #[Derived] public ?string $outOfServiceReason,
         #[Derived] public ?\DateTimeInterface $outOfServiceSince,
-        #[Derived] public ?AreaSummary $outOfServiceInheritedFrom,
+        #[Derived] #[References('area')] public ?Reference $outOfServiceInheritedFrom,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
         #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
@@ -91,13 +93,13 @@ final readonly class AccessArea
         return new self(
             $area->publicId(),
             $area->name,
-            AreaSummary::of($chain->parent()),
+            Reference::ofAny($chain->parent()),
             PostalAddress::of($holder?->ownAddress()),
-            $holder === null || $holder->id === $area->id ? null : AreaSummary::of($holder),
+            $holder === null || $holder->id === $area->id ? null : Reference::ofAny($holder),
             $mark === null,
             $mark?->out_of_service_reason,
             $mark?->out_of_service_since,
-            $mark === null || $mark->id === $area->id ? null : AreaSummary::of($mark),
+            $mark === null || $mark->id === $area->id ? null : Reference::ofAny($mark),
             $hardware,
             $area->retired_at,
             $area->created_at,

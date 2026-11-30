@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Support\Contract\ShownWith;
-use App\Support\PublicId;
+use App\Support\Contract\References;
 
 /**
  * Why an admin excused a registration that is a no-show, and who did (docs/design.md EVT-21).
@@ -18,13 +16,13 @@ final readonly class NoShowExcuse
 {
     /**
      * @param  string  $reason  Why, in the admin's words.
-     * @param  ?PersonSummary  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.
-     * @param  ?PublicId  $excusedByIntegrationKeyId  The integration key that excused it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name, and where a key excused it.
+     * @param  ?Reference  $excusedByIntegrationKey  The integration key that excused it, where a key did; null otherwise.
      */
     public function __construct(
         public string $reason,
-        public ?PersonSummary $excusedBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $excusedByIntegrationKeyId = null,
+        #[References('person')] public ?Reference $excusedBy,
+        #[References('integrationKey')] public ?Reference $excusedByIntegrationKey = null,
     ) {}
 
     /**
@@ -32,7 +30,7 @@ final readonly class NoShowExcuse
      *
      * @param  Registration  $registration  The registration.
      * @param  array<int, Person>  $people  People by row key, the admin who excused it among them where they are on file.
-     * @param  array<int, string>  $keys  The public ids of integration keys by row key, the key that excused it among them where one did.
+     * @param  array<int, Reference>  $keys  The references to integration keys by row key, the key that excused it among them where one did.
      */
     public static function of(Registration $registration, array $people, array $keys): ?self
     {
@@ -42,10 +40,8 @@ final readonly class NoShowExcuse
         }
         $by = $registration->no_show_excused_by_person_id === null ? null : ($people[$registration->no_show_excused_by_person_id] ?? null);
 
-        $keyId = $registration->no_show_excused_by_integration_key_id === null ? null : ($keys[$registration->no_show_excused_by_integration_key_id] ?? null);
+        $key = $registration->no_show_excused_by_integration_key_id === null ? null : ($keys[$registration->no_show_excused_by_integration_key_id] ?? null);
 
-        $parsed = $keyId === null ? null : PublicId::fromText($keyId);
-
-        return new self($reason, $by === null ? null : PersonSummary::of($by), $parsed instanceof PublicId ? $parsed : null);
+        return new self($reason, $by === null ? null : Reference::of($by), $key);
     }
 }

@@ -74,7 +74,7 @@
             <x-table label="Your earnings" :headings="['Class', 'Worked from', 'Amount', 'Status']">
                 @foreach ($earnings->items as $line)
                     <tr id="earning-{{ $line->id }}" data-testid="payEarning">
-                        <td data-testid="earningClass">{{ $line->event->title }}</td>
+                        <td data-testid="earningClass">{{ $line->event->name }}</td>
                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                         <td data-testid="earningStatus">{{ EarningWords::status($line) }}</td>
@@ -93,8 +93,8 @@
         @else
             @foreach ($taught->items as $class)
                 <section class="card-body border-bottom" aria-labelledby="taught-{{ $class->event->id }}" data-testid="taughtClass">
-                    <h3 class="card-title mb-2" id="taught-{{ $class->event->id }}">{{ $class->event->title }}</h3>
-                    <x-table :label="'Meetings of '.$class->event->title" :headings="$class->timed ? ['Meeting', 'Scheduled', 'Started', 'Ended'] : ['Meeting', 'Scheduled']">
+                    <h3 class="card-title mb-2" id="taught-{{ $class->event->id }}">{{ $class->event->name }}</h3>
+                    <x-table :label="'Meetings of '.$class->event->name" :headings="$class->timed ? ['Meeting', 'Scheduled', 'Started', 'Ended'] : ['Meeting', 'Scheduled']">
                         @foreach ($class->meetings as $meeting)
                             @php($words = PayWords::meeting($meeting, $zone))
                             <tr data-testid="taughtMeeting">

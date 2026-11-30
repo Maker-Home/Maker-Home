@@ -27,8 +27,8 @@ final readonly class Guardian implements PersonRecordAnswer
      * @param  ?string  $phone  Their phone number.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
+        #[AlwaysPresent] public PublicId $id,
+        #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)] public ?string $email,
         #[Visibility(VisibilityClass::Profile)] public ?string $phone,
     ) {}

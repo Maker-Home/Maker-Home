@@ -110,7 +110,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
     {
         return [
             ReportAgreements::parameter(),
-            new ReportParameter('current', 'Only the people who are current, with true; only those who are not, with false.', ['true', 'false'], filters: VisibilityClass::Name),
+            new ReportParameter('current', 'Only the people who are current, with true; only those who are not, with false.', ['true', 'false']),
             ReportAgreements::standingParameter(),
         ];
     }
@@ -124,7 +124,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
             ReportAgreements::column(),
             new ReportColumn('current', 'Current', ReportColumnType::Boolean),
@@ -184,9 +184,9 @@ final readonly class AgreementStatusReport implements ReportDefinition
      * A row tells a person's name.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

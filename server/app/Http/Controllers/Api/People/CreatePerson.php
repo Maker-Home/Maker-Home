@@ -9,7 +9,7 @@ use App\Contracts\People\PossibleDuplicates;
 use App\Http\Requests\People\CreatePersonRequest;
 use App\Http\Resources\People\CreatedPerson;
 use App\Http\Resources\People\Person;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person as PersonRecord;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
@@ -45,7 +45,7 @@ final readonly class CreatePerson
 
         return new CreatedPerson(
             Person::of($this->views->of($person, $caller)),
-            array_map(PersonSummary::of(...), $this->views->nameable($alike, $caller)),
+            array_map(Reference::of(...), $this->views->reachable($alike, $caller)),
         );
     }
 }

@@ -327,7 +327,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             ],
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
-            'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
+            'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'plugin' => ['id' => 'samplePayments', 'etag' => '"r7f526d7dd9eb7a3d8dbf56a19d3a5292"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false,
         ]]));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('fund', 'General fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
@@ -444,8 +444,8 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     {
         return ['registrations' => [[
             'id' => A::id('registration'),
-            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'event' => ['id' => A::id('event'), 'etag' => '"rbf7aea46f3349aab565c78ad66dee175"', 'name' => 'Sample class'],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true,
             'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

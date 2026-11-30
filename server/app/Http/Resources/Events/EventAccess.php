@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Events;
 
-use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * What a registration lets its holder into, as an admin set it (docs/design.md EVT-34, D122, D285): an
@@ -15,7 +16,7 @@ use App\Http\Resources\Areas\AreaSummary;
 final readonly class EventAccess
 {
     /**
-     * @param  list<AreaSummary>  $areas  The areas whose readers it opens, by name, 25 at most.
+     * @param  list<Reference>  $areas  The areas whose readers it opens, by name, 25 at most.
      * @param  list<EventAccessTool>  $tools  The tools it opens, by name, 25 at most.
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds, 0 to 7,200.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds, 0 to 7,200.
@@ -23,7 +24,7 @@ final readonly class EventAccess
      * @param  list<EventAccessUnlock>  $unlockAreas  The doors that stay unlocked by themselves, each one of the areas, with how long, by the area's name; none where no door does.
      */
     public function __construct(
-        public array $areas,
+        #[References('area')] public array $areas,
         public array $tools,
         public int $startsBeforeSeconds,
         public int $endsAfterSeconds,

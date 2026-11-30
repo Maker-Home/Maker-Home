@@ -48,7 +48,7 @@
             </dl>
             <ul class="list-unstyled mb-3" data-testid="voidLines">
                 @foreach ($payment->earnings as $line)
-                    <li data-testid="voidLine">{{ $line->event->title }}: {{ EarningWords::amount($line) }}</li>
+                    <li data-testid="voidLine">{{ $line->event->name }}: {{ EarningWords::amount($line) }}</li>
                 @endforeach
             </ul>
             <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required testid="reason" />

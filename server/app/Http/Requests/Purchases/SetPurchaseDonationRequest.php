@@ -9,6 +9,7 @@ use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
@@ -23,6 +24,7 @@ use App\Support\Memberships\Money;
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'amount.currency')]
 #[Example(['secret' => 'sample-secret', 'itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'amount' => ['amount' => 1000, 'currency' => 'USD']])]
+#[PartOf('itemPriceId', 'purchaseId')]
 final class SetPurchaseDonationRequest extends ApiRequest
 {
     /**

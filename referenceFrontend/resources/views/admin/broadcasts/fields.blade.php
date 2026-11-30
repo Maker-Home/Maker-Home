@@ -32,9 +32,9 @@
     $sentLists = old('lists');
     $chosenLists = $typed
         ? (is_array($sentLists) ? array_values(array_filter($sentLists, is_string(...))) : [])
-        : array_map(static fn (\App\ApiClient\MailingListSummary $list): string => $list->id, $broadcast?->lists ?? []);
+        : array_map(static fn (\App\ApiClient\Reference $list): string => $list->id, $broadcast?->lists ?? []);
     $listedIds = array_map(static fn (\App\ApiClient\MailingListView $list): string => $list->id, $lists ?? []);
-    $notListed = array_values(array_filter($broadcast?->lists ?? [], static fn (\App\ApiClient\MailingListSummary $list): bool => ! in_array($list->id, $listedIds, true) && ($lists === null || in_array($list->id, $chosenLists, true))));
+    $notListed = array_values(array_filter($broadcast?->lists ?? [], static fn (\App\ApiClient\Reference $list): bool => ! in_array($list->id, $listedIds, true) && ($lists === null || in_array($list->id, $chosenLists, true))));
     $channelsFault = $faults->fieldFor($form, 'channels');
     $listsFault = $faults->fieldFor($form, 'lists');
     $placesFault = $faults->fieldFor($form, 'sharedPlaces');

@@ -402,7 +402,7 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching(false);
         $registration = static fn (string $word, string $title, array $fields): array => [
             'id' => A::id($word),
-            'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r292c012f736a6fd09ef98b0a512a3693"', 'name' => $title], 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null, 'createdAt' => A::MOMENT,
             'confirmedAt' => null, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null,
             'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, ...$fields,

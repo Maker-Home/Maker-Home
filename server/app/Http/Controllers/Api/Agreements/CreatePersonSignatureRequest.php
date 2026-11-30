@@ -21,6 +21,7 @@ use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequests;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\RateLimits\RateLimitTarget;
@@ -100,7 +101,7 @@ final readonly class CreatePersonSignatureRequest
         if ($delivery === SignatureRequestDelivery::Code && $email !== null) {
             return StandardRefusals::malformed(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
         }
-        $agreement = $this->book->find($request->documentId());
+        $agreement = $this->book->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }

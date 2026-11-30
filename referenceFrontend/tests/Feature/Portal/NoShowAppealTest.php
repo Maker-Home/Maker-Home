@@ -141,7 +141,7 @@ final class NoShowAppealTest extends PortalTestCase
      */
     private function signInWithWarning(): void
     {
-        $this->signInAsMember(['noShowWarning' => ['registrationId' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')]]);
+        $this->signInAsMember(['noShowWarning' => ['registrationId' => A::id('missed'), 'event' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')]]);
     }
 
     /**
@@ -194,8 +194,8 @@ final class NoShowAppealTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r85c946dbc9e89d90f3c2d0dfab9f9d6c"', 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
-            'person' => A::personSummary($person, $name), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r85c946dbc9e89d90f3c2d0dfab9f9d6c"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r08de66634352dafc00057568ddf4910e"', 'name' => $title],
+            'person' => A::personSummary($person, $name), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
@@ -213,7 +213,7 @@ final class NoShowAppealTest extends PortalTestCase
         return [
             'id' => A::id('appeal'),
             'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'person' => A::personSummary('signedIn', 'Sample Member'),
-            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

@@ -99,7 +99,7 @@ final class LevelWaitlistTest extends PortalTestCase
         $this->scriptEvent(true, null);
         $side = self::part((string) $this->get('/events/'.$this->eventId)->assertOk()->getContent(), 'eventRegisterNonmember');
         $this->assertStringContainsString('data-testid="eventWaitlistLevel"', $side);
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP]);
 
@@ -166,7 +166,7 @@ final class LevelWaitlistTest extends PortalTestCase
     {
         return array_filter([
             'id' => $this->entryId,
-            'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => $state,
+            'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => $state,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'position' => $position,
             'offerExpiresAt' => $offerEnds?->format(C::MOMENT), 'offerShared' => $offerEnds === null ? null : false,
             'createdAt' => A::MOMENT, 'pricingLevel' => Levels::summary('VIP', self::VIP),

@@ -181,7 +181,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'seats' => 2], [...$as, ...$key()])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $this->unknownId()->value], [...$as, ...$key()])
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.eventId', 'No such event.');
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.eventId', 'Nothing with this id could be found.');
         $this->freshKeyForEachWrite = false;
         $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');

@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Access;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Resources\Access\AccessCheckAnswer;
 use App\Models\Areas\Area;
+use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
-use App\Services\Areas\Areas;
-use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
 use App\Support\Api\FailedAnswer;
+use App\Support\Api\InputRecords;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -70,16 +70,10 @@ final readonly class CheckAccess
 
     /**
      * @param  AccessCheck  $check  The check.
-     * @param  Tools  $tools  The tool an ask names.
-     * @param  Areas  $areas  The area an ask names.
-     * @param  PersonRecords  $people  The person an ask names.
      * @param  PermissionAnswer  $permissions  Whether the caller reaches the place, and sees the person.
      */
     public function __construct(
         private AccessCheck $check,
-        private Tools $tools,
-        private Areas $areas,
-        private PersonRecords $people,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -106,15 +100,22 @@ final readonly class CheckAccess
             }
             $outcome = $this->check->start($credential, $caller->integrationKeyId);
         } else {
+            // Hardware asks at its own location: a place it names is refused before the place is taken, so a place of
+            // none is refused alike.
+            $named = $request->toolId() !== null ? 'toolId' : ($request->areaId() !== null ? 'areaId' : null);
+            $byHardware = $named === null ? null : $this->check->refusalOfPlaceNamedBy($caller->integrationKeyId, $named);
+            if ($byHardware !== null) {
+                return $byHardware;
+            }
             $place = $this->place($request, $caller);
             if ($place instanceof Refusal) {
                 return $place;
             }
             $person = null;
             if ($request->personId() !== null) {
-                $person = $this->people->find($request->personId());
+                $person = InputRecords::of($request)->one('personId', Person::class);
                 if ($person === null || ! $this->seesWhatAnAnswerTells($caller, $person->publicId())) {
-                    return new Refusal(RefusalCode::UnknownReference, 'That person could not be found.', 'personId names no person the caller may see.', ['personId' => 'No person with this id could be found.']);
+                    return ResolveInputIds::unknown('personId');
                 }
             }
             $outcome = $this->check->ask($credential, $person, $place, $caller->integrationKeyId);
@@ -169,7 +170,9 @@ final readonly class CheckAccess
         if ($toolId === null && $areaId === null) {
             return null;
         }
-        $place = $toolId !== null ? $this->tools->record($toolId) : $this->areas->record((string) $areaId);
+        // The step that resolves the input's ids found the place, so it is not looked up a second time.
+        $found = InputRecords::of($request);
+        $place = $toolId !== null ? $found->one('toolId', Tool::class) : $found->one('areaId', Area::class);
         if ($place === null || $place->retired_at !== null || $this->permissions->forRecord($caller, Permission::AccessAccessCheck, $place) !== true) {
             return $toolId !== null
                 ? new Refusal(RefusalCode::UnknownReference, 'That tool could not be found.', 'toolId names no tool in use that the caller reaches.', ['toolId' => 'No tool with this id could be found.'])

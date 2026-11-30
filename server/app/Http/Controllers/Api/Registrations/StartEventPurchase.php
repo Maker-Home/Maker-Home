@@ -10,12 +10,13 @@ use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Registrations\StartEventPurchaseRequest;
 use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\Events\Event;
+use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Events\EventAudiences;
 use App\Services\Permissions\RecordPermissions;
@@ -26,12 +27,12 @@ use App\Services\Registrations\EventWalkInCodes;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Purchases\PurchaseReplacement;
 use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseAsk;
-use App\Support\Registrations\RegistrationAsk;
 
 /**
  * Buy seats at an event (docs/design.md EVT-4, EVT-6, AGE-6, R419, R524): the page that registers a person
@@ -129,19 +130,12 @@ final readonly class StartEventPurchase
         }
         $signedIn = $caller->signedInPersonId();
         $buyer = $signedIn === null ? null : $this->people->find($signedIn->value);
-        if ($buyer !== null) {
-            $sent = array_values(array_filter(['name', 'email', 'dateOfBirth', 'children', 'replacementFor'], $request->sent(...)));
-            if ($sent !== []) {
-                return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent when signed in.'), 'A signed-in caller sends neither who they are nor children typed: they are on record.');
-            }
-        } elseif ($request->sent('attendeeIds')) {
-            return StandardRefusals::malformed(['attendeeIds' => 'Sign in to register people on your family account.'], 'People on record are named only by a signed-in caller.');
-        }
+        // A caller signed in sends nothing of who they are, and one not signed in names nobody on record: the input step refused both.
         $attendees = [];
-        foreach ($buyer === null ? [] : $request->attendeeIds() as $place => $attendeeId) {
-            $attendee = $this->people->find($attendeeId);
+        foreach (array_keys($buyer === null ? [] : $request->attendeeIds()) as $place) {
+            $attendee = InputRecords::of($request)->one("attendeeIds.{$place}", Person::class);
             if ($attendee === null || $attendee->id === $buyer?->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) !== true) {
-                return new Refusal(RefusalCode::UnknownReference, RegistrationAsk::ATTENDEE_NOT_YOURS, 'An id of attendeeIds names nobody the caller may register: no person, the path\'s person, or a person the permission function gives the caller no relationship to that registers.', ["attendeeIds.{$place}" => RegistrationAsk::ATTENDEE_NOT_YOURS]);
+                return ResolveInputIds::unknown("attendeeIds.{$place}");
             }
             $attendees[] = $attendee;
         }

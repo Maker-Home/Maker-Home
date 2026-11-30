@@ -82,7 +82,7 @@ final readonly class TakeWaitlistSeat
             return $this->outcome->refused($request, $choice, 'listPaymentPlugins', MemberSide::WAITLIST_FORM, $backTo);
         }
         $token = $this->person->token();
-        $ownId = $token instanceof CurrentToken ? $token->personId : '';
+        $ownId = $token instanceof CurrentToken ? $token->person->id : '';
         $coming = RegisterForEvent::coming($request, $ownId);
         if ($coming === []) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, RegisterForEvent::NOBODY, 'No one who may be registered was ticked.', ['who' => RegisterForEvent::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);

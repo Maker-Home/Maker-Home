@@ -51,7 +51,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => self::REQUEST,
-            'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'event' => ['id' => self::EVENT, 'etag' => '"r0e7dc872175c59391a0255649a8b2db6"', 'title' => 'Safety class one'], 'requestedBy' => A::personSummary('teacher', 'Sample Teacher'), 'type' => 'move',
+            'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'event' => ['id' => self::EVENT, 'etag' => '"r0e7dc872175c59391a0255649a8b2db6"', 'name' => 'Safety class one'], 'requestedBy' => A::personSummary('teacher', 'Sample Teacher'), 'type' => 'move',
             'move' => ['meetings' => [
                 ['meetingId' => self::MEETING, 'startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours')],
                 ['startsAt' => self::at(self::NEW_START), 'endsAt' => self::at(self::NEW_START.' +2 hours')],

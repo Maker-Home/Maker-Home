@@ -16,7 +16,7 @@ final readonly class PaymentReportsRefundOrder
      *
      * @param  string  $id  The order's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $payer  The person the money goes back to, named whole.
+     * @param  Reference  $payer  The person the money goes back to, named whole.
      * @param  string  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
      * @param  Money  $creditAmount  What of it is taken of credit, and not of the lines the payment paid: the whole of a refund of a payment that could not be applied, which paid no line, and the whole of the refund a move down made now orders of the credit the change left; nothing otherwise.
@@ -33,14 +33,14 @@ final readonly class PaymentReportsRefundOrder
      * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
      * @param  string|null  $orderedByPersonId  The admin who ordered it; null for a refund the system ordered itself.
      * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
-     * @param  string|null  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
-     * @param  string|null  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $orderedByIntegrationKey  The integration key that ordered it, where a key did; null where a person or the system did.
+     * @param  Reference|null  $confirmedByIntegrationKey  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits.
      * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $payer,
+        public Reference $payer,
         public string $paymentId,
         public Money $amount,
         public Money $creditAmount,
@@ -57,8 +57,8 @@ final readonly class PaymentReportsRefundOrder
         public bool $movesPaidThroughBack,
         public ?string $orderedByPersonId,
         public ?string $confirmedByPersonId,
-        public ?string $orderedByIntegrationKeyId,
-        public ?string $confirmedByIntegrationKeyId,
+        public ?Reference $orderedByIntegrationKey,
+        public ?Reference $confirmedByIntegrationKey,
         public PaymentOutcome|string|null $reportedOutcome,
     ) {}
 
@@ -74,7 +74,7 @@ final readonly class PaymentReportsRefundOrder
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             paymentId: Decode::asString(Decode::field($data, 'paymentId')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             creditAmount: Money::fromArray(Decode::asObject(Decode::field($data, 'creditAmount'))),
@@ -91,8 +91,8 @@ final readonly class PaymentReportsRefundOrder
             movesPaidThroughBack: Decode::asBool(Decode::field($data, 'movesPaidThroughBack')),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
             confirmedByPersonId: ($data['confirmedByPersonId'] ?? null) === null ? null : Decode::asString($data['confirmedByPersonId'] ?? null),
-            orderedByIntegrationKeyId: ($data['orderedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['orderedByIntegrationKeyId'] ?? null),
-            confirmedByIntegrationKeyId: ($data['confirmedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['confirmedByIntegrationKeyId'] ?? null),
+            orderedByIntegrationKey: ($data['orderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['orderedByIntegrationKey'] ?? null)),
+            confirmedByIntegrationKey: ($data['confirmedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['confirmedByIntegrationKey'] ?? null)),
             reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
         );
     }
@@ -124,8 +124,8 @@ final readonly class PaymentReportsRefundOrder
         $fields['movesPaidThroughBack'] = $this->movesPaidThroughBack;
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
         $fields['confirmedByPersonId'] = $this->confirmedByPersonId;
-        $fields['orderedByIntegrationKeyId'] = $this->orderedByIntegrationKeyId;
-        $fields['confirmedByIntegrationKeyId'] = $this->confirmedByIntegrationKeyId;
+        $fields['orderedByIntegrationKey'] = $this->orderedByIntegrationKey === null ? null : $this->orderedByIntegrationKey->toArray();
+        $fields['confirmedByIntegrationKey'] = $this->confirmedByIntegrationKey === null ? null : $this->confirmedByIntegrationKey->toArray();
         $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
 
         return $fields;

@@ -21,7 +21,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * Who holds a saved method (docs/design.md PAY-3, PAY-32): its answer names the plugin of the payment
- * company that keeps it, `pluginName` beside `pluginId`, as the list of plugins names it, for a plugin that
+ * company that keeps it, `plugin`, its id and name, as the list of plugins names it, for a plugin that
  * is on, one that is off and one whose folder is gone, which answers the name its record keeps. It is given
  * to whoever is given the method, the person and an admin who may view methods, and to nobody else, and a
  * page of methods reads every plugin it names in one statement.
@@ -39,7 +39,7 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
 
         foreach ([$own, $admin] as $caller) {
             $this->methodsOf($person, $caller)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-                ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.pluginId', $plugin->id->value)->assertJsonPath('items.0.pluginName', $plugin->name());
+                ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.plugin.id', $plugin->id->value)->assertJsonPath('items.0.plugin.name', $plugin->name());
         }
         $refused = $this->methodsOf($person, $other)->assertStatus(403);
         $this->assertStringNotContainsString($plugin->name(), (string) $refused->getContent());
@@ -58,7 +58,7 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         });
         [, $own] = $this->signedIn(person: $person);
 
-        $this->methodsOf($person, $own)->assertStatus(200)->assertJsonPath('items.0.pluginId', $plugin->id->value)->assertJsonPath('items.0.pluginName', $plugin->name());
+        $this->methodsOf($person, $own)->assertStatus(200)->assertJsonPath('items.0.plugin.id', $plugin->id->value)->assertJsonPath('items.0.plugin.name', $plugin->name());
     }
 
     public function test_a_method_at_a_plugin_whose_folder_is_gone_answers_the_name_its_record_keeps(): void
@@ -74,7 +74,7 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         $this->assertSame([], array_filter($this->app->make(PluginRegistry::class)->installed(), static fn (mixed $installed): bool => $installed->name() === $plugin->name()));
         [, $own] = $this->signedIn(person: $person);
 
-        $this->methodsOf($person, $own)->assertStatus(200)->assertJsonPath('items.0.pluginName', $plugin->name());
+        $this->methodsOf($person, $own)->assertStatus(200)->assertJsonPath('items.0.plugin.name', $plugin->name());
     }
 
     public function test_a_page_of_methods_reads_every_plugin_it_names_in_one_statement(): void

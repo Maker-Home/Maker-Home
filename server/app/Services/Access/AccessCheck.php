@@ -239,6 +239,37 @@ final readonly class AccessCheck
     }
 
     /**
+     * The refusal of an ask that names a place, where the key that asks is a piece of hardware's, which asks at its own
+     * location; null for any other caller. The operation asks it before it takes the place it names, so a place of
+     * none and a real place are refused alike.
+     *
+     * @param  ?PublicId  $integrationKeyId  The key that asks; null for a caller that is no key.
+     * @param  string  $field  The field that named the place: `toolId` or `areaId`.
+     *
+     * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
+     */
+    public function refusalOfPlaceNamedBy(?PublicId $integrationKeyId, string $field): ?Refusal
+    {
+        if ($integrationKeyId === null) {
+            return null;
+        }
+        $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
+
+        // A key tied to a piece of hardware names it; its row is read only where the check needs its location.
+        return $key->hardware_id !== null ? self::placeNamedByHardware($field) : null;
+    }
+
+    /**
+     * The refusal of a place hardware's key names.
+     *
+     * @param  string  $field  The field that named it: `toolId` or `areaId`.
+     */
+    private static function placeNamedByHardware(string $field): Refusal
+    {
+        return new Refusal(RefusalCode::UnknownReference, 'This reader asks where it is located. Send no tool or area.', 'Hardware asks at its own location; toolId and areaId are sent by other callers alone.', [$field => 'Hardware names no place.']);
+    }
+
+    /**
      * Ask the check now, acting on nothing (ACC-14): decide, record the check as an ask and answer it. It
      * is asked by a credential, which is resolved and never used, or by a person. Hardware asks at its own
      * location, and any other caller at the place it names, or at no place. A key whose hardware is in a
@@ -270,7 +301,7 @@ final readonly class AccessCheck
         }
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         if ($hardware !== null && $named !== null) {
-            return new Refusal(RefusalCode::UnknownReference, 'This reader asks where it is located. Send no tool or area.', 'Hardware asks at its own location; toolId and areaId are sent by other callers alone.', [$named instanceof Tool ? 'toolId' : 'areaId' => 'Hardware names no place.']);
+            return self::placeNamedByHardware($named instanceof Tool ? 'toolId' : 'areaId');
         }
         $place = $hardware === null ? $named : $this->hardware->locationOf($hardware);
         $person = null;

@@ -447,7 +447,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
      */
     private static function method(array $fields = []): array
     {
-        return ['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => A::id('payer'), 'pluginId' => 'samplePay', 'pluginName' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => A::id('payer'), 'plugin' => ['id' => 'samplePay', 'etag' => '"rc4efb7e785badabb7f70137fe9339638"', 'name' => 'samplePay'], 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false, ...$fields];
     }
 }

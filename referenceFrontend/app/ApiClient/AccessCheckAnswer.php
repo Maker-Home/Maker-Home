@@ -20,7 +20,7 @@ final readonly class AccessCheckAnswer
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a notice such as a payment overdue.
      * @param  string  $sessionId  The id of the session at a tool the check opened, extended or ended. An allowed answer at a tool opens a session, or extends the holder's own on a tool that runs on only, and gives its id. A scan off by the holder at the reader that opened it, on a tool that runs on and off, ends it and is answered not allowed, with reason `sessionEnded`, the same id, "Session ended" and how long it ran: a reader that holds that session switches its tool off, and one that does not hold it leaves its tool as it is, so an answer that is not allowed never switches a tool on. Empty where the check touched no session, as at an area or for any other refusal, and a caller ends no session for an empty id.
      * @param  int  $seconds  How long the session runs from now, in seconds: the tool's time, for a session opened or extended. 0 for a scan off, which ended it, and where no session was opened, when the caller holds its latch for the time in its own settings.
-     * @param  list<MissingAgreement>  $missingAgreements  Each agreement the place requires that the person is not current in, in the place's order: empty unless the reason is `agreementMissing`.
+     * @param  list<Reference>  $missingAgreements  Each agreement the place requires that the person is not current in, by its title at its current version, in the place's order: empty unless the reason is `agreementMissing`.
      */
     public function __construct(
         public bool $allowed,
@@ -48,7 +48,7 @@ final readonly class AccessCheckAnswer
             line2: Decode::asString(Decode::field($data, 'line2')),
             sessionId: Decode::asString(Decode::field($data, 'sessionId')),
             seconds: Decode::asInt(Decode::field($data, 'seconds')),
-            missingAgreements: array_map(static fn (mixed $item): MissingAgreement => MissingAgreement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'missingAgreements'))),
+            missingAgreements: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'missingAgreements'))),
         );
     }
 
@@ -66,7 +66,7 @@ final readonly class AccessCheckAnswer
         $fields['line2'] = $this->line2;
         $fields['sessionId'] = $this->sessionId;
         $fields['seconds'] = $this->seconds;
-        $fields['missingAgreements'] = array_map(static fn (MissingAgreement $item): array => $item->toArray(), $this->missingAgreements);
+        $fields['missingAgreements'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->missingAgreements);
 
         return $fields;
     }

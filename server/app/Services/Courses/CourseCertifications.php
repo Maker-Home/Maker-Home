@@ -13,7 +13,6 @@ use App\Models\Courses\Course;
 use App\Models\Courses\CourseRequiredCertification;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
@@ -66,7 +65,6 @@ final readonly class CourseCertifications
      * @param  Certifications  $certifications  Sets which course grants each.
      * @param  CertificationReferences  $references  Each certification named, reached and taken for update.
      * @param  PermissionAnswer  $permissions  Whether the caller may manage certifications, and reaches one.
-     * @param  CertificationLimits  $limits  Which certifications a caller sees.
      * @param  CertificationHoldings  $holdings  Which a person holds that count.
      * @param  CourseEditableFieldChecks  $editableChecks  Whether the caller may send a list of the fields instructors may set.
      * @param  CourseEditableFields  $editable  Writes that list.
@@ -79,7 +77,6 @@ final readonly class CourseCertifications
         private Certifications $certifications,
         private CertificationReferences $references,
         private PermissionAnswer $permissions,
-        private CertificationLimits $limits,
         private CertificationHoldings $holdings,
         private CourseEditableFieldChecks $editableChecks,
         private CourseEditableFields $editable,
@@ -326,12 +323,13 @@ final readonly class CourseCertifications
     }
 
     /**
-     * The three lists of some courses, and the certification each names for its teachers, each of the
-     * certifications the caller may see and not deleted, by name, in a fixed number of statements.
+     * The three lists of some courses, and the certification each names for its teachers, each certification
+     * not deleted, by name, in a fixed number of statements. Each is a mention, given with the course to whoever
+     * reads the course, whatever the caller may read of certifications (SEC-10).
      *
      * @param  list<Course>  $courses  The courses.
      * @param  Caller  $caller  Who is calling.
-     * @return array<int, array{granted: list<Certification>, refreshed: list<Certification>, required: list<Certification>, teachers: ?Certification}> By the course's row key; `teachers` is null where the course names none, or names one deleted or the caller may not see.
+     * @return array<int, array{granted: list<Certification>, refreshed: list<Certification>, required: list<Certification>, teachers: ?Certification}> By the course's row key; `teachers` is null where the course names none, or names one deleted.
      */
     public function listsOf(array $courses, Caller $caller): array
     {
@@ -351,10 +349,6 @@ final readonly class CourseCertifications
             $query = Certification::query()->whereNull('retired_at')->where(static function (Builder $named) use ($keys, $required, $teachers): void {
                 $named->whereIn('course_id', $keys)->orWhereIn('refresher_course_id', $keys)->orWhereIn('id', array_values(array_unique([...array_merge([], ...array_values($required)), ...array_values($teachers)])));
             });
-            $reach = $this->limits->reach($caller, Permission::CertificationsCertificationView);
-            if ($reach !== null) {
-                $reach->keep($query->getQuery(), 'certifications');
-            }
             foreach ($query->orderBy('name')->orderBy('id')->get()->all() as $certification) {
                 if ($certification->course_id !== null) {
                     $granted[$certification->course_id][] = $certification;

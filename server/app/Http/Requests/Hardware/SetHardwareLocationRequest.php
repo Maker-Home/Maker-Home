@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\IdTypedBy;
 use Illuminate\Validation\Rule;
 
 /**
@@ -17,6 +18,7 @@ use Illuminate\Validation\Rule;
 #[Describes('What type of place it goes to, one its hardware type allows (`locationTypes` of `x-catalogues.hardwareTypes`).', field: 'type')]
 #[Describes('The id of that tool or area, which the caller must reach as well as the hardware.', field: 'id')]
 #[Example(['type' => 'tool', 'id' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[IdTypedBy('id', 'type')]
 final class SetHardwareLocationRequest extends ApiRequest
 {
     /**

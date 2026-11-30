@@ -36,6 +36,6 @@ final readonly class CreateDiscountCode
     {
         $code = $this->codes->create($request->code());
 
-        return $code instanceof Refusal ? $code : DiscountCode::of($code, 0, $request->code()->forPersonId);
+        return $code instanceof Refusal ? $code : DiscountCode::of($code, 0, $request->code()->forPerson?->publicId()->value);
     }
 }

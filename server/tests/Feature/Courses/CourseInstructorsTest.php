@@ -186,7 +186,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->assertNull($this->stored(Course::class)->whereKey($fresh->id)->value('instructor_certification_id'), 'A retired course is made no certification.');
     }
 
-    public function test_the_list_leaves_out_before_the_page_is_cut_the_people_the_caller_may_not_name(): void
+    public function test_the_list_names_every_instructor_to_a_reader_of_instructors_a_page_at_a_time(): void
     {
         $course = $this->courses->forMembers();
         $instructors = $this->app->make(CourseInstructors::class);
@@ -196,11 +196,11 @@ final class CourseInstructorsTest extends CoursesTestCase
         [, $blind] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
 
         $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $naming)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.person.name', 'Avery Example');
-        $hidden = $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $blind)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->assertStringNotContainsString('Example', (string) $hidden->getContent());
+        $page = $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $blind)->assertStatus(200)->assertJsonPath('items.0.person.name', 'Avery Example');
+        $this->assertIsString($page->json('nextCursor'), 'An instructor is read by the list\'s own permission.');
     }
 
-    public function test_the_course_s_read_names_the_certification_of_its_teachers_only_to_a_caller_who_may_see_it_and_never_one_deleted(): void
+    public function test_the_course_s_read_names_the_certification_of_its_teachers_to_whoever_reads_every_course_and_never_one_deleted(): void
     {
         [, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
@@ -210,7 +210,8 @@ final class CourseInstructorsTest extends CoursesTestCase
         $read = '/api/v1/courses/'.$course->public_id;
 
         $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('instructorCertification.id', $certification->public_id);
-        $this->callOperation('GET', $read, headers: $courseViewer)->assertStatus(200)->assertJsonPath('instructorCertification', null);
+        // A reference, given with the course to a caller who reads every course, whatever they read of certifications (SEC-10).
+        $this->callOperation('GET', $read, headers: $courseViewer)->assertStatus(200)->assertJsonPath('instructorCertification.id', $certification->public_id);
 
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $certification->forceFill(['retired_at' => now()])->save()));
         $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('instructorCertification', null);
@@ -247,8 +248,8 @@ final class CourseInstructorsTest extends CoursesTestCase
         $nobody = '/api/v1/courses/'.$course->public_id.'/instructors/'.$this->unknownId()->value;
         $unseen = $this->people->person();
 
-        $added = $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $unseen->public_id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $this->unknownId()->value], $as)->assertStatus(403)->json('error'), $added->json('error'));
+        $added = $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $unseen->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame($this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $this->unknownId()->value], $as)->assertStatus(422)->json('error'), $added->json('error'));
         $removed = $this->callOperationFromRead('DELETE', $this->pathOf($course, $listed), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($this->callOperationFromRead('DELETE', $nobody, headers: $as)->assertStatus(403)->json('error'), $removed->json('error'));
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $unseen->id)->exists());

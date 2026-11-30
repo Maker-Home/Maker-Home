@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\InstructorPay;
 
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 
 /**
  * A class an instructor taught, as the API gives it to them (docs/design.md INS-1, INS-2, INS-7): a class
@@ -18,7 +20,7 @@ use App\Support\Contract\Derived;
 final readonly class TaughtEvent
 {
     /**
-     * @param  EarningClass  $event  The class. It counts in the calendar year its attendance was submitted, in the organization's time zone, when its lines are worked out.
+     * @param  Reference  $event  The class, by its title, a class's from its course. It counts in the calendar year its attendance was submitted, in the organization's time zone, when its lines are worked out.
      * @param  bool  $timed  Whether its instructors were paid by the hours really taught, so their times are given.
      * @param  list<TaughtMeeting>  $meetings  Its meetings, the earliest first.
      * @param  list<Money>  $earned  All of this instructor's lines for it, added up for each currency. Derived.
@@ -26,7 +28,7 @@ final readonly class TaughtEvent
      * @param  list<Money>  $paid  Those of the lines on a payment that stands, added up for each currency. Derived.
      */
     public function __construct(
-        public EarningClass $event,
+        #[References('event')] public Reference $event,
         public bool $timed,
         public array $meetings,
         #[Derived] public array $earned,

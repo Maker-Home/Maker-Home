@@ -16,7 +16,7 @@ final readonly class PaymentsCharge
      *
      * @param  string  $id  The charge's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary|null  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
+     * @param  Reference|null  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
      * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are not yet settled.
      * @param  bool  $stuck  Whether it is stuck: sent or pending at its payment company past the setting's age since it was first sent, so an admin may settle it by hand.
      * @param  Money  $amount  How much.
@@ -28,14 +28,14 @@ final readonly class PaymentsCharge
      * @param  string|null  $paymentId  The payment it made on the ledger; null unless it succeeded.
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.
      * @param  string|null  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
-     * @param  string|null  $orderedByIntegrationKeyId  The integration key that ordered it for the payer, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $orderedByIntegrationKey  The integration key that ordered it for the payer, where a key did; null otherwise.
      * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      * @param  string|null  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public ?PersonSummary $payer,
+        public ?Reference $payer,
         public PaymentsChargeState|string $state,
         public bool $stuck,
         public Money $amount,
@@ -47,7 +47,7 @@ final readonly class PaymentsCharge
         public ?string $paymentId,
         public PaymentFailureReason|string|null $failureReason,
         public ?string $orderedByPersonId,
-        public ?string $orderedByIntegrationKeyId,
+        public ?Reference $orderedByIntegrationKey,
         public PaymentOutcome|string|null $reportedOutcome,
         public ?string $purchaseId,
     ) {}
@@ -64,7 +64,7 @@ final readonly class PaymentsCharge
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: (Decode::field($data, 'payer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             state: Decode::caseOrValue(PaymentsChargeState::class, Decode::asString(Decode::field($data, 'state'))),
             stuck: Decode::asBool(Decode::field($data, 'stuck')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -76,7 +76,7 @@ final readonly class PaymentsCharge
             paymentId: (Decode::field($data, 'paymentId')) === null ? null : Decode::asString(Decode::field($data, 'paymentId')),
             failureReason: (Decode::field($data, 'failureReason')) === null ? null : Decode::caseOrValue(PaymentFailureReason::class, Decode::asString(Decode::field($data, 'failureReason'))),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
-            orderedByIntegrationKeyId: ($data['orderedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['orderedByIntegrationKeyId'] ?? null),
+            orderedByIntegrationKey: ($data['orderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['orderedByIntegrationKey'] ?? null)),
             reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
             purchaseId: (Decode::field($data, 'purchaseId')) === null ? null : Decode::asString(Decode::field($data, 'purchaseId')),
         );
@@ -104,7 +104,7 @@ final readonly class PaymentsCharge
         $fields['paymentId'] = $this->paymentId;
         $fields['failureReason'] = $this->failureReason === null ? null : ($this->failureReason instanceof PaymentFailureReason ? $this->failureReason->value : $this->failureReason);
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
-        $fields['orderedByIntegrationKeyId'] = $this->orderedByIntegrationKeyId;
+        $fields['orderedByIntegrationKey'] = $this->orderedByIntegrationKey === null ? null : $this->orderedByIntegrationKey->toArray();
         $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
         $fields['purchaseId'] = $this->purchaseId;
 

@@ -80,7 +80,7 @@ final class ItemReportWords
     public static function holdingColumns(): array
     {
         return [
-            new ReportColumn('holder', 'Holder', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('holder', 'Holder', ReportColumnType::Text),
             new ReportColumn('item', 'Service', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('unit', 'Unit', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('term', 'Term', ReportColumnType::Text, VisibilityClass::Account),

@@ -6,8 +6,8 @@ namespace App\Services\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Attendance;
-use App\ApiClient\CertificationSummary;
 use App\ApiClient\EventCheckIn;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrationState;
@@ -117,7 +117,7 @@ final readonly class RosterReader
             $registrant->completedAt !== null,
             $registrant->attendance === Attendance::Attended || $checkIn?->checkedInAt !== null,
             $checkIn !== null && $checkIn->checkedInAt === null,
-            array_map(static fn (CertificationSummary $certification): string => $certification->name, $registrant->earnedCertifications),
+            array_map(static fn (Reference $certification): string => $certification->name, $registrant->earnedCertifications),
             $checkIn?->guestsPresent,
             $registrant->emailHint,
             $registrant->guardianOnRecord === true,

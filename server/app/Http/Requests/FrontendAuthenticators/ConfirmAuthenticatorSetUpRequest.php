@@ -7,6 +7,7 @@ namespace App\Http\Requests\FrontendAuthenticators;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\NotARecord;
 use App\Support\Contract\SecretInput;
 
 /**
@@ -18,6 +19,7 @@ use App\Support\Contract\SecretInput;
 #[Describes('The six digits the app shows now, spaces allowed between them. Counted as an answer to a second factor before it is checked.', field: 'code')]
 #[Example(['setUpId' => '9f2c4e7a1b3d5f60718293a4b5c6d7e8', 'name' => 'Phone', 'code' => '123456'])]
 #[SecretInput('code')]
+#[NotARecord('setUpId', 'The id of a set-up in progress, which the set-up\'s own code reads, and no record.')]
 final class ConfirmAuthenticatorSetUpRequest extends ApiRequest
 {
     /**

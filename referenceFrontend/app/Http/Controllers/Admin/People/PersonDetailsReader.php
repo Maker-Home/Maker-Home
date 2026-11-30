@@ -149,7 +149,6 @@ final class PersonDetailsReader implements PooledReader
     private static function given(Person $person): array
     {
         return [
-            ProfileFieldVisibility::Name->value => $person->nameFields,
             ProfileFieldVisibility::Profile->value => $person->profileFields,
             ProfileFieldVisibility::Admin->value => $person->adminFields,
         ];

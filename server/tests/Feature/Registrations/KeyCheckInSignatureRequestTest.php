@@ -38,7 +38,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->press($at['checkInId'], $headers, $headers['Idempotency-Key'])->assertStatus(201)->assertJsonPath('status', 'open')
-            ->assertJsonPath('createdByIntegrationKeyId', $made->key->public_id)->assertJsonPath('createdBy', null);
+            ->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id)->assertJsonPath('createdBy', null);
         $second = $this->press($at['checkInId'], $headers, $headers['Idempotency-Key'])->assertStatus(201);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first, its secret among it.');
@@ -47,7 +47,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
         $this->assertActorIsTheKey($stored->public_id, $made);
         $this->assertSame([$stored->id => SignatureRequestStatus::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
         $this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
-            ->assertJsonPath('items.0.id', $stored->public_id)->assertJsonMissingPath('items.0.createdByIntegrationKeyId');
+            ->assertJsonPath('items.0.id', $stored->public_id)->assertJsonPath('items.0.createdByIntegrationKey.id', $made->key->public_id);
         DB::transaction(function () use ($made): void {
             $this->app->make(IntegrationKeyService::class)->revoke($made->key->fresh() ?? $made->key);
         });

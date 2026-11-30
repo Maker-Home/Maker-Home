@@ -10,6 +10,7 @@ use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PersonCheckedByOperation;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -17,6 +18,7 @@ use Illuminate\Validation\Validator;
  * The input of recording a payment to an instructor made outside the system (docs/design.md INS-6): whom
  * it was paid to, the approved lines it covers, how it was paid, its reference, the day and a note.
  */
+#[PersonCheckedByOperation('personId', 'The instructor paid is named for the money\'s record; the caller\'s permission over payments decides, and the person was never asked about.')]
 #[Describes('The instructor paid.', field: 'personId')]
 #[Describes('The approved lines of the instructor it covers, each not paid yet, at least one, in one currency.', field: 'earningIds')]
 #[Describes('How it was paid.', field: 'method')]

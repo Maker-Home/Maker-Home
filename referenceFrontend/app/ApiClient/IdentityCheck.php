@@ -18,18 +18,18 @@ final readonly class IdentityCheck
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  Whose document it was.
      * @param  IdentityDocumentType|string  $documentType  The type of document.
-     * @param  PersonSummary|null  $checkedBy  Who looked at it; null where an integration key recorded it. Left out where the caller may not see their name.
+     * @param  Reference|null  $checkedBy  Who looked at it; null where an integration key recorded it. Left out to a caller not signed in.
      * @param  \DateTimeImmutable  $checkedAt  When.
-     * @param  string|null  $checkedByIntegrationKeyId  The integration key that recorded it, where a key did; null where an admin did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $checkedByIntegrationKey  The integration key that recorded it, where a key did; null where an admin did.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public string $personId,
         public IdentityDocumentType|string $documentType,
-        public ?PersonSummary $checkedBy,
+        public ?Reference $checkedBy,
         public \DateTimeImmutable $checkedAt,
-        public ?string $checkedByIntegrationKeyId,
+        public ?Reference $checkedByIntegrationKey,
     ) {}
 
     /**
@@ -46,9 +46,9 @@ final readonly class IdentityCheck
             etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             documentType: Decode::caseOrValue(IdentityDocumentType::class, Decode::asString(Decode::field($data, 'documentType'))),
-            checkedBy: ($data['checkedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['checkedBy'] ?? null)),
+            checkedBy: ($data['checkedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['checkedBy'] ?? null)),
             checkedAt: Decode::asMoment(Decode::field($data, 'checkedAt')),
-            checkedByIntegrationKeyId: ($data['checkedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['checkedByIntegrationKeyId'] ?? null),
+            checkedByIntegrationKey: ($data['checkedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['checkedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -66,7 +66,7 @@ final readonly class IdentityCheck
         $fields['documentType'] = ($this->documentType instanceof IdentityDocumentType ? $this->documentType->value : $this->documentType);
         $fields['checkedBy'] = $this->checkedBy === null ? null : $this->checkedBy->toArray();
         $fields['checkedAt'] = Decode::moment($this->checkedAt);
-        $fields['checkedByIntegrationKeyId'] = $this->checkedByIntegrationKeyId;
+        $fields['checkedByIntegrationKey'] = $this->checkedByIntegrationKey === null ? null : $this->checkedByIntegrationKey->toArray();
 
         return $fields;
     }

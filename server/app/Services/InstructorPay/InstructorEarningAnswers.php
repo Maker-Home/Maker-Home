@@ -5,18 +5,16 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Enums\InstructorPay\InstructorEarningStatus;
-use App\Http\Resources\InstructorPay\EarningClass;
 use App\Http\Resources\InstructorPay\EarningFacts;
-use App\Http\Resources\InstructorPay\EarningInstructor;
 use App\Http\Resources\InstructorPay\EarningPayment;
 use App\Http\Resources\InstructorPay\InstructorEarning as Answer;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Support\PublicId;
 
 /**
  * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6,
@@ -66,7 +64,7 @@ final readonly class InstructorEarningAnswers
             $keyKeys[] = $line->madeByKey();
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
-        $keyIds = $this->keys->publicIdsOf($keyKeys);
+        $keyIds = $this->keys->referencesOf($keyKeys);
         $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorEarning $line): int => $line->event_id, $earnings))))->get()->all());
         $byKey = [];
         foreach ($events as $event) {
@@ -104,8 +102,8 @@ final readonly class InstructorEarningAnswers
 
             return new Answer(
                 $line->publicId(),
-                EarningInstructor::of($person),
-                new EarningClass($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),
+                Reference::of($person),
+                Reference::byId($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),
                 $line->type,
                 Money::of($line->money()),
                 $line->corrects_earning_id === null ? null : $corrected[$line->corrects_earning_id] ?? null,
@@ -120,12 +118,12 @@ final readonly class InstructorEarningAnswers
     }
 
     /**
-     * The public id of a key that did an act; null where none did.
+     * The reference to a key that did an act; null where none did.
      *
      * @param  ?int  $keyKey  The key's row key; null where no key did it.
-     * @param  array<int, PublicId>  $keyIds  The public id of each key read, by row key.
+     * @param  array<int, Reference>  $keyIds  The reference to each key read, by row key.
      */
-    private static function keyIdOf(?int $keyKey, array $keyIds): ?PublicId
+    private static function keyIdOf(?int $keyKey, array $keyIds): ?Reference
     {
         return $keyKey === null ? null : ($keyIds[$keyKey] ?? null);
     }

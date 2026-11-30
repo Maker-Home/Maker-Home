@@ -605,7 +605,7 @@ final class EventAccessTest extends EventsTestCase
 
         foreach (['access.startsBeforeSeconds' => [300, 900, true], 'access.endsAfterSeconds' => [900, 300, true], 'access.instructorFirstAtOutsideDoors' => [900, 900, false]] as $field => [$before, $after, $waits]) {
             $this->sendAccess($path, self::body([$seen, $unseen], [], $before, $after, $waits), $as)->assertStatus(422)
-                ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', [$field => 'There is no such area.']);
+                ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', [$field => 'Nothing with this id could be found.']);
             $this->assertSame([900, 900], $stored(), $field.' is refused and changes nothing.');
         }
         $this->sendAccess($path, self::body([$seen], [], 900, 900, true), $as)->assertStatus(200);

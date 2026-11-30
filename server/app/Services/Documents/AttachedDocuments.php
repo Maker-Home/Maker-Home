@@ -7,6 +7,7 @@ namespace App\Services\Documents;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationDocument;
@@ -130,7 +131,7 @@ final readonly class AttachedDocuments
      */
     private static function namesNothing(int $index): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', self::FIELD.' names a document that is not on record, or is retired.', [self::FIELD.".{$index}" => 'No document in use has this id.']);
+        return ResolveInputIds::unknown(self::FIELD.".{$index}");
     }
 
     /**

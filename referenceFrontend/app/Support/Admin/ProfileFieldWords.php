@@ -61,7 +61,6 @@ final class ProfileFieldWords
 
     /** Who sees a person's value, by the field's visibility, in the list and on each form's choices. */
     public const array VISIBLE_TO = [
-        'name' => 'Everyone who sees the person\'s name',
         'profile' => 'The person, and admins who see contact details',
         'admin' => 'Admins only',
     ];

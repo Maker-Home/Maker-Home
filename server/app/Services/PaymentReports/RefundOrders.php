@@ -184,7 +184,7 @@ final readonly class RefundOrders
         }
         $refund = Refund::query()->where('reference', $order->public_id)->first();
 
-        return new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $this->ledger->personId($order->ordered_by_person_id), $this->ledger->personId($order->confirmed_by_person_id), $this->keys->publicIdOf($order->ordered_by_integration_key_id), $this->keys->publicIdOf($order->confirmed_by_integration_key_id), $this->stuck->refund($order));
+        return new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $this->ledger->personId($order->ordered_by_person_id), $this->ledger->personId($order->confirmed_by_person_id), $this->keys->referenceOf($order->ordered_by_integration_key_id), $this->keys->referenceOf($order->confirmed_by_integration_key_id), $this->stuck->refund($order));
     }
 
     /**

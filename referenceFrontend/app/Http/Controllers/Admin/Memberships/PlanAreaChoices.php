@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\AreaSummary;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Plan;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
@@ -51,13 +51,13 @@ final readonly class PlanAreaChoices
      */
     public static function grantedOnly(?Plan $plan): array
     {
-        return array_map(static fn (AreaSummary $area): array => ['id' => $area->id, 'name' => $area->name, 'depth' => 0, 'retired' => false], $plan === null ? [] : $plan->areas);
+        return array_map(static fn (Reference $area): array => ['id' => $area->id, 'name' => $area->name, 'depth' => 0, 'retired' => false], $plan === null ? [] : $plan->areas);
     }
 
     /**
      * The ticks, from the areas granted and the areas listed.
      *
-     * @param  list<AreaSummary>  $grantedAreas  The areas the plan grants.
+     * @param  list<Reference>  $grantedAreas  The areas the plan grants.
      * @param  list<PlaceShown>  $areas  The areas the person may see.
      * @return list<array{id: string, name: string, depth: int, retired: bool}>
      */

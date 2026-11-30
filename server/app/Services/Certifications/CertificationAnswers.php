@@ -14,7 +14,6 @@ use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Events\EventAudience;
 use App\Enums\Permissions\GivenWithin;
 use App\Enums\Permissions\HoldingType;
-use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Certifications\CarriedPermission;
 use App\Http\Resources\Certifications\Certification as CertificationAnswer;
 use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
@@ -22,13 +21,9 @@ use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
 use App\Http\Resources\Certifications\CertificationNeededBy;
 use App\Http\Resources\Certifications\CertificationRequiredBy;
 use App\Http\Resources\Certifications\CertificationRevocation;
-use App\Http\Resources\Certifications\CertificationSourceEvent;
-use App\Http\Resources\Certifications\CertificationSummary;
-use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\DocumentSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\Requirement as RequirementAnswer;
-use App\Http\Resources\Roles\PersonSummary;
-use App\Http\Resources\Tools\ToolSummary;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
@@ -53,7 +48,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Courses\CoursesFor;
 use App\Support\Permissions\PermissionGiving;
-use App\Support\PublicId;
 
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
@@ -62,8 +56,7 @@ use App\Support\PublicId;
  * {@see CertificationStandings}, its last grant and its refresher course with that course's next class. A
  * page of certifications, and the read of one, is read in a fixed number of statements, and a page of holdings in a fixed
  * number and one more for each refresher course its certifications name. Who granted and who revoked are
- * named only to a caller who may see their names, and null to any other; the holder is always named, so a
- * holding of a person whose name the caller may not see is not given at all. A grant by completing a class
+ * named only to a caller signed in or an integration key, and null to any other, and so is the holder. A grant by completing a class
  * names the class, by its title, read in one statement more. A holding answers the permissions its
  * certification carries and its last use (PRM-8), read for the page in four statements more. A certification
  * answers the documents it carries that the caller may read, every one to whoever manages it, and a holding those
@@ -197,7 +190,7 @@ final readonly class CertificationAnswers
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<RequirementAnswer>  $requirements  What it requires, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
-     * @param  ?list<CourseSummary>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
+     * @param  ?list<Reference>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
      */
     private function answerOf(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
     {
@@ -278,13 +271,13 @@ final readonly class CertificationAnswers
             ...array_map(static fn (CertificationHolding $holding): ?int => $holding->revoked_by_person_id, $holdings),
             ...array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, array_values($last)),
         ]);
-        $keys = $this->keys->publicIdsOf([
+        $keys = $this->keys->referencesOf([
             ...array_map(static fn (CertificationHolding $holding): ?int => $holding->revoked_by_integration_key_id, $holdings),
             ...array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, array_values($last)),
         ]);
-        $keyed = static fn (?int $key): ?PublicId => $key === null ? null : ($keys[$key] ?? null);
+        $keyed = static fn (?int $key): ?Reference => $key === null ? null : ($keys[$key] ?? null);
         $shown = $this->names->for($caller);
-        $named = static fn (?int $key): ?PersonSummary => $key !== null && isset($people[$key]) && $shown($people[$key]) ? PersonSummary::of($people[$key]) : null;
+        $named = static fn (?int $key): ?Reference => $key !== null && isset($people[$key]) && $shown($people[$key]) ? Reference::of($people[$key]) : null;
         $today = $this->holdings->today();
         $sources = $this->sources(array_values($last));
         $certifications = [];
@@ -309,8 +302,8 @@ final readonly class CertificationAnswers
             $standing = $this->holdings->standingOf($holding, $holding->certification, $grant, $today);
             $answers[] = new HoldingAnswer(
                 $holding->publicId(),
-                PersonSummary::of($holding->person),
-                CertificationSummary::of($holding->certification),
+                Reference::of($holding->person),
+                Reference::of($holding->certification),
                 $standing->state,
                 $standing->validFrom,
                 $standing->validUntil,
@@ -345,14 +338,14 @@ final readonly class CertificationAnswers
     {
         $unmetShown = $this->unmetShown($caller, array_map(static fn (CertificationGrant $grant): array => [$grant, $holding], $grants));
         $people = $this->people(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, $grants));
-        $keys = $this->keys->publicIdsOf(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, $grants));
+        $keys = $this->keys->referencesOf(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, $grants));
         $shown = $this->names->for($caller);
         $sources = $this->sources($grants);
 
         return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources, $unmetShown): GrantAnswer {
             $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
 
-            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id]));
+            return GrantAnswer::of($grant, $by !== null && $shown($by) ? Reference::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id]));
         }, $grants);
     }
 
@@ -402,9 +395,9 @@ final readonly class CertificationAnswers
         }
 
         return new CertificationRequiredBy(
-            array_map(ToolSummary::of(...), $tools),
-            array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $areas),
-            array_map(static fn (Course $course): CourseSummary => new CourseSummary($course->publicId(), $course->name), $courses),
+            array_map(Reference::of(...), $tools),
+            array_map(static fn (Area $area): Reference => Reference::of($area), $areas),
+            array_map(static fn (Course $course): Reference => Reference::of($course), $courses),
         );
     }
 
@@ -412,13 +405,13 @@ final readonly class CertificationAnswers
      * The courses not retired whose instructor certification it is (CERT-11), by name.
      *
      * @param  Certification  $certification  The certification, saved.
-     * @return list<CourseSummary>
+     * @return list<Reference>
      */
     private function instructorCourses(Certification $certification): array
     {
         $courses = Course::query()->whereNull('retired_at')->where('instructor_certification_id', $certification->id)->orderBy('name')->orderBy('id')->get()->all();
 
-        return array_values(array_map(static fn (Course $course): CourseSummary => new CourseSummary($course->publicId(), $course->name), $courses));
+        return array_values(array_map(static fn (Course $course): Reference => Reference::of($course), $courses));
     }
 
     /**
@@ -501,7 +494,7 @@ final readonly class CertificationAnswers
      * The classes some grants came from, each by its title.
      *
      * @param  list<CertificationGrant>  $grants  The grants.
-     * @return array<int, CertificationSourceEvent> By the classes' row keys.
+     * @return array<int, Reference> By the classes' row keys.
      */
     private function sources(array $grants): array
     {
@@ -514,7 +507,7 @@ final readonly class CertificationAnswers
         $rules = $this->rules->of($events);
         $sources = [];
         foreach ($events as $event) {
-            $sources[$event->id] = new CertificationSourceEvent($event->publicId(), $rules[$event->id]->title);
+            $sources[$event->id] = Reference::byId($event->publicId(), $rules[$event->id]->title);
         }
 
         return $sources;

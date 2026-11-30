@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\BillingSwitch;
 
-use App\Http\Resources\Memberships\PlanSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -15,12 +15,12 @@ final readonly class MembershipSummary
 {
     /**
      * @param  PublicId  $id  The membership's id.
-     * @param  PersonSummary  $person  Who holds it.
-     * @param  PlanSummary  $plan  Its plan.
+     * @param  Reference  $person  Who holds it.
+     * @param  Reference  $plan  Its plan.
      */
     public function __construct(
         public PublicId $id,
-        public PersonSummary $person,
-        public PlanSummary $plan,
+        #[References('person')] public Reference $person,
+        #[References('plan')] public Reference $plan,
     ) {}
 }

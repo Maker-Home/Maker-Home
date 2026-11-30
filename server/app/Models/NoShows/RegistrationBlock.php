@@ -7,6 +7,7 @@ namespace App\Models\NoShows;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
 use App\Models\Concerns\Audited;
@@ -101,16 +102,17 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     }
 
     /**
-     * Why a block was declined or ended early is a field of its person, read in the trail by whoever may
-     * see the block today (AUD-7, AUD-9).
+     * Why a block was declined or ended early is a field of its person. An answer carries it with the block,
+     * and the trail reads what it was under the class of the person's profile, as of a person read whole
+     * (AUD-7, AUD-9).
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
         return new PersonFields(
             [
-                'decline_reason' => [new PersonField(RegistrationBlockAnswer::class, 'declineReason')],
-                'end_reason' => [new PersonField(RegistrationBlockAnswer::class, 'endReason')],
+                'decline_reason' => [new PersonField(RegistrationBlockAnswer::class, 'declineReason', readAs: VisibilityClass::Profile)],
+                'end_reason' => [new PersonField(RegistrationBlockAnswer::class, 'endReason', readAs: VisibilityClass::Profile)],
             ],
             'person_id',
         );

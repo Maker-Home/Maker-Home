@@ -8,8 +8,9 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\People\Person;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -26,28 +27,31 @@ final readonly class TestRecipients
     /**
      * @param  PersonRecords  $people  The person named, and the caller's own.
      * @param  PermissionAnswer  $permissions  Whether the caller may send to another person and see them.
+     * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      */
     public function __construct(
         private PersonRecords $people,
         private PermissionAnswer $permissions,
+        private PersonReads $reads,
     ) {}
 
     /**
      * Whom the test goes to.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  ?string  $toPersonId  The public id of the person named; null where none was.
+     * @param  ?Person  $named  The person the input named, as the step that resolves input ids found them;
+     *                          null where none was.
      * @param  Permission  $toAnother  The permission that sends the message to other people, asked where
      *                                 the person named is not the caller.
      * @return Person|Refusal A refusal: `malformed` naming `toPersonId` where nobody was named and no person
      *                        calls; `permissionMissing` for another person named by a caller without the
-     *                        permission; `unknownReference` naming `toPersonId` for a person not on file
-     *                        or one the caller may not see.
+     *                        permission; `unknownReference` naming `toPersonId` for a person the caller may
+     *                        not read, answered as the step answers an id of none.
      */
-    public function of(Caller $caller, ?string $toPersonId, Permission $toAnother): Person|Refusal
+    public function of(Caller $caller, ?Person $named, Permission $toAnother): Person|Refusal
     {
-        if ($toPersonId === null || ($caller->personId !== null && $caller->personId->value === $toPersonId)) {
-            $own = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        if ($named === null || ($caller->personId !== null && $caller->personId->value === $named->publicId()->value)) {
+            $own = $named ?? ($caller->personId === null ? null : $this->people->find($caller->personId->value));
 
             return $own ?? new Refusal(RefusalCode::Malformed, 'Name the person the test goes to.', 'A caller with no person has no address; toPersonId names the person the test goes to.', ['toPersonId' => 'Needed where no person is signed in.']);
         }
@@ -55,11 +59,7 @@ final readonly class TestRecipients
         if ($mayReach !== true) {
             return $mayReach;
         }
-        $person = $this->people->find($toPersonId);
-        if ($person === null || ! in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true)) {
-            return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'toPersonId names no person the caller may see.', ['toPersonId' => 'No such person.']);
-        }
 
-        return $person;
+        return $this->reads->reaches($caller, $named) ? $named : ResolveInputIds::unknown('toPersonId');
     }
 }

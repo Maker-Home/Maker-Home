@@ -59,7 +59,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
             'reason' => 'Lost their job',
             'extendedAt' => A::MOMENT,
             'extendedBy' => A::personSummary('writer', 'Sample Treasurer'),
-            'extendedByIntegrationKeyId' => null,
+            'extendedByIntegrationKey' => null,
         ];
     }
 

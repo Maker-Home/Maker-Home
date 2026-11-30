@@ -55,7 +55,7 @@ final readonly class RequestCourseClass
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $page);
         }
-        $asked = $this->api->requestClass($token->personId, new RequestClassRequest(
+        $asked = $this->api->requestClass($token->person->id, new RequestClassRequest(
             courseId: $courseId,
             weekdays: SuitingTimes::weekdays($request),
             timesOfDay: SuitingTimes::timesOfDay($request),

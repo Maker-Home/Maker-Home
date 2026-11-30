@@ -50,7 +50,7 @@ final readonly class ScheduledJobAnswers
             static fn (mixed $item): ?string => $item instanceof ScheduledJobRecord ? $item->scheduled_by_person : null,
             $items,
         ), static fn (?string $id): bool => $id !== null)));
-        $keyIds = $this->keys->publicIdsOf(array_map(static fn (mixed $item): ?int => $item instanceof ScheduledJobRecord ? $item->scheduled_by_integration_key_id : null, $items));
+        $keyIds = $this->keys->referencesOf(array_map(static fn (mixed $item): ?int => $item instanceof ScheduledJobRecord ? $item->scheduled_by_integration_key_id : null, $items));
         $byKey = $this->runs->lastRuns('job', $keys);
         $byRow = $this->runs->lastRuns('scheduled_job_id', $ids);
         $rows = [];

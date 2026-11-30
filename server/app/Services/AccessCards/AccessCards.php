@@ -9,6 +9,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\ChildrenAwaitingSignIn;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Resources\Reference;
 use App\Models\AccessCards\AccessCard;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -214,24 +215,24 @@ final readonly class AccessCards
     }
 
     /**
-     * The public id of the integration key that assigned a card; null where none did.
+     * The reference to the integration key that assigned a card; null where none did.
      *
      * @param  AccessCard  $card  The card.
      */
-    public function assigningKeyOf(AccessCard $card): ?PublicId
+    public function assigningKeyOf(AccessCard $card): ?Reference
     {
-        return $this->keys->publicIdOf($card->assigned_by_integration_key_id);
+        return $this->keys->referenceOf($card->assigned_by_integration_key_id);
     }
 
     /**
-     * The public ids of the integration keys that assigned some cards, in one statement.
+     * The references to the integration keys that assigned some cards, in one statement.
      *
      * @param  list<AccessCard>  $cards  The cards.
-     * @return array<int, PublicId> By the key's row key.
+     * @return array<int, Reference> By the key's row key.
      */
     public function assigningKeysOf(array $cards): array
     {
-        return $this->keys->publicIdsOf(array_map(static fn (AccessCard $card): ?int => $card->assigned_by_integration_key_id, $cards));
+        return $this->keys->referencesOf(array_map(static fn (AccessCard $card): ?int => $card->assigned_by_integration_key_id, $cards));
     }
 
     /**

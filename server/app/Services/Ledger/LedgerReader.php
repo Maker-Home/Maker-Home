@@ -11,6 +11,7 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Http\Resources\Reference;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
@@ -506,7 +507,7 @@ final readonly class LedgerReader
         // Null before the migration that keeps the key has run, as for every invoice a key did not raise.
         $keyIds = [];
         foreach (IntegrationKey::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (Invoice $invoice): ?int => $invoice->raised_by_integration_key_id, $invoices)))))->get() as $key) {
-            $keyIds[$key->id] = $key->publicId();
+            $keyIds[$key->id] = Reference::of($key);
         }
         $today = $this->days->today();
 

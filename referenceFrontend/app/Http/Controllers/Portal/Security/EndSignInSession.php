@@ -64,9 +64,9 @@ final readonly class EndSignInSession
         if ($token->signInSessionId === $signInSessionId) {
             $this->badge->revokeNamedIn($request);
         }
-        $ended = $this->api->endSignInSession($token->personId, $signInSessionId);
+        $ended = $this->api->endSignInSession($token->person->id, $signInSessionId);
         if ($ended instanceof Refusal) {
-            return $this->outcome->refused($request, $ended, 'endSignInSession', self::FORM, $backTo, ['personId' => $token->personId, 'signInSessionId' => $signInSessionId]);
+            return $this->outcome->refused($request, $ended, 'endSignInSession', self::FORM, $backTo, ['personId' => $token->person->id, 'signInSessionId' => $signInSessionId]);
         }
         if ($token->signInSessionId === $signInSessionId) {
             $this->tokens->refused();

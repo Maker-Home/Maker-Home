@@ -67,11 +67,11 @@ final readonly class ShowNotificationForm
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowNotifications::TITLE);
         }
-        $preference = $this->find($token->personId, $notificationKey);
+        $preference = $this->find($token->person->id, $notificationKey);
         if (! $preference instanceof NotificationPreference) {
             return $this->answers->refusedPage($preference, 'listPersonNotificationPreferences', ShowNotifications::TITLE);
         }
-        $consent = in_array(Channel::Text, $preference->channels, true) ? $this->api->readPersonTextConsent($token->personId) : null;
+        $consent = in_array(Channel::Text, $preference->channels, true) ? $this->api->readPersonTextConsent($token->person->id) : null;
 
         return new Response($this->views->make('portal.notifications.edit', [
             'preference' => $preference,

@@ -6,9 +6,10 @@ namespace App\Http\Resources\Queues;
 
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\QueueRecordType;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Queues\QueueItemFactsShown;
 use App\Support\Queues\QueueItemNoteView;
@@ -19,7 +20,7 @@ use App\Support\Queues\QueueItemState;
  * about, the person where it is about one, since when the fact has held, who has taken it while the take
  * counts, and its notes. Its id is the record's id within its queue. An item about a person is given
  * only to a caller who may see what it tells of them, so the person is always shown; who took it and who
- * wrote each note are named only to a caller who may see their names. What leads to where the item is
+ * wrote each note are named only to a caller signed in or an integration key. What leads to where the item is
  * worked is given as far as the caller may see it (W-62): an item of security events gives its counts,
  * what they were counted against only to a caller who may see what is limited; a plugin's fault names
  * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
@@ -36,9 +37,9 @@ final readonly class QueueItem
      * @param  PublicId  $id  The item's id.
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemRecord  $record  The record its fact is about.
-     * @param  ?PersonSummary  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
+     * @param  ?Reference  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
      * @param  \DateTimeInterface  $since  Since when the fact has held. Derived.
-     * @param  ?PersonSummary  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
+     * @param  ?Reference  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller is not signed in. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
      * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item. Derived.
@@ -55,9 +56,9 @@ final readonly class QueueItem
         public PublicId $id,
         public QueueKey $queueKey,
         public QueueItemRecord $record,
-        public ?PersonSummary $person,
+        #[References('person')] public ?Reference $person,
         #[Derived] public \DateTimeInterface $since,
-        public ?PersonSummary $takenBy,
+        #[References('person')] public ?Reference $takenBy,
         public ?\DateTimeInterface $takenAt,
         public array $notes,
         #[Derived] public ?QueueItemSecurityEvent $securityEvent,
@@ -82,8 +83,8 @@ final readonly class QueueItem
     public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $nameShown, QueueItemFactsShown $factsShown): self
     {
         $fact = $state->fact;
-        $person = $fact->person === null ? null : PersonSummary::of($fact->person);
-        $takenBy = $state->takenBy !== null && $nameShown($state->takenBy) ? PersonSummary::of($state->takenBy) : null;
+        $person = $fact->person === null ? null : Reference::of($fact->person);
+        $takenBy = $state->takenBy !== null && $nameShown($state->takenBy) ? Reference::of($state->takenBy) : null;
 
         return new self(
             $fact->recordId,

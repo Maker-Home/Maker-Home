@@ -170,7 +170,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
         $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['courseId' => $course]));
 
         foreach (['steward' => $this->limited(HoldingLimitType::Area, $area), 'instructor' => $this->limited(HoldingLimitType::Course, $course)] as $who => $limited) {
-            $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} their own.");
+            $this->assertCount($who === 'steward' ? 1 : 0, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} what their limit reaches: the instructor reaches no holder who is not their student.");
             $this->callOperation('POST', '/api/v1/reports/certificationHoldingList/runs', [], $limited)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
             $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'certificationHoldingList', 'name' => 'Holdings'], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
@@ -180,18 +180,16 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
         }
     }
 
-    public function test_a_caller_who_may_not_see_a_holders_name_is_given_no_row_of_them(): void
+    public function test_a_caller_who_may_not_see_people_is_given_every_holding_the_list_gives(): void
     {
         $keeper = $this->keeper();
         $id = $this->certification($keeper);
         $this->grant($keeper, $this->people->person(name: 'Hidden Example'), $id);
         [, $blind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView]);
 
-        $this->assertSame([], $this->callOperation('GET', '/api/v1/certificationHoldings?certificationId='.$id, null, $blind)->assertStatus(200)->json('items'), 'The list names nobody to them.');
-        $response = $this->runReport(['certificationId' => $id], $blind);
-        $this->assertSame([], $this->rows($response));
-        $this->assertStringNotContainsString('Hidden Example', (string) $response->getContent());
-        $this->assertSame(['Hidden Example'], array_column($this->rows($this->runReport(['certificationId' => $id], $this->viewer())), 'person'), 'A caller who sees names is given the row.');
+        $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/certificationHoldings?certificationId='.$id, null, $blind)->assertStatus(200)->json('items'), 'The list gives the holding by its own permission.');
+        $this->assertSame(['Hidden Example'], array_column($this->rows($this->runReport(['certificationId' => $id], $blind)), 'person'), 'So does the report, naming the holder.');
+        $this->assertSame(['Hidden Example'], array_column($this->rows($this->runReport(['certificationId' => $id], $this->viewer())), 'person'), 'As it does to a caller who sees people.');
     }
 
     public function test_a_caller_without_the_permission_or_holding_it_for_their_own_alone_is_refused(): void

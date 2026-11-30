@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Resources\Access;
 
 use App\Enums\Access\AccessReason;
-use App\Http\Resources\Tools\MissingAgreement;
+use App\Http\Resources\Reference;
 use App\Support\Access\AccessCheckOutcome;
+use App\Support\Access\AgreementNotCurrent;
 use App\Support\Contract\Example;
+use App\Support\Contract\References;
 
 /**
  * The answer of the access check (docs/design.md ACC-8, API-11): one small flat answer, every field
@@ -45,9 +47,9 @@ final readonly class AccessCheckAnswer
      *                        session opened or extended. 0 for a scan off, which ended it, and where no
      *                        session was opened, when the caller holds its latch for the time in its
      *                        own settings.
-     * @param  list<MissingAgreement>  $missingAgreements  Each agreement the place requires that the person is not
-     *                                                     current in, in the place's order: empty unless the
-     *                                                     reason is `agreementMissing`.
+     * @param  list<Reference>  $missingAgreements  Each agreement the place requires that the person is not
+     *                                              current in, by its title at its current version, in the
+     *                                              place's order: empty unless the reason is `agreementMissing`.
      */
     public function __construct(
         public bool $allowed,
@@ -56,7 +58,7 @@ final readonly class AccessCheckAnswer
         public string $line2,
         public string $sessionId,
         public int $seconds,
-        public array $missingAgreements,
+        #[References('document')] public array $missingAgreements,
     ) {}
 
     /**
@@ -67,7 +69,7 @@ final readonly class AccessCheckAnswer
      */
     public static function of(AccessCheckOutcome $outcome): self
     {
-        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds, $outcome->answer->reason() === AccessReason::AgreementMissing ? array_map(MissingAgreement::of(...), $outcome->answer->missingAgreements) : []);
+        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds, $outcome->answer->reason() === AccessReason::AgreementMissing ? array_map(static fn (AgreementNotCurrent $agreement): Reference => Reference::byId($agreement->id, $agreement->title), $outcome->answer->missingAgreements) : []);
     }
 
     /**

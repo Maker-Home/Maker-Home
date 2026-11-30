@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,7 @@ use Illuminate\Validation\Rule;
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the invoice\'s own, or it is refused with currencyRefused.', field: 'amount.currency')]
 #[Example(['type' => 'waive', 'lineId' => 'Lm3Qx8RtZ2VwN7cKp4YhBd', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The blade was already cracked.'])]
+#[PartOf('lineId', 'invoiceId')]
 final class CreateInvoiceAdjustmentRequest extends ApiRequest
 {
     /**

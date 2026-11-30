@@ -197,7 +197,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $byChannel = $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'email', 'subject' => 'S', 'body' => 'Hi.']]], $as);
         $byChannel->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertNotSame([], array_filter(array_keys((array) $byChannel->json('error.fields')), static fn (string $field): bool => str_starts_with($field, 'wording')), 'A wording by channel is a field the operation does not declare.');
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $as)
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'place' => 'placeholderChannel']]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
         $this->callOperation('PATCH', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, ['shortVersion' => ['body' => 'Your link: {link}']], $this->withTagOf('/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion']]]);
@@ -241,7 +241,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $directOnly->id->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sharedPlaces.0.pluginId']]]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
+        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $changed = $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as));
         $changed->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);

@@ -110,7 +110,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('notDue', 'Not due', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('days1To30', '1 to 30 days', ReportColumnType::Money, VisibilityClass::Money, true),

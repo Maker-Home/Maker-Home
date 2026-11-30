@@ -8,7 +8,7 @@ use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
 use App\Http\Resources\IntegrationKeys\KeyHardware;
 use App\Http\Resources\IntegrationKeys\KeySend;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Queues\NamesShown;
@@ -91,7 +91,7 @@ final readonly class KeyAnswers
                 $key,
                 $health[$key->id] ?? new KeyHealthFacts(null, false),
                 $standings[$key->id],
-                $maker !== null && $shown($maker) ? PersonSummary::of($maker) : null,
+                $maker !== null && $shown($maker) ? Reference::of($maker) : null,
                 $uses[$key->id],
                 $key->hardware_id === null || ! isset($hardware[$key->hardware_id]) ? null : KeyHardware::of($hardware[$key->hardware_id]),
             );

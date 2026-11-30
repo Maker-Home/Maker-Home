@@ -20,7 +20,7 @@ final readonly class ImportRun
      * @param  bool  $dryRun  Whether nothing was written.
      * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29), and the caller may see their name.
      * @param  ImportRunState|string  $state  Where the run is.
-     * @param  string|null  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller may not see their name.
+     * @param  string|null  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller is not signed in.
      * @param  \DateTimeImmutable|null  $startedAt  When it started running; null while it waits.
      * @param  \DateTimeImmutable|null  $finishedAt  When it ended; null until it does.
      * @param  list<ImportComparisonRow>  $comparison  Counts and totals on both sides. Empty until the run finishes.
@@ -32,7 +32,7 @@ final readonly class ImportRun
      * @param  int  $unchangedCount  How many records it found as the source has them.
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand. Derived.
-     * @param  string|null  $startedByIntegrationKeyId  The integration key that started it, where a key did; null where a person did, and for a run on a schedule. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $startedByIntegrationKey  The integration key that started it, where a key did; null where a person did, and for a run on a schedule.
      */
     public function __construct(
         public string $id,
@@ -53,7 +53,7 @@ final readonly class ImportRun
         public int $unchangedCount,
         public int $refusedCount,
         public int $settledCount,
-        public ?string $startedByIntegrationKeyId,
+        public ?Reference $startedByIntegrationKey,
     ) {}
 
     /**
@@ -84,7 +84,7 @@ final readonly class ImportRun
             unchangedCount: Decode::asInt(Decode::field($data, 'unchangedCount')),
             refusedCount: Decode::asInt(Decode::field($data, 'refusedCount')),
             settledCount: Decode::asInt(Decode::field($data, 'settledCount')),
-            startedByIntegrationKeyId: ($data['startedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['startedByIntegrationKeyId'] ?? null),
+            startedByIntegrationKey: ($data['startedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['startedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -114,7 +114,7 @@ final readonly class ImportRun
         $fields['unchangedCount'] = $this->unchangedCount;
         $fields['refusedCount'] = $this->refusedCount;
         $fields['settledCount'] = $this->settledCount;
-        $fields['startedByIntegrationKeyId'] = $this->startedByIntegrationKeyId;
+        $fields['startedByIntegrationKey'] = $this->startedByIntegrationKey === null ? null : $this->startedByIntegrationKey->toArray();
 
         return $fields;
     }

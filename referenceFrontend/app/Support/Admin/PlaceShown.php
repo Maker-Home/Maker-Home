@@ -7,13 +7,13 @@ namespace App\Support\Admin;
 use App\ApiClient\AccessArea;
 use App\ApiClient\AreaHoursAbove;
 use App\ApiClient\AreaRequirement;
-use App\ApiClient\AreaSummary;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HoursPeriod;
 use App\ApiClient\PlaceAgeLine;
 use App\ApiClient\PlaceRequirement;
 use App\ApiClient\PostalAddress;
+use App\ApiClient\Reference;
 use App\ApiClient\Tool;
 use App\ApiClient\ToolSessionMode;
 
@@ -37,13 +37,13 @@ final readonly class PlaceShown
      * @param  HardwareLocationType  $type  Whether it is a tool or an area.
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
-     * @param  ?AreaSummary  $area  For a tool, the area it belongs to; for an area, the area it is inside; null for none.
+     * @param  ?Reference  $area  For a tool, the area it belongs to; for an area, the area it is inside; null for none.
      * @param  ?PostalAddress  $address  For an area, the address in force; null for none, and for a tool.
-     * @param  ?AreaSummary  $addressFrom  The area above its address is taken from; null where it is its own, or there is none.
+     * @param  ?Reference  $addressFrom  The area above its address is taken from; null where it is its own, or there is none.
      * @param  bool  $inService  Whether it is in service, by its own mark and every mark above it.
      * @param  ?string  $outOfServiceReason  The reason of the mark in force; null while in service.
      * @param  ?\DateTimeImmutable  $outOfServiceSince  When the mark in force was made; null while in service.
-     * @param  ?AreaSummary  $outOfServiceFrom  The area whose mark it is; null where the mark is its own, or there is none.
+     * @param  ?Reference  $outOfServiceFrom  The area whose mark it is; null where the mark is its own, or there is none.
      * @param  ?list<Hardware>  $hardware  The hardware located there, where the API gave it; null otherwise.
      * @param  bool  $retired  Whether it is retired.
      * @param  ?list<PlaceRequirement>  $requirements  The certifications it requires, its own and those from above, where the API gave them; null otherwise.
@@ -60,13 +60,13 @@ final readonly class PlaceShown
         public HardwareLocationType $type,
         public string $id,
         public string $name,
-        public ?AreaSummary $area,
+        public ?Reference $area,
         public ?PostalAddress $address,
-        public ?AreaSummary $addressFrom,
+        public ?Reference $addressFrom,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeImmutable $outOfServiceSince,
-        public ?AreaSummary $outOfServiceFrom,
+        public ?Reference $outOfServiceFrom,
         public ?array $hardware,
         public bool $retired,
         public ?array $requirements = null,

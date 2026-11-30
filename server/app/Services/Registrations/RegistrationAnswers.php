@@ -14,12 +14,9 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Calendar\CalendarToSign;
-use App\Http\Resources\Certifications\CertificationSummary;
-use App\Http\Resources\Courses\CourseSummary;
-use App\Http\Resources\Events\PricingLevelSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
-use App\Http\Resources\Registrations\AttendeeSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
@@ -29,7 +26,6 @@ use App\Http\Resources\Registrations\RegistrantMoney;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -278,18 +274,17 @@ final readonly class RegistrationAnswers
                 throw new \LogicException('A registration names an event and a person on file.');
             }
             $registrar = $byLink || $registration->registered_by_person_id === null ? null : ($people[$registration->registered_by_person_id] ?? null);
-            $keyId = $byLink || $registration->registered_by_integration_key_id === null ? null : PublicId::fromText((string) ($keys[$registration->registered_by_integration_key_id] ?? ''));
+            $keyId = $byLink || $registration->registered_by_integration_key_id === null ? null : ($keys[$registration->registered_by_integration_key_id] ?? null);
             $invoiceId = $registration->invoice_id === null ? null : PublicId::fromText((string) ($invoices[$registration->invoice_id] ?? ''));
             $invoiceId = $invoiceId instanceof PublicId ? $invoiceId : null;
 
             return new RegistrationAnswer(
                 $registration->publicId(),
-                $event->publicId(),
-                $titles[$event->id],
+                Reference::byId($event->publicId(), $titles[$event->id]),
                 $terms[$registration->id]->startsAt,
-                $byLink && $registration->address_confirmed_at === null ? null : PersonSummary::of($person),
-                $registrar === null ? null : PersonSummary::of($registrar),
-                $keyId instanceof PublicId ? $keyId : null,
+                $byLink && $registration->address_confirmed_at === null ? null : Reference::of($person),
+                $registrar === null ? null : Reference::of($registrar),
+                $keyId,
                 $registration->state(),
                 $registration->price_for,
                 Money::of($registration->price()),
@@ -319,7 +314,7 @@ final readonly class RegistrationAnswers
                 $presentedTo === null || $event->course_id === null ? null : $documents[$event->course_id] ?? [],
                 isset($toSign[$registration->id]) ? array_map(CalendarToSign::of(...), $toSign[$registration->id]) : null,
                 in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
-                PricingLevelSummary::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
+                Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
                 $changing[$registration->id]->may(),
                 $changing[$registration->id]->until,
                 itemIds: $presentedTo === null ? null : $items[$event->id] ?? [],
@@ -333,7 +328,7 @@ final readonly class RegistrationAnswers
      * more, whatever the number of registrations.
      *
      * @param  array<int, EventRuleSet>  $sets  What each event is, by its row key.
-     * @return array<int, CourseSummary> By the row keys of the classes; a general event has none.
+     * @return array<int, Reference> By the row keys of the classes; a general event has none.
      */
     private static function coursesOf(array $sets): array
     {
@@ -341,7 +336,7 @@ final readonly class RegistrationAnswers
         foreach ($sets as $key => $set) {
             $id = $set->course === null ? null : PublicId::fromText($set->course->id);
             if ($set->course !== null && $id instanceof PublicId) {
-                $courses[$key] = new CourseSummary($id, $set->course->name);
+                $courses[$key] = Reference::byId($id, $set->course->name);
             }
         }
 
@@ -434,7 +429,7 @@ final readonly class RegistrationAnswers
 
                 return new CanceledRegistration(
                     $each->registration->publicId(),
-                    $answer->eventTitle,
+                    $answer->event->name,
                     $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
                     $each->refund?->publicId(),
                     $heldOf($each->registration),
@@ -535,7 +530,7 @@ final readonly class RegistrationAnswers
 
             return new Registrant(
                 $registration->publicId(),
-                AttendeeSummary::of($person, $registration),
+                Reference::onRoster($person, $registration),
                 $registration->state(),
                 $toSign[$person->id] ?? [],
                 $whole ? $registration->created_at : null,
@@ -545,7 +540,7 @@ final readonly class RegistrationAnswers
                 $standing->attendance,
                 $standing->checkedInAt,
                 $registration->completed_at,
-                array_values(array_map(static fn (ClassCertification $certification): CertificationSummary => new CertificationSummary($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
+                array_values(array_map(static fn (ClassCertification $certification): Reference => Reference::byId($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
@@ -559,7 +554,7 @@ final readonly class RegistrationAnswers
                 ),
                 $completed === null ? null : ($completed[$registration->person_id] ?? false),
                 $event,
-                PricingLevelSummary::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
+                Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
             );
         }, $registrations);
     }
@@ -599,7 +594,7 @@ final readonly class RegistrationAnswers
      * statements. Asked only once the columns that name a code are there.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, PersonSummary> By the registration's row key; one made without a code is left out.
+     * @return array<int, Reference> By the registration's row key; one made without a code is left out.
      */
     private static function walkInBy(array $registrations): array
     {
@@ -621,7 +616,7 @@ final readonly class RegistrationAnswers
         foreach ($codeOf as $registrationKey => $code) {
             $maker = $people[$makers[$code] ?? 0] ?? null;
             if ($maker instanceof Person) {
-                $by[$registrationKey] = PersonSummary::of($maker);
+                $by[$registrationKey] = Reference::of($maker);
             }
         }
 
@@ -657,7 +652,7 @@ final readonly class RegistrationAnswers
                 $checkIn->publicId(),
                 ($meetings[$checkIn->event_meeting_id] ?? throw new \LogicException('A check-in names a meeting on file.'))->publicId(),
                 $registration->publicId(),
-                AttendeeSummary::of($person, $registration),
+                Reference::onRoster($person, $registration),
                 $registration->guest_count,
                 self::guestsPresent($checkIn, $registration),
                 $checkIn->arrived_at,
@@ -693,13 +688,18 @@ final readonly class RegistrationAnswers
      * read in one statement, and none where no key did. A registration read before a column was there names no key.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, string> By the key's row key.
+     * @return array<int, Reference> By the key's row key.
      */
     private static function keysOf(array $registrations): array
     {
         $keys = array_values(array_unique(array_filter(array_merge(...array_map(static fn (Registration $registration): array => [$registration->registered_by_integration_key_id, $registration->no_show_excused_by_integration_key_id], $registrations)))));
 
-        return $keys === [] ? [] : IntegrationKey::query()->whereKey($keys)->pluck('public_id', 'id')->all();
+        $references = [];
+        foreach ($keys === [] ? [] : IntegrationKey::query()->whereKey($keys)->get(['id', 'public_id', 'name']) as $key) {
+            $references[$key->id] = Reference::of($key);
+        }
+
+        return $references;
     }
 
     /**

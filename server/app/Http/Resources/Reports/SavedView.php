@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Reports\SavedViewAnswers;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -26,7 +27,7 @@ final readonly class SavedView
      * @param  array<string, string>  $parameters  The report's own parameters, by name: each the caller may filter on, those on a field the caller may not see for everyone left out.
      * @param  ?string  $sort  The order of the report's list; null for the list's own, and where it is on a field the caller may not see for everyone.
      * @param  bool  $shared  Whether its maker shares it with everyone who may open the report's list.
-     * @param  ?PersonSummary  $madeBy  The person who saved it; null where the caller may not see their name.
+     * @param  ?Reference  $madeBy  The person who saved it; null to a caller not signed in.
      * @param  SavedViewYours  $yours  What it is to the caller. Derived.
      * @param  \DateTimeInterface  $createdAt  When it was saved.
      * @param  \DateTimeInterface  $updatedAt  When it was last changed.
@@ -39,7 +40,7 @@ final readonly class SavedView
         public array $parameters,
         public ?string $sort,
         public bool $shared,
-        public ?PersonSummary $madeBy,
+        #[References('person')] public ?Reference $madeBy,
         #[Derived] public SavedViewYours $yours,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
@@ -51,10 +52,10 @@ final readonly class SavedView
      * @param  SavedViewRecord  $view  The view.
      * @param  array<string, string>  $parameters  Its parameters the caller is given.
      * @param  ?string  $sort  Its order, where the caller is given it.
-     * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
+     * @param  ?Reference  $madeBy  Its maker, where the caller is signed in or is an integration key.
      * @param  SavedViewYours  $yours  Which of its acts the caller may take.
      */
-    public static function of(SavedViewRecord $view, array $parameters, ?string $sort, ?PersonSummary $madeBy, SavedViewYours $yours): self
+    public static function of(SavedViewRecord $view, array $parameters, ?string $sort, ?Reference $madeBy, SavedViewYours $yours): self
     {
         return new self($view->publicId(), $view->report_key, $view->name, $view->group_by, $parameters, $sort, $view->shared ?? false, $madeBy, $yours, $view->created_at, $view->updated_at);
     }

@@ -72,7 +72,7 @@ final class WaitlistScreensTest extends EventsScreenTestCase
     {
         return array_filter([
             'id' => A::id($word),
-            'etag' => '"rc470732c25f655772ac3760ca1ac6528"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'quantity' => 1, 'state' => $state,
+            'etag' => '"rc470732c25f655772ac3760ca1ac6528"', 'event' => ['id' => self::EVENT, 'etag' => '"r5481c5e558c224ec12baa3cbe342e91e"', 'name' => 'Safety class one'], 'quantity' => 1, 'state' => $state,
             'person' => $person, 'position' => $position, 'offerExpiresAt' => $offerEnds, 'offerShared' => $offerEnds === null ? null : false,
             'createdAt' => self::at('-2 hours'), 'endedAt' => $state === 'left' ? self::at('-1 hour') : null, 'email' => $email, 'offersMissed' => 0,
         ], static fn (mixed $value): bool => $value !== null);

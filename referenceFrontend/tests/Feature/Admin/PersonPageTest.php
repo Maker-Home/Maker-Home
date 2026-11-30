@@ -350,7 +350,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'contactPoints' => [
-                ['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => 'sample@example.org', 'working' => false, 'notWorkingReason' => 'bounced', 'tiedBy' => null],
+                ['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => false, 'notWorkingReason' => 'bounced', 'tiedBy' => null],
                 self::chatPoint(),
             ],
             ...self::included(['messages' => self::page([
@@ -500,9 +500,9 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [
-            [...self::chatPoint(), 'pluginId' => 'ChatChatChatChatChat01', 'address' => 'U0BYHAND', 'tiedBy' => 'hand'],
-            [...self::chatPoint(), 'pluginId' => 'ChatChatChatChatChat02', 'address' => 'U0BYMATCH', 'tiedBy' => 'match'],
-            [...self::chatPoint(), 'pluginId' => 'ChatChatChatChatChat03', 'address' => 'U0BYIMPORT', 'tiedBy' => 'import'],
+            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat01', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYHAND', 'tiedBy' => 'hand'],
+            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat02', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYMATCH', 'tiedBy' => 'match'],
+            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat03', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYIMPORT', 'tiedBy' => 'import'],
         ]]));
         $this->api->answerWithAValueAdded('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [[...self::chatPoint(), 'tiedBy' => 'laterWay']]]));
 
@@ -832,7 +832,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatPoint(): array
     {
-        return ['channel' => 'chatDirectMessage', 'pluginId' => self::TRANSPORT, 'pluginName' => 'Sample chat', 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
+        return ['channel' => 'chatDirectMessage', 'plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
     }
 
     /**

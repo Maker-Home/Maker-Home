@@ -18,6 +18,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\EventAccessInput;
@@ -88,6 +89,7 @@ use Illuminate\Validation\Validator;
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[InputDefault('description', '')]
 #[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'lengthSeconds' => 7200, 'seats' => 6, 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
+#[PartOf('pricingLevels.*.id', 'courseId')]
 final class CreateCourseRequest extends ApiRequest
 {
     /**

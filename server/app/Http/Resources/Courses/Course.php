@@ -7,16 +7,17 @@ namespace App\Http\Resources\Courses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\RosterScope;
 use App\Http\Resources\Calendar\CalendarNamed;
-use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\InstructorPay\PayArrangement;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
+use App\Http\Resources\Reference;
 use App\Models\Courses\Course as CourseRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -72,10 +73,10 @@ final readonly class Course implements ShownForRecord
      * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  RosterScope  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
      * @param  list<EditableField>  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, in the order they are shown; none where it lists none, as a course starts.
-     * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
-     * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
-     * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
-     * @param  ?CertificationSummary  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
+     * @param  list<Reference>  $grantedCertifications  The certifications completing a class of it grants, by name.
+     * @param  list<Reference>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
+     * @param  list<Reference>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
+     * @param  ?Reference  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
      * @param  ?int  $instructorCount  How many people are on its list of instructors whom the caller may be shown by name, as listCourseInstructors gives them, active or not; given only to a caller who holds the permission to read the instructors of every course (CERT-11).
      * @param  ?ClassSummary  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; null where none has.
@@ -110,10 +111,10 @@ final readonly class Course implements ShownForRecord
         public bool $rosterTypeDeclared,
         public RosterScope $rosterScope,
         public array $instructorEditableFields,
-        public array $grantedCertifications,
-        public array $refreshedCertifications,
-        public array $requiredCertifications,
-        #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] public ?CertificationSummary $instructorCertification,
+        #[References('certification')] public array $grantedCertifications,
+        #[References('certification')] public array $refreshedCertifications,
+        #[References('certification')] public array $requiredCertifications,
+        #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] #[References('certification')] public ?Reference $instructorCertification,
         #[Derived] public bool $needsMoreInstructors,
         #[ShownWith(Permission::EventsCourseInstructorView)] #[Derived] public ?int $instructorCount,
         #[Derived] public ?ClassSummary $lastClass,

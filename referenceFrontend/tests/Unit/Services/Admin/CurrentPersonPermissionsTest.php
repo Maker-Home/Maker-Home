@@ -86,8 +86,7 @@ final class CurrentPersonPermissionsTest extends TestCase
     {
         return (string) json_encode([
             'etag' => '"r6e9ed0d5d237c0a643ce0e44884cc0c2"',
-            'personId' => self::PERSON_ID,
-            'personName' => 'Sample Person',
+            'person' => ['id' => self::PERSON_ID, 'etag' => '"r5fecdb468c2222da202704825f334dcf"', 'name' => 'Sample Person'],
             'signInAddress' => 'sample.person@example.org',
             'permissionsHeld' => $held,
             'clientId' => 'Client0000000000000000001',

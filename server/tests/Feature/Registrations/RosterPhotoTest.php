@@ -220,7 +220,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
     }
 
-    public function test_a_caller_who_does_not_teach_the_class_is_given_only_a_person_whose_name_they_may_see_and_each_read_of_an_private_photo_is_recorded(): void
+    public function test_a_caller_who_does_not_teach_the_class_is_refused_a_photo_they_may_not_see_and_each_read_of_a_private_photo_is_recorded(): void
     {
         [$event] = $this->twoClasses();
         [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
@@ -235,9 +235,9 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->teach($event, [$teacher]);
         $reads = fn (Person $person): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readEventRegistrationPhoto')->count();
 
-        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(403);
-        $refused = $this->photoOf($ofOriented, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MembersPersonView->value);
-        $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A person whose name the caller may not see is refused exactly as an id that names nobody.');
+        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(404);
+        $refused = $this->photoOf($ofOriented, $blind)->assertStatus(404);
+        $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A photo the caller may not see is answered exactly as an id that names nothing.');
         $this->assertSame(0, $reads($oriented));
         $this->photoOf($ofOriented, $sees)->assertStatus(200);
         $this->assertSame(1, $reads($oriented), 'An admin\'s read of a private photo is recorded.');

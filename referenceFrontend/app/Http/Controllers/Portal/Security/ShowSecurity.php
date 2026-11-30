@@ -68,19 +68,19 @@ final readonly class ShowSecurity
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $sessions = $this->api->listSignInSessions($token->personId, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $sessions = $this->api->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true);
         if ($sessions instanceof Refusal) {
             return $this->answers->refusedPage($sessions, 'listSignInSessions', self::TITLE);
         }
-        $phones = $this->api->listBadgeEnrollments($token->personId, FormInput::query($request, 'phonesCursor'), returnTotalSize: true);
+        $phones = $this->api->listBadgeEnrollments($token->person->id, FormInput::query($request, 'phonesCursor'), returnTotalSize: true);
         if ($phones instanceof Refusal) {
             return $this->answers->refusedPage($phones, 'listBadgeEnrollments', self::TITLE);
         }
-        $tokens = $this->api->listPersonalTokens($token->personId, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
+        $tokens = $this->api->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
         }
-        $choices = $this->choices->of($token->personId);
+        $choices = $this->choices->of($token->person->id);
         if ($choices instanceof Refusal) {
             return $this->answers->refusedPage($choices, 'listPersonalTokenScopes', self::TITLE);
         }

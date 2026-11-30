@@ -36,8 +36,8 @@
         @else
             <ul class="list-group list-group-flush">
                 @foreach ($person->contactPoints as $point)
-                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="{{ $point->pluginId !== null ? 'chatAccount' : 'channel' }}">
-                        <span>{{ $point->pluginId !== null ? ($point->pluginName ?? 'Chat') : $channelWords($point->channel) }}: {{ $point->address }}</span>
+                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="{{ $point->plugin !== null ? 'chatAccount' : 'channel' }}">
+                        <span>{{ $point->plugin !== null ? $point->plugin->name : $channelWords($point->channel) }}: {{ $point->address }}</span>
                         @if ($point->working)
                             <x-status tone="success">Working</x-status>
                         @else
@@ -46,11 +46,11 @@
                         @if ($point->tiedBy instanceof TiedBy)
                             <span class="text-secondary small" data-testid="tiedBy">{{ match ($point->tiedBy) { TiedBy::Hand => 'Linked by an admin', TiedBy::Match => 'Matched by email', TiedBy::Import => 'Imported' } }}</span>
                         @endif
-                        @if ($point->pluginId !== null)
+                        @if ($point->plugin !== null)
                             <x-permitted-action operation="untieChatAccount" label="Unlink" testid="untieChat" small>
-                                <x-confirm-action :id="'untieChat-'.$point->pluginId" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
+                                <x-confirm-action :id="'untieChat-'.$point->plugin->id" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
                                                   :title="'Unlink '.$point->address.'?'"
-                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])"
+                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->plugin->id])"
                                                   :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS">
                                     <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
                                 </x-confirm-action>

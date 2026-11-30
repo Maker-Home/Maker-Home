@@ -34,7 +34,7 @@ final class StandingReauthenticationTest extends SignInTestCase
     public static function standingActions(): array
     {
         return [
-            'giving a role' => ['POST', '/api/v1/people/{person}/givenRoles', ['roleId' => 'NoSuchRole000000000000']],
+            'giving a role' => ['POST', '/api/v1/people/{person}/givenRoles', ['roleId' => '{role}']],
             'changing a system setting' => ['PUT', '/api/v1/settings/reauthenticationSeconds', ['value' => 3600]],
             'suspending a person' => ['POST', '/api/v1/people/{person}/suspend', ['reason' => 'A sample reason.']],
         ];
@@ -50,6 +50,8 @@ final class StandingReauthenticationTest extends SignInTestCase
         $this->mayAlsoSuspend($admin['person']);
         $other = $this->people->withSignIn();
         $path = str_replace('{person}', $other->public_id, $path);
+        // A role on record, since the id a body names is looked for before a reauthentication is asked.
+        $body = array_map(fn (mixed $value): mixed => $value === '{role}' ? $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role', [Permission::EventsEventView]))->public_id : $value, $body);
         $this->callOperation($method, $path, $body, $admin['headers'])->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->giveStandingReauthentication($admin);
 

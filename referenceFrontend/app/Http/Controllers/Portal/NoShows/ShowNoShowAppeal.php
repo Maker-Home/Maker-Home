@@ -61,7 +61,7 @@ final readonly class ShowNoShowAppeal
 
         return new Response($this->views->make('portal.noShows.appeal', [
             'title' => NoShowAppealForm::TITLE,
-            'classTitle' => $subject['registration']->eventTitle,
+            'classTitle' => $subject['registration']->event->name,
             'day' => $subject['day'],
             'carried' => $carried,
             'back' => NoShowAppealForm::backTo($request, $this->urls),

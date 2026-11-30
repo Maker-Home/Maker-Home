@@ -17,24 +17,24 @@ final readonly class CertificationGrant
      * @param  string  $id  The grant's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  GrantMethod|string  $method  How it was made.
-     * @param  PersonSummary|null  $grantedBy  Who granted it; null where nobody on record did, as for an import, or the caller may not see that person's name.
-     * @param  string|null  $grantedByIntegrationKeyId  The integration key that granted it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $grantedBy  Who granted it; null where nobody on record did, as for an import, or the caller may not see that person's name.
+     * @param  Reference|null  $grantedByIntegrationKey  The integration key that granted it, where a key did; null otherwise.
      * @param  string|null  $note  What whoever granted it wrote, such as what the check covered; null for none.
      * @param  \DateTimeImmutable  $grantedAt  When it was made.
      * @param  string  $periodStartsOn  The first day of the period it gives: the day it was made, or for a renewal the day after the period before it ends, early or late.
-     * @param  CertificationSourceEvent|null  $sourceEvent  The class it came from, for one granted by completing a class; null for any other.
+     * @param  Reference|null  $sourceEvent  The class it came from, by its title, a class's from its course, for one granted by completing a class; null for any other.
      * @param  list<UnmetRequirement>|null  $unmetRequirements  The requirements the person did not meet when it was granted by hand past them, as they stood; null for a grant made with every one met. Given only to the holder and to a caller who may grant this certification; null to anyone else.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public GrantMethod|string $method,
-        public ?PersonSummary $grantedBy,
-        public ?string $grantedByIntegrationKeyId,
+        public ?Reference $grantedBy,
+        public ?Reference $grantedByIntegrationKey,
         public ?string $note,
         public \DateTimeImmutable $grantedAt,
         public string $periodStartsOn,
-        public ?CertificationSourceEvent $sourceEvent,
+        public ?Reference $sourceEvent,
         public ?array $unmetRequirements,
     ) {}
 
@@ -51,12 +51,12 @@ final readonly class CertificationGrant
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             method: Decode::caseOrValue(GrantMethod::class, Decode::asString(Decode::field($data, 'method'))),
-            grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
-            grantedByIntegrationKeyId: ($data['grantedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['grantedByIntegrationKeyId'] ?? null),
+            grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
+            grantedByIntegrationKey: ($data['grantedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['grantedByIntegrationKey'] ?? null)),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
             grantedAt: Decode::asMoment(Decode::field($data, 'grantedAt')),
             periodStartsOn: Decode::asString(Decode::field($data, 'periodStartsOn')),
-            sourceEvent: (Decode::field($data, 'sourceEvent')) === null ? null : CertificationSourceEvent::fromArray(Decode::asObject(Decode::field($data, 'sourceEvent'))),
+            sourceEvent: (Decode::field($data, 'sourceEvent')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'sourceEvent'))),
             unmetRequirements: (Decode::field($data, 'unmetRequirements')) === null ? null : array_map(static fn (mixed $item): UnmetRequirement => UnmetRequirement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unmetRequirements'))),
         );
     }
@@ -73,7 +73,7 @@ final readonly class CertificationGrant
         $fields['etag'] = $this->etag;
         $fields['method'] = ($this->method instanceof GrantMethod ? $this->method->value : $this->method);
         $fields['grantedBy'] = $this->grantedBy === null ? null : $this->grantedBy->toArray();
-        $fields['grantedByIntegrationKeyId'] = $this->grantedByIntegrationKeyId;
+        $fields['grantedByIntegrationKey'] = $this->grantedByIntegrationKey === null ? null : $this->grantedByIntegrationKey->toArray();
         $fields['note'] = $this->note;
         $fields['grantedAt'] = Decode::moment($this->grantedAt);
         $fields['periodStartsOn'] = $this->periodStartsOn;

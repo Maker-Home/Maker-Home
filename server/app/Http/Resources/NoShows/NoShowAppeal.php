@@ -6,13 +6,12 @@ namespace App\Http\Resources\NoShows;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\NoShows\NoShowAppealStatus;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Registrations\Registration;
-use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -27,30 +26,30 @@ final readonly class NoShowAppeal implements PersonRecordAnswer, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The appeal's id.
-     * @param  PersonSummary  $person  Whose no-show it is.
+     * @param  Reference  $person  Whose no-show it is.
      * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its class and the day the class ended.
      * @param  NoShowAppealStatus  $status  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeInterface  $appealedAt  When it was made.
-     * @param  ?PersonSummary  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
-     * @param  ?PublicId  $declinedByIntegrationKeyId  The integration key that declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
+     * @param  ?Reference  $declinedByIntegrationKey  The integration key that declined it, where a key did; null otherwise.
      * @param  ?\DateTimeInterface  $declinedAt  When it was declined; null for one not declined.
      * @param  ?string  $declineReason  Why it was declined, in the admin's words; null for one not declined. The person is not told it.
      * @param  ?PersonNoShowBlock  $block  The block the no-show called for; null where it called for none. Given to a caller who reads blocks from registering.
      * @param  ?Registration  $record  The registration the permission of the block is asked of; null where the caller is to be given none of it.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationBlockRegistration $registration,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public NoShowAppealStatus $status,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $reason,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $appealedAt,
-        #[Visibility(VisibilityClass::Name)] public ?PersonSummary $declinedBy,
-        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $declinedByIntegrationKeyId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $declinedAt,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $declineReason,
-        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView)] #[Derived] public ?PersonNoShowBlock $block,
+        #[AlwaysPresent] public PublicId $id,
+        #[AlwaysPresent] #[References('person')] public Reference $person,
+        #[AlwaysPresent] public RegistrationBlockRegistration $registration,
+        #[AlwaysPresent] #[Derived] public NoShowAppealStatus $status,
+        #[AlwaysPresent] public string $reason,
+        #[AlwaysPresent] public \DateTimeInterface $appealedAt,
+        #[References('person')] public ?Reference $declinedBy,
+        #[References('integrationKey')] public ?Reference $declinedByIntegrationKey,
+        #[AlwaysPresent] public ?\DateTimeInterface $declinedAt,
+        #[AlwaysPresent] public ?string $declineReason,
+        #[ShownWith(Permission::EventsRegistrationBlockView)] #[Derived] public ?PersonNoShowBlock $block,
         private ?Registration $record = null,
     ) {}
 

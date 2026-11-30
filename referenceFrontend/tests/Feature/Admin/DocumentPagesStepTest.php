@@ -59,7 +59,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     private static function version(int $number): array
     {
         return ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null,
-            'files' => [], 'madeByPersonId' => null, 'madeByIntegrationKeyId' => null, 'signAgainBy' => null, 'createdAt' => A::MOMENT];
+            'files' => [], 'madeByPersonId' => null, 'madeByIntegrationKey' => null, 'signAgainBy' => null, 'createdAt' => A::MOMENT];
     }
 
     /** The document's page. */

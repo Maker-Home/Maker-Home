@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckInToSign;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrantList;
@@ -108,9 +108,9 @@ final readonly class EventRegistrants
      * The line under the name of a person registered with an event walk-in code (docs/design.md EVT-40):
      * "Walk-in. Let in by Sample Instructor."
      *
-     * @param  PersonSummary  $by  The instructor whose code it was made with, as the server names them.
+     * @param  Reference  $by  The instructor whose code it was made with, as the server names them.
      */
-    public static function walkIn(PersonSummary $by): string
+    public static function walkIn(Reference $by): string
     {
         return 'Walk-in. Let in by '.$by->name.'.';
     }

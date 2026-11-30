@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Membership;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -43,7 +44,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * does not see that class, and the run kept to those with none is refused to a reader who does not see it
  * for everyone. A run reads a fixed few statements, however many households there are.
  */
-final readonly class HouseholdsReport implements ReportDefinition
+final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
 {
     /** The parameter that keeps the people with no date of birth on record. */
     public const string WITHOUT_DATE_OF_BIRTH = 'withoutDateOfBirth';
@@ -145,7 +146,7 @@ final readonly class HouseholdsReport implements ReportDefinition
     {
         return [
             new ReportColumn('household', 'Household', ReportColumnType::Text, VisibilityClass::Account),
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('payer', 'Payer', ReportColumnType::Boolean, VisibilityClass::Account),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('dateOfBirthOnRecord', 'Date of birth on record', ReportColumnType::Boolean, VisibilityClass::Age),

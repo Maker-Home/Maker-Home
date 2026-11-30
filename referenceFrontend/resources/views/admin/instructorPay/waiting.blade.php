@@ -36,8 +36,8 @@
                 @else
                     @foreach ($groups as $group)
                         <section class="card-body border-bottom" aria-labelledby="class-{{ $group['event']->id }}" data-testid="waitingClass">
-                            <h3 class="card-title mb-2" id="class-{{ $group['event']->id }}"><a href="{{ route('admin.events.show', ['eventId' => $group['event']->id]) }}" data-testid="waitingClassLink">{{ $group['event']->title }}</a></h3>
-                            <x-table :label="'Pay waiting for '.$group['event']->title" :headings="['Instructor', 'Worked from', 'Amount', 'Type', 'Actions']" actions>
+                            <h3 class="card-title mb-2" id="class-{{ $group['event']->id }}"><a href="{{ route('admin.events.show', ['eventId' => $group['event']->id]) }}" data-testid="waitingClassLink">{{ $group['event']->name }}</a></h3>
+                            <x-table :label="'Pay waiting for '.$group['event']->name" :headings="['Instructor', 'Worked from', 'Amount', 'Type', 'Actions']" actions>
                                 @foreach ($group['lines'] as $line)
                                     <tr id="earning-{{ $line->id }}" data-testid="waitingRow">
                                         <td><x-person-link :id="$line->instructor->id" :name="$line->instructor->name" data-testid="instructor" /></td>

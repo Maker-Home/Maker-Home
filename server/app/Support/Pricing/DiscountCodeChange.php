@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Pricing;
 
+use App\Models\People\Person;
+
 /**
  * A change to a discount code's words, limits and end (docs/design.md PAY-17), never to what it takes
  * off. Each limit that is sent is set, null lifting it; each that is not sent is kept. A code can also be
@@ -17,7 +19,7 @@ final readonly class DiscountCodeChange
     /**
      * @param  list<string>  $sent  The limits sent, of {@see self::LIMITS}.
      * @param  ?string  $words  New words; null to keep them.
-     * @param  ?string  $forPersonId  The public id of the one person who may use it; null for anyone.
+     * @param  ?Person  $forPerson  The one person who may use it, as the step that resolves input ids found them; null for anyone.
      * @param  ?int  $usesAllowed  How many uses it has in all; null for no limit.
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
      * @param  ?string  $startsOn  The first day it may be used, `Y-m-d`; never null where it is sent.
@@ -29,7 +31,7 @@ final readonly class DiscountCodeChange
     public function __construct(
         public array $sent,
         public ?string $words = null,
-        public ?string $forPersonId = null,
+        public ?Person $forPerson = null,
         public ?int $usesAllowed = null,
         public ?int $usesPerPerson = null,
         public ?string $startsOn = null,

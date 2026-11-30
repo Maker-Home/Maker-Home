@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Enums\Documents\DocumentBodyFormat;
-use App\Http\Resources\Certifications\CertificationSummary;
-use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Http\Resources\Documents\DocumentAudience;
 use App\Http\Resources\Documents\DocumentFile;
@@ -15,6 +13,7 @@ use App\Http\Resources\Documents\DocumentVersion;
 use App\Http\Resources\Documents\DocumentVersionFile;
 use App\Http\Resources\Documents\DocumentVersionPdf;
 use App\Http\Resources\Documents\DocumentYours;
+use App\Http\Resources\Reference;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
@@ -70,8 +69,8 @@ final readonly class DocumentAnswers
         $carriers = $this->attached->carriersOf($document);
 
         return $this->answer($document, $current, $audience, $inUse, $this->yours($caller, $document), $current->body, $files, $current->body_format, [
-            array_values(array_filter(array_map(CourseSummary::of(...), $carriers['courses']))),
-            array_map(CertificationSummary::of(...), $carriers['certifications']),
+            array_values(array_filter(array_map(Reference::ofAny(...), $carriers['courses']))),
+            array_map(Reference::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
     }
 
@@ -139,7 +138,7 @@ final readonly class DocumentAnswers
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
      * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn; null for a row.
-     * @param  ?array{0: list<CourseSummary>, 1: list<CertificationSummary>}  $carriers  The courses and the certifications it goes with; null for a row.
+     * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The courses and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
     private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
@@ -182,7 +181,7 @@ final readonly class DocumentAnswers
         /** @var array<int, string> $ids */
         $ids = $makers === [] ? [] : Person::query()->whereKey($makers)->pluck('public_id', 'id')->all();
         // A version read while the migration that keeps the key is pending has no such column, and names no key.
-        $keyIds = $this->keys->publicIdsOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
+        $keyIds = $this->keys->referencesOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
         $held = $this->versions->filesOf($versions);
         $pdfs = $this->pdfsOf($versions);
         $kept = [];

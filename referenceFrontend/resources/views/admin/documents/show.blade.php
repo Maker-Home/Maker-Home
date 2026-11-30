@@ -279,8 +279,8 @@
                                 <td>
                                     @if ($version->madeByPersonId !== null)
                                         <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">Who made it</a>
-                                    @elseif ($version->madeByIntegrationKeyId !== null)
-                                        An integration key
+                                    @elseif ($version->madeByIntegrationKey !== null)
+                                        {{ $version->madeByIntegrationKey->name }}
                                     @endif
                                 </td>
                                 <td><x-moment :at="$version->createdAt" /></td>

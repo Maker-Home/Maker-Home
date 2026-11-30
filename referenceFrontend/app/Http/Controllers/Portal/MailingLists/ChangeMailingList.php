@@ -54,7 +54,7 @@ final readonly class ChangeMailingList
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowMailingLists::FORM, $page);
         }
         $subscribed = FormInput::ticked($request, self::SUBSCRIBED_FIELD);
-        $changed = $this->api->changePersonSubscription($token->personId, $mailingListId, new ChangePersonSubscriptionRequest($subscribed));
+        $changed = $this->api->changePersonSubscription($token->person->id, $mailingListId, new ChangePersonSubscriptionRequest($subscribed));
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePersonSubscription', ShowMailingLists::FORM, $page);
         }

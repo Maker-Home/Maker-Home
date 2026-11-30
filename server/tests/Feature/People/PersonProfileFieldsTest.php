@@ -23,23 +23,24 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
     public function test_a_person_sets_and_reads_their_own_values_audited_and_cleared_with_null(): void
     {
         [$person, $as] = $this->signedIn();
-        $pronouns = $this->field(ProfileFieldVisibility::Name);
+        $pronouns = $this->field(ProfileFieldVisibility::Profile);
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $path = $this->personPath($person, 'profileFields');
 
         $set = $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $pronouns->key, 'value' => 'they']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
         $this->assertArrayNotHasKey('adminFields', (array) $set->json(), 'A person does not see the class admins keep for their own work.');
-        $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding');
+        $this->assertArrayNotHasKey('nameFields', (array) $set->json(), 'No value of the organization\'s fields is seen with the name.');
+        $this->assertEqualsCanonicalizing(['they', 'Welding'], array_column((array) $set->json('profileFields'), 'value'));
         $this->assertSame(['fieldKey', 'name', 'type', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
         $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], ApiTestCase::withoutTags((array) DB::table('audit_entries')->where('record_type', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole()));
 
-        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('profileFields', [])->assertJsonPath('nameFields.0.value', 'they');
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonCount(1, 'profileFields')->assertJsonPath('profileFields.0.value', 'they');
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->whereKey($value->id)->count());
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
-        $read->assertJsonPath('nameFields.0.fieldKey', $pronouns->key)->assertJsonPath('profileFields', [])->assertJsonMissingPath('adminFields');
+        $read->assertJsonPath('profileFields.0.fieldKey', $pronouns->key)->assertJsonCount(1, 'profileFields')->assertJsonMissingPath('adminFields');
     }
 
     public function test_a_member_never_sets_a_value_only_admins_see_and_a_refused_call_sets_nothing(): void
@@ -89,10 +90,10 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('adminFields.0.value', 'Prefers mornings');
     }
 
-    public function test_another_adult_on_a_household_reads_only_the_values_seen_with_the_name_and_a_person_under_18_on_it_reads_none(): void
+    public function test_another_adult_on_a_household_reads_none_of_the_values_and_a_person_under_18_on_it_reads_none(): void
     {
         ['adult' => $adult, 'minor' => $minor, 'payer' => $payer] = $this->fixture->family();
-        $pronouns = $this->field(ProfileFieldVisibility::Name);
+        $pronouns = $this->field(ProfileFieldVisibility::Profile);
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $this->setValue($payer, $pronouns, 'she');
         $this->setValue($payer, $skills, 'Soldering');
@@ -101,8 +102,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asAdult)->assertStatus(200);
 
-        $this->assertSame(['nameFields'], array_values(array_intersect(array_keys((array) $read->json()), ['nameFields', 'profileFields', 'adminFields'])));
-        $read->assertJsonPath('nameFields.0.value', 'she');
+        $this->assertSame([], array_values(array_intersect(array_keys((array) $read->json()), ['nameFields', 'profileFields', 'adminFields'])));
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(403);
     }
 
@@ -134,7 +134,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
     {
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $person = $this->people->person(name: 'Rows'.bin2hex(random_bytes(4)));
-        $this->setValue($person, $this->field(ProfileFieldVisibility::Name), 'they');
+        $this->setValue($person, $this->field(ProfileFieldVisibility::Profile), 'they');
 
         $this->assertContains($this->call('GET', $this->personPath($person, 'profileFields'), [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405]);
         $row = $this->callOperation('GET', '/api/v1/people?search='.urlencode($person->display_name), headers: $as)->assertStatus(200)->json('items.0');
@@ -142,7 +142,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->assertIsArray($row);
         $this->assertSame($person->public_id, $row['id']);
         $this->assertSame([], array_values(array_intersect(array_keys($row), ['nameFields', 'profileFields', 'adminFields'])), 'A row leaves out the fields its person\'s read alone gives.');
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('nameFields.0.value', 'they');
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'they');
     }
 
     public function test_a_value_of_each_type_is_taken_stored_and_answered_in_its_types_form(): void

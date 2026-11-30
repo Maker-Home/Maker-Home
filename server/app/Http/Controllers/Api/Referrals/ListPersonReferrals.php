@@ -14,9 +14,9 @@ use App\Support\Refusal;
 
 /**
  * List the referrals a person made (docs/design.md REF-4, SEC-10), the newest first: the member's portal
- * draws them on its referrals page, each with the day the new member joined and where it stands now. Who
- * joined, why one earned nothing, the day one qualifies and the reward one gave are given only to a caller
- * who lists every membership, so a member never learns who joined on their code. A member in good standing
+ * draws them on its referrals page, each with who joined, the day they joined and where it stands now. Why
+ * one earned nothing, the day one qualifies and the reward one gave are given only to a caller who lists
+ * every membership. A member in good standing
  * or grace lists their own; a role or an integration key that carries the permission lists anyone's. Another
  * person's id is answered as one that names nobody.
  */

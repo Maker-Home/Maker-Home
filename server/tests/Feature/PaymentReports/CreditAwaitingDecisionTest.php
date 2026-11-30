@@ -186,7 +186,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 
     public function test_a_payer_the_caller_may_not_be_given_is_refused_as_an_unknown_id_is(): void
     {
-        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+        foreach ([VisibilityClass::Money] as $class) {
             $awaiting = $this->awaiting();
             [, $as] = $this->blindTo($class);
 

@@ -128,7 +128,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     {
         return [
             new ReportColumn('day', 'Day', ReportColumnType::Date, VisibilityClass::Money),
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('company', 'Payment company', ReportColumnType::Text, VisibilityClass::Money),

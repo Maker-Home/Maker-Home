@@ -17,6 +17,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Agreements\CreatePersonSignatureRequest;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
@@ -35,9 +36,9 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/agreements', [ListPersonAgreements::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -53,7 +54,7 @@ Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -71,9 +72,10 @@ Route::put('/agreementSignatures/{agreementSignatureId}/scan', [SetSignatureScan
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::ScanNotTaken, RefusalCode::Unavailable),
     RequireIfMatch::of('agreementSignatureId'),
 ]);
-// A signature whose person's name the caller may not see is answered not found, as an id that names nothing.
+// The scan holds the legal name as signed, so it is read with the person's contact details: a signature whose person's
+// profile the caller may not see is answered as an id that names nothing.
 Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureScan::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own], addressesPerson: [VisibilityClass::Profile]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -84,7 +86,7 @@ Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureSca
 // person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
 // is counted by the operation, as for a check-in's request (SEC-14).
 Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -98,7 +100,7 @@ Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureReques
 ]);
 // The requests made for a person at onboarding, to an admin who records paper signatures for them.
 Route::get('/people/{personId}/signatureRequests', [ListPersonSignatureRequests::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

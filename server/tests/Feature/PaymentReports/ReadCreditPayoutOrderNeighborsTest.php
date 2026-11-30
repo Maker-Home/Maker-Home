@@ -66,7 +66,7 @@ final class ReadCreditPayoutOrderNeighborsTest extends PayerListNeighborsTestCas
     {
         $payer = $this->people->person();
         $order = $this->ordersOf($payer, [500])[0];
-        foreach (['no names' => [Permission::MoneyCreditPayoutOrderView, Permission::MoneyAccountView], 'no money' => [Permission::MoneyCreditPayoutOrderView, Permission::MembersPersonView]] as $who => $holds) {
+        foreach (['no money' => [Permission::MoneyCreditPayoutOrderView, Permission::MembersPersonView]] as $who => $holds) {
             [, $as] = $this->signedIn($holds);
             $before = $this->refusalsCounted();
             $read = $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$order->public_id, headers: $as)->assertStatus(403);

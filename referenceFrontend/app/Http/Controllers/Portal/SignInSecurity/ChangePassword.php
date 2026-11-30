@@ -71,7 +71,7 @@ final readonly class ChangePassword
         if ($refused !== null) {
             return $this->forms->back($request, $refused, self::FORM, $backTo);
         }
-        $changed = $this->api->changeOwnPassword($token->personId, new ChangeOwnPasswordRequest(FormInput::text($request, self::PASSWORD_FIELD)));
+        $changed = $this->api->changeOwnPassword($token->person->id, new ChangeOwnPasswordRequest(FormInput::text($request, self::PASSWORD_FIELD)));
         if ($changed instanceof Refusal) {
             return $this->forms->back($request, $this->forms->shown($changed, self::OPERATION), self::FORM, $backTo);
         }

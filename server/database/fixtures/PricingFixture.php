@@ -6,6 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
@@ -74,12 +75,12 @@ final readonly class PricingFixture
      * @param  int  $shareOffMillionths  The share, in millionths.
      * @param  ?InvoiceLineType  $type  The type it applies to; null for any.
      * @param  ?int  $usesAllowed  Its uses in all.
-     * @param  ?string  $forPersonId  The one person it is for.
+     * @param  ?Person  $forPerson  The one person it is for.
      * @param  ?int  $usesPerPerson  Its uses for one person.
      */
-    public function shareCode(int $shareOffMillionths = 250000, ?InvoiceLineType $type = null, ?int $usesAllowed = null, ?string $forPersonId = null, ?int $usesPerPerson = null): DiscountCode
+    public function shareCode(int $shareOffMillionths = 250000, ?InvoiceLineType $type = null, ?int $usesAllowed = null, ?Person $forPerson = null, ?int $usesPerPerson = null): DiscountCode
     {
-        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', $type, null, $shareOffMillionths, $forPersonId, $usesAllowed, $usesPerPerson)));
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', $type, null, $shareOffMillionths, $forPerson, $usesAllowed, $usesPerPerson)));
     }
 
     /**

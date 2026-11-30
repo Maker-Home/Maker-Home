@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Http\Resources\Certifications\CertificationRefresher;
-use App\Http\Resources\Courses\CourseSummary;
+use App\Http\Resources\Reference;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Services\ClassRequests\NextClasses;
@@ -42,7 +42,7 @@ final readonly class CertificationRefreshers
             if (! $course instanceof Course) {
                 continue;
             }
-            $refreshers[$certification->id] = new CertificationRefresher(new CourseSummary($course->publicId(), $course->name), $next[$course->id] ?? null);
+            $refreshers[$certification->id] = new CertificationRefresher(Reference::of($course), $next[$course->id] ?? null);
         }
 
         return $refreshers;

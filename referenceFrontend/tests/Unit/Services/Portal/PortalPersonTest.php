@@ -127,7 +127,7 @@ final class PortalPersonTest extends TestCase
     {
         $this->api->answer('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r7f0358a13603a169f233ccb6a8456700"',
-            'personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'person' => ['id' => self::PERSON_ID, 'etag' => '"r1a659a37eab6ba520c928881ddbc730b"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
         ]);

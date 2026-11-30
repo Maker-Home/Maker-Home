@@ -15,6 +15,8 @@ use App\Http\Requests\Items\ListedItemFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
+use App\Support\Contract\PartOf;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\EventGround\EventAccessInput;
@@ -80,6 +82,8 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
 #[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
+#[PartOf('pricingLevels.*.id', 'courseId')]
+#[NotARecord('documentIds', 'The operation\'s own step judges each document in the list\'s order, one not on record, retired or not readable alike at its own place, so a place tells nothing of whether a document exists.')]
 final class ChangeCourseRequest extends ApiRequest
 {
     /**

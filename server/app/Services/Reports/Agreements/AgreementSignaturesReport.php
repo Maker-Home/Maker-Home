@@ -106,7 +106,7 @@ final readonly class AgreementSignaturesReport implements ReportDefinition
     {
         return [
             ReportAgreements::parameter(),
-            new ReportParameter('signer', 'Only the signatures given as the person\'s own part, with person; only those given by a parent or guardian, with guardian.', array_map(static fn (AgreementSigner $signer): string => $signer->value, AgreementSigner::cases()), filters: VisibilityClass::Name),
+            new ReportParameter('signer', 'Only the signatures given as the person\'s own part, with person; only those given by a parent or guardian, with guardian.', array_map(static fn (AgreementSigner $signer): string => $signer->value, AgreementSigner::cases())),
         ];
     }
 
@@ -119,7 +119,7 @@ final readonly class AgreementSignaturesReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
             ReportAgreements::column(),
             new ReportColumn('version', 'Version', ReportColumnType::Integer),
             new ReportColumn('signer', 'Signed as', ReportColumnType::Text),
@@ -183,9 +183,9 @@ final readonly class AgreementSignaturesReport implements ReportDefinition
      * A row tells a person's name.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

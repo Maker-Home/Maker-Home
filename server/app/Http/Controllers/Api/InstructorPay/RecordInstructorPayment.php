@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorPay;
 
-use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\InstructorPay\RecordInstructorPaymentRequest;
 use App\Http\Resources\InstructorPay\InstructorPayment as Answer;
+use App\Models\People\Person;
 use App\Services\InstructorPay\InstructorPaymentAnswers;
 use App\Services\InstructorPay\InstructorPayments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -31,13 +32,11 @@ final readonly class RecordInstructorPayment
     /**
      * @param  InstructorPayments  $payments  Records it.
      * @param  InstructorPaymentAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  The instructor.
      * @param  ActedByCaller  $actors  Who records it: the caller's person, or an integration key.
      */
     public function __construct(
         private InstructorPayments $payments,
         private InstructorPaymentAnswers $answers,
-        private PersonRecords $people,
         private ActedByCaller $actors,
     ) {}
 
@@ -57,9 +56,9 @@ final readonly class RecordInstructorPayment
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $instructor = $this->people->find($request->personId());
+        $instructor = InputRecords::of($request)->one('personId', Person::class);
         if ($instructor === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'That instructor was not found.', 'personId names no person.', ['personId' => 'No such person.']);
+            return ResolveInputIds::unknown('personId');
         }
         $payment = $this->payments->record($instructor, $request->earningIds(), $request->howPaid(), $request->reference(), $request->paidOn(), $request->note(), $by);
 

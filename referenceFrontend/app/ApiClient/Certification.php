@@ -18,14 +18,14 @@ final readonly class Certification
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  string  $description  What it is, as plain text, up to 2000 characters; empty for none.
-     * @param  AreaSummary|null  $area  The area it is managed from, whose steward defines, grants and revokes it; null for none, which makes it the organization's as a whole. It says nothing of what the certification opens.
+     * @param  Reference|null  $area  The area it is managed from, whose steward defines, grants and revokes it; null for none, which makes it the organization's as a whole. It says nothing of what the certification opens.
      * @param  int|null  $validityDays  How many days a period of it lasts, the first day and the last included; null where it never expires.
      * @param  string|null  $validityAppliesFrom  The day a change of the validity period took effect: no holder's period counts its days from before it. Null where the period was never changed.
      * @param  int  $renewalOpensDays  How many days before a period's last day renewal opens, when a holding is due for renewal.
      * @param  int  $renewableDaysAfterExpiry  How many days after a period's last day a holding, expired, can still be renewed, before it lapses.
      * @param  list<RenewalMethod|string>  $renewalMethods  The ways it may be renewed; empty where it is earned again from the start each time.
-     * @param  CourseSummary|null  $course  The course whose completion grants it; null for none.
-     * @param  CourseSummary|null  $refresherCourse  The course that refreshes it; null for none.
+     * @param  Reference|null  $course  The course whose completion grants it; null for none.
+     * @param  Reference|null  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
      * @param  list<string>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
@@ -36,21 +36,21 @@ final readonly class Certification
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  CertificationRequiredBy|null  $requiredBy  The tools, the areas and the courses that require it, those the caller may see. Given by the read alone.
-     * @param  list<CourseSummary>|null  $instructorCourses  The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer.
+     * @param  list<Reference>|null  $instructorCourses  The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public string $name,
         public string $description,
-        public ?AreaSummary $area,
+        public ?Reference $area,
         public ?int $validityDays,
         public ?string $validityAppliesFrom,
         public int $renewalOpensDays,
         public int $renewableDaysAfterExpiry,
         public array $renewalMethods,
-        public ?CourseSummary $course,
-        public ?CourseSummary $refresherCourse,
+        public ?Reference $course,
+        public ?Reference $refresherCourse,
         public bool $grantedByHand,
         public bool $removesFromCourseChannel,
         public array $permissions,
@@ -78,14 +78,14 @@ final readonly class Certification
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
-            area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             validityDays: (Decode::field($data, 'validityDays')) === null ? null : Decode::asInt(Decode::field($data, 'validityDays')),
             validityAppliesFrom: (Decode::field($data, 'validityAppliesFrom')) === null ? null : Decode::asString(Decode::field($data, 'validityAppliesFrom')),
             renewalOpensDays: Decode::asInt(Decode::field($data, 'renewalOpensDays')),
             renewableDaysAfterExpiry: Decode::asInt(Decode::field($data, 'renewableDaysAfterExpiry')),
             renewalMethods: array_map(static fn (mixed $item): RenewalMethod|string => Decode::caseOrValue(RenewalMethod::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'renewalMethods'))),
-            course: (Decode::field($data, 'course')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
-            refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
+            course: (Decode::field($data, 'course')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
+            refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
             grantedByHand: Decode::asBool(Decode::field($data, 'grantedByHand')),
             removesFromCourseChannel: Decode::asBool(Decode::field($data, 'removesFromCourseChannel')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
@@ -96,7 +96,7 @@ final readonly class Certification
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             requirements: array_map(static fn (mixed $item): Requirement => Requirement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requirements'))),
             requiredBy: ($data['requiredBy'] ?? null) === null ? null : CertificationRequiredBy::fromArray(Decode::asObject($data['requiredBy'] ?? null)),
-            instructorCourses: ($data['instructorCourses'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseSummary => CourseSummary::fromArray(Decode::asObject($item)), Decode::asList($data['instructorCourses'] ?? null)),
+            instructorCourses: ($data['instructorCourses'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['instructorCourses'] ?? null)),
         );
     }
 
@@ -130,7 +130,7 @@ final readonly class Certification
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['requirements'] = array_map(static fn (Requirement $item): array => $item->toArray(), $this->requirements);
         $fields['requiredBy'] = $this->requiredBy === null ? null : $this->requiredBy->toArray();
-        $fields['instructorCourses'] = $this->instructorCourses === null ? null : array_map(static fn (CourseSummary $item): array => $item->toArray(), $this->instructorCourses);
+        $fields['instructorCourses'] = $this->instructorCourses === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->instructorCourses);
 
         return $fields;
     }

@@ -27,8 +27,7 @@ use App\Support\Refusal;
  * list is worked out afresh and nothing is kept. It is read as the list is: refused to a caller who may
  * not see the money and the name of every payer, naming the permission that would show the first it
  * lacks, and counted as a security event once the operation's transaction has ended (SEC-28). A payer
- * not on file keeps every invoice out. An invoice that is no longer in the list keeps its place. An
- * invoice whose payer the caller may not name is refused, as an id that names nothing is (R129).
+ * not on file keeps every invoice out. An invoice that is no longer in the list keeps its place.
  */
 final readonly class ReadInvoiceNeighbors
 {

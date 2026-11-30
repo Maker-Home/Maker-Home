@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ItemWaitlists;
 
-use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\ItemWaitlists\JoinItemWaitlistRequest;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry;
+use App\Models\Items\Item;
 use App\Models\People\Person;
 use App\Services\Items\Items;
 use App\Services\Items\ItemWaitlistAnswers;
 use App\Services\Items\ItemWaitlists;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -24,12 +26,10 @@ use App\Support\Refusal;
 final readonly class JoinItemWaitlist
 {
     /**
-     * @param  Items  $items  The item.
      * @param  ItemWaitlists  $waitlists  Joins it.
      * @param  ItemWaitlistAnswers  $answers  The answer.
      */
     public function __construct(
-        private Items $items,
         private ItemWaitlists $waitlists,
         private ItemWaitlistAnswers $answers,
     ) {}
@@ -47,9 +47,9 @@ final readonly class JoinItemWaitlist
      */
     public function __invoke(JoinItemWaitlistRequest $request, Person $personId): ItemWaitlistEntry|Refusal
     {
-        $item = $this->items->find($request->itemId());
+        $item = InputRecords::of($request)->one('itemId', Item::class);
         if ($item === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'That service is not offered.', 'itemId names no service.', ['itemId' => 'No such service.']);
+            return ResolveInputIds::unknown('itemId');
         }
         $joined = $this->waitlists->join($item, $personId);
 

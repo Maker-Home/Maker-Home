@@ -65,7 +65,7 @@ final readonly class ChangeNotification
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changePersonNotificationPreference', self::FORM, $backTo);
         }
-        $changed = $this->api->changePersonNotificationPreference($token->personId, $notificationKey, new ChangePersonNotificationPreferenceRequest(self::channels($request)), $etag);
+        $changed = $this->api->changePersonNotificationPreference($token->person->id, $notificationKey, new ChangePersonNotificationPreferenceRequest(self::channels($request)), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePersonNotificationPreference', self::FORM, $backTo);
         }

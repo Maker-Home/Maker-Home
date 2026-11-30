@@ -138,7 +138,7 @@ final readonly class RegisterForEvent
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token instanceof Refusal ? $token : PortalRefusals::unreadable(), 'readCurrentToken', MemberSide::REGISTER_FORM, $backTo);
         }
-        $coming = self::coming($request, $token->personId);
+        $coming = self::coming($request, $token->person->id);
         if ($coming === []) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
@@ -147,15 +147,15 @@ final readonly class RegisterForEvent
         $shown = FormInput::filled($request, MemberSide::SHOWN_FIELD);
         $expected = $walkIn === null || $shown !== null ? null : $this->amountShown($request, $walkIn);
         if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && $expected === null && $shown === null) || ($walkIn === null && $amountSent)) {
-            return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
+            return $this->withAnotherCard($request, $eventId, $token->person->id, $coming, $backTo);
         }
-        $personId = in_array($token->personId, $coming, true) ? $token->personId : $coming[0];
+        $personId = in_array($token->person->id, $coming, true) ? $token->person->id : $coming[0];
         $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
-        $guests = $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field;
+        $guests = $personId === $token->person->id && $walkIn === null ? Guests::chosen($request) : Omitted::Field;
         // The quote's amount, sent back where it is for everyone the press registers; where it was for
         // other people, the page is drawn again with the amount for them, and nothing is sent.
         if ($shown !== null) {
-            if ($this->pricedFor($request, $token->personId) !== self::sorted($coming)) {
+            if ($this->pricedFor($request, $token->person->id) !== self::sorted($coming)) {
                 $this->feedback->refused(new ShownRefusal(RefusalCode::PriceChanged->value, self::PARTY_PRICED), MemberSide::REGISTER_FORM);
                 $request->flashExcept(['_token']);
 
@@ -168,7 +168,7 @@ final readonly class RegisterForEvent
         $made = $this->api->registerForEvent(
             $personId,
             new RegisterForEventRequest($eventId, $attendeeIds === [] ? Omitted::Field : $attendeeIds, $guests,
-                pricingLevelIds: $this->levels($request, $eventId, [$personId === $token->personId ? PricingLevelChoices::SELF : $personId, ...$attendeeIds]),
+                pricingLevelIds: $this->levels($request, $eventId, [$personId === $token->person->id ? PricingLevelChoices::SELF : $personId, ...$attendeeIds]),
                 walkInCode: $walkIn ?? Omitted::Field, expectedTotal: $expected ?? Omitted::Field,
                 code: $code ?? Omitted::Field,
                 donation: $donation === null ? Omitted::Field : new RegisterForEventRequestDonation($donation['priceId'],

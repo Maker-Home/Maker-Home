@@ -85,8 +85,8 @@ final readonly class PermissionRoute
     /** That the operation's own code asks each record, as `byPath(eachRecord: true)` says. */
     public const string EACH_RECORD = 'eachRecord';
 
-    /** That the operation names the person its path names, as `byPath(namingPerson: [])` says. */
-    public const string NAMING_PERSON = 'namingPerson';
+    /** That the operation addresses the person its path names, as `byPath(addressesPerson: [])` says. */
+    public const string ADDRESSES_PERSON = 'addressesPerson';
 
     /** The value of a part that is a mark and holds nothing more. */
     public const string MARKED = 'true';
@@ -152,7 +152,7 @@ final readonly class PermissionRoute
      */
     private static function partsOf(string $form): array
     {
-        $today = [self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON];
+        $today = [self::OWN_RECORDS, self::EACH_RECORD, self::ADDRESSES_PERSON];
         $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, ...$today];
 
         // A preview asks what the operation it names asks, so it is built in only beside that key, and for no one
@@ -194,8 +194,8 @@ final readonly class PermissionRoute
      * @param  bool  $inGoodStanding  Whether good standing gives the every-record key the route asks.
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
-     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person, with the
-     *                                                classes it needs; their name when empty.
+     * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark of an operation that addresses its path's person, with
+     *                                                   the private classes of theirs it needs besides; none when empty.
      */
     public static function declare(
         string $form,
@@ -207,7 +207,7 @@ final readonly class PermissionRoute
         bool $inGoodStanding = false,
         bool $ownRecords = false,
         bool $eachRecord = false,
-        ?array $namingPerson = null,
+        ?array $addressesPerson = null,
     ): self {
         $holders = static fn (array $named): array => array_map(static fn (Relationship|BuiltInHolder $holder): string => $holder->value, array_values($named));
         $pairs = static function (array $named): array {
@@ -218,7 +218,6 @@ final readonly class PermissionRoute
 
             return $pairs;
         };
-        $classes = $namingPerson === [] ? [VisibilityClass::Name] : $namingPerson;
 
         return new self($form, array_filter([
             ...$parts,
@@ -229,7 +228,8 @@ final readonly class PermissionRoute
             self::IN_GOOD_STANDING => $inGoodStanding ? [self::MARKED] : null,
             self::OWN_RECORDS => $ownRecords ? [self::MARKED] : null,
             self::EACH_RECORD => $eachRecord ? [self::MARKED] : null,
-            self::NAMING_PERSON => $classes === null ? null : array_map(static fn (VisibilityClass $class): string => $class->value, $classes),
+            // Marked, so a mark that asks no class besides is still read back.
+            self::ADDRESSES_PERSON => $addressesPerson === null ? null : [self::MARKED, ...array_map(static fn (VisibilityClass $class): string => $class->value, $addressesPerson)],
         ], static fn (?array $values): bool => $values !== null));
     }
 

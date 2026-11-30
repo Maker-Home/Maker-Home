@@ -242,7 +242,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertSame((int) $row->unlock_started_by_integration_key_id, $this->unlockEntries($this->keyOf($reader['id']))[0]->unlocked_by_integration_key_id);
     }
 
-    public function test_the_access_record_names_the_person_who_unlocked_only_to_a_caller_who_may_see_their_name_and_records_the_read(): void
+    public function test_the_access_record_names_the_person_who_unlocked_to_every_reader_and_records_the_read(): void
     {
         $admin = $this->manager();
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
@@ -260,12 +260,12 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $named->json('items.0.unlockedUntil'));
         $this->assertSame($reads + 1, $this->readsOf($admin['personId']), 'Who unlocked is a person the page names, recorded as read.');
 
-        $withheld = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
-        $this->assertSame([$entry->public_id, null], [$withheld->json('items.0.id'), $withheld->json('items.0.unlockedBy')], 'The entry is listed, and who unlocked it is held back from a caller who may not see their name.');
-        $this->assertSame($reads + 1, $this->readsOf($admin['personId']), 'A person held back is not recorded as read.');
+        $other = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
+        $this->assertSame([$entry->public_id, $admin['personId']], [$other->json('items.0.id'), $other->json('items.0.unlockedBy.id')], 'Who unlocked is named to every reader of the access record.');
+        $this->assertSame($reads + 2, $this->readsOf($admin['personId']), 'And recorded as read for each.');
     }
 
-    public function test_the_access_record_names_the_key_that_unlocked_only_to_a_caller_who_may_see_integration_keys(): void
+    public function test_the_access_record_names_the_key_that_unlocked_to_every_reader(): void
     {
         $admin = $this->manager();
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
@@ -279,9 +279,9 @@ final class HardwareUnlockTest extends AreasTestCase
 
         $this->assertAnswersAsDeclared($named);
         $this->assertSame([['id' => $key['id'], 'name' => $name], null], [self::withoutTags($named->json('items.0.unlockedByIntegrationKey')), $named->json('items.0.unlockedBy')]);
-        $withheld = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
-        $this->assertCount(1, $withheld->json('items'));
-        $this->assertNull($withheld->json('items.0.unlockedByIntegrationKey'), 'No system.integrationKey.view.');
+        $other = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
+        $this->assertCount(1, $other->json('items'));
+        $this->assertSame($key['id'], $other->json('items.0.unlockedByIntegrationKey.id'), 'Named to a reader without system.integrationKey.view too.');
     }
 
     public function test_a_mark_above_a_piece_and_a_new_name_of_its_tool_are_announced_to_it_and_a_health_report_is_not(): void

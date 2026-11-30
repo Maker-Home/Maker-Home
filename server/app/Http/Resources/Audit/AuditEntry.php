@@ -7,6 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Http\Resources\Reference;
 use App\Models\SignIn\SignInSession;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
@@ -143,12 +144,12 @@ final readonly class AuditEntry
      *
      * @throws \LogicException When the token's id is not a public id.
      */
-    private static function personalToken(Actor $actor, array $tokenNames): ?AuditPersonalToken
+    private static function personalToken(Actor $actor, array $tokenNames): ?Reference
     {
         $id = $actor->credentialType === CredentialType::PersonalToken ? $actor->signInSessionId : null;
         $name = $id === null ? null : ($tokenNames[$id] ?? null);
 
-        return $id === null || $name === null ? null : new AuditPersonalToken(self::id($id), $name);
+        return $id === null || $name === null ? null : Reference::byId(self::id($id), $name);
     }
 
     /**

@@ -17,7 +17,7 @@ final class TokenOperationsTest extends SignInTestCase
         $response = $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers']);
 
         $response->assertStatus(200)
-            ->assertJsonPath('personId', $signedIn['person']->public_id)
+            ->assertJsonPath('person.id', $signedIn['person']->public_id)
             ->assertJsonPath('clientId', $signedIn['client']->public_id)
             ->assertJsonPath('personalTokenId', null)
             ->assertJsonPath('signInSessionId', $signedIn['session']->public_id)
@@ -35,7 +35,7 @@ final class TokenOperationsTest extends SignInTestCase
         $response = $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers']);
 
         $response->assertStatus(200)
-            ->assertJsonPath('personId', $personal['person']->public_id)
+            ->assertJsonPath('person.id', $personal['person']->public_id)
             ->assertJsonPath('clientId', null)
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
             ->assertJsonPath('signInSessionId', null)

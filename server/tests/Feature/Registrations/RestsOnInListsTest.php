@@ -37,11 +37,11 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $title = $this->app->make(EventBook::class)->rulesOf($earlier)->title;
 
         $this->callOperation('GET', '/api/v1/events/'.$later->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours.registration.restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'eventId' => $earlier->public_id, 'eventTitle' => $title, 'endsOn' => $this->endsOn($earlier)]]])
+            ->assertJsonPath('yours.registration.restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $title], 'endsOn' => $this->endsOn($earlier)]]])
             ->assertJsonPath('yours.registration.heldUp', []);
         $this->callOperation('GET', '/api/v1/events/'.$earlier->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('yours.registration.restsOn', [])
-            ->assertJsonPath('yours.registration.heldUp.0.id', $resting->public_id)->assertJsonPath('yours.registration.heldUp.0.eventId', $later->public_id);
+            ->assertJsonPath('yours.registration.heldUp.0.id', $resting->public_id)->assertJsonPath('yours.registration.heldUp.0.event.id', $later->public_id);
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items');
         $byId = array_column($items, null, 'id');
         $this->assertSame($seat->public_id, $byId[$resting->public_id]['restsOn'][0]['registration']['id']);

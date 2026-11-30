@@ -6,6 +6,7 @@ namespace App\Models\Areas;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasOutOfServiceMark;
@@ -18,6 +19,7 @@ use App\Services\Areas\Areas;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
 use App\Support\People\PostalAddress;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -51,7 +53,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('areas')]
 #[Fillable(['name', 'parent_id', 'address_line_1', 'address_line_2', 'address_line_3', 'address_city', 'address_region', 'address_postal_code', 'address_country', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'out_of_service_by_integration_key_id', 'retired_at'])]
-final class Area extends Model implements AuditedRecord, LimitedRecord
+final class Area extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
     use HasOutOfServiceMark;
@@ -207,5 +209,23 @@ final class Area extends Model implements AuditedRecord, LimitedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

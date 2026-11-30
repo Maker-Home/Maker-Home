@@ -70,7 +70,7 @@ final readonly class ApplyToTeach
         $applied = match (true) {
             $courseId === '' => self::notSent(self::COURSE_NEEDED, 'no course is chosen', 'courseId'),
             $note === '' => self::notSent(self::NOTE_NEEDED, 'what the person knows is empty', 'note'),
-            default => $this->api->applyToTeach($token->personId, new ApplyToTeachRequest($courseId, $note), FormInput::text($request, IdempotencyKeys::FIELD)),
+            default => $this->api->applyToTeach($token->person->id, new ApplyToTeachRequest($courseId, $note), FormInput::text($request, IdempotencyKeys::FIELD)),
         };
         if ($applied instanceof Refusal) {
             return $this->outcome->refused($request, $applied, 'applyToTeach', self::FORM, $backTo);

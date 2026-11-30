@@ -19,17 +19,15 @@ use App\Support\Refusal;
  * before and after it under the list's own filters and order, its place and the total, so that a
  * membership's page can step through the list it was opened from. Each neighbor is named by its holder,
  * as a row of the list names it. The list is worked out afresh and nothing is kept. It is read as the list
- * is: refused to a caller who may not see the fields of every membership, and kept to the memberships of
- * the people the caller may name, so a neighbor the caller may not be given is passed over. A membership
- * that is no longer in the list keeps its place by its own days of the order. A list kept to one standing
- * answers a place and a total as any list does. A membership whose holder the caller
- * may not name is refused, as an id that names nothing is (R129).
+ * is: refused to a caller who may not see the fields of every membership; its holder is a mention, which hides
+ * no neighbor. A membership that is no longer in the list keeps its place by its own days of the order. A list
+ * kept to one standing answers a place and a total as any list does.
  */
 final readonly class ReadMembershipNeighbors
 {
     /**
      * @param  MembershipService  $memberships  The memberships.
-     * @param  MembershipListSight  $sight  Whether the caller may read the list, and whose memberships it shows them.
+     * @param  MembershipListSight  $sight  Whether the caller may read the list.
      */
     public function __construct(
         private MembershipService $memberships,
@@ -52,7 +50,7 @@ final readonly class ReadMembershipNeighbors
         if ($may !== true) {
             return $may;
         }
-        $neighbors = $this->memberships->neighbors($request->filter(), $membershipId, $this->sight->shownHolders($caller));
+        $neighbors = $this->memberships->neighbors($request->filter(), $membershipId);
 
         return ListNeighbors::of($neighbors->map(static fn (MembershipView $view): ListNeighbor => new ListNeighbor($view->membership->publicId(), $view->holder->display_name)));
     }

@@ -16,12 +16,12 @@ final readonly class AreaRequirement
      *
      * @param  RequirementType|string  $type  What it asks: an agreement the person is current in, or an ID check on record.
      * @param  DocumentSummary|null  $document  The agreement, at the version it stands at; null for the ID check.
-     * @param  AreaSummary|null  $from  The area that lists it: in an area's read, an area above it, and null for the area's own; in a tool's read, always named, the tool's area, one above it, or for a tool in no area an area at the top.
+     * @param  Reference|null  $from  The area that lists it: in an area's read, an area above it, and null for the area's own; in a tool's read, always named, the tool's area, one above it, or for a tool in no area an area at the top.
      */
     public function __construct(
         public RequirementType|string $type,
         public ?DocumentSummary $document,
-        public ?AreaSummary $from,
+        public ?Reference $from,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class AreaRequirement
         return new self(
             type: Decode::caseOrValue(RequirementType::class, Decode::asString(Decode::field($data, 'type'))),
             document: (Decode::field($data, 'document')) === null ? null : DocumentSummary::fromArray(Decode::asObject(Decode::field($data, 'document'))),
-            from: (Decode::field($data, 'from')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'from'))),
+            from: (Decode::field($data, 'from')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'from'))),
         );
     }
 

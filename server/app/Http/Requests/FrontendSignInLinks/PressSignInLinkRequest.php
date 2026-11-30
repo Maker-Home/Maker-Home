@@ -6,6 +6,7 @@ namespace App\Http\Requests\FrontendSignInLinks;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NotARecord;
 use App\Support\PublicId;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PublicId;
  * link opened in the browser since.
  */
 #[Describes('The id of the opening the page that is pressed showed, as `openSignInLink` answered it. A press that names an opening the browser no longer holds, another link having been opened in it since, is refused `anotherLinkOpened` and changes nothing.', field: 'openingId')]
+#[NotARecord('openingId', 'The id of a sign-in link\'s opening, a step of signing in that the link\'s own code reads, and no record.')]
 final class PressSignInLinkRequest extends ApiRequest
 {
     /**

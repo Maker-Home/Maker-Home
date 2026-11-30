@@ -41,9 +41,9 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -52,7 +52,7 @@ Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrder
 // caller may not see is refused, as an id that names nobody is, and the order the path names is answered or
 // missing as reading it is (R129). The list takes no filter (ADM-1).
 Route::get('/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors', [ReadCreditPayoutOrderNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'creditPayoutOrder', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'creditPayoutOrder', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

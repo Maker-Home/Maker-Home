@@ -14,11 +14,11 @@ final readonly class EventAccessUnlock
     /**
      * The fields, as the contract names them.
      *
-     * @param  AreaSummary  $area  The area whose door stays unlocked, one of the areas the event opens.
+     * @param  Reference  $area  The area whose door stays unlocked, one of the areas the event opens.
      * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting; at least 60.
      */
     public function __construct(
-        public AreaSummary $area,
+        public Reference $area,
         public int $unlockSeconds,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class EventAccessUnlock
     public static function fromArray(array $data): self
     {
         return new self(
-            area: AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             unlockSeconds: Decode::asInt(Decode::field($data, 'unlockSeconds')),
         );
     }

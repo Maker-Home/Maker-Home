@@ -27,9 +27,9 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/badgeEnrollments', [ListBadgeEnrollments::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -37,7 +37,7 @@ Route::get('/people/{personId}/badgeEnrollments', [ListBadgeEnrollments::class, 
 // The person's own alone, from a sign-in session, with no reauthentication (ACC-26, D116). A repeat with
 // the same key answers the first enrollment; one without would be refused as a key taken.
 Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -48,7 +48,7 @@ Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invok
 ]);
 // Only a caller revoking another person's enrollment is asked a recent reauthentication.
 Route::delete('/people/{personId}/badgeEnrollments/{badgeEnrollmentId}', [RevokeBadgeEnrollment::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),

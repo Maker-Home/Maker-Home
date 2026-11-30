@@ -34,10 +34,10 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
                 $expected[] = [$transport->id->value, $place];
             }
         }
-        $this->assertSame($expected, array_map(static fn (array $item): array => [$item['pluginId'], $item['place']], $seen), 'Each transport whole, by name, its channels in the chat service\'s order.');
+        $this->assertSame($expected, array_map(static fn (array $item): array => [$item['plugin']['id'], $item['place']], $seen), 'Each transport whole, by name, its channels in the chat service\'s order.');
         $this->assertSame([3, 3, 3, 1], $sizes, 'Every page but the last is full.');
         $synced = array_values(array_filter($seen, static fn (array $item): bool => $item['directorySyncId'] !== null));
-        $this->assertSame([[$transports[1]->id->value, $places[3], $channel->public_id]], array_map(static fn (array $item): array => [$item['pluginId'], $item['place'], $item['directorySyncId']], $synced));
+        $this->assertSame([[$transports[1]->id->value, $places[3], $channel->public_id]], array_map(static fn (array $item): array => [$item['plugin']['id'], $item['place'], $item['directorySyncId']], $synced));
     }
 
     public function test_a_chat_service_of_more_than_ten_pages_ends_at_ten_and_says_it_holds_more(): void
@@ -71,7 +71,7 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         $after = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&cursor='.urlencode((string) $second->json('nextCursor')), headers: $as);
 
         $seen = [...(array) $first->json('items'), ...(array) $second->json('items')];
-        $this->assertSame(array_map(static fn (string $place): array => [$transports[1]->id->value, $place], $places), array_map(static fn (array $item): array => [$item['pluginId'], $item['place']], $seen), 'The transport that answers is listed whole.');
+        $this->assertSame(array_map(static fn (string $place): array => [$transports[1]->id->value, $place], $places), array_map(static fn (array $item): array => [$item['plugin']['id'], $item['place']], $seen), 'The transport that answers is listed whole.');
         $this->assertSame([3, true], [$first->json('totalSize'), $first->json('totalSizeIsMore')], 'The total counts the channels read, and says there are more.');
         $after->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertStringContainsString($transports[0]->name(), (string) $after->json('error.message'), 'The page after them names the one that is down.');

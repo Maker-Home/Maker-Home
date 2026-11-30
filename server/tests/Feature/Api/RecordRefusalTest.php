@@ -7,8 +7,8 @@ namespace Tests\Feature\Api;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\AnswerWithheld;
 use App\Support\Api\OperationDeclaration;
@@ -222,16 +222,30 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
     public function test_an_answer_the_writer_withholds_is_refused_at_the_records_and_counted(): void
     {
         $caller = $this->people->withSignIn();
-        $this->grantPermissions($caller, self::everyPermissionOf([Area::Money]));
+        // Every permission of money but the one that shows a payer's money, which the invoice is.
+        $this->grantPermissions($caller, array_values(array_filter(self::everyPermissionOf([Area::Money]), static fn (Permission $permission): bool => $permission !== Permission::MoneyAccountView)));
         $as = $this->callers->signedIn($caller)['headers'];
         $invoice = $this->app->make(LedgerFixture::class)->invoice($this->people->person(), [700]);
         $before = $this->refusals('person:'.$caller->public_id);
 
         $withheld = $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $as);
 
-        $this->assertSame(['permissionMissing', 'members.person.view'], [$withheld->assertStatus(403)->json('error.code'), $withheld->json('error.permission')]);
+        $this->assertSame(['permissionMissing', 'money.account.view'], [$withheld->assertStatus(403)->json('error.code'), $withheld->json('error.permission')]);
         $this->assertSame($before + 1, $this->refusals('person:'.$caller->public_id), 'Counted once the transaction has ended.');
         $this->assertSame($withheld->getContent(), $this->callOperation('GET', '/api/v1/invoices/'.$this->none(), headers: $as)->getContent());
+    }
+
+    public function test_an_invoice_raised_for_a_payer_the_caller_does_not_reach_is_refused_as_for_nobody_and_raises_nothing(): void
+    {
+        $caller = $this->people->withSignIn();
+        $this->grantPermissions($caller, self::everyPermissionOf([Area::Money]));
+        $as = $this->callers->signedIn($caller)['headers'];
+        $stranger = $this->people->person();
+        $currency = $this->app->make(LedgerReader::class)->currency();
+        $raise = fn (string $personId): array => (array) $this->callOperation('POST', '/api/v1/invoices', ['personId' => $personId, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => $currency]]], 'reason' => 'A fee.'], [...$as, 'Idempotency-Key' => 'raise-'.$this->none()])->assertStatus(422)->json('error');
+
+        $this->assertSame($raise($this->none()), $raise($stranger->public_id), 'A payer the caller reaches by no permission or relationship is answered as an id of none, whatever name every person signed in is given.');
+        $this->assertSame(0, DB::table('invoices')->where('payer_person_id', $stranger->id)->count());
     }
 
     public function test_an_answer_the_writer_withholds_whole_is_refused_naming_the_class_it_could_not_leave_out_and_writes_nothing(): void
@@ -277,7 +291,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $this->assertSame([$before + 1, $before + 2], [$afterStranger, $this->refusals($subject)]);
     }
 
-    public function test_an_id_of_the_body_that_names_nobody_and_a_person_not_seen_are_refused_alike_and_each_counted_after_the_rollback(): void
+    public function test_an_id_of_the_body_that_names_nobody_and_a_person_not_reached_are_answered_alike_as_unknown_and_each_counted(): void
     {
         $caller = $this->people->withSignIn();
         $this->grantPermissions($caller, [Permission::EventsCourseInstructorCreate]);
@@ -288,9 +302,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $stranger = $this->callOperation('POST', $path, ['personId' => $this->people->person()->public_id], $as);
         $nobody = $this->callOperation('POST', $path, ['personId' => $this->none()], $as);
 
-        $this->assertSame(['permissionMissing', 'members.person.view'], [$stranger->assertStatus(403)->json('error.code'), $stranger->json('error.permission')]);
+        $this->assertSame(['unknownReference', ['personId']], [$stranger->assertStatus(422)->json('error.code'), array_keys((array) $stranger->json('error.fields'))]);
         $this->assertSame($stranger->getContent(), $nobody->getContent());
-        $this->assertSame($before + 2, $this->refusals('person:'.$caller->public_id), 'Counted once the transaction has ended, where its rollback cannot take the count back.');
+        $this->assertSame($before + 2, $this->refusals('person:'.$caller->public_id), 'Each counted, the stranger and nobody alike.');
     }
 
     public function test_an_operation_that_asks_each_record_itself_names_its_key_for_an_id_of_none_that_is_no_person(): void
@@ -310,7 +324,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $byClass = Request::create('/');
 
         $keyed = RecordPermissions::notPermitted($byKey, Permission::AccessAreaView);
-        $classed = RecordPermissions::notPermitted($byClass, VisibilityClass::Name);
+        $classed = RecordPermissions::notPermitted($byClass, Permission::MembersPersonView);
 
         $this->assertSame(['permissionMissing', 'access.area.view'], [$keyed->code->value, $this->keyOf($keyed)]);
         $this->assertSame(['permissionMissing', 'members.person.view'], [$classed->code->value, $this->keyOf($classed)]);

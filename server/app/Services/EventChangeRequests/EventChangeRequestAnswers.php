@@ -8,10 +8,9 @@ use App\Contracts\EventGround\AreaBook;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
-use App\Http\Resources\EventChangeRequests\EventChangeRequestEvent;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMeeting;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMove;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -83,7 +82,7 @@ final readonly class EventChangeRequestAnswers
             }
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
-        $keys = $this->keys->publicIdsOf(array_map(static fn (EventChangeRequest $request): ?int => $request->decided_by_integration_key_id, $requests));
+        $keys = $this->keys->referencesOf(array_map(static fn (EventChangeRequest $request): ?int => $request->decided_by_integration_key_id, $requests));
         $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (EventChangeRequest $request): ?int => $request->area_id, $requests), static fn (?int $key): bool => $key !== null))));
 
         return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $keys, $areas): EventChangeRequestAnswer {
@@ -101,15 +100,15 @@ final readonly class EventChangeRequestAnswers
 
             return new EventChangeRequestAnswer(
                 $request->publicId(),
-                new EventChangeRequestEvent($byKey[$request->event_id]->publicId(), $titles[$request->event_id] ?? ''),
-                $asker instanceof Person ? PersonSummary::of($asker) : null,
+                Reference::byId($byKey[$request->event_id]->publicId(), $titles[$request->event_id] ?? ''),
+                $asker instanceof Person ? Reference::of($asker) : null,
                 $request->type,
                 $move,
                 $request->reason,
                 $request->state,
                 $request->automatic(),
                 $request->created_at,
-                $decider instanceof Person ? PersonSummary::of($decider) : null,
+                $decider instanceof Person ? Reference::of($decider) : null,
                 $request->decided_by_integration_key_id === null ? null : ($keys[$request->decided_by_integration_key_id] ?? null),
                 $request->decided_at,
                 $request->decline_reason,

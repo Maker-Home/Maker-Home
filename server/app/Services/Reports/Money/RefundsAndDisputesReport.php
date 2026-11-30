@@ -122,7 +122,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
         return [
             new ReportColumn('day', 'Day', ReportColumnType::Date, VisibilityClass::Money),
             new ReportColumn('type', 'Type', ReportColumnType::Text),
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('payerLegalName', 'Payer\'s legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('payment', 'Payment', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('reference', 'Reference', ReportColumnType::Text, VisibilityClass::Money),

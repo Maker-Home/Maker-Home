@@ -17,8 +17,8 @@ use App\Http\Controllers\Api\People\ReadPersonPrivatePhoto;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonProfileFields;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
-use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Services\Ledger\PayerSight;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\Group;
@@ -65,7 +65,6 @@ final class PathPersonClassesDeclaredTest extends TestCase
         ReadPersonPhoto::class => 'chooses by the profile whether the photo is given the way an instructor is given it; the file is refused by the answer writer',
         ReadPersonPrivatePhoto::class => 'chooses by the private photo whether it is given the way an instructor is given it; the file is refused by the answer writer',
         RenewRecurringItem::class => 'shows the payer on the answer only where the caller sees the payer\'s name; refuses nothing by it',
-        TakeItem::class => 'shows the payer on the answer only where the caller sees the payer\'s name; refuses nothing by it',
     ];
 
     public function test_every_class_a_controller_asks_of_its_paths_person_is_declared_on_its_route(): void
@@ -84,7 +83,8 @@ final class PathPersonClassesDeclaredTest extends TestCase
             }
             $checked++;
             $named = $declared->namesPathPerson ? $declared->pathPersonClasses : [];
-            $asked = [...$declared->permissions(), ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $named)];
+            // A path that names a person asks the one person check of them, readPerson's keys (PersonReads).
+            $asked = [...$declared->permissions(), ...($declared->namesPathPerson ? PersonReads::KEYS : []), ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $named)];
             $source = (string) file_get_contents((string) (new \ReflectionClass($controller))->getFileName());
             if ((preg_match('/visibleClasses\(|notPermitted\(\$\w+, \$/', $source) === 1) !== isset(self::READ_OTHERWISE[$controller])) {
                 $wrong[] = $declared->operationId.' asks its path\'s person\'s classes in a way this test does not read, and is '.(isset(self::READ_OTHERWISE[$controller]) ? 'named but no longer does' : 'not named').': '.$controller;

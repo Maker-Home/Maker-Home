@@ -59,8 +59,8 @@ final class KeyEventChangeRequestTest extends EventChangeRequestsTestCase
         $this->assertActorIsTheKey($id, $made);
         [, $seeing] = $this->signedIn([Permission::EventsEventChangeRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::EventsEventChangeRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $seeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKeyId', $made->key->public_id)->assertJsonMissingPath('decidedBy');
-        $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('decidedByIntegrationKeyId');
+        $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $seeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKey.id', $made->key->public_id)->assertJsonMissingPath('decidedBy');
+        $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $unseeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_that_reads_every_request_reads_one_and_a_key_without_the_permission_is_refused(): void

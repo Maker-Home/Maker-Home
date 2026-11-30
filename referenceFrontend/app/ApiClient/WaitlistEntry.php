@@ -16,11 +16,10 @@ final readonly class WaitlistEntry
      *
      * @param  string  $id  The place's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $eventId  The event.
-     * @param  string  $eventTitle  The event's title.
+     * @param  Reference  $event  The event.
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  WaitlistEntryState|string  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the event no longer takes registrations; offered, while its offer's time is ahead; waiting.
-     * @param  PersonSummary|null  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
+     * @param  Reference|null  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
      * @param  int|null  $position  Its place among the places waiting or offered, by joining; left out for one ended.
      * @param  \DateTimeImmutable|null  $offerExpiresAt  Until when a seat is held for it; left out where none is offered.
      * @param  bool|null  $offerShared  Whether the seat offered goes to the first of everyone waiting who takes it.
@@ -29,16 +28,15 @@ final readonly class WaitlistEntry
      * @param  string|null  $email  The address of a place made without signing in, for a caller who may list who is registered; left out otherwise.
      * @param  int|null  $offersMissed  How many offers it let run out, for a caller who may list who is registered; left out otherwise.
      * @param  WaitlistPurchaseState|string|null  $purchaseState  Where the purchase it opened to take its seat stands: open, paid, or ended without the seat; given only for a place accepted by a purchase, and left out otherwise.
-     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level it waits for, where its event limits its seats by its levels, so its place is its place in that level's list and a seat it is offered is of that level (EVT-31); left out for a place on the event's one list.
+     * @param  Reference|null  $pricingLevel  The pricing level it waits for, where its event limits its seats by its levels, so its place is its place in that level's list and a seat it is offered is of that level (EVT-31); left out for a place on the event's one list.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public string $eventId,
-        public string $eventTitle,
+        public Reference $event,
         public int $quantity,
         public WaitlistEntryState|string $state,
-        public ?PersonSummary $person,
+        public ?Reference $person,
         public ?int $position,
         public ?\DateTimeImmutable $offerExpiresAt,
         public ?bool $offerShared,
@@ -47,7 +45,7 @@ final readonly class WaitlistEntry
         public ?string $email,
         public ?int $offersMissed,
         public WaitlistPurchaseState|string|null $purchaseState,
-        public ?PricingLevelSummary $pricingLevel,
+        public ?Reference $pricingLevel,
     ) {}
 
     /**
@@ -62,11 +60,10 @@ final readonly class WaitlistEntry
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             quantity: Decode::asInt(Decode::field($data, 'quantity')),
             state: Decode::caseOrValue(WaitlistEntryState::class, Decode::asString(Decode::field($data, 'state'))),
-            person: ($data['person'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['person'] ?? null)),
+            person: ($data['person'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['person'] ?? null)),
             position: ($data['position'] ?? null) === null ? null : Decode::asInt($data['position'] ?? null),
             offerExpiresAt: ($data['offerExpiresAt'] ?? null) === null ? null : Decode::asMoment($data['offerExpiresAt'] ?? null),
             offerShared: ($data['offerShared'] ?? null) === null ? null : Decode::asBool($data['offerShared'] ?? null),
@@ -75,7 +72,7 @@ final readonly class WaitlistEntry
             email: ($data['email'] ?? null) === null ? null : Decode::asString($data['email'] ?? null),
             offersMissed: ($data['offersMissed'] ?? null) === null ? null : Decode::asInt($data['offersMissed'] ?? null),
             purchaseState: ($data['purchaseState'] ?? null) === null ? null : Decode::caseOrValue(WaitlistPurchaseState::class, Decode::asString($data['purchaseState'] ?? null)),
-            pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : PricingLevelSummary::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
+            pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
         );
     }
 
@@ -89,8 +86,7 @@ final readonly class WaitlistEntry
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['event'] = $this->event->toArray();
         $fields['quantity'] = $this->quantity;
         $fields['state'] = ($this->state instanceof WaitlistEntryState ? $this->state->value : $this->state);
         $fields['person'] = $this->person === null ? null : $this->person->toArray();

@@ -9,6 +9,7 @@ use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
@@ -25,6 +26,7 @@ use App\Support\Memberships\Money;
 #[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 #[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'expectedTotal' => ['amount' => 3500, 'currency' => 'USD']])]
+#[PartOf('itemPriceId', 'itemId')]
 final class TakeItemRequest extends ApiRequest
 {
     /** What the contract says of the amount the caller was shown. */

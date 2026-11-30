@@ -34,7 +34,7 @@ final readonly class WebsiteDirectoryListing implements PersonRecordAnswer
      * @param  ?WebsiteDirectoryAgeReason  $ageReason  Why their age keeps them out of the website directory, whatever they chose; null where it does not.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
+        #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $listed,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showPhoto,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $showCertifications,

@@ -44,10 +44,10 @@
                                         <td>
                                             <input class="form-check-input" type="checkbox" name="earnings[]" value="{{ $line->id }}" checked
                                                    form="pay-{{ $key }}" @disabled($boxesOff)
-                                                   aria-label="Pay {{ $line->event->title }}, {{ EarningWords::amount($line) }}" data-testid="payLine">
+                                                   aria-label="Pay {{ $line->event->name }}, {{ EarningWords::amount($line) }}" data-testid="payLine">
                                         </td>
                                     @endif
-                                    <td><a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->title }}</a></td>
+                                    <td><a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->name }}</a></td>
                                     <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                                     <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                                 </tr>

@@ -6,12 +6,14 @@ namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\JudgedAsPath;
 
 /**
  * The input of putting a guardian on a person's record (docs/design.md AGE-8): the guardian. Whether that
  * id names a person the caller may reach is the operation's to answer, as a person in the path is answered.
  */
 #[Describes('The guardian: an adult by a recorded date of birth.', field: 'guardianPersonId')]
+#[JudgedAsPath('guardianPersonId')]
 final class AddGuardianRequest extends ApiRequest
 {
     /** What a public id is. */

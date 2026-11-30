@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
-use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -43,9 +42,10 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * permission, reauthentication and scopes.
  *
  * It also holds a census of the operations about a person (R129, SEC-10, R255): an operation whose
- * controller is given a person, or a record of one person, for a parameter of its path names that person,
- * so a caller who may not see them is answered as for an id that names nobody. It passes only where the
- * operation says so ({@see CheckPermission::namingPerson()}, or an answer that is that person's record),
+ * controller is given a person for a parameter of its path names that person, so a caller who may not read
+ * them is answered as for an id that names nobody. A record of one person in a path is judged by its own
+ * permission, limits and relationships, as its list is, and names nobody by being one. It passes only where the
+ * operation says so ({@see CheckPermission::addressesPerson()}, or an answer that is that person's record),
  * where its permission is one no role and no key gives for another's record, only the relationship own,
  * or where it is in {@see self::notNamingPerson()} with its reason. Any other fails by name, so a
  * declaration of false is never passed because a row was written to match it.
@@ -136,7 +136,7 @@ final readonly class RouteWalk
             }
             $controllers[$controller] = true;
             if (! $this->namesItsPerson($operations, $route)) {
-                $findings[] = "{$where}: is given the person its path names and does not name them: it declares neither namingPerson nor an answer that is their record, and its permission is not one only the relationship own gives";
+                $findings[] = "{$where}: is given the person its path names and does not name them: it declares neither addressesPerson nor an answer that is their record, and its permission is not one only the relationship own gives";
             }
         }
 
@@ -744,8 +744,7 @@ final readonly class RouteWalk
     }
 
     /**
-     * Whether an operation passes the census: it is given no person, or no record of one person, by its
-     * path; or it names that person; or its permission reaches another's record by nothing but the
+     * Whether an operation passes the census: it is given no person by its path; or it names that person; or its permission reaches another's record by nothing but the
      * relationship own; or it is on the list with its reason. One that does not declare itself whole, or
      * has no single-action controller, is reported for that and passes here.
      *
@@ -772,7 +771,7 @@ final readonly class RouteWalk
         foreach ((new \ReflectionMethod($declared->controller, '__invoke'))->getParameters() as $parameter) {
             $type = $parameter->getType();
             if (in_array($parameter->getName(), $route->parameterNames(), true) && $type instanceof \ReflectionNamedType
-                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true))) {
+                && is_a($type->getName(), Person::class, true)) {
                 return false;
             }
         }

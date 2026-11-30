@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Requirements;
 
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementHolderType;
 use App\Enums\Requirements\RequirementType;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Certifications\Certification;
 use App\Models\Documents\Document;
 use App\Models\Requirements\Requirement;
@@ -60,12 +60,8 @@ final readonly class Requirements
         foreach ($sent as $index => $item) {
             $document = $item['documentId'] === null ? null : ($found[$item['documentId']] ?? null);
             if ($item['documentId'] !== null && $document === null) {
-                return new Refusal(
-                    RefusalCode::UnknownReference,
-                    'That names no agreement in use. Choose one from the list.',
-                    self::FIELD.' names a document that is not on record, need not be signed, or is retired.',
-                    [self::FIELD.".{$index}.documentId" => 'No agreement in use has this id.'],
-                );
+                // A document that need not be signed, or is retired, is answered as one not on record.
+                return ResolveInputIds::unknown(self::FIELD.".{$index}.documentId");
             }
             $requirements[] = new RequirementToSet($item['type'], $document, $item['accepts']);
         }

@@ -57,9 +57,9 @@ final readonly class BeginAuthenticatorSetUp
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $begun = $this->api->beginAuthenticatorSetUp($token->personId);
+        $begun = $this->api->beginAuthenticatorSetUp($token->person->id);
         if ($begun instanceof Refusal) {
-            return $this->outcome->refused($request, $begun, 'beginAuthenticatorSetUp', self::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $begun, 'beginAuthenticatorSetUp', self::FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return new Response($this->views->make('portal.secondFactors.setUp', [

@@ -141,7 +141,7 @@ final readonly class CertificationGrantsReport implements WholeReport
             new ReportColumn('month', 'Month', ReportColumnType::Text),
             new ReportColumn('certification', 'Certification', ReportColumnType::Text),
             new ReportColumn('method', 'Method', ReportColumnType::Text),
-            new ReportColumn('grantedBy', 'Granted by', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('grantedBy', 'Granted by', ReportColumnType::Text),
             new ReportColumn('grants', 'Grants', ReportColumnType::Integer, totaled: true),
         ];
     }
@@ -197,9 +197,9 @@ final readonly class CertificationGrantsReport implements WholeReport
      * A row tells no more of its granter than their name.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

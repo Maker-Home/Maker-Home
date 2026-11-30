@@ -49,7 +49,7 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
             return $found;
         }
         $checkers = $this->checks->checkersOf($found->items);
-        $keys = $this->keys->publicIdsOf(array_map(static fn (IdentityCheckRecord $check): ?int => $check->checked_by_integration_key_id, $found->items));
+        $keys = $this->keys->referencesOf(array_map(static fn (IdentityCheckRecord $check): ?int => $check->checked_by_integration_key_id, $found->items));
 
         return $found->withItems(array_map(static fn (IdentityCheckRecord $check): IdentityCheck => IdentityCheck::of(
             $check,

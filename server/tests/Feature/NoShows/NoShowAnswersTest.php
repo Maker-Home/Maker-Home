@@ -47,10 +47,10 @@ final class NoShowAnswersTest extends NoShowsTestCase
         [$admin, $deciding] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
         $read = $this->callOperationFromRead('POST', $path.'/excuseNoShow', ['reason' => 'Was in hospital that day.'], $deciding)->assertStatus(200);
 
-        $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name]])->assertJsonPath('noShow.counts', false);
+        $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name], 'excusedByIntegrationKey' => null])->assertJsonPath('noShow.counts', false);
         $this->assertIsString($read->json('noShow.excusedAt'));
         $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShow.counts', false)->assertJsonPath('noShow.step', null)
-            ->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => null]);
+            ->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name], 'excusedByIntegrationKey' => null]);
         $seen = $this->callOperation('GET', $path, headers: $other)->assertStatus(200)->assertJsonMissingPath('noShowExcuse')->assertJsonMissingPath('noShow.step');
         $this->assertIsString($seen->json('noShow.excusedAt'), 'They still see that it is a no-show, and that it was excused.');
 
@@ -87,7 +87,8 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $meeting = $this->meetings($class)[0];
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', null)
-            ->assertJsonPath('noShowWarning', ['registrationId' => $missed->public_id, 'eventId' => $class->public_id, 'eventTitle' => $this->app->make(EventRules::class)->of([$class])[$class->id]->title, 'endsOn' => $days->dayOf($meeting->ends_at)]);
+            ->assertJsonPath('noShowWarning.registrationId', $missed->public_id)->assertJsonPath('noShowWarning.event.id', $class->public_id)
+            ->assertJsonPath('noShowWarning.event.name', $this->app->make(EventRules::class)->of([$class])[$class->id]->title)->assertJsonPath('noShowWarning.endsOn', $days->dayOf($meeting->ends_at));
         $ends = CarbonImmutable::now()->addDays(30)->startOfSecond();
         $this->approved($person, $missed, CarbonImmutable::now()->subMinute(), $ends);
 

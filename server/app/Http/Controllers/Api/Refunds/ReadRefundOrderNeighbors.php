@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Refunds;
 use App\Http\Requests\Refunds\ReadRefundOrderNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\Ledger\PayerListSight;
 use App\Services\PaymentReports\RefundOrderList;
@@ -73,6 +73,6 @@ final readonly class ReadRefundOrderNeighbors
     {
         $view = $this->orders->view($order);
 
-        return PersonSummary::of($view->payer)->name.', '.LedgerAmounts::words(new Money($order->amount, $order->currency));
+        return Reference::of($view->payer)->name.', '.LedgerAmounts::words(new Money($order->amount, $order->currency));
     }
 }

@@ -112,7 +112,7 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
             new ReportColumn('company', 'Payment company', ReportColumnType::Text),
             new ReportColumn('companyReference', 'Reference', ReportColumnType::Text),
             new ReportColumn('payment', 'Payment', ReportColumnType::Text, VisibilityClass::Money),
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('ledgerAmount', 'On the ledger', ReportColumnType::Money, VisibilityClass::Money),
             new ReportColumn('reportedAmount', 'Reported', ReportColumnType::Money),
             new ReportColumn('possibleMatch', 'Possible match', ReportColumnType::Boolean),

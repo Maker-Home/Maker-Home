@@ -121,7 +121,7 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
     public function columns(): array
     {
         return [
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
             new ReportColumn('certification', 'Certification', ReportColumnType::Text),
             new ReportColumn('state', 'State', ReportColumnType::Text),
             new ReportColumn('validFrom', 'Valid from', ReportColumnType::Date),
@@ -192,9 +192,9 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
      * A row tells no more of its holder than their name, which the list asks alone.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

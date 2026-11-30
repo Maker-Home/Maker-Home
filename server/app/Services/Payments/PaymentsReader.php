@@ -93,7 +93,7 @@ final readonly class PaymentsReader
         $invoices = Invoice::query()->whereIn('id', array_values(array_unique($lines->pluck('invoice_id')->all())))->get()->keyBy('id');
         $methods = $this->methods->byKeys(array_map(static fn (Charge $charge): ?int => $charge->payment_method_id, $charges));
         $payments = $this->ledger->paymentsByReference(array_map(static fn (Charge $charge): string => $charge->public_id, $charges));
-        $keys = $this->keys->publicIdsOf(array_map(static fn (Charge $charge): ?int => $charge->ordered_by_integration_key_id, $charges));
+        $keys = $this->keys->referencesOf(array_map(static fn (Charge $charge): ?int => $charge->ordered_by_integration_key_id, $charges));
         $purchases = $this->purchasesOf(array_values(array_filter($charges, static fn (Charge $charge): bool => $charge->payment_method_id === null)));
 
         return array_map(function (Charge $charge) use ($people, $parts, $lines, $invoices, $methods, $payments, $keys, $purchases): ChargeView {

@@ -18,14 +18,14 @@ final readonly class PlaceAgeLine
      * @param  int|null  $untilAge  The first age past the band; null for the last band, which has no upper end.
      * @param  AgeLine|string  $line  The place's own line for the band; alone where it has none.
      * @param  AgeLine|string  $lineInForce  The strictest of its own line and of each area above it: not at all, then with a guardian, then alone. Derived.
-     * @param  AreaSummary|null  $lineInForceFrom  The area above whose line is in force, the nearest where two are equally strict; null where it is the place's own, or every line is alone. Derived.
+     * @param  Reference|null  $lineInForceFrom  The area above whose line is in force, the nearest where two are equally strict; null where it is the place's own, or every line is alone. Derived.
      */
     public function __construct(
         public int $fromAge,
         public ?int $untilAge,
         public AgeLine|string $line,
         public AgeLine|string $lineInForce,
-        public ?AreaSummary $lineInForceFrom,
+        public ?Reference $lineInForceFrom,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class PlaceAgeLine
             untilAge: (Decode::field($data, 'untilAge')) === null ? null : Decode::asInt(Decode::field($data, 'untilAge')),
             line: Decode::caseOrValue(AgeLine::class, Decode::asString(Decode::field($data, 'line'))),
             lineInForce: Decode::caseOrValue(AgeLine::class, Decode::asString(Decode::field($data, 'lineInForce'))),
-            lineInForceFrom: (Decode::field($data, 'lineInForceFrom')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'lineInForceFrom'))),
+            lineInForceFrom: (Decode::field($data, 'lineInForceFrom')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'lineInForceFrom'))),
         );
     }
 

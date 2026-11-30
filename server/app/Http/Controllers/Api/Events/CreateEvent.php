@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Events;
 
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Events\CreateEventRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
@@ -11,6 +12,7 @@ use App\Services\EventListings\EventListingChoices;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventReadAnswers;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -60,9 +62,12 @@ final readonly class CreateEvent
         if ($refused !== null) {
             return $refused;
         }
-        $event = $this->connections->connection()->transaction(function () use ($request, $choices): Event|Refusal {
-            $event = $this->book->create($request->facts(), $request->fromEventId(), $request->place(), $request->meetings(), $request->allowDoubleBooking());
-            $from = $request->fromEventId() === null ? null : $this->book->find($request->fromEventId());
+        $from = InputRecords::of($request)->one('fromEventId', Event::class);
+        if ($request->fromEventId() !== null && $from === null) {
+            return ResolveInputIds::unknown('fromEventId');
+        }
+        $event = $this->connections->connection()->transaction(function () use ($request, $choices, $from): Event|Refusal {
+            $event = $this->book->create($request->facts(), $from, $request->place(), $request->meetings(), $request->allowDoubleBooking());
             if ($event instanceof Event && $choices !== null) {
                 $this->choices->write($event, $choices);
             } elseif ($event instanceof Event && $from !== null) {

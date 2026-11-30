@@ -183,8 +183,7 @@ final class AdminSupportTest extends TestCase
     {
         return (new ScriptedApi)->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"rd3a780dfaab12c2c5deb32c9cb6ecb8b"',
-            'personId' => self::ME,
-            'personName' => 'Sample Person',
+            'person' => ['id' => self::ME, 'etag' => '"r14cbef4914d674cb79da93180264545f"', 'name' => 'Sample Person'],
             'signInAddress' => null,
             'permissionsHeld' => $held,
             'clientId' => null,

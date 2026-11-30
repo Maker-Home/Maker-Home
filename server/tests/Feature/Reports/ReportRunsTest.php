@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportPeriodType;
 use App\Jobs\Reports\RunHeavyReport;
@@ -277,7 +276,7 @@ final class ReportRunsTest extends ReportsTestCase
     {
         $person = $this->people->person();
         $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, VisibilityClass::Name->seenWith(), Permission::ReportsReportRunExportPersonalData]);
+        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $without)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $without)->json('items'), 'key'));

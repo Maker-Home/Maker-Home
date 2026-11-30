@@ -8,7 +8,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\Guardian;
 use App\ApiClient\Person;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
 
@@ -41,7 +41,7 @@ final class Relationships
         }
         $relationships = [];
         $household = $person->household;
-        if ($household !== null && ($household->payer->id === $viewerId || array_any($household->people, static fn (PersonSummary $member): bool => $member->id === $viewerId))) {
+        if ($household !== null && ($household->payer->id === $viewerId || array_any($household->people, static fn (Reference $member): bool => $member->id === $viewerId))) {
             $relationships[] = $caller->householdRelationship($household->payer->id);
         }
         if (array_any($person->guardians ?? [], static fn (Guardian $guardian): bool => $guardian->id === $viewerId)) {

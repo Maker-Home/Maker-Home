@@ -74,7 +74,7 @@ final readonly class SendReauthenticationLink
         if (! $token instanceof CurrentToken) {
             return $this->forms->back($request, $this->forms->shown($token ?? PortalRefusals::unreadable(), 'readCurrentToken'), $form, $backTo);
         }
-        $reauthentication = $this->forms->begin($operationId, $token->personId);
+        $reauthentication = $this->forms->begin($operationId, $token->person->id);
         if ($reauthentication instanceof Refusal) {
             return $this->forms->back($request, $this->forms->shown($reauthentication, 'beginReauthentication'), $form, $backTo);
         }
@@ -83,7 +83,7 @@ final readonly class SendReauthenticationLink
             return $this->forms->back($request, $this->forms->shown($sent, 'sendReauthenticationLink'), $form, $backTo);
         }
         $pagePath = $this->urls->route($routeName, [], false);
-        $this->reauthentications->pageWaitsForLink($reauthentication, $operationId, ['personId' => $token->personId], $pagePath);
+        $this->reauthentications->pageWaitsForLink($reauthentication, $operationId, ['personId' => $token->person->id], $pagePath);
 
         return $this->forms->done($backTo, 'We emailed you a link. Open it in this browser and press Confirm. This page then opens again, and you can make your change.');
     }

@@ -68,10 +68,10 @@ final class KeyBroadcastTest extends BroadcastsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'broadcasts', $broadcast->id, 'ordered', $this->people->person()->id);
         [, $seeing] = $this->signedIn([...self::ADMIN, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn(self::ADMIN);
-        $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('sendOrderedByIntegrationKeyId', $made->key->public_id);
-        $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('sendOrderedByIntegrationKeyId');
+        $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('sendOrderedByIntegrationKey.id', $made->key->public_id);
+        $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $unseeing)->assertStatus(200)->assertJsonPath('sendOrderedByIntegrationKey.id', $made->key->public_id);
 
-        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $seeing)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendOrderedByIntegrationKeyId', null);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $seeing)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendOrderedByIntegrationKey', null);
 
         $canceled = $this->broadcast($broadcast->public_id);
         $this->assertSame([null, null], [$canceled->ordered_by_person_id, $canceled->ordered_by_integration_key_id], 'A canceled send names nobody as its orderer.');

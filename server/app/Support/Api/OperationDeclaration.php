@@ -38,10 +38,11 @@ final readonly class OperationDeclaration
      * @param  ?int  $answerStatus  The status of its answer, when it is not 200 with a body or 204 without.
      * @param  bool  $ownRecordsOnly  Whether it acts only on the caller's own records, so a path that names
      *                                no record is not asked about every record.
-     * @param  bool  $namesPathPerson  Whether its answer is about the person its path names, so a caller
-     *                                 who may not see that person's name is refused at the records (R129).
-     * @param  list<VisibilityClass>  $pathPersonClasses  What a caller must see of that person to be
-     *                                                    answered at all; none where it names no person.
+     * @param  bool  $namesPathPerson  Whether it addresses the person its path names, so a caller who does not
+     *                                 reach that person is refused at the records (R129), or asks private classes
+     *                                 of the person a record of its path belongs to.
+     * @param  list<VisibilityClass>  $pathPersonClasses  The private classes a caller must see of that person to
+     *                                                    be answered at all; none where it asks none.
      * @param  bool  $firstParty  Whether only a first-party frontend's marked key may call it, so it is
      *                            refused to any other caller as missing `system.signIn.pass` (API-13).
      * @param  bool  $keepsOwnTransactions  Whether the layer opens no transaction around its code, which
@@ -115,12 +116,13 @@ final readonly class OperationDeclaration
     ) {}
 
     /**
-     * The same declarations for an operation about the person a record names, given only to a caller who may see
-     * that person's name (R129), as a path that names a person is declared: for a person an id of its body names.
+     * The same declarations for an operation that addresses the person a record names, given only to a caller who
+     * reaches that person as the list of people does (R129), as a path that names a person is declared: for a
+     * person an id of its body names.
      */
     public function asAboutPerson(): self
     {
-        return clone ($this, ['namesPathPerson' => true, 'pathPersonClasses' => [VisibilityClass::Name]]);
+        return clone ($this, ['namesPathPerson' => true, 'pathPersonClasses' => []]);
     }
 
     /**

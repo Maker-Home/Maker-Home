@@ -76,7 +76,7 @@ final class ReadRecurringItemNeighborsTest extends RecurringItemsTestCase
         $this->assertSame([$held[0], null, null, false], [$kept->json('previous.id'), $kept->json('next.id'), $kept->json('place'), $kept->json('inList')], 'A holding the filters do not keep holds its place among those they keep.');
     }
 
-    public function test_every_caller_the_list_refuses_is_refused_as_it_refuses_them_and_a_caller_given_rows_left_out_is_refused_for_the_names(): void
+    public function test_every_caller_the_list_refuses_is_refused_as_it_refuses_them_and_a_caller_who_sees_every_holders_account_steps_through_it(): void
     {
         [$item, $held, $holders] = $this->heldItem();
         $ofItem = '/api/v1/recurringItems?itemId='.$item->public_id;
@@ -120,20 +120,18 @@ final class ReadRecurringItemNeighborsTest extends RecurringItemsTestCase
         [, $unnamed] = $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersMembershipView], person: $holders[2]);
         $this->callOperation('GET', $ofItem, headers: $unnamed)->assertStatus(200);
         foreach (['?itemId='.$item->public_id, ''] as $query) {
-            $this->neighborsOf($held[2], $query, $unnamed)->assertStatus(403)
-                ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view')
-                ->assertJsonPath('error.message', 'You do not have permission to do that.');
+            $this->neighborsOf($held[2], $query, $unnamed)->assertStatus(200)->assertJsonPath('inList', true);
         }
     }
 
-    public function test_an_unknown_item_is_refused_as_the_list_refuses_it_an_unknown_id_is_not_found_and_the_page_is_refused(): void
+    public function test_an_unknown_item_keeps_the_holding_out_of_the_list_an_unknown_id_is_not_found_and_the_page_is_refused(): void
     {
         [, $held] = $this->heldItem();
         [, $as] = $this->signedIn(self::EVERY_HOLDER);
         $unknownItem = '?itemId='.$this->unknownId()->value;
-        $listed = $this->callOperation('GET', '/api/v1/recurringItems'.$unknownItem, headers: $as)->assertStatus(422);
+        $this->callOperation('GET', '/api/v1/recurringItems'.$unknownItem, headers: $as)->assertStatus(200)->assertJsonPath('items', []);
 
-        $this->assertSame($listed->json('error'), $this->neighborsOf($held[0], $unknownItem, $as)->assertStatus(422)->json('error'));
+        $this->neighborsOf($held[0], $unknownItem, $as)->assertStatus(200)->assertJsonPath('inList', false);
         $this->neighborsOf($this->unknownId()->value, '', $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'undeclared' => '1', 'state' => 'sideways'] as $field => $value) {
             $this->neighborsOf($held[0], "?{$field}={$value}", $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);

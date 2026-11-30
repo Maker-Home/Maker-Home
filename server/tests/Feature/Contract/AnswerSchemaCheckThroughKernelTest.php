@@ -66,14 +66,14 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
 
     public function test_a_persons_record_as_the_layer_writes_it_is_its_schema(): void
     {
-        $this->permissions->see($this->memberId, $this->sample->id, VisibilityClass::Name, VisibilityClass::Age, VisibilityClass::Admin);
+        $this->permissions->see($this->memberId, $this->sample->id, VisibilityClass::Age, VisibilityClass::Admin);
 
         $this->assertSame([], $this->problemsOf($this->callOperation('GET', $this->path(), headers: $this->headers())->assertStatus(200)));
     }
 
     public function test_a_success_with_a_status_of_its_own_is_its_schema(): void
     {
-        $this->permissions->see($this->memberId, $this->sample->id, VisibilityClass::Name);
+        $this->permissions->see($this->memberId, $this->sample->id);
 
         $this->assertSame([], $this->problemsOf($this->callOperation('POST', $this->path().'/changes', ['name' => 'New Name'], $this->headers())->assertStatus(201)));
     }

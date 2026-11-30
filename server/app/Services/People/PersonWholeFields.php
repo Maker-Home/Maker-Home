@@ -26,7 +26,7 @@ use App\Support\People\PersonWhole;
  * Works out what a person's own read says of them beyond a row of a list (docs/design.md R581, R585,
  * PRM-15), for one caller: each whole field only where the caller sees its visibility class of the
  * person, as the one permission function says, so a field the caller may not see is never read. Their
- * values of the organization's fields are of the classes name, profile and admin; the household and the
+ * values of the organization's fields are of the classes profile and admin; the household and the
  * memberships not ended and the warning for a missed class not acknowledged (EVT-21), of the class account; the roles held now, of the class roles; and the balance,
  * of the class money, which is worked out only for a caller who sees it (D187). Each is read in a fixed
  * number of statements, none of them a call to an outside system.
@@ -34,7 +34,7 @@ use App\Support\People\PersonWhole;
 final readonly class PersonWholeFields
 {
     /** The classes of the values of the organization's fields. */
-    private const array PROFILE_CLASSES = [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Admin];
+    private const array PROFILE_CLASSES = [VisibilityClass::Profile, VisibilityClass::Admin];
 
     /**
      * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.

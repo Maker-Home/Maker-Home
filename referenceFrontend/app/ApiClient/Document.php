@@ -30,8 +30,8 @@ final readonly class Document
      * @param  DocumentBodyFormat|string|null  $bodyFormat  How its body is drawn: as Markdown, with the marks of a page, exactly as typed, `pdf`, given as a PDF with an empty body, or `link`, a link with an empty body. Given by the read alone.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone.
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
-     * @param  list<CourseSummary>|null  $courses  The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone.
-     * @param  list<CertificationSummary>|null  $certifications  The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone.
+     * @param  list<Reference>|null  $courses  The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone.
+     * @param  list<Reference>|null  $certifications  The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone.
      */
     public function __construct(
         public string $id,
@@ -80,8 +80,8 @@ final readonly class Document
             bodyFormat: ($data['bodyFormat'] ?? null) === null ? null : Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString($data['bodyFormat'] ?? null)),
             pdf: ($data['pdf'] ?? null) === null ? null : DocumentVersionPdf::fromArray(Decode::asObject($data['pdf'] ?? null)),
             files: ($data['files'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentFile => DocumentFile::fromArray(Decode::asObject($item)), Decode::asList($data['files'] ?? null)),
-            courses: ($data['courses'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseSummary => CourseSummary::fromArray(Decode::asObject($item)), Decode::asList($data['courses'] ?? null)),
-            certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
+            courses: ($data['courses'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['courses'] ?? null)),
+            certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
         );
     }
 
@@ -109,8 +109,8 @@ final readonly class Document
         $fields['bodyFormat'] = $this->bodyFormat === null ? null : ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['pdf'] = $this->pdf === null ? null : $this->pdf->toArray();
         $fields['files'] = $this->files === null ? null : array_map(static fn (DocumentFile $item): array => $item->toArray(), $this->files);
-        $fields['courses'] = $this->courses === null ? null : array_map(static fn (CourseSummary $item): array => $item->toArray(), $this->courses);
-        $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->certifications);
+        $fields['courses'] = $this->courses === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->courses);
+        $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
 
         return $fields;
     }

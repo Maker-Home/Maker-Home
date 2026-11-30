@@ -61,7 +61,7 @@ Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke']
 // to a caller who sees every payer's money and name; one whose payer the caller may not be given is refused,
 // as an id that names nothing is (ADM-1, R129).
 Route::get('/refundOrders/{refundOrderId}/neighbors', [ReadRefundOrderNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'refundOrder', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'refundOrder', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

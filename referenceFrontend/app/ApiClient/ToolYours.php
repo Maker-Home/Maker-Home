@@ -18,7 +18,7 @@ final readonly class ToolYours
      * @param  AccessNotice|string|null  $notice  What an allowed answer also tells, such as a certification that expires soon; null for nothing, and for a refusal.
      * @param  list<AccessReason|string>  $reasons  Every reason it is refused, in the order the decision checks them, the one a reader shows first; empty when allowed.
      * @param  list<MissingCertification>  $missing  What lacks of the certifications it asks for, one for each certification reason, in their order; empty when none lacks.
-     * @param  list<MissingAgreement>  $missingAgreements  Each agreement the place requires that the caller is not current in, in the place's order; empty when none.
+     * @param  list<Reference>  $missingAgreements  Each agreement the place requires that the caller is not current in, by its title at its current version, in the place's order; empty when none.
      */
     public function __construct(
         public bool $allowed,
@@ -42,7 +42,7 @@ final readonly class ToolYours
             notice: (Decode::field($data, 'notice')) === null ? null : Decode::caseOrValue(AccessNotice::class, Decode::asString(Decode::field($data, 'notice'))),
             reasons: array_map(static fn (mixed $item): AccessReason|string => Decode::caseOrValue(AccessReason::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'reasons'))),
             missing: array_map(static fn (mixed $item): MissingCertification => MissingCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'missing'))),
-            missingAgreements: array_map(static fn (mixed $item): MissingAgreement => MissingAgreement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'missingAgreements'))),
+            missingAgreements: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'missingAgreements'))),
         );
     }
 
@@ -58,7 +58,7 @@ final readonly class ToolYours
         $fields['notice'] = $this->notice === null ? null : ($this->notice instanceof AccessNotice ? $this->notice->value : $this->notice);
         $fields['reasons'] = array_map(static fn (AccessReason|string $item): string => ($item instanceof AccessReason ? $item->value : $item), $this->reasons);
         $fields['missing'] = array_map(static fn (MissingCertification $item): array => $item->toArray(), $this->missing);
-        $fields['missingAgreements'] = array_map(static fn (MissingAgreement $item): array => $item->toArray(), $this->missingAgreements);
+        $fields['missingAgreements'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->missingAgreements);
 
         return $fields;
     }

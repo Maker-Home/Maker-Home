@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\InstructorPay;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -24,7 +23,7 @@ final readonly class InstructorPayment
 {
     /**
      * @param  PublicId  $id  The payment's id.
-     * @param  EarningInstructor  $instructor  Whom it was paid to.
+     * @param  Reference  $instructor  Whom it was paid to.
      * @param  LedgerOutsideMethod  $method  How it was paid.
      * @param  ?string  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
@@ -32,13 +31,13 @@ final readonly class InstructorPayment
      * @param  Money  $amount  The total of its lines, above nothing: a line below nothing is netted against the others. Derived.
      * @param  list<InstructorEarning>  $earnings  The lines it covers, the oldest first.
      * @param  \DateTimeInterface  $recordedAt  When it was recorded.
-     * @param  ?PersonSummary  $recordedBy  The person who recorded it; null where the caller may not see their name, and where a key did.
-     * @param  ?PublicId  $recordedByIntegrationKeyId  The integration key that recorded it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $recordedBy  The person who recorded it; null to a caller not signed in, and where a key did.
+     * @param  ?Reference  $recordedByIntegrationKey  The integration key that recorded it, where a key did; null where a person did.
      * @param  ?InstructorPaymentVoid  $void  Its void, where it was recorded by mistake and voided; null while it stands.
      */
     public function __construct(
         public PublicId $id,
-        public EarningInstructor $instructor,
+        #[References('person')] public Reference $instructor,
         public LedgerOutsideMethod $method,
         public ?string $reference,
         #[Format(StringFormat::Date)] public string $paidOn,
@@ -46,8 +45,8 @@ final readonly class InstructorPayment
         #[Derived] public Money $amount,
         public array $earnings,
         public \DateTimeInterface $recordedAt,
-        public ?PersonSummary $recordedBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $recordedByIntegrationKeyId,
+        #[References('person')] public ?Reference $recordedBy,
+        #[References('integrationKey')] public ?Reference $recordedByIntegrationKey,
         public ?InstructorPaymentVoid $void,
     ) {}
 }

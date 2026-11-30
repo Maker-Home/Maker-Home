@@ -67,8 +67,7 @@ use App\Support\Reports\ReportRowValues;
  * in the same statements, however many.
  *
  * A row is about the person who holds the role and tells their name and their roles, so it holds personal
- * data: a person whose name the caller may not see is in no row, stopped or counting, and the engine
- * asks it of each. The list
+ * data. The list
  * names every holder, so the report is run only by a caller who holds the permission that views roles
  * for every record ({@see WholeReport}), as the list asks. It stores nothing.
  */
@@ -169,7 +168,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     public function columns(): array
     {
         return [
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
             new ReportColumn('source', 'Source', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('role', 'Role', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('certification', 'Certification', ReportColumnType::Text, VisibilityClass::Roles),
@@ -250,9 +249,9 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * A row tells its person's name by being there.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

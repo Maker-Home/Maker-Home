@@ -228,7 +228,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertNotContains($made['id'], $this->outliving(), 'It leaves the list once its maker holds it all again.');
     }
 
-    public function test_a_key_whose_maker_was_merged_is_judged_by_the_person_kept_and_names_them_to_a_caller_who_may_see_names(): void
+    public function test_a_key_whose_maker_was_merged_is_judged_by_the_person_kept_and_names_them_to_every_reader(): void
     {
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
@@ -239,7 +239,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
         $this->assertKeyReaches($made['key'], true);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
-            ->assertStatus(200)->assertJsonPath('madeBy', null);
+            ->assertStatus(200)->assertJsonPath('madeBy', ['id' => $kept->public_id, 'name' => $kept->display_name]);
         $viewer = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $viewer['headers'])
             ->assertStatus(200)->assertJsonPath('madeBy', ['id' => $kept->public_id, 'name' => $kept->display_name]);

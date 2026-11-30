@@ -68,7 +68,7 @@ Route::get('/importRuns/{importRunId}/unplacedRecords', [ListUnplacedRecords::cl
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

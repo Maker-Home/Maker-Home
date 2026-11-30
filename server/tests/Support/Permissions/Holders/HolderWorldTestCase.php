@@ -105,6 +105,9 @@ abstract class HolderWorldTestCase extends ApiTestCase
     /** @var array<string, mixed> The error of the refusal the last call was answered, decoded; empty after an answer of success. */
     private array $lastError = [];
 
+    /** @var array<array-key, mixed> The whole answer the last call was given, decoded; empty where it was none. */
+    private array $lastAnswer = [];
+
     /**
      * The world needs the run's database, wherever the test that extends it stands.
      */
@@ -277,14 +280,38 @@ abstract class HolderWorldTestCase extends ApiTestCase
      * @param  string  $token  The caller's token.
      * @param  array<string, string>  $values  The path's values.
      * @param  ?\Closure(): string  $swap  Gives, inside the call's transaction, the token the call is made with instead, such as a link's.
+     * @param  list<string>  $leaveOut  The headers the call is made without, though a client sends them: `Idempotency-Key`, `If-Match`, `Authorization`.
      * @return array{answer: string, error: array<string, mixed>}
      */
-    protected function answerAs(HolderAsker $asker, string $token, array $values, ?\Closure $swap = null): array
+    protected function answerAs(HolderAsker $asker, string $token, array $values, ?\Closure $swap = null, array $leaveOut = []): array
     {
         $this->askerPath = $asker->path;
-        $answer = $this->cell($asker, $values, $token, $swap);
+        $answer = $this->cell($asker, $values, $token, $swap, $leaveOut);
 
         return ['answer' => $answer, 'error' => $this->lastError];
+    }
+
+    /**
+     * The whole answer the last call made by {@see self::answerAs()} was given, decoded; empty where it was none.
+     *
+     * @return array<array-key, mixed>
+     */
+    protected function lastAnswer(): array
+    {
+        return $this->lastAnswer;
+    }
+
+    /**
+     * Whether a reauthentication counts for every call made after, as it does for the world's callers unless a test
+     * says otherwise.
+     *
+     * @param  bool  $given  Whether it counts.
+     */
+    protected function reauthenticationsGiven(bool $given): void
+    {
+        $reauthentications = new ScriptedReauthentications;
+        $reauthentications->given = $given;
+        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
     }
 
     /**
@@ -456,10 +483,12 @@ abstract class HolderWorldTestCase extends ApiTestCase
      * @param  array<string, string>  $values  The path's values.
      * @param  string  $token  The caller's token.
      * @param  ?\Closure(): string  $swap  Gives, inside the call's transaction, the token the call is made with instead.
+     * @param  list<string>  $leaveOut  The headers the call is made without.
      */
-    private function cell(HolderAsker $asker, array $values, string $token, ?\Closure $swap = null): string
+    private function cell(HolderAsker $asker, array $values, string $token, ?\Closure $swap = null, array $leaveOut = []): string
     {
         $this->lastError = [];
+        $this->lastAnswer = [];
         $body = $asker->body === null ? null : $this->filled($asker->body, $values);
         $query = (string) ($body[self::QUERY] ?? '');
         $values = [...$values, ...(array) ($body[self::PATH] ?? [])];
@@ -493,11 +522,15 @@ abstract class HolderWorldTestCase extends ApiTestCase
             if ($swap !== null) {
                 $headers['Authorization'] = 'Bearer '.$swap();
             }
+            foreach ($leaveOut as $header) {
+                unset($headers[$header]);
+            }
             $this->forgetBetweenCalls();
             $type = $binary !== null ? 'application/octet-stream' : ($body === null ? null : 'application/json');
             $response = $this->call($asker->method, $uri, [], [], [], $this->transformHeadersToServerVars($type === null ? $headers : [...$headers, 'Content-Type' => $type]), $binary ?? ($body === null ? '' : json_encode((object) $body, JSON_THROW_ON_ERROR)));
             $status = $response->getStatusCode();
             $answer = json_decode((string) $response->getContent(), true);
+            $this->lastAnswer = is_array($answer) ? $answer : [];
             if ($status >= 400) {
                 $this->lastError = is_array($answer) && is_array($answer['error'] ?? null) ? $answer['error'] : [];
                 $code = is_array($answer) ? ($answer['error']['code'] ?? null) : null;

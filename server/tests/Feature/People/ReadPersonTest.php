@@ -33,7 +33,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     private const array OWN_FIELDS = [
         'id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
         'inChargeElsewhere', 'importedAt', 'hasPhoto', 'photoKeptAt', 'useGravatar', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'privatePhoto', 'householdId', 'suspended', 'standing',
-        'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance', 'courseFields',
+        'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'untiedChatAccounts', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance', 'courseFields',
     ];
 
     public function test_a_member_reads_their_own_record_with_the_fields_of_their_classes(): void
@@ -45,7 +45,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame(self::OWN_FIELDS, array_keys((array) $response->json()));
         $this->assertSame([$person->display_name, $person->legal_name], [$response->json('displayName'), $response->json('legalName')]);
         $this->assertSame($person->date_of_birth, $response->json('dateOfBirth'));
-        $this->assertSame(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags($response->json('contactPoints.0')));
+        $this->assertSame(['channel' => 'email', 'plugin' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags($response->json('contactPoints.0')));
         $this->assertSame(['name' => $person->emergency_contact_name, 'phone' => $person->emergency_contact_phone, 'relationship' => 'Friend'], ApiTestCase::withoutTags($response->json('emergencyContact')));
         $this->assertNull($response->json('signInAddress'));
         $this->assertFalse($response->json('suspended'));
@@ -106,9 +106,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $byPayer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
         $byAdult = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
 
-        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byPayer->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byPayer->json()));
         $this->assertSame($household->public_id, $byPayer->json('householdId'));
-        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byAdult->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byAdult->json()));
     }
 
     public function test_a_guardian_reads_their_child_s_profile_and_stops_on_the_child_s_eighteenth_birthday(): void
@@ -120,7 +120,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 
         $this->travelTo($birthday->subDay());
         $child = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'hasPhoto', 'photoKeptAt', 'useGravatar', 'nameFields', 'profileFields', 'mayBeTexted', 'courseFields'], array_keys((array) $child->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'hasPhoto', 'photoKeptAt', 'useGravatar', 'profileFields', 'mayBeTexted', 'courseFields'], array_keys((array) $child->json()));
         $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]], ApiTestCase::withoutTags($child->json('guardians')));
 
         $this->travelTo($birthday);
@@ -138,7 +138,6 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($minor))->assertStatus(403);
         $secondGuardian = $this->person(45);
         $this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->add($secondGuardian, $minor));
-        $this->assertSame([$guardian->public_id], $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($guardian))->json('guardians.*.id'), 'A guardian names no other guardian they share nothing with.');
         $this->assertEqualsCanonicalizing([$guardian->public_id, $secondGuardian->public_id], $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))->json('guardians.*.id'));
     }
 

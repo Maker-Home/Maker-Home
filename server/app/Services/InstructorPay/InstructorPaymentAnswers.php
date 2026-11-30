@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Http\Resources\InstructorPay\EarningInstructor;
 use App\Http\Resources\InstructorPay\InstructorEarning as EarningAnswer;
 use App\Http\Resources\InstructorPay\InstructorPayment as Answer;
 use App\Http\Resources\InstructorPay\InstructorPaymentDue;
 use App\Http\Resources\InstructorPay\InstructorPaymentVoid as VoidAnswer;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorPayment;
 use App\Models\InstructorPay\InstructorPaymentLine;
@@ -91,7 +90,7 @@ final readonly class InstructorPaymentAnswers
         foreach (Person::query()->whereKey(array_values(array_unique(array_filter($personKeys, static fn (?int $key): bool => $key !== null))))->get()->all() as $person) {
             $people[$person->id] = $person;
         }
-        $keyIds = $this->keys->publicIdsOf($keyKeys);
+        $keyIds = $this->keys->referencesOf($keyKeys);
 
         return array_map(static function (InstructorPayment $payment) use ($byPayment, $voids, $people, $keyIds): Answer {
             $covered = $byPayment[$payment->id] ?? throw new \LogicException('A payment to an instructor always covers a line.');
@@ -102,7 +101,7 @@ final readonly class InstructorPaymentAnswers
 
             return new Answer(
                 $payment->publicId(),
-                EarningInstructor::of($instructor),
+                Reference::of($instructor),
                 $payment->method,
                 $payment->reference,
                 $payment->paid_on,
@@ -110,12 +109,12 @@ final readonly class InstructorPaymentAnswers
                 Money::of(self::totalOf(array_map(static fn (array $one): InstructorEarning => $one['line'], $covered))),
                 array_map(static fn (array $one): EarningAnswer => $one['answer'], $covered),
                 $payment->created_at,
-                $recordedBy === null ? null : PersonSummary::of($recordedBy),
+                $recordedBy === null ? null : Reference::of($recordedBy),
                 $payment->recorded_by_integration_key_id === null ? null : ($keyIds[$payment->recorded_by_integration_key_id] ?? null),
                 $void === null ? null : new VoidAnswer(
                     $void->reason,
                     $void->created_at,
-                    $voidedBy === null ? null : PersonSummary::of($voidedBy),
+                    $voidedBy === null ? null : Reference::of($voidedBy),
                     $void->voided_by_integration_key_id === null ? null : ($keyIds[$void->voided_by_integration_key_id] ?? null),
                 ),
             );
@@ -151,7 +150,7 @@ final readonly class InstructorPaymentAnswers
             $person = $people[$first->person_id] ?? throw new \LogicException('An instructor of a line of earnings is never removed.');
             $total = self::totalOf(array_map(static fn (array $one): InstructorEarning => $one['line'], $group));
             $items[] = ['person' => $person, 'currency' => $first->currency, 'due' => new InstructorPaymentDue(
-                EarningInstructor::of($person),
+                Reference::of($person),
                 Money::of($total),
                 $total->amount > 0,
                 array_map(static fn (array $one): EarningAnswer => $one['answer'], $group),

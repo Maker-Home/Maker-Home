@@ -61,7 +61,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->recordPayment($invoice, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('recordedByPersonId', null)->assertJsonPath('recordedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('recordedByPersonId', null)->assertJsonPath('recordedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($first->json('id'), $this->recordPayment($invoice, $headers)->assertStatus(201)->json('id'), 'The repeat answers the first.');
 
         $payment = $this->stored(Payment::class)->where('payer_person_id', $invoice->payer_person_id)->sole();
@@ -71,7 +71,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'payments', $payment->id, 'recorded', $this->people->person()->id);
         [, $unseeing] = $this->signedIn(self::RECORDS);
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('recordedByPersonId', null)->assertJsonMissingPath('recordedByIntegrationKeyId');
+            ->assertJsonPath('recordedByPersonId', null)->assertJsonPath('recordedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_records_an_outside_refund_once_and_the_refund_names_the_key(): void
@@ -97,7 +97,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->raise($payer, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('raisedByPersonId', null)->assertJsonPath('raisedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('raisedByPersonId', null)->assertJsonPath('raisedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($first->json('id'), $this->raise($payer, $headers)->assertStatus(201)->json('id'), 'The repeat answers the first.');
 
         $invoice = $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->sole();
@@ -106,7 +106,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'invoices', $invoice->id, 'raised', $this->people->person()->id);
         [, $unseeing] = $this->signedIn(self::RAISES);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('raisedByPersonId', null)->assertJsonMissingPath('raisedByIntegrationKeyId');
+            ->assertJsonPath('raisedByPersonId', null)->assertJsonPath('raisedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_written(): void

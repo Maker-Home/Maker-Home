@@ -56,9 +56,9 @@ final readonly class MakeRecoveryCodes
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $made = $this->api->makeRecoveryCodes($token->personId);
+        $made = $this->api->makeRecoveryCodes($token->person->id);
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'makeRecoveryCodes', self::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $made, 'makeRecoveryCodes', self::FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return new Response($this->views->make('portal.secondFactors.codes', [

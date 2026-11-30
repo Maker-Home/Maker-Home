@@ -343,14 +343,14 @@ final readonly class HardwareWords
     }
 
     /**
-     * Who uploaded a release, in words: the person's name, "An API key" where a key did, or Unknown where
+     * Who uploaded a release, in words: the person's name, the integration key's name where a key did, or Unknown where
      * the person is gone or the caller may not see their name.
      *
      * @param  HardwareRelease  $release  The release.
      */
     public static function uploadedBy(HardwareRelease $release): string
     {
-        return $release->uploadedBy->name ?? ($release->uploadedByIntegrationKeyId !== null ? 'An API key' : 'Unknown');
+        return $release->uploadedBy->name ?? $release->uploadedByIntegrationKey->name ?? 'Unknown';
     }
 
     /**
@@ -408,7 +408,7 @@ final readonly class HardwareWords
         }
         $until = 'Unlocked until '.\DateTimeImmutable::createFromInterface($hardware->unlockedUntil)->setTimezone($zone)->format(self::TIME);
         $by = match (true) {
-            $hardware->unlockedFor !== null => ' for '.$hardware->unlockedFor->title,
+            $hardware->unlockedFor !== null => ' for '.$hardware->unlockedFor->name,
             $hardware->unlock?->startedBy !== null => ' by '.$hardware->unlock->startedBy->name,
             $hardware->unlock !== null => ' by an admin',
             default => '',

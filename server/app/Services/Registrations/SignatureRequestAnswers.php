@@ -7,12 +7,12 @@ namespace App\Services\Registrations;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Registrations\SignatureRequestStatus;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
 use App\Http\Resources\Registrations\SignatureRequestEvent;
 use App\Http\Resources\Registrations\SignatureRequestPlace;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -114,7 +114,7 @@ final readonly class SignatureRequestAnswers
         }
         $personKeys = [...array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
-        $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
+        $keys = $this->keys->referencesOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $agreements = Document::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->document_id, $requests))))->get()->keyBy('id')->all();
         $current = $this->agreementBook->currentVersions(array_values($agreements));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
@@ -142,7 +142,7 @@ final readonly class SignatureRequestAnswers
                 $secret,
                 null,
                 $request->delivery,
-                $maker === null ? null : PersonSummary::of($maker),
+                $maker === null ? null : Reference::of($maker),
                 $request->created_at,
                 $request->sent_to_address === null ? null : MaskedEmail::of($request->sent_to_address),
                 $request->address_typed,
@@ -175,7 +175,7 @@ final readonly class SignatureRequestAnswers
         $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
-        $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
+        $keys = $this->keys->referencesOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $titles = [];
         $toSign = [];
@@ -223,7 +223,7 @@ final readonly class SignatureRequestAnswers
                 $secret,
                 $checkIn->publicId(),
                 $request->delivery,
-                $maker === null ? null : PersonSummary::of($maker),
+                $maker === null ? null : Reference::of($maker),
                 $request->created_at,
                 $request->sent_to_address === null ? null : MaskedEmail::of($request->sent_to_address),
                 $request->address_typed,

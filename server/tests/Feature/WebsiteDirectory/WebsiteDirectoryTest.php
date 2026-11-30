@@ -55,7 +55,7 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         [$listed] = $this->member();
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $hidden = $this->field(ProfileFieldVisibility::Profile);
-        $notOffered = $this->field(ProfileFieldVisibility::Name, inWebsiteDirectory: false);
+        $notOffered = $this->field(ProfileFieldVisibility::Profile, inWebsiteDirectory: false);
         $this->setValue($listed, $skills, 'Laser cutting');
         $this->setValue($listed, $hidden, 'Kept to myself');
         $this->setValue($listed, $notOffered, 'Not for the website directory');

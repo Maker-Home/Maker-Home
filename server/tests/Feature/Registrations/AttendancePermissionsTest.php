@@ -101,36 +101,21 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->assertSame($first->event_id, $event->id);
     }
 
-    public function test_a_caller_who_does_not_teach_the_class_is_given_only_the_people_whose_names_they_may_see_and_one_who_teaches_it_every_one(): void
+    public function test_a_caller_who_does_not_teach_the_class_and_holds_the_permissions_is_given_every_registration_and_takes_attendance(): void
     {
         [$event, $teacher] = $this->taughtClass();
         $this->travelTo($this->meetings($event)[0]->starts_at);
         $operations = $this->operations($event);
-        [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
-        $checkIns = $this->stored(EventCheckIn::class)->count();
-        $unknown = $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/noShows/'.$this->meetings($event)[0]->public_id, headers: $blind)->assertStatus(403);
-
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
-        foreach ($operations as $name => [$call]) {
-            if (str_starts_with($name, 'list')) {
-                continue;
-            }
-            $answer = $call($blind);
-            if ($name === 'checkInRegistration') {
-                $this->answered($answer, 422, $name)->assertJsonPath('error.fields', ['eventRegistrationId' => 'It names no registration on record.']);
-
-                continue;
-            }
-            $this->answered($answer, 403, $name)->assertJsonPath('error.code', 'permissionMissing');
-            $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $answer->json('error'), ['requestId' => true]), "{$name} refuses a person not given exactly as an id that names nobody.");
-        }
-        $this->assertSame($checkIns, $this->stored(EventCheckIn::class)->count());
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->whereNotNull('completed_at')->count(), 'Nothing is marked.');
-
         [, $teacherWithRole] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView], person: $teacher);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $teacherWithRole)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $teacherWithRole)->assertStatus(200)->assertJsonCount(1, 'items');
+        [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
+
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/noShows/'.$this->meetings($event)[0]->public_id, headers: $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        foreach ($operations as $name => [$call, $status]) {
+            $this->answered($call($blind), $status, $name.': a registration is reached by its own permission, whoever its person is');
+        }
     }
 
     public function test_nobody_but_an_events_admin_marks_their_own_completion(): void
@@ -332,7 +317,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->assertSame('class', $grant->method->value);
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $all->person_id)->where('certification_id', $first->id)->sole();
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holding->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('lastGrant.sourceEvent', ['id' => $event->public_id, 'title' => $course->name]);
+            ->assertJsonPath('lastGrant.sourceEvent', ['id' => $event->public_id, 'name' => $course->name]);
     }
 
     public function test_completing_a_classs_refresher_renews_a_certification_held_and_due(): void

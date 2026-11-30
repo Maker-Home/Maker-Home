@@ -9,11 +9,11 @@ use App\Contracts\Permissions\HeldCertificationSources;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Permissions\GivenRoleStatus;
 use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\WorkingTable;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -109,7 +109,7 @@ final readonly class RoleNeeds implements NeededByRoles
         foreach ($ids as $index => $id) {
             $certification = $found->get($id);
             if (! $certification instanceof Certification) {
-                return new Refusal(RefusalCode::UnknownReference, 'There is no such certification.', "needsCertifications.{$index} names no certification in use.", ["needsCertifications.{$index}" => 'There is no such certification.']);
+                return ResolveInputIds::unknown("needsCertifications.{$index}");
             }
             $certifications[] = $certification;
         }

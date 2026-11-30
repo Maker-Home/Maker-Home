@@ -9,7 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -79,7 +79,7 @@ final readonly class LegacySubscriptionAnswers
             self::idOf((string) $this->methods->pluginIdOf($subscription->plugin_id)),
             $subscription->company_reference,
             $subscription->payer_email,
-            PersonSummary::of($person),
+            Reference::of($person),
             $membership->publicId(),
             $facts->amount === null ? null : MoneyAnswer::of($facts->amount),
             $facts->intervalMonths,

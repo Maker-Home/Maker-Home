@@ -29,7 +29,7 @@ final readonly class PersonWhole
      * @param  list<array{0: ProfileField, 1: ProfileFieldValue}>  $profileValues  Their values of the fields in use, each with its field, in the fields' key order.
      * @param  ?Household  $household  The household they are in; null for none.
      * @param  ?Person  $householdPayer  Who pays for it; null with no household.
-     * @param  list<Person>  $householdPeople  Its people whose name the caller may see.
+     * @param  list<Person>  $householdPeople  Its people whom the caller may read.
      * @param  ?Plan  $householdPlan  The plan its account is on now; null where none covers it, or with no household.
      * @param  list<MembershipView>  $memberships  The memberships that cover them and have not ended, the newest first.
      * @param  list<GivenRoleView>  $roles  The holdings of theirs that count now, oldest first.

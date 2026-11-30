@@ -115,7 +115,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
             new ReportColumn('place', 'Place', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('channel', 'Channel', ReportColumnType::Text),
             new ReportColumn('type', 'Type', ReportColumnType::Text),
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('tax', 'Tax', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('donation', 'Donation', ReportColumnType::Money, VisibilityClass::Money, true),

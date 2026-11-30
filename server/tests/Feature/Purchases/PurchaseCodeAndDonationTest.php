@@ -136,7 +136,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $this->assertCodesRecordedByTheOneRule(
             $address,
             fn (string $code): TestResponse => $this->setCode($started, $code),
-            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->app->make(PersonFixture::class)->person()->public_id)->code],
+            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPerson: $this->app->make(PersonFixture::class)->person())->code],
             $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
         );
     }
@@ -162,7 +162,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     public function test_a_code_for_one_person_is_refused_to_a_buyer_not_on_record_and_given_to_that_person(): void
     {
         $person = $this->people->person();
-        $named = $this->pricing->shareCode(forPersonId: $person->public_id);
+        $named = $this->pricing->shareCode(forPerson: $person);
         $visitor = $this->purchases->made([1200]);
         $theirs = $this->purchases->made([1200], buyer: $person);
 

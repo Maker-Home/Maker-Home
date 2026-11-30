@@ -8,7 +8,6 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
@@ -93,7 +92,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         }
         $keyId = $key?->id;
         if (! $request->headers->has('Authorization')) {
-            return $keyId === null ? Caller::nobody() : new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
+            return $key === null ? Caller::nobody() : $key->alone();
         }
         $bearer = $request->bearerToken();
         // `Bearer ,` gives an empty token, and the guard would then read its cookie.

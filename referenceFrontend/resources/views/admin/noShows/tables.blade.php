@@ -47,7 +47,7 @@
                 @endphp
                 <tr data-testid="noShowRow" @if ($isCurrent) class="table-active" aria-current="true" @endif>
                     <td>
-                        <a href="{{ route('admin.events.show', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>
+                        <a href="{{ route('admin.events.show', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a>
                         @if ($isCurrent)
                             <span class="badge bg-primary-lt ms-1" data-testid="thisBlock">This block</span>
                         @endif
@@ -107,7 +107,7 @@
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                                         @endforeach
                                     </x-slot:fields>
-                                    <p class="mb-0">{{ $registration->eventTitle }} counts as a no-show again.</p>
+                                    <p class="mb-0">{{ $registration->event->name }} counts as a no-show again.</p>
                                 </x-confirm-action>
                             </x-permitted-action>
                         @endif

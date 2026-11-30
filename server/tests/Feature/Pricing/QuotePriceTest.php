@@ -151,7 +151,7 @@ final class QuotePriceTest extends PricingTestCase
         $this->assertCodesRecordedByTheOneRule(
             $address,
             fn (string $code): TestResponse => $this->callOperationFromRead('POST', '/api/v1/quotePrice', [...$body, 'code' => $code]),
-            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->people->person()->public_id)->code],
+            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPerson: $this->people->person())->code],
             $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
         );
     }
@@ -160,7 +160,7 @@ final class QuotePriceTest extends PricingTestCase
     {
         $plan = $this->fixture->plan();
         [$member, $as] = $this->signedIn();
-        $code = $this->pricing->shareCode(forPersonId: $member->public_id);
+        $code = $this->pricing->shareCode(forPerson: $member);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code];
 
         $this->callOperationFromRead('POST', '/api/v1/quotePrice', $body, $as)->assertStatus(200)->assertJsonPath('lines.0.beforeTax.amount', 1875);

@@ -208,7 +208,7 @@ Route::get('/events/{eventId}/neighbors', [ReadEventNeighbors::class, '__invoke'
 // An instructor of a course schedules a class of it themselves, from the member's side, and it is
 // published at once; no role gives it, so an admin makes a class by createEvent (EVT-11).
 Route::get('/people/{personId}/classScheduling', [ReadClassScheduling::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

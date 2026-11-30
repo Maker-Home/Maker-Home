@@ -14,14 +14,12 @@ final readonly class QueueItemInstructorEarning
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $eventId  The class's id.
-     * @param  string  $eventTitle  What the class is called.
+     * @param  Reference  $event  The class's id.
      * @param  Money  $amount  The line's amount, with its sign.
      * @param  InstructorEarningStatus|string  $status  `waiting` for approval, or `approved` and not paid yet.
      */
     public function __construct(
-        public string $eventId,
-        public string $eventTitle,
+        public Reference $event,
         public Money $amount,
         public InstructorEarningStatus|string $status,
     ) {}
@@ -36,8 +34,7 @@ final readonly class QueueItemInstructorEarning
     public static function fromArray(array $data): self
     {
         return new self(
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             status: Decode::caseOrValue(InstructorEarningStatus::class, Decode::asString(Decode::field($data, 'status'))),
         );
@@ -51,8 +48,7 @@ final readonly class QueueItemInstructorEarning
     public function toArray(): array
     {
         $fields = [];
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['event'] = $this->event->toArray();
         $fields['amount'] = $this->amount->toArray();
         $fields['status'] = ($this->status instanceof InstructorEarningStatus ? $this->status->value : $this->status);
 

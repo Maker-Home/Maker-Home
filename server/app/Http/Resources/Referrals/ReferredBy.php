@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Referrals;
 
 use App\Enums\Referrals\ReferralStatus;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 use App\Support\Referrals\PersonReferralFacts;
 
@@ -17,12 +18,12 @@ final readonly class ReferredBy
 {
     /**
      * @param  PublicId  $referralId  The referral, which readReferral reads whole.
-     * @param  ?PersonSummary  $referrer  The member who referred them; null where they are no longer on file.
+     * @param  ?Reference  $referrer  The member who referred them; null where they are no longer on file.
      * @param  ReferralStatus  $status  Where the referral stands now.
      */
     public function __construct(
         public PublicId $referralId,
-        public ?PersonSummary $referrer,
+        #[References('person')] public ?Reference $referrer,
         public ReferralStatus $status,
     ) {}
 
@@ -37,6 +38,6 @@ final readonly class ReferredBy
             return null;
         }
 
-        return new self($facts->referredById, $facts->referrer === null ? null : PersonSummary::of($facts->referrer), $facts->referredStatus);
+        return new self($facts->referredById, $facts->referrer === null ? null : Reference::of($facts->referrer), $facts->referredStatus);
     }
 }

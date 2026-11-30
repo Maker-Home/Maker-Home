@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Feedback;
 
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Files\StoredFileType;
 use App\Models\Feedback\FeedbackReport;
 use App\Support\Files\FilePurpose;
@@ -38,7 +37,7 @@ final class FeedbackFiles
      */
     public static function screenshot(): FilePurpose
     {
-        return new FilePurpose(self::SCREENSHOT, FeedbackReport::class, [StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Webp], self::SCREENSHOT_MAX_BYTES, true, VisibilityClass::Name);
+        return new FilePurpose(self::SCREENSHOT, FeedbackReport::class, [StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Webp], self::SCREENSHOT_MAX_BYTES, true);
     }
 
     /**
@@ -46,6 +45,6 @@ final class FeedbackFiles
      */
     public static function video(): FilePurpose
     {
-        return new FilePurpose(self::VIDEO, FeedbackReport::class, [StoredFileType::Webm, StoredFileType::Mp4], self::VIDEO_MAX_BYTES, true, VisibilityClass::Name);
+        return new FilePurpose(self::VIDEO, FeedbackReport::class, [StoredFileType::Webm, StoredFileType::Mp4], self::VIDEO_MAX_BYTES, true);
     }
 }

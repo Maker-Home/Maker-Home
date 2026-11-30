@@ -86,7 +86,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertContains($exchanged->json('expires_in'), range($this->settings->integer('signInTokenSeconds') - $passed, $this->settings->integer('signInTokenSeconds')));
         $current = $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$exchanged->json('access_token')]);
         $current->assertStatus(200)
-            ->assertJsonPath('personId', $person->public_id)
+            ->assertJsonPath('person.id', $person->public_id)
             ->assertJsonPath('signInSessionId', $session->public_id)
             ->assertJsonPath('clientId', $client['client']->public_id)
             ->assertJsonPath('scopes', ['everything'])

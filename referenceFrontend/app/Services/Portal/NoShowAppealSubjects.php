@@ -33,7 +33,7 @@ final readonly class NoShowAppealSubjects
         if ($registration instanceof Refusal) {
             return $registration;
         }
-        $event = $events->readEvent($registration->eventId);
+        $event = $events->readEvent($registration->event->id);
 
         return ['registration' => $registration, 'day' => $event instanceof CalendarEvent ? NoShowAppealWords::classDay($event) : null];
     }

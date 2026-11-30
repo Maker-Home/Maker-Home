@@ -11,15 +11,18 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Pricing\QuotePriceRequest;
 use App\Http\Resources\Pricing\PricingQuote;
 use App\Http\Resources\Pricing\PricingQuoteWithCredit;
+use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 use App\Support\Refusal;
@@ -93,11 +96,12 @@ final readonly class QuotePrice
         $signedIn = $personId === null ? null : $this->people->find($personId);
         $items = [];
         foreach ($request->items() as $position => $asked) {
-            $for = $asked['personId'] === null ? $signedIn : $this->people->find($asked['personId']);
+            $personField = $request->has('items') ? "items.{$position}.personId" : 'personId';
+            $for = $asked['personId'] === null ? $signedIn : InputRecords::of($request)->one($personField, Person::class);
             // A person named is the caller or one they may register, as registering asks; anyone else is
             // answered as nobody, so the price tells nothing of another person's standing.
             if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $for) !== true))) {
-                return new Refusal(RefusalCode::UnknownReference, 'That person is not one you can price a seat for.', 'personId names nobody the caller is or may register.', ["items.{$position}.personId" => 'Not a person you can register.']);
+                return ResolveInputIds::unknown($personField);
             }
             $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day, $for, $asked['pricingLevelId']));
             if ($item === null) {

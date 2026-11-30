@@ -54,7 +54,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'requiredPermissions' => ['members.membership.view', 'members.freeMonthGrant.view']]],
             'sorts' => [],
             'columns' => [
-                ['key' => 'name', 'etag' => '"r8248515f13c3096e03dbb46f470057ef"', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],
+                ['key' => 'name', 'etag' => '"r8248515f13c3096e03dbb46f470057ef"', 'title' => 'Name', 'type' => 'text', 'visibility' => null, 'totaled' => false],
                 ['key' => 'standing', 'etag' => '"r3bc7796ab4fa7ccf95f61792e9ec991a"', 'title' => 'Standing', 'type' => 'text', 'visibility' => 'account', 'totaled' => false],
             ],
             'period' => 'day',
@@ -63,7 +63,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'holdsPersonalData' => true,
             'downloadable' => false,
             'heavy' => false,
-            'rowClass' => 'name',
+            'rowClass' => null,
             'pastDayClass' => 'account',
         ], ...$fields];
     }
@@ -95,7 +95,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'holdsPersonalData' => false,
             'downloadable' => false,
             'heavy' => false,
-            'rowClass' => 'name',
+            'rowClass' => null,
             'pastDayClass' => null,
         ], ...$fields];
     }

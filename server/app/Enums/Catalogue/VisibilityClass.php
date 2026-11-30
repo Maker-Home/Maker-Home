@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The visibility classes of a person's fields (docs/design.md SEC-10): the catalogue
- * `x-catalogues.visibilityClasses`. A field of a person carries one, and an answer carries only the
- * fields whose class the caller may see. Who may see a class is what `seenBy` says, and the one
+ * The visibility classes of a person's private fields (docs/design.md SEC-10): the catalogue
+ * `x-catalogues.visibilityClasses`. A private field of a person's record carries one, and an answer carries
+ * only the private fields whose class the caller may see. A field with no class goes with its record, which is
+ * read by its own permission; the person it belongs to or mentions never hides it. Who may see a class is what `seenBy` says, and the one
  * permission function is what decides it for a caller and a person.
  */
 enum VisibilityClass: string
 {
-    /** The person's id and name. */
-    case Name = 'name';
-
     /** Contact details, emergency contact, guardians and whether each channel works (MEM-13, PRM-15). */
     case Profile = 'profile';
 
@@ -58,7 +56,6 @@ enum VisibilityClass: string
     public function seenThrough(): array
     {
         return match ($this) {
-            self::Name => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::HouseholdUnder18, Relationship::Guardian, Relationship::Child, Relationship::Student],
             self::Profile => [Relationship::Own, Relationship::Guardian, Relationship::Child],
             self::Age => [Relationship::Own],
             self::Account => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
@@ -74,7 +71,7 @@ enum VisibilityClass: string
 
     /**
      * The permission by which a caller sees the class for any person. Every admin who can look a person
-     * up sees the whole of that person's record (D219): the name, the profile, how the person signs in
+     * up sees the whole of that person's record (D219): the profile, how the person signs in
      * and what admins record for their own work are all seen with the one permission to read a person.
      * The date of birth, the private photo, the account, the roles, the messages and the money keep permissions of
      * their own.
@@ -82,7 +79,6 @@ enum VisibilityClass: string
     public function seenWith(): Permission
     {
         return match ($this) {
-            self::Name => Permission::MembersPersonView,
             self::Profile => Permission::MembersPersonView,
             self::Age => Permission::MembersDateOfBirthView,
             self::Account => Permission::MembersMembershipView,

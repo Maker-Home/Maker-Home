@@ -96,7 +96,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         return [
             'id' => A::id(self::REQUEST_WORD),
-            'etag' => '"r3d9a2d6b43147bd8596e277cdd01a721"', 'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'title' => 'Woodshop basics'], 'requestedBy' => A::personSummary('signedIn', 'Sample Member'),
+            'etag' => '"r3d9a2d6b43147bd8596e277cdd01a721"', 'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics'], 'requestedBy' => A::personSummary('signedIn', 'Sample Member'),
             'type' => $type, 'reason' => 'The saw is out for repair.', 'state' => 'pending', 'automatic' => false, 'createdAt' => $this->now->subDays(2)->format(C::MOMENT), ...$fields,
         ];
     }

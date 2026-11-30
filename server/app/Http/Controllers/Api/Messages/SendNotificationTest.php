@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\Messages;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Messages\SendNotificationTestRequest;
+use App\Models\People\Person;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\TestRecipients;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
@@ -53,7 +55,7 @@ final readonly class SendNotificationTest
         if (! $notificationKey->carries($version)) {
             return StandardRefusals::malformed(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
         }
-        $to = $this->recipients->of(Caller::of($request), $request->toPersonId(), Permission::MessagesNotificationEdit);
+        $to = $this->recipients->of(Caller::of($request), InputRecords::of($request)->one('toPersonId', Person::class), Permission::MessagesNotificationEdit);
         if ($to instanceof Refusal) {
             return $to;
         }

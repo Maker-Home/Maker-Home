@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\People;
 use App\Contracts\People\Guardianships;
 use App\Http\Requests\People\AddGuardianRequest;
 use App\Models\People\Person;
-use App\Services\Permissions\RecordPermissions;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -21,11 +21,9 @@ final readonly class AddGuardian
 {
     /**
      * @param  Guardianships  $guardianships  Ties them.
-     * @param  RecordPermissions  $records  Asks of the guardian what the path's person is asked.
      */
     public function __construct(
         private Guardianships $guardianships,
-        private RecordPermissions $records,
     ) {}
 
     /**
@@ -39,10 +37,7 @@ final readonly class AddGuardian
      */
     public function __invoke(AddGuardianRequest $request, Person $personId): ?Refusal
     {
-        $guardian = $this->records->fromBody($request, 'guardianPersonId', $request->guardianPersonId());
-        if ($guardian instanceof Refusal) {
-            return $guardian;
-        }
+        $guardian = InputRecords::of($request)->one('guardianPersonId', Person::class);
         if (! $guardian instanceof Person) {
             return StandardRefusals::notFound();
         }

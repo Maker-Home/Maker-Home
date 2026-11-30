@@ -172,7 +172,7 @@ final class ListFilterSchemasTest extends TestCase
         ksort($asked);
 
         $this->assertSame($asked, $named);
-        $this->assertSame(['displayName' => ['members.person.view'], '-displayName' => ['members.person.view'], 'legalName' => ['members.person.view'], '-legalName' => ['members.person.view'], 'createdAt' => ['members.person.view'], '-createdAt' => ['members.person.view']], $sort);
+        $this->assertSame(['legalName' => ['members.person.view'], '-legalName' => ['members.person.view'], 'createdAt' => ['members.person.view'], '-createdAt' => ['members.person.view']], $sort);
     }
 
     /**

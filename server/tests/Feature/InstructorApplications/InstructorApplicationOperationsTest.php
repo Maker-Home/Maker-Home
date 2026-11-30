@@ -105,8 +105,8 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $applied = $this->neededCourse();
         $id = (string) $this->apply($person, ['courseId' => $applied->public_id, 'note' => 'Me.'], $as)->assertStatus(201)->json('id');
         $refusals = [
-            [$this->unknownId()->value, 'unknownReference', 'That course is not offered. Choose another.'],
-            [$retired->public_id, 'unknownReference', 'That course is not offered. Choose another.'],
+            [$this->unknownId()->value, 'unknownReference', 'Something this names could not be found.'],
+            [$retired->public_id, 'unknownReference', 'Something this names could not be found.'],
             [$taught->public_id, 'alreadyInstructor', "You teach {$taught->name} already."],
             [$applied->public_id, 'alreadyApplied', "You have applied to teach {$applied->name} already. An admin will answer."],
         ];

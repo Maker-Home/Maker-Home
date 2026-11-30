@@ -490,7 +490,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
             'id' => A::id('run'),
             'etag' => '"r96d001cfd9f70a0fe1d80f2de5da26fc"', 'pluginId' => 'sampleSource', 'dryRun' => false, 'personId' => A::id('samMember'), 'state' => 'waiting', 'startedByPersonId' => null,
             'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0, 'failure' => null,
-            'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0, 'startedByIntegrationKeyId' => null,
+            'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0, 'startedByIntegrationKey' => null,
         ];
     }
 

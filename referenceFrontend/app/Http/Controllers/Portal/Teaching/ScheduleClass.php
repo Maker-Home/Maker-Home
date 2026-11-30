@@ -69,7 +69,7 @@ final readonly class ScheduleClass
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $options = $this->api->readClassScheduling($token->personId);
+        $options = $this->api->readClassScheduling($token->person->id);
         if ($options instanceof Refusal) {
             return $this->outcome->refused($request, $options, 'readClassScheduling', self::FORM, $backTo);
         }

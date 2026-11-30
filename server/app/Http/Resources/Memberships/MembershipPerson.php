@@ -7,10 +7,11 @@ namespace App\Http\Resources\Memberships;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\MembershipPersonState;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\Memberships\PlanPersonView;
 use App\Support\PublicId;
 
@@ -23,13 +24,13 @@ use App\Support\PublicId;
 final readonly class MembershipPerson implements PersonRecordAnswer
 {
     /**
-     * @param  PersonSummary  $person  The person.
+     * @param  Reference  $person  The person.
      * @param  ?int  $ageBand  The age the age group the payer added them in starts at (AGE-2); null for a person who came onto the plan otherwise, as from the old system. It is never their age, which comes from a date of birth alone (AGE-1).
      * @param  MembershipPersonState  $state  Where they stand with their own sign-in.
      * @param  PublicId  $belongsTo  The person the membership belongs to now; not a field of the answer.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?int $ageBand,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public MembershipPersonState $state,
         private PublicId $belongsTo,
@@ -42,7 +43,7 @@ final readonly class MembershipPerson implements PersonRecordAnswer
      */
     public static function of(PlanPersonView $view): self
     {
-        return new self(PersonSummary::of($view->person), $view->ageBand, $view->state, $view->belongsTo);
+        return new self(Reference::of($view->person), $view->ageBand, $view->state, $view->belongsTo);
     }
 
     /**

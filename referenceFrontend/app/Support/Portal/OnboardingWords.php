@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\AgreementSigningPlace;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\Support\Admin\Words;
 
 /**
@@ -99,9 +99,9 @@ final class OnboardingWords
     /**
      * Who did it, as " by {name}", with the space before it; empty where nobody is named.
      *
-     * @param  ?PersonSummary  $who  Who did it, as the server names them.
+     * @param  ?Reference  $who  Who did it, as the server names them.
      */
-    public static function by(?PersonSummary $who): string
+    public static function by(?Reference $who): string
     {
         return $who === null ? '' : ' by '.$who->name;
     }

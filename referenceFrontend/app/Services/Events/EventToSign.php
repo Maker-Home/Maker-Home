@@ -77,7 +77,7 @@ final readonly class EventToSign
             $signs[] = [
                 'title' => $sign->title,
                 'href' => $childId === null
-                    ? $this->urls->route('portal.agreements.sign', ['documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::EVENT => $registration->eventId], false)
+                    ? $this->urls->route('portal.agreements.sign', ['documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::EVENT => $registration->event->id], false)
                     : $this->urls->route('portal.profile.child.agreement', ['personId' => $childId, 'documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::FROM => ChildAgreementReturn::FROM_REGISTRATIONS], false),
             ];
         }

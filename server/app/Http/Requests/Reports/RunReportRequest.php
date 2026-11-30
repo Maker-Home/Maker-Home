@@ -7,6 +7,7 @@ namespace App\Http\Requests\Reports;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\NotARecord;
 use App\Support\Reports\ReportRunInput;
 
 /**
@@ -23,6 +24,7 @@ use App\Support\Reports\ReportRunInput;
 #[Describes('The report\'s own parameters, by name, each one it lists and, where it lists choices, one of them.', field: 'parameters')]
 #[Describes('The order the rows are given in, one of the orders the report lists; left out, its list\'s own. Only a report of a list takes it, and an order on a field the caller may not see for everyone is refused, as the list refuses it.', field: 'sort')]
 #[InputDefault('comparePrevious', false)]
+#[NotARecord('parameters', 'A report\'s parameters narrow its rows as its list\'s filters do, so an id of none or of a record out of reach keeps every row out and is never looked for.')]
 final class RunReportRequest extends ApiRequest
 {
     use ReadsReportParameters;

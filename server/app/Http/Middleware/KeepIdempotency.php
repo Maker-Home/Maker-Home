@@ -7,8 +7,8 @@ namespace App\Http\Middleware;
 use App\Contracts\NamedLock;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\PersonReach;
-use App\Contracts\ReachedPersonAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Reference;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\Caller;
 use App\Support\Api\IdempotencyClaim;
@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\Response;
  * A kept answer that held people's records is answered again only while the permission function still
  * shows the caller every class of each person that it showed (R129, SEC-10), and while the rule that
  * named a person to the caller beside those classes, as the roster names its people to an instructor
- * ({@see ReachedPersonAnswer}), still gives them: a caller who has since lost the view of a name is never
+ * ({@see Reference::onRoster()}), still gives them: a caller who has since lost the view of a name is never
  * answered with it. Their repeat is passed on as a fresh call, whose own
  * check answers as for nobody, and whose answer, if it still held the person, would be withheld and its
  * change rolled back by the answer writer.
@@ -131,7 +131,8 @@ final readonly class KeepIdempotency
 
     /**
      * Whether the caller may still see, of each person a kept answer held, every class it showed of them,
-     * and is still given each person it named by a rule of their part, by that rule.
+     * and is still given each person it named by a rule of their part, by that rule. A person the call
+     * addresses by its path or its body is judged again by the steps before this one.
      *
      * @param  StoredAnswer  $first  The kept answer.
      * @param  Caller  $caller  Who repeats the call.

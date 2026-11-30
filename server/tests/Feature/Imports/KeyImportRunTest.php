@@ -7,6 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
@@ -47,7 +48,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $headers = $this->asKey($made, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemIntegrationKeyView);
 
         $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('startedByPersonId', null)->assertJsonPath('startedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('startedByPersonId', null)->assertJsonPath('startedByIntegrationKey.id', $made->key->public_id);
 
         $row = DB::table('import_runs')->where('public_id', $started->json('id'))->sole();
         $this->assertSame([null, $made->key->id], [$row->started_by_person, (int) $row->started_by_integration_key_id]);
@@ -56,7 +57,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $this->assertFalse($run->unattended(), 'A run a key started is not one on a schedule.');
         [, $reader] = $this->signedIn([Permission::SystemImportRunView]);
         $this->callOperation('GET', '/api/v1/importRuns/'.$started->json('id'), headers: $reader)->assertStatus(200)
-            ->assertJsonPath('startedByPersonId', null)->assertJsonMissingPath('startedByIntegrationKeyId');
+            ->assertJsonPath('startedByPersonId', null)->assertJsonPath('startedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $headers)->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
     }
 
@@ -186,7 +187,7 @@ final class KeyImportRunTest extends ImportsTestCase
     private function asKey(MadeKey $made, Permission ...$permissions): array
     {
         $keyId = $made->key->publicId();
-        $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, null, null, [], $keyId));
+        $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, null, null, [], $keyId, IntegrationKeyType::General));
         $this->permissions->hold($keyId, ...$permissions);
 
         return ['Authorization' => 'Bearer key-'.$keyId->value];

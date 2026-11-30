@@ -9,6 +9,7 @@ use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 
 /**
@@ -22,6 +23,7 @@ use App\Support\Memberships\Money;
 #[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 #[Example(['pricingLevelId' => 'Kt3Lw8NzVb6QxR2mHc9JdF'])]
+#[PartOf('pricingLevelId', 'eventRegistrationId')]
 final class ChangeRegistrationPricingLevelRequest extends ApiRequest
 {
     /** What the contract says of the amount shown. */

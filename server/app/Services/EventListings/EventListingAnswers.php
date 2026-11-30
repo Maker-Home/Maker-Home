@@ -6,9 +6,8 @@ namespace App\Services\EventListings;
 
 use App\Enums\EventListings\EventListingStatus;
 use App\Http\Resources\EventListings\EventListing as EventListingAnswer;
-use App\Http\Resources\EventListings\EventPublisherSummary;
 use App\Http\Resources\EventListings\PreparedEventListing;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
@@ -50,13 +49,13 @@ final readonly class EventListingAnswers
     {
         $listing = $view->listing;
         if ($view->place !== null) {
-            $publisher = EventPublisherSummary::of($view->place);
+            $publisher = Reference::of($view->place);
         } else {
             $record = PluginRecord::query()->whereKey($listing->plugin_id)->first() ?? throw new \LogicException('A listing names a plugin on record.');
-            $publisher = new EventPublisherSummary($record->publicId(), $record->name);
+            $publisher = Reference::byId($record->publicId(), $record->name);
         }
         $person = $listing->posted_by_person_id === null ? null : Person::query()->whereKey($listing->posted_by_person_id)->first();
-        $keyId = $this->keys->publicIdOf($listing->posted_by_integration_key_id);
+        $keyId = $this->keys->referenceOf($listing->posted_by_integration_key_id);
 
         return new EventListingAnswer(
             $publisher,
@@ -65,7 +64,7 @@ final readonly class EventListingAnswers
             $view->due,
             $listing->address,
             $listing->posted_at,
-            $person instanceof Person ? PersonSummary::of($person) : null,
+            $person instanceof Person ? Reference::of($person) : null,
             $keyId,
             $listing->failure,
             $view->waits() && $view->prepared !== null ? PreparedEventListing::of($view->prepared) : null,
@@ -109,7 +108,7 @@ final readonly class EventListingAnswers
             }
         } else {
             foreach ($this->places->all() as $place) {
-                $answers[] = new EventListingAnswer(EventPublisherSummary::of($place), $this->options->postsTo($head, $place), EventListingStatus::NotPosted, null, null, null, null, null, null, null);
+                $answers[] = new EventListingAnswer(Reference::of($place), $this->options->postsTo($head, $place), EventListingStatus::NotPosted, null, null, null, null, null, null, null);
             }
         }
         usort($answers, static fn (EventListingAnswer $one, EventListingAnswer $other): int => strcmp($one->publisher->name, $other->publisher->name));

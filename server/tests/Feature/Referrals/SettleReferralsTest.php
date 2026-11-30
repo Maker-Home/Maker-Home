@@ -81,7 +81,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         [, $own] = $this->signedIn(person: $referrer);
         $listed = $this->callOperation('GET', '/api/v1/people/'.$referrer->public_id.'/referrals', null, $own)->assertStatus(200)
             ->assertJsonPath('items.0.id', $referral->public_id)->assertJsonPath('items.0.status', 'rewarded');
-        foreach (['settledAt', 'detail', 'qualifiesOn', 'reward', 'referred'] as $hidden) {
+        foreach (['settledAt', 'detail', 'qualifiesOn', 'reward'] as $hidden) {
             $listed->assertJsonMissingPath('items.0.'.$hidden);
         }
     }

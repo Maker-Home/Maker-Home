@@ -130,7 +130,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('instructor', 'Instructor', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
             new ReportColumn('arrangement', 'Arrangement', ReportColumnType::Text),
             new ReportColumn('meetings', 'Meetings', ReportColumnType::Integer),

@@ -82,7 +82,7 @@ final class PaymentsTest extends CheckoutTestCase
      */
     private function method(): array
     {
-        return ['id' => $this->methodId, 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'pluginName' => 'samplePay', 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+        return ['id' => $this->methodId, 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'plugin' => ['id' => $this->pluginId, 'etag' => '"rd095e994a94df5b001680c1cf0f7f863"', 'name' => 'samplePay'], 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
             'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
     }
 

@@ -63,7 +63,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $this->api->answer('GET', self::FIELDS, 200, A::list([
-            self::field('skills', 'Skills', 'name', true, 'multipleChoice', ['Welding', 'Sewing'], 3),
+            self::field('skills', 'Skills', 'profile', true, 'multipleChoice', ['Welding', 'Sewing'], 3),
             self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L'], 1),
             self::field('notes', 'Admin notes', 'admin', false, 'text', null, 0),
         ], 'fieldsNext'));
@@ -74,7 +74,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         self::assertMenuEntryIn($page, 'Profile fields', 'Ops Settings');
         $page->assertSee('Fields your organization adds to a person&#039;s profile. A member fills in their own on their profile, and an admin on the person&#039;s page.', false);
         $page->assertSee('Fields in use')->assertSeeInOrder(['Name', 'Key', 'Type', 'Visible to', 'Website directory', 'Values'])->assertDontSee('>Actions<', false);
-        $page->assertSeeInOrder(['Skills', 'skills', '>Multiple choice<', 'Everyone who sees the person&#039;s name', 'Members can show it', '>3<'], false);
+        $page->assertSeeInOrder(['Skills', 'skills', '>Multiple choice<', 'The person, and admins who see contact details', 'Members can show it', '>3<'], false);
         $page->assertSeeInOrder(['T-shirt size', 'tShirtSize', '>Single choice<', 'The person, and admins who see contact details', 'Not shown', '>1<'], false);
         $page->assertSeeInOrder(['Admin notes', 'notes', '>Text<', 'Admins only', 'Not shown', '>0<'], false);
         $page->assertSee('href="'.self::LIST.'/new" data-testid="newProfileField">New field</a>', false);
@@ -130,9 +130,9 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', $html);
         $this->assertMatchesRegularExpression('#name="key"[^>]*maxlength="40"[^>]*data-mh-key-from="name"#', $html);
         $page->assertSee('Names the field in the API. A lower-case letter, then letters and digits. It can&#039;t be changed later.', false);
-        $page->assertSeeInOrder(['Everyone who sees the person&#039;s name', 'The person, and admins who see contact details', 'Admins only'], false);
+        $page->assertSeeInOrder(['The person, and admins who see contact details', 'Admins only'], false);
         $this->assertDoesNotMatchRegularExpression('#name="visibility"[^>]*checked#', $html, 'No one is chosen at first.');
-        $page->assertSee('data-mh-enabled-when="visibility:name profile"', false)->assertSee('Members can show this in the website directory');
+        $page->assertSee('data-mh-enabled-when="visibility:profile"', false)->assertSee('Members can show this in the website directory');
         $page->assertSee('A field only admins see is never shown in the website directory.');
         $page->assertSee('/assets/formFits.js?v=', false);
     }
@@ -140,14 +140,14 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_new_field_is_sent_with_its_key_and_leads_to_its_page(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'name', true));
+        $this->api->answer('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'profile', true));
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'name', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'profile', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/hamRadioCallSign')->assertSessionHas(AdminFeedback::DONE, 'Created Ham radio call sign.');
 
         $sent = $this->api->callsTo('POST', self::FIELDS);
         $this->assertCount(1, $sent);
-        $this->assertSame(['key' => 'hamRadioCallSign', 'name' => 'Ham radio call sign', 'type' => 'text', 'visibility' => 'name', 'inWebsiteDirectory' => true], $sent[0]['body'], 'A text field is sent with no choices.');
+        $this->assertSame(['key' => 'hamRadioCallSign', 'name' => 'Ham radio call sign', 'type' => 'text', 'visibility' => 'profile', 'inWebsiteDirectory' => true], $sent[0]['body'], 'A text field is sent with no choices.');
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
     }
 

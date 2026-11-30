@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Charges;
 use App\Http\Requests\Charges\ReadChargeNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\PayerListSight;
 use App\Services\Payments\ChargeList;
@@ -79,6 +79,6 @@ final readonly class ReadChargeNeighbors
     {
         $amount = LedgerAmounts::words(new Money($view->charge->amount, $view->charge->currency));
 
-        return $view->payer === null ? $amount : PersonSummary::of($view->payer)->name.', '.$amount;
+        return $view->payer === null ? $amount : Reference::of($view->payer)->name.', '.$amount;
     }
 }

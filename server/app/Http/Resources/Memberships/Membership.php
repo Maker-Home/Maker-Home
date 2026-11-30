@@ -10,13 +10,14 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\Standing;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Memberships\Membership as MembershipRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\Memberships\MembershipView;
@@ -35,8 +36,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The membership's id.
-     * @param  PersonSummary  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
-     * @param  PlanSummary  $plan  Its plan.
+     * @param  Reference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
+     * @param  Reference  $plan  Its plan.
      * @param  ?PublicId  $householdId  The household it covers, where it covers one.
      * @param  ?string  $startedOn  The day the membership started. Null while it is pending.
      * @param  ?string  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end.
@@ -61,8 +62,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public PersonSummary $person,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PlanSummary $plan,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] #[References('person')] public Reference $person,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('plan')] public Reference $plan,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $householdId,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $startedOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $paidThrough,
@@ -98,14 +99,14 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
     {
         $membership = $view->membership;
         $assignment = null;
-        if ($membership->isSponsored() && ($view->assignedById !== null || $view->assignedByIntegrationKeyId !== null)) {
-            $assignment = new MembershipAssignment((string) $membership->assignment_reason, $view->assignedById, $view->assignedByIntegrationKeyId, $view->holder->publicId());
+        if ($membership->isSponsored() && ($view->assignedById !== null || $view->assignedByIntegrationKey !== null)) {
+            $assignment = new MembershipAssignment((string) $membership->assignment_reason, $view->assignedById, $view->assignedByIntegrationKey, $view->holder->publicId());
         }
 
         return new self(
             $membership->publicId(),
-            PersonSummary::of($view->holder),
-            PlanSummary::of($view->plan),
+            Reference::of($view->holder),
+            Reference::of($view->plan),
             $view->householdId,
             $view->facts->startedOn(),
             $view->facts->paidThrough(),

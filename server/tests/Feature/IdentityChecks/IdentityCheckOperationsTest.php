@@ -28,7 +28,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 
         $response->assertStatus(201)->assertJsonPath('personId', $person->public_id)->assertJsonPath('documentType', 'passport')
             ->assertJsonPath('checkedBy.id', $admin->public_id)->assertJsonPath('checkedBy.name', $admin->display_name);
-        $this->assertSame(['id', 'etag', 'personId', 'documentType', 'checkedBy', 'checkedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'personId', 'documentType', 'checkedBy', 'checkedAt', 'checkedByIntegrationKey'], array_keys((array) $response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(IdentityCheck::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame([$person->id, IdentityDocumentType::Passport, $admin->id], [$stored->person_id, $stored->document_type, $stored->checked_by_person_id]);
@@ -106,7 +106,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_a_person_lists_their_own_checks_newest_first_without_the_name_of_an_admin_they_may_not_see(): void
+    public function test_a_person_lists_their_own_checks_newest_first_with_who_checked_each(): void
     {
         $person = $this->person();
         $admin = $this->staff(self::CHECKER);
@@ -120,8 +120,8 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 
         $first->assertStatus(200)->assertJsonPath('items.0.id', $newer->public_id)->assertJsonPath('items.0.documentType', 'proofOfAddress');
         $next->assertStatus(200)->assertJsonPath('items.0.id', $older->public_id)->assertJsonPath('items.0.documentType', 'drivingLicense')->assertJsonPath('nextCursor', null);
-        $this->assertSame(['id', 'etag', 'personId', 'documentType', 'checkedAt'], array_keys((array) $first->json('items.0')), 'Who checked is left out for a caller who may not see their name.');
-        $this->assertStringNotContainsString($admin->display_name, (string) $first->getContent());
+        $this->assertSame(['id', 'etag', 'personId', 'documentType', 'checkedBy', 'checkedAt', 'checkedByIntegrationKey'], array_keys((array) $first->json('items.0')));
+        $this->assertSame($admin->public_id, $first->json('items.0.checkedBy.id'), 'Who checked is named to the person checked.');
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
 

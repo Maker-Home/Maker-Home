@@ -20,7 +20,6 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 use App\Enums\Payments\PaymentPluginUse;
-use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -34,7 +33,6 @@ use App\Http\Resources\Calendar\CalendarPlace;
 use App\Http\Resources\Calendar\CalendarTerms;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
-use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
@@ -44,6 +42,7 @@ use App\Http\Resources\Events\PricingLevel;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -418,8 +417,8 @@ final readonly class EventAnswers
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters), $others[$event->id] ?? null) : null,
                 note: $event->note,
                 guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
-                requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
-                grantedCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($granted[$event->course_id] ?? [])),
+                requiredCertifications: array_map(Reference::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
+                grantedCertifications: array_map(Reference::of(...), $event->course_id === null ? [] : ($granted[$event->course_id] ?? [])),
                 waitlistMode: $this->modes->of($event),
                 instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
                 registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
@@ -566,14 +565,14 @@ final readonly class EventAnswers
      *
      * @param  ?AreaFacts  $area  The area; null where the event names none.
      */
-    private static function summary(?AreaFacts $area): ?AreaSummary
+    private static function summary(?AreaFacts $area): ?Reference
     {
         if ($area === null) {
             return null;
         }
         $id = PublicId::fromText($area->id);
 
-        return $id instanceof PublicId ? new AreaSummary($id, $area->name) : null;
+        return $id instanceof PublicId ? Reference::byId($id, $area->name) : null;
     }
 
     /**

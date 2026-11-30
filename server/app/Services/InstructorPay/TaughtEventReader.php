@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Contracts\EventGround\TimedClasses;
-use App\Http\Resources\InstructorPay\EarningClass;
 use App\Http\Resources\InstructorPay\TaughtEvent;
 use App\Http\Resources\InstructorPay\TaughtMeeting;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\InstructorEarning;
@@ -121,7 +121,7 @@ final readonly class TaughtEventReader
             $ofEvent = $byEvent[$event->id] ?? [];
 
             return new TaughtEvent(
-                new EarningClass($event->publicId(), isset($titles[$event->id]) ? $titles[$event->id]->title : ''),
+                Reference::byId($event->publicId(), isset($titles[$event->id]) ? $titles[$event->id]->title : ''),
                 $isTimed,
                 array_map(static function (EventMeeting $meeting) use ($isTimed, $entries): TaughtMeeting {
                     $entry = $isTimed ? ($entries[$meeting->id] ?? null) : null;

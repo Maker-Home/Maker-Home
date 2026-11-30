@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Closures;
 
 use App\Http\Resources\Closures\Closure as ClosureAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Announcements\Announcement;
 use App\Models\Closures\Closure;
 use App\Models\People\Person;
@@ -56,7 +56,7 @@ final readonly class ClosureAnswers
             }
         }
         $announcements = Announcement::query()->whereKey($announcementKeys)->get()->keyBy('id');
-        $keyIds = $this->keys->publicIdsOf(array_merge(...array_map(static fn (Closure $closure): array => [$closure->declared_by_integration_key_id, $closure->lifted_by_integration_key_id], $closures)));
+        $keyIds = $this->keys->referencesOf(array_merge(...array_map(static fn (Closure $closure): array => [$closure->declared_by_integration_key_id, $closure->lifted_by_integration_key_id], $closures)));
 
         return array_map(function (Closure $closure) use ($people, $keyIds, $announcements): ClosureAnswer {
             $declarer = $closure->declared_by_person_id === null ? null : $people->get($closure->declared_by_person_id);
@@ -69,11 +69,11 @@ final readonly class ClosureAnswers
                 $closure->reason,
                 self::announcementId($announcements->get($closure->announcement_id)),
                 $this->closures->stateOf($closure),
-                $declarer instanceof Person ? PersonSummary::of($declarer) : null,
+                $declarer instanceof Person ? Reference::of($declarer) : null,
                 $closure->declared_by_integration_key_id === null ? null : ($keyIds[$closure->declared_by_integration_key_id] ?? null),
                 $closure->created_at,
                 $closure->lifted_at,
-                $lifter instanceof Person ? PersonSummary::of($lifter) : null,
+                $lifter instanceof Person ? Reference::of($lifter) : null,
                 $closure->lifted_by_integration_key_id === null ? null : ($keyIds[$closure->lifted_by_integration_key_id] ?? null),
                 $closure->reopening_announcement_id === null ? null : self::announcementId($announcements->get($closure->reopening_announcement_id)),
             );

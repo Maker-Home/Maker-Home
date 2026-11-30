@@ -47,9 +47,9 @@ final readonly class RemoveMethod
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::METHOD_FORM, $backTo);
         }
-        $removed = $this->api->removePaymentMethod($token->personId, $paymentMethodId);
+        $removed = $this->api->removePaymentMethod($token->person->id, $paymentMethodId);
         if ($removed instanceof Refusal) {
-            return $this->outcome->refused($request, $removed, 'removePaymentMethod', ShowPayments::METHOD_FORM, $backTo, ['personId' => $token->personId, 'paymentMethodId' => $paymentMethodId]);
+            return $this->outcome->refused($request, $removed, 'removePaymentMethod', ShowPayments::METHOD_FORM, $backTo, ['personId' => $token->person->id, 'paymentMethodId' => $paymentMethodId]);
         }
 
         return $this->outcome->done($request, $backTo, 'Your saved card was removed. Renewals are no longer charged to it, so pay them here when they fall due.');

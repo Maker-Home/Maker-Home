@@ -150,7 +150,7 @@ final readonly class ShowDirectorySyncForm
     {
         $by = [];
         foreach ($services as $service) {
-            $by[$service->pluginId] = array_values(array_filter($channels, static fn (ChatChannel $channel): bool => $channel->pluginId === $service->pluginId && $channel->directorySyncId === null));
+            $by[$service->pluginId] = array_values(array_filter($channels, static fn (ChatChannel $channel): bool => $channel->plugin->id === $service->pluginId && $channel->directorySyncId === null));
         }
 
         return $by;

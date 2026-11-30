@@ -6,9 +6,9 @@ namespace App\Http\Resources\Access;
 
 use App\Enums\Access\ToolSessionEndReason;
 use App\Enums\Access\ToolSessionMode;
-use App\Http\Resources\Roles\PersonSummary;
-use App\Http\Resources\Tools\ToolSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -23,9 +23,9 @@ final readonly class ToolSession
 {
     /**
      * @param  PublicId  $id  The session's id, which the reader that opened it ends it by.
-     * @param  ?ToolSummary  $tool  The tool; null where the caller may not see that tool (`access.tool.view`).
-     * @param  ?PersonSummary  $person  Whom it is for; null where the caller may not see that person's name.
-     * @param  ?HardwareSummary  $hardware  The hardware whose key opened it; null where the caller may not see that hardware (`access.hardware.view`).
+     * @param  ?Reference  $tool  The tool; null where the caller may not see that tool (`access.tool.view`).
+     * @param  ?Reference  $person  Whom it is for; null where the caller may not see that person's name.
+     * @param  ?Reference  $hardware  The hardware whose key opened it; null where the caller may not see that hardware (`access.hardware.view`).
      * @param  ToolSessionMode  $mode  How it runs, as the tool was set when it opened.
      * @param  \DateTimeInterface  $startedAt  When it started.
      * @param  \DateTimeInterface  $endsAt  The limit as it stands: when it ends where no end is heard first. An extension of a session that runs on only moves it.
@@ -37,9 +37,9 @@ final readonly class ToolSession
      */
     public function __construct(
         public PublicId $id,
-        public ?ToolSummary $tool,
-        public ?PersonSummary $person,
-        public ?HardwareSummary $hardware,
+        #[References('tool')] public ?Reference $tool,
+        #[References('person')] public ?Reference $person,
+        #[References('hardware')] public ?Reference $hardware,
         public ToolSessionMode $mode,
         public \DateTimeInterface $startedAt,
         public \DateTimeInterface $endsAt,

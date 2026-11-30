@@ -128,8 +128,8 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $seen = array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $seeing)->assertStatus(200)->json('items'), null, 'id');
         $unseen = array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $unseeing)->assertStatus(200)->json('items'), null, 'id');
 
-        $this->assertSame($made->key->public_id, $seen[$id]['madeByIntegrationKeyId'] ?? null);
-        $this->assertArrayNotHasKey('madeByIntegrationKeyId', $unseen[$id]);
+        $this->assertSame($made->key->public_id, $seen[$id]['madeByIntegrationKey']['id'] ?? null);
+        $this->assertSame($made->key->public_id, $unseen[$id]['madeByIntegrationKey']['id'] ?? null, 'A caller who may not read keys is given the key that made it.');
         $this->assertNull($unseen[$id]['madeBy']);
     }
 

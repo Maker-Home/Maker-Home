@@ -16,8 +16,7 @@ final readonly class DirectorySync
      *
      * @param  string  $id  The directory sync's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $pluginId  The chat transport's id.
-     * @param  string  $pluginName  The chat service's name, as its plugin gives it, so a client names the service without another call.
+     * @param  Reference  $plugin  The chat transport's id.
      * @param  string  $place  The chat service's own id for the channel.
      * @param  string  $channelName  The channel's name, as the chat service gave it.
      * @param  bool  $channelPrivate  Whether only its members see it, as the chat service gave it.
@@ -30,8 +29,7 @@ final readonly class DirectorySync
     public function __construct(
         public string $id,
         public string $etag,
-        public string $pluginId,
-        public string $pluginName,
+        public Reference $plugin,
         public string $place,
         public string $channelName,
         public bool $channelPrivate,
@@ -54,8 +52,7 @@ final readonly class DirectorySync
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            pluginName: Decode::asString(Decode::field($data, 'pluginName')),
+            plugin: Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
             place: Decode::asString(Decode::field($data, 'place')),
             channelName: Decode::asString(Decode::field($data, 'channelName')),
             channelPrivate: Decode::asBool(Decode::field($data, 'channelPrivate')),
@@ -77,8 +74,7 @@ final readonly class DirectorySync
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['pluginId'] = $this->pluginId;
-        $fields['pluginName'] = $this->pluginName;
+        $fields['plugin'] = $this->plugin->toArray();
         $fields['place'] = $this->place;
         $fields['channelName'] = $this->channelName;
         $fields['channelPrivate'] = $this->channelPrivate;

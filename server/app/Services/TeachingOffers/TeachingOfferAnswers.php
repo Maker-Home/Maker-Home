@@ -6,8 +6,7 @@ namespace App\Services\TeachingOffers;
 
 use App\Enums\TeachingOffers\TeachingOfferStatus;
 use App\Http\Resources\ClassRequests\ClassSummary;
-use App\Http\Resources\Courses\CourseSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferAnswer;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -64,8 +63,8 @@ final readonly class TeachingOfferAnswers
 
             return new TeachingOfferAnswer(
                 $offer->publicId(),
-                $person instanceof Person ? PersonSummary::of($person) : null,
-                new CourseSummary($course->publicId(), $course->name),
+                $person instanceof Person ? Reference::of($person) : null,
+                Reference::of($course),
                 $offer->event_id === null ? null : ($classes[$offer->event_id] ?? null),
                 $offer->startList(),
                 $offer->note,

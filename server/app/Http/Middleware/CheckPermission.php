@@ -44,11 +44,11 @@ use Symfony\Component\HttpFoundation\Response;
  * caller's own records (`ownRecords`), such as the token in use, or that its own code asks the permission
  * function of each record it lists or its body names (`eachRecord`), such as a broadcast naming its lists.
  * Such an operation's path may name a person, as granting a person a certification does: it is then about
- * that person, who is asked only that the caller sees their name (R129).
+ * that person, whom the caller must reach as reading a person asks (PRM-15).
  *
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
- * a list of the roles a person holds, says so with `namingPerson`, naming the classes of that person's fields
+ * a list of the roles a person holds, says so with `addressesPerson`, naming the classes of that person's fields
  * it lists or acts on where their name is not enough. Either way the step for records refuses a caller who
  * may not see the person exactly as it refuses one for an id that names nobody, before the input or a
  * reauthentication is looked at (R129, SEC-10).
@@ -93,9 +93,9 @@ final readonly class CheckPermission
      * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, beside a role.
      * @param  bool  $ownRecords  Today's mark: the operation acts only on the caller's own records ({@see self::ownRecords()}).
      * @param  bool  $eachRecord  Today's mark: its own code asks each record its body names ({@see self::eachRecord()}).
-     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark: it is about the person its path names
-     *                                                ({@see self::namingPerson()}), with what the caller must see of
-     *                                                them; their name when empty.
+     * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark: it is about the person its path names
+     *                                                   ({@see self::addressesPerson()}), with what the caller must see of
+     *                                                   them; their name when empty.
      */
     public static function byPath(
         ?string $resource = null,
@@ -107,7 +107,7 @@ final readonly class CheckPermission
         bool $inGoodStanding = false,
         bool $ownRecords = false,
         bool $eachRecord = false,
-        ?array $namingPerson = null,
+        ?array $addressesPerson = null,
     ): string {
         $parts = [
             ...($resource === null ? [] : [PermissionRoute::RESOURCE => [$resource]]),
@@ -115,7 +115,7 @@ final readonly class CheckPermission
         ];
 
         return PermissionRoute::declare(PermissionRoute::BY_PATH, $parts,
-            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $addressesPerson)->middleware();
     }
 
     /**
@@ -131,7 +131,7 @@ final readonly class CheckPermission
      * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, beside a role.
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
-     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
+     * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark of an operation about its path's person.
      */
     public static function partOf(
         string $record,
@@ -142,10 +142,10 @@ final readonly class CheckPermission
         bool $inGoodStanding = false,
         bool $ownRecords = false,
         bool $eachRecord = false,
-        ?array $namingPerson = null,
+        ?array $addressesPerson = null,
     ): string {
         return PermissionRoute::declare(PermissionRoute::PART_OF, [PermissionRoute::RECORD => [$record]],
-            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $addressesPerson)->middleware();
     }
 
     /**
@@ -159,7 +159,7 @@ final readonly class CheckPermission
      * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, as it does the operation previewed.
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
-     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
+     * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark of an operation about its path's person.
      */
     public static function preview(
         string $operationId,
@@ -168,10 +168,10 @@ final readonly class CheckPermission
         bool $inGoodStanding = false,
         bool $ownRecords = false,
         bool $eachRecord = false,
-        ?array $namingPerson = null,
+        ?array $addressesPerson = null,
     ): string {
         return PermissionRoute::declare(PermissionRoute::PREVIEW, [PermissionRoute::OPERATION => [$operationId]], alsoFor: $alsoFor, alsoForEach: $alsoForEach,
-            inGoodStanding: $inGoodStanding, ownRecords: $ownRecords, eachRecord: $eachRecord, namingPerson: $namingPerson)->middleware();
+            inGoodStanding: $inGoodStanding, ownRecords: $ownRecords, eachRecord: $eachRecord, addressesPerson: $addressesPerson)->middleware();
     }
 
     /**
@@ -179,11 +179,11 @@ final readonly class CheckPermission
      *
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
-     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
+     * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark of an operation about its path's person.
      */
-    public static function allPermissions(bool $ownRecords = false, bool $eachRecord = false, ?array $namingPerson = null): string
+    public static function allPermissions(bool $ownRecords = false, bool $eachRecord = false, ?array $addressesPerson = null): string
     {
-        return PermissionRoute::declare(PermissionRoute::ALL_PERMISSIONS, ownRecords: $ownRecords, eachRecord: $eachRecord, namingPerson: $namingPerson)->middleware();
+        return PermissionRoute::declare(PermissionRoute::ALL_PERMISSIONS, ownRecords: $ownRecords, eachRecord: $eachRecord, addressesPerson: $addressesPerson)->middleware();
     }
 
     /**

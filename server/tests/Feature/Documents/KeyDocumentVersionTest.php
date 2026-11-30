@@ -64,11 +64,11 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
         [, $unseeing] = $this->signedIn([Permission::MessagesDocumentView]);
 
         $this->callOperation('GET', $path.'/versions/2', headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('madeByPersonId', null)->assertJsonPath('madeByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('madeByPersonId', null)->assertJsonPath('madeByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', $path.'/versions/2', headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('madeByPersonId', null)->assertJsonMissingPath('madeByIntegrationKeyId');
+            ->assertJsonPath('madeByPersonId', null)->assertJsonPath('madeByIntegrationKey.id', $made->key->public_id);
         $listed = (array) $this->callOperation('GET', $path.'/versions', headers: $seeing)->assertStatus(200)->json('items');
-        $this->assertSame([null, $made->key->public_id], array_map(static fn (array $row): ?string => $row['madeByIntegrationKeyId'], $listed));
+        $this->assertSame([null, $made->key->public_id], array_map(static fn (array $row): ?string => $row['madeByIntegrationKey']['id'] ?? null, $listed));
     }
 
     public function test_a_persons_version_and_a_personal_tokens_name_the_person_and_a_key_without_the_permission_is_refused(): void
@@ -107,7 +107,7 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
             $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, ['MH-Integration-Key' => $made->text->text()]))->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->publish($path, ['title' => 'Person', 'body' => "Pending.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2);
             $this->callOperation('GET', $path.'/versions/2', headers: $viewer)->assertStatus(200)
-                ->assertJsonPath('madeByPersonId', $admin->public_id)->assertJsonPath('madeByIntegrationKeyId', null);
+                ->assertJsonPath('madeByPersonId', $admin->public_id)->assertJsonPath('madeByIntegrationKey', null);
 
             $this->assertSame($admin->id, DB::table('document_versions')->where('document_id', $document->id)->where('number', 2)->value('made_by_person_id'));
             $this->assertNull($this->stored(Document::class)->whereKey($document->id)->sole()->retired_at, 'Nothing of the key\'s is done.');

@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\CertificationSummary;
 use App\ApiClient\IncludedUnitType;
 use App\ApiClient\IncludedWith;
 use App\ApiClient\Item;
 use App\ApiClient\ItemIncludedUnit;
-use App\ApiClient\PlanSummary;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
-use App\ApiClient\RoleSummary;
 
 /**
  * The words the admin's and the member's pages write for units included without charge (docs/design.md
@@ -91,7 +88,7 @@ final class IncludedWords
             default => null,
         };
 
-        return $record instanceof PlanSummary || $record instanceof RoleSummary || $record instanceof CertificationSummary ? $record->name : null;
+        return $record?->name;
     }
 
     /**

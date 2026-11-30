@@ -6,13 +6,13 @@ namespace App\Http\Resources\People;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Memberships\PlanSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Memberships\Plan as PlanRecord;
 use App\Models\People\Person as PersonRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -25,16 +25,16 @@ final readonly class Household implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The household's id.
-     * @param  PersonSummary  $payer  Who pays.
-     * @param  list<PersonSummary>  $people  Everyone in the household, the payer included.
-     * @param  ?PlanSummary  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
+     * @param  Reference  $payer  Who pays.
+     * @param  list<Reference>  $people  Everyone in the household, the payer included.
+     * @param  ?Reference  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
      * @param  PublicId  $seenThrough  The person of the household whose account the caller sees it as.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $payer,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public array $people,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?PlanSummary $plan,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public Reference $payer,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public array $people,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] #[References('plan')] public ?Reference $plan,
         private PublicId $seenThrough,
     ) {}
 
@@ -49,7 +49,7 @@ final readonly class Household implements PersonRecordAnswer
      */
     public static function of(PublicId $id, PersonRecord $payer, array $people, ?PlanRecord $plan, PersonRecord $seenThrough): self
     {
-        return new self($id, PersonSummary::of($payer), array_map(PersonSummary::of(...), $people), $plan === null ? null : PlanSummary::of($plan), $seenThrough->publicId());
+        return new self($id, Reference::of($payer), array_map(Reference::of(...), $people), $plan === null ? null : Reference::of($plan), $seenThrough->publicId());
     }
 
     /**

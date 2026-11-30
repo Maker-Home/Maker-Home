@@ -10,6 +10,8 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
+use App\Support\Contract\PartOf;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\PurchaseReplacement;
 
@@ -29,6 +31,8 @@ use App\Support\Purchases\PurchaseReplacement;
 #[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
 #[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'amount' => 2500, 'name' => 'Example Person', 'email' => 'person@example.org'])]
+#[PartOf('itemPriceId', 'itemId')]
+#[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]
 final class StartItemPurchaseRequest extends ApiRequest
 {
     /** The fields a caller signed in never sends. */

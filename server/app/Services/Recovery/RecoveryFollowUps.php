@@ -84,7 +84,7 @@ final readonly class RecoveryFollowUps
         }
         $holders = array_values(array_unique(array_filter(array_map(static fn (RecoveryCaseView $view): ?int => $view->hold?->held_by_person_id, $views), static fn (?int $key): bool => $key !== null)));
         $admins = $holders === [] ? [] : Person::query()->whereIn('id', $holders)->get()->keyBy('id')->all();
-        $keys = $this->keys->publicIdsOf(array_map(static fn (RecoveryCaseView $view): ?int => $view->hold?->held_by_integration_key_id, $views));
+        $keys = $this->keys->referencesOf(array_map(static fn (RecoveryCaseView $view): ?int => $view->hold?->held_by_integration_key_id, $views));
 
         $followUps = [];
         foreach ($views as $view) {

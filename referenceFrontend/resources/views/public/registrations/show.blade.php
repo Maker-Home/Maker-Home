@@ -35,7 +35,7 @@
             <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'])">Sign in</x-button>
         </x-card>
     @else
-        <x-card :title="$registration->person === null ? 'A seat at '.$registration->eventTitle : $registration->eventTitle" id="manageEventTitle" testid="manageRegistration">
+        <x-card :title="$registration->person === null ? 'A seat at '.$registration->event->name : $registration->event->name" id="manageEventTitle" testid="manageRegistration">
             <p data-testid="manageState">{{ $stateWords }}</p>
             @if (\App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) !== null)
                 <p data-testid="manageRefundOwed">{{ \App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) }}</p>
@@ -45,7 +45,7 @@
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
             @endif
             @include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
-            @include('portal.registrations.storeItems', ['eventId' => $registration->eventId, 'itemIds' => $itemIds])
+            @include('portal.registrations.storeItems', ['eventId' => $registration->event->id, 'itemIds' => $itemIds])
             <dl class="mb-3">
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>

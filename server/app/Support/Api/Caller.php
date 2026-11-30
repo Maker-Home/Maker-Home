@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Enums\AddressVoucher;
+use App\Enums\CallerType;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
 
@@ -32,6 +34,9 @@ final readonly class Caller
      * @param  ?PublicId  $signInSessionId  The sign-in session the token belongs to, when a token came.
      * @param  list<TokenScope>  $scopes  The token's scopes; none without a token.
      * @param  ?PublicId  $integrationKeyId  The key, when one came, alone or beside a token.
+     * @param  ?IntegrationKeyType  $keyType  The type of a key that came alone, as the step that identifies the
+     *                                        caller read it with the key; null where none was read, which
+     *                                        {@see self::type()} takes as a frontend's key.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -41,6 +46,7 @@ final readonly class Caller
         public ?PublicId $signInSessionId = null,
         public array $scopes = [],
         public ?PublicId $integrationKeyId = null,
+        public ?IntegrationKeyType $keyType = null,
     ) {
         $isToken = in_array($credential, [CredentialType::Token, CredentialType::PersonalToken, CredentialType::Link, CredentialType::HandOver], true);
         if ($isToken !== ($signInSessionId !== null) || ($personId !== null && ! $isToken)) {
@@ -96,6 +102,25 @@ final readonly class Caller
     public function keepOn(Request $request): void
     {
         $request->attributes->set(self::ATTRIBUTE, $this);
+    }
+
+    /**
+     * Who the caller is, as an answer is written for it (docs/design.md SEC-10): a person signed in whose token
+     * reaches beyond one record, a general key alone, a frontend's key alone, which calls for a visitor, or
+     * nobody. A key alone whose type was not read with it is taken as a frontend's, which is given least.
+     */
+    public function type(): CallerType
+    {
+        if ($this->signedInPersonId() !== null) {
+            return array_filter($this->scopes, static fn (TokenScope $scope): bool => ! $scope->issuedForOneRecord()) !== []
+                ? CallerType::Person
+                : CallerType::Nobody;
+        }
+        if ($this->credential === CredentialType::IntegrationKey) {
+            return $this->keyType === IntegrationKeyType::General ? CallerType::Key : CallerType::Visitor;
+        }
+
+        return CallerType::Nobody;
     }
 
     /**

@@ -9,7 +9,7 @@ use App\ApiClient\BuiltInHolder;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\UnexpectedAnswer;
@@ -88,7 +88,7 @@ final class CurrentPerson
     {
         $token = $this->token();
 
-        return $token instanceof CurrentToken ? $token->personId : null;
+        return $token instanceof CurrentToken ? $token->person->id : null;
     }
 
     /**
@@ -100,7 +100,7 @@ final class CurrentPerson
     {
         $token = $this->token();
 
-        return $token instanceof CurrentToken ? $token->personName : null;
+        return $token instanceof CurrentToken ? $token->person->name : null;
     }
 
     /**
@@ -129,7 +129,7 @@ final class CurrentPerson
             return null;
         }
 
-        return substr(hash('sha256', $token->personId.'|'.$token->photoKeptAt->format('Y-m-d\TH:i:s.uP')), 0, 16);
+        return substr(hash('sha256', $token->person->id.'|'.$token->photoKeptAt->format('Y-m-d\TH:i:s.uP')), 0, 16);
     }
 
     /**
@@ -304,7 +304,7 @@ final class CurrentPerson
         if ($own === null) {
             return [];
         }
-        $named = static fn (array $people): bool => array_any($people, static fn (PersonSummary $other): bool => $other->id === $personId);
+        $named = static fn (array $people): bool => array_any($people, static fn (Reference $other): bool => $other->id === $personId);
         $relationships = [];
         $household = $own->household;
         if ($household !== null && $named($household->people)) {

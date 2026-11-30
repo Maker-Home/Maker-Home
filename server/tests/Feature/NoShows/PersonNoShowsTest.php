@@ -38,7 +38,7 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
             array_map(static fn (array $item): array => [$item['noShow']['counts'], $item['noShow']['step']], $items),
             'The newest ended past the window of the others, so it is a warning again; the excused one counts for nothing.',
         );
-        $this->assertSame($this->classOf($missed[3])->public_id, $items[0]['registration']['eventId']);
+        $this->assertSame($this->classOf($missed[3])->public_id, $items[0]['registration']['event']['id']);
         $this->assertNotNull($items[0]['registration']['endsOn']);
         $this->assertNull($items[0]['noShowExcuse']);
         $this->assertSame('Was in hospital that week.', $items[1]['noShowExcuse']['reason']);

@@ -53,12 +53,12 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'certification_holdings', $holding->id, 'revoked', $person->id);
         $seeing = KeysAlone::make($this->app, $this->people, [...self::GRANTING, Permission::SystemIntegrationKeyView]);
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: KeysAlone::headers($seeing))->assertStatus(200)
-            ->assertJsonPath('lastGrant.grantedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('lastGrant.grantedBy', null);
+            ->assertJsonPath('lastGrant.grantedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('lastGrant.grantedBy', null);
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $keeper['headers'])->assertStatus(200)
-            ->assertJsonMissingPath('lastGrant.grantedByIntegrationKeyId')->assertJsonMissingPath('revocation.revokedByIntegrationKeyId');
+            ->assertJsonPath('lastGrant.grantedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKey.id', $made->key->public_id);
     }
 
-    public function test_a_keys_grant_is_recorded_once_as_a_keys_read_of_personal_data(): void
+    public function test_a_keys_grant_whose_answer_names_its_person_by_a_reference_alone_is_no_read_of_personal_data(): void
     {
         $this->freezeTime();
         $keeper = $this->keeper();
@@ -67,7 +67,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
 
         $this->grant(KeysAlone::headers($made), $this->people->person(), $id)->assertStatus(200);
 
-        $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count());
+        $this->assertSame(0, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count(), 'A reference is no read of the person.');
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_grant_names_the_person(): void

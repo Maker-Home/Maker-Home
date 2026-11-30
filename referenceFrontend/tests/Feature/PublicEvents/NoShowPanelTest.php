@@ -157,8 +157,8 @@ final class NoShowPanelTest extends PortalTestCase
     {
         return [
             'id' => A::id('missed'),
-            'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"rac4330aa1f03bffde5d567e53ada9e14"', 'name' => 'Sample laser class'],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
             'noShow' => self::noShow(), 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
@@ -175,7 +175,7 @@ final class NoShowPanelTest extends PortalTestCase
         return [
             'id' => A::id('appeal'),
             'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'person' => A::personSummary('signedIn', 'Sample Member'),
-            'registration' => ['id' => A::id('missed'), 'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'registration' => ['id' => A::id('missed'), 'etag' => '"rd151bc60d49ec31104fe6204258ae82b"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"rac4330aa1f03bffde5d567e53ada9e14"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

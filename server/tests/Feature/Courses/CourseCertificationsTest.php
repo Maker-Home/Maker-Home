@@ -93,15 +93,17 @@ final class CourseCertificationsTest extends CoursesTestCase
         $this->assertNull($this->stored(Certification::class)->where('public_id', $required)->value('course_id'));
     }
 
-    public function test_a_caller_who_may_not_see_certifications_is_given_none_of_a_courses(): void
+    public function test_a_caller_who_may_not_read_certifications_is_given_a_courses_by_their_names(): void
     {
         $admin = $this->keeper();
         [, $as] = $this->signedIn([Permission::EventsCourseView]);
         $course = $this->courses->forMembers()->public_id;
-        $this->certification($admin, ['courseId' => $course, 'refresherCourseId' => $course]);
+        $certification = $this->certification($admin, ['courseId' => $course, 'refresherCourseId' => $course]);
 
-        $this->callOperation('GET', '/api/v1/courses/'.$course, headers: $as)->assertStatus(200)
-            ->assertJsonPath('grantedCertifications', [])->assertJsonPath('refreshedCertifications', [])->assertJsonPath('requiredCertifications', []);
+        // A certification a course names is a reference, given with the course whatever the caller reads of certifications (SEC-10).
+        $answer = $this->callOperation('GET', '/api/v1/courses/'.$course, headers: $as)->assertStatus(200);
+        $this->assertSame([$certification], array_column((array) $answer->json('grantedCertifications'), 'id'));
+        $this->assertSame([$certification], array_column((array) $answer->json('refreshedCertifications'), 'id'));
     }
 
     /**

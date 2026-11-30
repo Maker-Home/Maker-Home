@@ -12,6 +12,7 @@ use App\Http\Requests\Purchases\PurchaseSecretRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
 use App\Support\Joining\VisitorDetails;
 use App\Support\Purchases\PurchaseReplacement;
 
@@ -35,6 +36,7 @@ use App\Support\Purchases\PurchaseReplacement;
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
 #[Describes('A referral code the person was given, as typed or carried by a link, sent by anyone who joins, a person on record among them. It is kept with the purchase and never answered. It is never refused for its value, nothing says whether it belongs to anyone, and no join is blocked by it: once the join is paid, it is recorded as a referral of the member who holds it where every rule of a referral holds.', field: 'referralCode')]
 #[Example(['legalName' => 'Example Person', 'email' => 'person@example.org', 'dateOfBirth' => '1990-01-01'])]
+#[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]
 final class StartMembershipPurchaseRequest extends ApiRequest
 {
     /** The fields only a visitor sends, each asked of them. */

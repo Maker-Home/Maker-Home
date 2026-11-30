@@ -52,12 +52,12 @@ enum PersonSort: string
     }
 
     /**
-     * The visibility class of the field it sorts on.
+     * The visibility class of the private field it sorts on; null for the display name, which is no private field.
      */
-    public function visibility(): VisibilityClass
+    public function visibility(): ?VisibilityClass
     {
         return match ($this) {
-            self::DisplayName, self::DisplayNameDescending => VisibilityClass::Name,
+            self::DisplayName, self::DisplayNameDescending => null,
             self::LegalName, self::LegalNameDescending => VisibilityClass::Profile,
             self::CreatedAt, self::CreatedAtDescending => VisibilityClass::Admin,
         };

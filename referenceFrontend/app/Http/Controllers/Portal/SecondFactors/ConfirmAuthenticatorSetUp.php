@@ -71,7 +71,7 @@ final readonly class ConfirmAuthenticatorSetUp
         if (! $token instanceof CurrentToken) {
             return $this->back($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', $setUpId);
         }
-        $confirmed = $this->api->confirmAuthenticatorSetUp($token->personId, new ConfirmAuthenticatorSetUpRequest($setUpId, FormInput::text($request, 'name'), FormInput::text($request, 'code')));
+        $confirmed = $this->api->confirmAuthenticatorSetUp($token->person->id, new ConfirmAuthenticatorSetUpRequest($setUpId, FormInput::text($request, 'name'), FormInput::text($request, 'code')));
         if ($confirmed instanceof Refusal) {
             return $this->back($request, $confirmed, 'confirmAuthenticatorSetUp', $setUpId);
         }

@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class CourseLimitStudentsTest extends StudentsTestCase
 {
     /** The four permissions about a person that may be limited to a course. */
-    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate];
+    private const array FOUR_STEPS_OF_A_PERSON = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate];
 
     #[\Override]
     protected function setUp(): void
@@ -192,7 +192,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
      */
     private function limitedRole(Person $person, Course $course): void
     {
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steps '.$this->ids->next()->value, self::ABOUT_A_PERSON));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steps '.$this->ids->next()->value, self::FOUR_STEPS_OF_A_PERSON));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $course->public_id)));
     }
 

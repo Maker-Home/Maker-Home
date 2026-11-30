@@ -100,7 +100,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $this->assertSame('open', $this->statusOf($made), 'Canceled, the code is open again for what is left of its time.');
     }
 
-    public function test_the_list_names_the_person_who_used_a_code_only_to_a_caller_the_roster_names_them_to(): void
+    public function test_the_list_names_the_person_who_used_a_code_to_every_reader_of_the_roster(): void
     {
         [$event, $teacher] = $this->taughtClass();
         $made = $this->press($event, $this->signedIn(person: $teacher)[1])->assertStatus(201);
@@ -110,8 +110,8 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         [, $blind] = $this->signedIn([Permission::EventsEventRosterView]);
         [, $seeing] = $this->signedIn([Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->json('items'), 'The roster gives this admin nobody.');
-        $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations', []);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
+        $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
         $this->listed($event, $seeing)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);
     }
 

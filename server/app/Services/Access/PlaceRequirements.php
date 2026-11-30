@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
@@ -263,8 +263,6 @@ final readonly class PlaceRequirements
      */
     private static function unknown(string $field): Refusal
     {
-        $words = 'There is no such certification.';
-
-        return new Refusal(RefusalCode::UnknownReference, $words.' Choose one from the list.', "{$field} names no record the caller may use here.", [$field => $words]);
+        return ResolveInputIds::unknown($field);
     }
 }

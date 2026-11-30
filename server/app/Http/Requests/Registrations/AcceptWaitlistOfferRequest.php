@@ -10,6 +10,7 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\PartOf;
 use App\Support\Events\GuestRule;
 use App\Support\Registrations\TypedChild;
 use Illuminate\Validation\Validator;
@@ -30,6 +31,7 @@ use Illuminate\Validation\Validator;
 #[Example(['name' => 'Example Person', 'attends' => true])]
 #[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
 #[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
+#[PartOf('pricingLevelIds', 'eventWaitlistEntryId')]
 final class AcceptWaitlistOfferRequest extends ApiRequest
 {
     /** The most other people on record, or children typed, one purchase registers along with the buyer. */

@@ -141,7 +141,7 @@ final readonly class RecordLinks
             'registrationBlock' => ['registrationBlockId' => $id],
             'noShowAppeal' => ['noShowAppealId' => $id],
             'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
-            'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->eventId],
+            'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->event->id],
             'feedbackReport' => ['feedbackReportId' => $id],
             default => [],
         };

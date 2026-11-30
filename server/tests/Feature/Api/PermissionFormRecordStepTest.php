@@ -10,7 +10,6 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -57,7 +56,7 @@ final class PermissionFormRecordStepTest extends ApiTestCase
         $this->app->instance(PermissionAnswer::class, $this->permissions);
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($rest): void {
-            Route::get('/people/{personId}/sampleCard', ReadPersonSampleCard::class)->middleware([CheckPermission::byPath(resource: 'person', namingPerson: []), ...$rest]);
+            Route::get('/people/{personId}/sampleCard', ReadPersonSampleCard::class)->middleware([CheckPermission::byPath(resource: 'person', addressesPerson: []), ...$rest]);
             Route::get('/people/{personId}/plainSampleCard', ReadPersonSampleCard::class)->middleware([CheckPermission::byPath(resource: 'person'), ...$rest]);
         });
     }
@@ -66,12 +65,12 @@ final class PermissionFormRecordStepTest extends ApiTestCase
     {
         $this->card('sampleCard', $this->person->public_id)->assertStatus(204);
 
-        $this->permissions->hide($this->person->publicId(), VisibilityClass::Name);
+        $this->permissions->hide($this->person->publicId());
         $hidden = $this->card('sampleCard', $this->person->public_id);
         $nobody = $this->card('sampleCard', $this->app->make(PublicIdGenerator::class)->next()->value);
 
         $this->assertSame($nobody->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->getContent(), $hidden->getContent(), 'A person the caller may not see is answered as nobody.');
-        $this->card('plainSampleCard', $this->person->public_id)->assertStatus(204);
+        $this->card('plainSampleCard', $this->person->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_another_person_s_record_is_refused(): void

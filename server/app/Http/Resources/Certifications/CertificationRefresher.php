@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Certifications;
 
 use App\Http\Resources\ClassRequests\ClassSummary;
-use App\Http\Resources\Courses\CourseSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * How a certification is refreshed, as a holding names it (docs/design.md CERT-7, CERT-8, CERT-10): its
@@ -15,11 +16,11 @@ use App\Http\Resources\Courses\CourseSummary;
 final readonly class CertificationRefresher
 {
     /**
-     * @param  CourseSummary  $course  The refresher course.
+     * @param  Reference  $course  The refresher course.
      * @param  ?ClassSummary  $nextClass  Its next class, the one whose first meeting starts first; null where none is scheduled.
      */
     public function __construct(
-        public CourseSummary $course,
+        #[References('course')] public Reference $course,
         public ?ClassSummary $nextClass,
     ) {}
 }

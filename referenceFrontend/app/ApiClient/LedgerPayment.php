@@ -17,7 +17,7 @@ final readonly class LedgerPayment
      * @param  string  $id  The payment's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
-     * @param  PersonSummary  $payer  The person who paid, named whole.
+     * @param  Reference  $payer  The person who paid, named whole.
      * @param  string|null  $payerLegalName  The payer's legal name as it was when the payment was recorded, which the payment keeps unchanged; for a payment recorded before the name was kept, the name as it is now. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
      * @param  LedgerPaymentMethod|string  $method  How it was made.
      * @param  Money  $amount  How much.
@@ -36,13 +36,13 @@ final readonly class LedgerPayment
      * @param  LedgerPaymentDispute|null  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
      * @param  list<LedgerPaymentRefundOrder>|null  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first. Given by the read alone.
      * @param  Money|null  $refundable  What may be refunded of it now; given by the read alone.
-     * @param  string|null  $recordedByIntegrationKeyId  The integration key that recorded it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $recordedByIntegrationKey  The integration key that recorded it by hand, where a key did; null where a person or the system did.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public string $reference,
-        public PersonSummary $payer,
+        public Reference $payer,
         public ?string $payerLegalName,
         public LedgerPaymentMethod|string $method,
         public Money $amount,
@@ -61,7 +61,7 @@ final readonly class LedgerPayment
         public ?LedgerPaymentDispute $dispute,
         public ?array $openRefundOrders,
         public ?Money $refundable,
-        public ?string $recordedByIntegrationKeyId,
+        public ?Reference $recordedByIntegrationKey,
     ) {}
 
     /**
@@ -77,7 +77,7 @@ final readonly class LedgerPayment
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             reference: Decode::asString(Decode::field($data, 'reference')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             payerLegalName: ($data['payerLegalName'] ?? null) === null ? null : Decode::asString($data['payerLegalName'] ?? null),
             method: Decode::caseOrValue(LedgerPaymentMethod::class, Decode::asString(Decode::field($data, 'method'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -96,7 +96,7 @@ final readonly class LedgerPayment
             dispute: ($data['dispute'] ?? null) === null ? null : LedgerPaymentDispute::fromArray(Decode::asObject($data['dispute'] ?? null)),
             openRefundOrders: ($data['openRefundOrders'] ?? null) === null ? null : array_map(static fn (mixed $item): LedgerPaymentRefundOrder => LedgerPaymentRefundOrder::fromArray(Decode::asObject($item)), Decode::asList($data['openRefundOrders'] ?? null)),
             refundable: ($data['refundable'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundable'] ?? null)),
-            recordedByIntegrationKeyId: ($data['recordedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['recordedByIntegrationKeyId'] ?? null),
+            recordedByIntegrationKey: ($data['recordedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['recordedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -130,7 +130,7 @@ final readonly class LedgerPayment
         $fields['dispute'] = $this->dispute === null ? null : $this->dispute->toArray();
         $fields['openRefundOrders'] = $this->openRefundOrders === null ? null : array_map(static fn (LedgerPaymentRefundOrder $item): array => $item->toArray(), $this->openRefundOrders);
         $fields['refundable'] = $this->refundable === null ? null : $this->refundable->toArray();
-        $fields['recordedByIntegrationKeyId'] = $this->recordedByIntegrationKeyId;
+        $fields['recordedByIntegrationKey'] = $this->recordedByIntegrationKey === null ? null : $this->recordedByIntegrationKey->toArray();
 
         return $fields;
     }

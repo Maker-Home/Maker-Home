@@ -6,9 +6,7 @@ namespace App\Http\Resources\Agreements;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Agreements\AgreementSigner;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
-use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
@@ -36,15 +34,15 @@ final readonly class PersonAgreement implements PersonRecordAnswer
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $documentId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $title,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $currentVersionNumber,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $current,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $stillToSign,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $signers,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $signAgainBy,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $signatures,
+        #[AlwaysPresent] public PublicId $personId,
+        #[AlwaysPresent] public PublicId $documentId,
+        #[AlwaysPresent] public string $title,
+        #[AlwaysPresent] public int $currentVersionNumber,
+        #[AlwaysPresent] #[Derived] public bool $current,
+        #[AlwaysPresent] #[Derived] public array $stillToSign,
+        #[AlwaysPresent] #[Derived] public array $signers,
+        #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $signAgainBy,
+        #[AlwaysPresent] public array $signatures,
     ) {}
 
     /**

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Agreements;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
-use App\ApiClient\PersonSummary;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
@@ -157,7 +157,7 @@ final readonly class ShowChildAgreement
      * @param  PortalPerson  $person  The guardian.
      * @param  string  $personId  The child's id.
      */
-    public static function child(PortalPerson $person, string $personId): ?PersonSummary
+    public static function child(PortalPerson $person, string $personId): ?Reference
     {
         foreach ($person->children() as $child) {
             if ($child->id === $personId) {

@@ -6,6 +6,7 @@ namespace App\Models\Tools;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
+use App\Contracts\Referable;
 use App\Enums\Access\ToolSessionMode;
 use App\Enums\AuditClass;
 use App\Models\Areas\Area;
@@ -18,6 +19,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Tools\Tools;
 use App\Support\Audit\AuditReference;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -44,7 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('tools')]
 #[Fillable(['name', 'area_id', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'out_of_service_by_integration_key_id', 'retired_at', 'session_mode', 'session_seconds'])]
-final class Tool extends Model implements AuditedRecord, LimitedRecord
+final class Tool extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
     use HasOutOfServiceMark;
@@ -157,5 +159,23 @@ final class Tool extends Model implements AuditedRecord, LimitedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

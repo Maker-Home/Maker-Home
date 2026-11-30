@@ -130,7 +130,7 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
     public function columns(): array
     {
         return [
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
             new ReportColumn('event', 'Event', ReportColumnType::Text),
             new ReportColumn('startsAt', 'Starts', ReportColumnType::Text),
             ReportAgreements::column(),
@@ -189,9 +189,9 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
      * A row tells a person's name.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

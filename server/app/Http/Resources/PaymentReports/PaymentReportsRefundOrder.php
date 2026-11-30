@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Resources\PaymentReports;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PaymentReports\RefundOrderView;
 use App\Support\PublicId;
 
@@ -32,7 +31,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The order's id.
-     * @param  PersonSummary  $payer  The person the money goes back to, named whole.
+     * @param  Reference  $payer  The person the money goes back to, named whole.
      * @param  PublicId  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
      * @param  Money  $creditAmount  What of it is taken of credit, and not of the lines the payment paid: the whole of a refund of a payment that could not be applied, which paid no line, and the whole of the refund a move down made now orders of the credit the change left; nothing otherwise.
@@ -49,13 +48,13 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it; null for a refund the system ordered itself.
      * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
-     * @param  ?PublicId  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
-     * @param  ?PublicId  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $orderedByIntegrationKey  The integration key that ordered it, where a key did; null where a person or the system did.
+     * @param  ?Reference  $confirmedByIntegrationKey  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits.
      * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] #[References('person')] public Reference $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $creditAmount,
@@ -72,8 +71,8 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $movesPaidThroughBack,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $orderedByIntegrationKeyId,
-        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $confirmedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $orderedByIntegrationKey,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $confirmedByIntegrationKey,
         #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
     ) {}
 
@@ -89,7 +88,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
 
         return new self(
             $order->publicId(),
-            PersonSummary::of($view->payer),
+            Reference::of($view->payer),
             $view->paymentId,
             new Money($order->amount, $order->currency),
             new Money($order->credit_amount, $order->currency),

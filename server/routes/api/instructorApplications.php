@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/instructorApplications', [ApplyToTeach::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -45,7 +45,7 @@ Route::post('/people/{personId}/instructorApplications', [ApplyToTeach::class, '
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/instructorApplications', [ListPersonInstructorApplications::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -61,7 +61,7 @@ Route::get('/instructorApplications', [ListInstructorApplications::class, '__inv
 // itself asks, after a recent reauthentication, as adding an instructor asks: defining the certification too,
 // asked only where the course names none yet.
 Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('events.courseInstructor.create', 'certifications.certificationHolding.create', 'certifications.certification.create'),
+    CheckPermission::byPath(), AlsoAsks::using('events.courseInstructor.create', 'certifications.certificationHolding.create', 'certifications.certification.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -73,7 +73,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptI
 // An admin who decides applications declines one with a reason; one of a person the caller may not reach
 // is answered not found. A key's decline records the key.
 Route::post('/instructorApplications/{instructorApplicationId}/decline', [DeclineInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -83,7 +83,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/decline', [Declin
 ]);
 // The person alone withdraws their own; another person's application is answered as one that is not there.
 Route::delete('/instructorApplications/{instructorApplicationId}', [WithdrawInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

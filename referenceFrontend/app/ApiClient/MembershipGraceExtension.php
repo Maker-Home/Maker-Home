@@ -17,15 +17,15 @@ final readonly class MembershipGraceExtension
      * @param  string  $until  The last day of grace, in the organization's time zone: the membership stands in grace through it, or through the plan's own grace where that runs later.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $extendedAt  When it was extended.
-     * @param  PersonSummary|null  $extendedBy  The admin who extended it; null where an integration key did, and left out where the caller may not see the admin's name.
-     * @param  string|null  $extendedByIntegrationKeyId  The integration key that extended it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $extendedBy  The admin who extended it; null where an integration key did, and left out where the caller may not see the admin's name.
+     * @param  Reference|null  $extendedByIntegrationKey  The integration key that extended it, where a key did; null where a person did.
      */
     public function __construct(
         public string $until,
         public string $reason,
         public \DateTimeImmutable $extendedAt,
-        public ?PersonSummary $extendedBy,
-        public ?string $extendedByIntegrationKeyId,
+        public ?Reference $extendedBy,
+        public ?Reference $extendedByIntegrationKey,
     ) {}
 
     /**
@@ -41,8 +41,8 @@ final readonly class MembershipGraceExtension
             until: Decode::asString(Decode::field($data, 'until')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             extendedAt: Decode::asMoment(Decode::field($data, 'extendedAt')),
-            extendedBy: ($data['extendedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['extendedBy'] ?? null)),
-            extendedByIntegrationKeyId: ($data['extendedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['extendedByIntegrationKeyId'] ?? null),
+            extendedBy: ($data['extendedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['extendedBy'] ?? null)),
+            extendedByIntegrationKey: ($data['extendedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['extendedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -58,7 +58,7 @@ final readonly class MembershipGraceExtension
         $fields['reason'] = $this->reason;
         $fields['extendedAt'] = Decode::moment($this->extendedAt);
         $fields['extendedBy'] = $this->extendedBy === null ? null : $this->extendedBy->toArray();
-        $fields['extendedByIntegrationKeyId'] = $this->extendedByIntegrationKeyId;
+        $fields['extendedByIntegrationKey'] = $this->extendedByIntegrationKey === null ? null : $this->extendedByIntegrationKey->toArray();
 
         return $fields;
     }

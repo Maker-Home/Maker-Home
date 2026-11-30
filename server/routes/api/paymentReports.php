@@ -44,7 +44,7 @@ Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middlewar
 // sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
 // names nothing is (ADM-1, R129).
 Route::get('/disputes/{disputeId}/neighbors', [ReadDisputeNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'dispute', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'dispute', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -8,11 +8,12 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
-use App\Http\Resources\Broadcasts\BroadcastSummary;
+use App\Http\Resources\Reference;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Notifications\Message;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -30,7 +31,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $sentAt  When a transport took it; null when none did.
      * @param  MessageState  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
-     * @param  ?BroadcastSummary  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
+     * @param  ?Reference  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
      */
     public function __construct(
         private PublicId $personId,
@@ -40,7 +41,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?\DateTimeInterface $sentAt,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public MessageState $state,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public bool $test,
-        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?BroadcastSummary $broadcast,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] #[References('broadcast')] public ?Reference $broadcast,
     ) {}
 
     /**
@@ -52,7 +53,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
      */
     public static function of(Message $message, PublicId $personId, ?Broadcast $broadcast = null): self
     {
-        return new self($personId, $message->publicId(), $message->notification_key, $message->channel, $message->sent_at, $message->state, $message->test, $broadcast === null ? null : BroadcastSummary::of($broadcast));
+        return new self($personId, $message->publicId(), $message->notification_key, $message->channel, $message->sent_at, $message->state, $message->test, $broadcast === null ? null : Reference::of($broadcast));
     }
 
     /**

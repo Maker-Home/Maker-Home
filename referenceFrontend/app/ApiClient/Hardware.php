@@ -21,7 +21,7 @@ final readonly class Hardware
      * @param  HardwareType|string  $type  Its type, a key of x-catalogues.hardwareTypes, which says its own permissions, where it may be located and the preset of its key.
      * @param  list<AccessCredentialType|string>  $credentialTypes  The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
-     * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
+     * @param  Reference|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  string|null  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service. Derived.
      * @param  HardwareState|string  $state  Where it stands. Derived.
@@ -37,10 +37,10 @@ final readonly class Hardware
      * @param  HardwareSession|null  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
-     * @param  PersonSummary|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
-     * @param  string|null  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
+     * @param  Reference|null  $addedByIntegrationKey  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did.
      * @param  HardwareUnlock|null  $unlock  An admin's unlock of this piece that holds now, which Lock ends; null for none.
-     * @param  EventSummary|null  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
+     * @param  Reference|null  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
      * @param  CannotUnlockReason|string|null  $cannotUnlockReason  Why it cannot be unlocked by hand now; null where it can. A screen offers the unlock by it and decides none of it.
      * @param  HardwareWebhookSubscription|null  $webhookSubscription  Its own subscription, by which the server tells it of a change; null while it holds no working key, or one made before hooks until it is replaced.
      * @param  array<string, string|int|float|bool|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC. Empty for a type that states none.
@@ -53,7 +53,7 @@ final readonly class Hardware
         public HardwareType|string $type,
         public array $credentialTypes,
         public ?HardwareLocation $location,
-        public ?AreaSummary $area,
+        public ?Reference $area,
         public bool $inService,
         public ?string $outOfServiceReason,
         public HardwareState|string $state,
@@ -69,10 +69,10 @@ final readonly class Hardware
         public ?HardwareSession $session,
         public ?\DateTimeImmutable $unlockedUntil,
         public ?HardwareKeySummary $key,
-        public ?PersonSummary $addedBy,
-        public ?string $addedByIntegrationKeyId,
+        public ?Reference $addedBy,
+        public ?Reference $addedByIntegrationKey,
         public ?HardwareUnlock $unlock,
-        public ?EventSummary $unlockedFor,
+        public ?Reference $unlockedFor,
         public CannotUnlockReason|string|null $cannotUnlockReason,
         public ?HardwareWebhookSubscription $webhookSubscription,
         public array $settings,
@@ -95,7 +95,7 @@ final readonly class Hardware
             type: Decode::caseOrValue(HardwareType::class, Decode::asString(Decode::field($data, 'type'))),
             credentialTypes: array_map(static fn (mixed $item): AccessCredentialType|string => Decode::caseOrValue(AccessCredentialType::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'credentialTypes'))),
             location: (Decode::field($data, 'location')) === null ? null : HardwareLocation::fromArray(Decode::asObject(Decode::field($data, 'location'))),
-            area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
             outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             state: Decode::caseOrValue(HardwareState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -111,10 +111,10 @@ final readonly class Hardware
             session: (Decode::field($data, 'session')) === null ? null : HardwareSession::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
             key: (Decode::field($data, 'key')) === null ? null : HardwareKeySummary::fromArray(Decode::asObject(Decode::field($data, 'key'))),
-            addedBy: (Decode::field($data, 'addedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
-            addedByIntegrationKeyId: ($data['addedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['addedByIntegrationKeyId'] ?? null),
+            addedBy: (Decode::field($data, 'addedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
+            addedByIntegrationKey: ($data['addedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['addedByIntegrationKey'] ?? null)),
             unlock: (Decode::field($data, 'unlock')) === null ? null : HardwareUnlock::fromArray(Decode::asObject(Decode::field($data, 'unlock'))),
-            unlockedFor: (Decode::field($data, 'unlockedFor')) === null ? null : EventSummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedFor'))),
+            unlockedFor: (Decode::field($data, 'unlockedFor')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'unlockedFor'))),
             cannotUnlockReason: (Decode::field($data, 'cannotUnlockReason')) === null ? null : Decode::caseOrValue(CannotUnlockReason::class, Decode::asString(Decode::field($data, 'cannotUnlockReason'))),
             webhookSubscription: (Decode::field($data, 'webhookSubscription')) === null ? null : HardwareWebhookSubscription::fromArray(Decode::asObject(Decode::field($data, 'webhookSubscription'))),
             settings: array_map(static fn (mixed $item): string|int|float|bool|null => ($item) === null ? null : Decode::asScalar($item), Decode::asObject(Decode::field($data, 'settings'))),
@@ -153,7 +153,7 @@ final readonly class Hardware
         $fields['unlockedUntil'] = $this->unlockedUntil === null ? null : Decode::moment($this->unlockedUntil);
         $fields['key'] = $this->key === null ? null : $this->key->toArray();
         $fields['addedBy'] = $this->addedBy === null ? null : $this->addedBy->toArray();
-        $fields['addedByIntegrationKeyId'] = $this->addedByIntegrationKeyId;
+        $fields['addedByIntegrationKey'] = $this->addedByIntegrationKey === null ? null : $this->addedByIntegrationKey->toArray();
         $fields['unlock'] = $this->unlock === null ? null : $this->unlock->toArray();
         $fields['unlockedFor'] = $this->unlockedFor === null ? null : $this->unlockedFor->toArray();
         $fields['cannotUnlockReason'] = $this->cannotUnlockReason === null ? null : ($this->cannotUnlockReason instanceof CannotUnlockReason ? $this->cannotUnlockReason->value : $this->cannotUnlockReason);

@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\EventListings;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\EventListings\EventListingDue;
 use App\Enums\EventListings\EventListingStatus;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Contract\ShownWith;
-use App\Support\PublicId;
+use App\Support\Contract\References;
 
 /**
  * A listing of an event at a place it is posted to, as the API gives it (docs/design.md EVT-13, EVT-38):
@@ -21,26 +19,26 @@ use App\Support\PublicId;
 final readonly class EventListing
 {
     /**
-     * @param  EventPublisherSummary  $publisher  The place.
+     * @param  Reference  $publisher  The place.
      * @param  bool  $posted  Whether the event is posted there: what whoever manages it chose, else the place's default for its type, else true. Fixed for each place when the event is published.
      * @param  EventListingStatus  $status  Where it stands, worked out now.
      * @param  ?EventListingDue  $due  What is due there now; null for nothing.
      * @param  ?string  $address  Its address at the place; null where none is known.
      * @param  ?\DateTimeInterface  $postedAt  When it was last posted, changed or canceled there; null until it is.
-     * @param  ?PersonSummary  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller who may not see their name.
-     * @param  ?PublicId  $postedByIntegrationKeyId  The integration key that marked it posted, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller not signed in.
+     * @param  ?Reference  $postedByIntegrationKey  The integration key that marked it posted, where a key did; null otherwise.
      * @param  ?string  $failure  The words of the last failure, or of why the place takes it only by hand; null when the last call went through.
      * @param  ?PreparedEventListing  $prepared  What to post at the place by hand, while it waits for a person; null otherwise.
      */
     public function __construct(
-        public EventPublisherSummary $publisher,
+        #[References('eventPublisher')] public Reference $publisher,
         public bool $posted,
         public EventListingStatus $status,
         public ?EventListingDue $due,
         public ?string $address,
         public ?\DateTimeInterface $postedAt,
-        #[MayBeLeftOut] public ?PersonSummary $postedBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $postedByIntegrationKeyId,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $postedBy,
+        #[References('integrationKey')] public ?Reference $postedByIntegrationKey,
         public ?string $failure,
         public ?PreparedEventListing $prepared,
     ) {}

@@ -215,7 +215,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertNotContains($viewId, array_column((array) $this->callOperation('GET', '/api/v1/savedViews?reportKey=accessRecordList', null, $steward)->json('items'), 'id'), 'A view another shares is not given to them.');
     }
 
-    public function test_a_caller_who_may_not_see_a_persons_name_is_given_no_row_of_theirs_and_a_check_of_nobody_is_given(): void
+    public function test_a_caller_who_may_not_see_people_is_given_every_entry_and_a_check_of_nobody(): void
     {
         $manager = $this->manager();
         $area = $this->area($manager);
@@ -226,10 +226,9 @@ final class AccessRecordListReportTest extends ReportsTestCase
         [, $admin] = $this->signedIn(self::READS);
 
         $run = $this->runReport(['areaId' => $area['id']], $nameless);
-        $this->assertSame([[null, false, 'credentialUnknown']], array_map(static fn (array $row): array => [$row['person'], $row['allowed'], $row['reason']], $this->rows($run)));
-        $this->assertStringNotContainsString($person->public_id, (string) $run->getContent());
-        $this->assertSame([], $this->rows($this->runReport(['personId' => $person->public_id], $nameless)), 'A look-up of them finds nothing.');
-        $this->assertSame([null, $person->display_name], array_column($this->rows($this->runReport(['areaId' => $area['id']], $admin)), 'person'), 'A caller who sees the name is given both.');
+        $this->assertSame([[null, false, 'credentialUnknown'], [$person->display_name, true, null]], array_map(static fn (array $row): array => [$row['person'], $row['allowed'], $row['reason']], $this->rows($run)), 'Each entry is a row of a reader of the access record, a check of nobody among them.');
+        $this->assertCount(1, $this->rows($this->runReport(['personId' => $person->public_id], $nameless)), 'A look-up of them finds their entry.');
+        $this->assertSame(array_column($this->rows($run), 'person'), array_column($this->rows($this->runReport(['areaId' => $area['id']], $admin)), 'person'), 'As a caller who sees people is given.');
     }
 
     public function test_a_run_holds_nothing_that_was_scanned(): void
@@ -268,7 +267,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame([$person->display_name], array_column($this->rows($this->runReport(['areaId' => $area['id']], $key)), 'person'));
     }
 
-    public function test_each_place_column_is_empty_to_a_key_without_its_permission_in_a_run_as_the_list_leaves_it_out(): void
+    public function test_each_place_column_is_named_to_a_key_without_its_permission_in_a_run_as_the_list_names_it(): void
     {
         $this->storage();
         $manager = $this->manager();
@@ -296,15 +295,16 @@ final class AccessRecordListReportTest extends ReportsTestCase
                 $run = $this->runReport(['personId' => $person->public_id], $key);
                 $rows = $this->rows($run);
                 $this->assertSame(array_map(self::listed(...), array_values(array_filter($listed, is_array(...)))), array_map(self::reported(...), $rows), "{$column} {$who} its permission, as the list answers the same key.");
-                $this->assertSame($who === 'with' ? [$names[$column]] : [], array_values(array_unique(array_filter(array_column($rows, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission.");
+                // A place an entry names is a reference, named whatever the caller may read of places (SEC-10).
+                $this->assertSame([$names[$column]], array_values(array_unique(array_filter(array_column($rows, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission.");
                 $nobody = array_values(array_filter($this->rows($this->runReport($window, $key)), static fn (array $row): bool => in_array(CarbonImmutable::parse((string) $row['checkedAt'])->utc()->format('Y-m-d H:i:s.u'), $nobodyMoments, true)));
                 $this->assertSame([null, null], array_column($nobody, 'person'), 'Both checks of nobody are given.');
-                $this->assertSame($who === 'with' ? [$names[$column]] : [], array_values(array_unique(array_filter(array_column($nobody, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission, on a check of nobody.");
+                $this->assertSame([$names[$column]], array_values(array_unique(array_filter(array_column($nobody, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission, on a check of nobody.");
             }
         }
     }
 
-    public function test_a_run_grouped_by_a_place_column_the_reader_may_not_see_gives_one_group_with_an_empty_key(): void
+    public function test_a_run_grouped_by_a_place_column_gives_a_group_for_each_place_whatever_the_reader_reads_of_places(): void
     {
         $manager = $this->manager();
         $first = $this->area($manager);
@@ -318,15 +318,13 @@ final class AccessRecordListReportTest extends ReportsTestCase
 
         $grouped = static fn (TestResponse $run): array => array_map(static fn (array $row): array => [array_column((array) $row['cells'], 'value', 'column')['area'], $row['groupCount']], array_values((array) $run->json('result.rows')));
         $without = $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', ['groupBy' => 'area', 'parameters' => ['personId' => $person->public_id]], $this->key($base))->assertStatus(202);
-        $this->assertSame([[null, 3]], $grouped($without), 'One group with an empty key, holding every row.');
-        foreach ($names as $name) {
-            $this->assertStringNotContainsString((string) $name, (string) $without->getContent());
-        }
+        // A place is a reference, named whatever the reader may read of places (SEC-10).
+        $this->assertSame([[$names[1], 2], [$names[0], 1]], $grouped($without), 'A reader who may not read areas is given a group for each, newest first.');
         $with = $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', ['groupBy' => 'area', 'parameters' => ['personId' => $person->public_id]], $this->key([...$base, Permission::AccessAreaView]))->assertStatus(202);
         $this->assertSame([[$names[1], 2], [$names[0], 1]], $grouped($with), 'A reader who may see the area is given a group for each, newest first.');
     }
 
-    public function test_a_scheduled_send_gives_each_holder_the_place_columns_their_own_permissions_give(): void
+    public function test_a_scheduled_send_names_the_place_to_each_holder_whatever_they_read_of_places(): void
     {
         $manager = $this->manager();
         $area = $this->area($manager);
@@ -358,7 +356,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
             $route->flushController();
         }
         $cells = array_column((array) $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $this->signedInAgain($holder))->assertStatus(200)->json('result.rows.0.cells'), 'value', 'column');
-        $this->assertNull($cells['area'], 'The send is judged for the holder who reads it, as its rows are.');
+        $this->assertSame($areaName, $cells['area'], 'A place is a reference, given to a holder who may not read areas too.');
         $this->assertSame($person->display_name, $cells['person']);
     }
 

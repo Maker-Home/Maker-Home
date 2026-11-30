@@ -17,7 +17,7 @@ final readonly class LedgerInvoice
      * @param  string  $id  The invoice's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
-     * @param  PersonSummary  $payer  The person it belongs to now, named whole: once nothing is owed on it and money paid it, whoever paid it last, for good; otherwise who owes it now, a household's present payer for its membership.
+     * @param  Reference  $payer  The person it belongs to now, named whole: once nothing is owed on it and money paid it, whoever paid it last, for good; otherwise who owes it now, a household's present payer for its membership.
      * @param  LedgerInvoiceRaisedFor|null  $raisedFor  The person it was raised for, with the legal name the invoice keeps of them. Given only to a caller who may see that person's contact details: that person, and an admin who reads people. A household's invoice passes to the household's new payer, who may be someone else and is not given it for that.
      * @param  bool  $reassigned  Whether it belongs to someone other than the person it was raised for, as an invoice of a household's membership does once it passed to the household's new payer. It says nothing of who that was.
      * @param  LedgerInvoiceType|string  $type  Where it came from.
@@ -35,13 +35,13 @@ final readonly class LedgerInvoice
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  PaymentPluginUse|string  $checkoutUse  What its payer's own checkout of it is for, the use listPaymentPlugins is asked with: recurringCharges where a line has a term, of a membership, a service or a recurring donation, and singlePayments otherwise. A checkout that saves the method asks recurringCharges, and one for someone else adminCharges, whatever this says.
      * @param  string|null  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
-     * @param  string|null  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $raisedByIntegrationKey  The integration key that raised it by hand, where a key did; null where a person or the system did.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public string $reference,
-        public PersonSummary $payer,
+        public Reference $payer,
         public ?LedgerInvoiceRaisedFor $raisedFor,
         public bool $reassigned,
         public LedgerInvoiceType|string $type,
@@ -59,7 +59,7 @@ final readonly class LedgerInvoice
         public bool $broughtByImport,
         public PaymentPluginUse|string $checkoutUse,
         public ?string $raisedByPersonId,
-        public ?string $raisedByIntegrationKeyId,
+        public ?Reference $raisedByIntegrationKey,
         public ?Money $creditApplied,
         public ?Money $amountDue,
     ) {}
@@ -77,7 +77,7 @@ final readonly class LedgerInvoice
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             reference: Decode::asString(Decode::field($data, 'reference')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             raisedFor: ($data['raisedFor'] ?? null) === null ? null : LedgerInvoiceRaisedFor::fromArray(Decode::asObject($data['raisedFor'] ?? null)),
             reassigned: Decode::asBool(Decode::field($data, 'reassigned')),
             type: Decode::caseOrValue(LedgerInvoiceType::class, Decode::asString(Decode::field($data, 'type'))),
@@ -95,7 +95,7 @@ final readonly class LedgerInvoice
             broughtByImport: Decode::asBool(Decode::field($data, 'broughtByImport')),
             checkoutUse: Decode::caseOrValue(PaymentPluginUse::class, Decode::asString(Decode::field($data, 'checkoutUse'))),
             raisedByPersonId: ($data['raisedByPersonId'] ?? null) === null ? null : Decode::asString($data['raisedByPersonId'] ?? null),
-            raisedByIntegrationKeyId: ($data['raisedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['raisedByIntegrationKeyId'] ?? null),
+            raisedByIntegrationKey: ($data['raisedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['raisedByIntegrationKey'] ?? null)),
             creditApplied: ($data['creditApplied'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['creditApplied'] ?? null)),
             amountDue: ($data['amountDue'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['amountDue'] ?? null)),
         );
@@ -130,7 +130,7 @@ final readonly class LedgerInvoice
         $fields['broughtByImport'] = $this->broughtByImport;
         $fields['checkoutUse'] = ($this->checkoutUse instanceof PaymentPluginUse ? $this->checkoutUse->value : $this->checkoutUse);
         $fields['raisedByPersonId'] = $this->raisedByPersonId;
-        $fields['raisedByIntegrationKeyId'] = $this->raisedByIntegrationKeyId;
+        $fields['raisedByIntegrationKey'] = $this->raisedByIntegrationKey === null ? null : $this->raisedByIntegrationKey->toArray();
         $fields['creditApplied'] = $this->creditApplied === null ? null : $this->creditApplied->toArray();
         $fields['amountDue'] = $this->amountDue === null ? null : $this->amountDue->toArray();
 

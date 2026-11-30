@@ -25,7 +25,7 @@ use App\Http\Resources\Billing\BillingThing;
 use App\Http\Resources\Billing\BillingUpcomingRenewal;
 use App\Http\Resources\Ledger\LedgerPriceChange;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -377,7 +377,7 @@ final readonly class BillingAccounts
      *
      * @param  list<string>  $payerIds  The payers' public ids.
      * @param  Caller  $caller  Who asks.
-     * @return array<string, PersonSummary>
+     * @return array<string, Reference>
      */
     private function payersNamed(array $payerIds, Caller $caller): array
     {
@@ -388,7 +388,7 @@ final readonly class BillingAccounts
         $named = [];
         foreach (Person::query()->whereIn('public_id', $payerIds)->get() as $person) {
             if ($shown($person)) {
-                $named[$person->public_id] = PersonSummary::of($person);
+                $named[$person->public_id] = Reference::of($person);
             }
         }
 

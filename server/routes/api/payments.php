@@ -49,14 +49,14 @@ Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middlewar
 // sees every payer's money and name; one whose payer the caller may not be given is refused, as an id that
 // names nothing is (ADM-1, R129).
 Route::get('/payments/{paymentId}/neighbors', [ReadPaymentNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'payment', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'payment', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
+// A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

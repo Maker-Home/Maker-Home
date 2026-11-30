@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Contracts\ReachedPersonAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Resources\Reference;
 use Illuminate\Http\Request;
 
 /**
@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  * that left in it, and the transaction step reads them to record a key's export before the transaction
  * commits, and keeps them with a first answer to an idempotency key, so that a repeat is answered with
  * it only while the caller may still see as much of each ({@see KeepIdempotency}). So are the people it
- * named whom a rule of their part gave the caller ({@see ReachedPersonAnswer}), which a repeat asks of
+ * named whom a rule of their part gave the caller ({@see Reference::onRoster()}), which a repeat asks of
  * that rule again.
  */
 final readonly class PeopleAnswered
@@ -35,7 +35,7 @@ final readonly class PeopleAnswered
      * @param  Request  $request  The request.
      * @param  array<string, list<VisibilityClass>>  $people  Each distinct person whose record was written, by
      *                                                        their public id, with the classes of their fields written.
-     * @param  list<ReachedPerson>  $reached  Each person named whom a rule of their part gave the caller ({@see ReachedPersonAnswer}).
+     * @param  list<ReachedPerson>  $reached  Each person named whom a rule of their part gave the caller ({@see Reference::onRoster()}).
      */
     public static function keep(Request $request, array $people, array $reached = []): void
     {

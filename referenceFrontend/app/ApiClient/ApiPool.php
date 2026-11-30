@@ -247,7 +247,7 @@ final class ApiPool
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<PersonSummaryList>
+     * @return PendingCall<ReferenceList>
      */
     public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
@@ -263,7 +263,7 @@ final class ApiPool
         }
 
         return $this->waiting[] = new PendingCall('listPossibleDuplicates', strtr('/api/v1/people/{personId}/possibleDuplicates', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): PersonSummaryList => PersonSummaryList::fromArray(Decode::asObject($response->object())), $this);
+            static fn (Response $response): ReferenceList => ReferenceList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2898,7 +2898,7 @@ final class ApiPool
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<AreaSummaryList>
+     * @return PendingCall<ReferenceList>
      */
     public function listEventAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
@@ -2914,7 +2914,7 @@ final class ApiPool
         }
 
         return $this->waiting[] = new PendingCall('listEventAreas', '/api/v1/eventAreas', $query, [],
-            static fn (Response $response): AreaSummaryList => AreaSummaryList::fromArray(Decode::asObject($response->object())), $this);
+            static fn (Response $response): ReferenceList => ReferenceList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3334,7 +3334,7 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}/accessRecords`, permission events.eventRegistration.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).

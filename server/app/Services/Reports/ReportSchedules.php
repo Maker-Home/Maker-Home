@@ -21,6 +21,8 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Reports\ReportRunState;
 use App\Enums\Reports\ReportScheduleFrequency;
+use App\Http\Middleware\ResolveInputIds;
+use App\Http\Resources\Reference;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -225,7 +227,7 @@ final readonly class ReportSchedules
      */
     public static function unknownReference(string $field): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'Something this names is not there.', 'The report, the saved view or the role named was not found.', [$field => 'Not found.']);
+        return ResolveInputIds::unknown($field);
     }
 
     /**
@@ -281,7 +283,7 @@ final readonly class ReportSchedules
      * whether it has outlived its maker.
      *
      * @param  ReportSchedule  $schedule  The schedule.
-     * @return array{role: ?Role, maker: ?Person, makerKey: ?PublicId, outlivedMaker: bool}
+     * @return array{role: ?Role, maker: ?Person, makerKey: ?Reference, outlivedMaker: bool}
      */
     public function namesOf(ReportSchedule $schedule): array
     {
@@ -294,7 +296,7 @@ final readonly class ReportSchedules
      * once ({@see makersStand()}).
      *
      * @param  list<ReportSchedule>  $schedules  The schedules.
-     * @return array<int, array{role: ?Role, maker: ?Person, makerKey: ?PublicId, outlivedMaker: bool}> By the schedule's row key.
+     * @return array<int, array{role: ?Role, maker: ?Person, makerKey: ?Reference, outlivedMaker: bool}> By the schedule's row key.
      */
     public function namesOfEach(array $schedules): array
     {
@@ -314,7 +316,7 @@ final readonly class ReportSchedules
             $names[$schedule->id] = [
                 'role' => $schedule->role_id === null ? null : $roles->get($schedule->role_id),
                 'maker' => $schedule->made_by_person_id === null ? null : $people->get($schedule->made_by_person_id),
-                'makerKey' => $schedule->made_by_integration_key_id === null ? null : $keys->get($schedule->made_by_integration_key_id)?->publicId(),
+                'makerKey' => $schedule->made_by_integration_key_id === null ? null : Reference::ofAny($keys->get($schedule->made_by_integration_key_id)),
                 'outlivedMaker' => ! $stand[$schedule->id],
             ];
         }

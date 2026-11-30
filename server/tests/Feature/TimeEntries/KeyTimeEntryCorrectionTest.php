@@ -36,7 +36,7 @@ final class KeyTimeEntryCorrectionTest extends TimeEntriesTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::CORRECTING, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->correct($meeting, $teacher, $this->body($meeting), $headers)->assertStatus(200)->assertJsonPath('correction.correctedByIntegrationKeyId', $made->key->public_id);
+        $first = $this->correct($meeting, $teacher, $this->body($meeting), $headers)->assertStatus(200)->assertJsonPath('correction.correctedByIntegrationKey.id', $made->key->public_id);
         $second = $this->correct($meeting, $teacher, $this->body($meeting), $headers)->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The same correction answers the same.');
@@ -46,7 +46,7 @@ final class KeyTimeEntryCorrectionTest extends TimeEntriesTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'event_time_entries', $entry->id, 'corrected', $teacher->id);
         [, $unseeing] = $this->treasurer();
         $listed = (array) $this->listed($this->eventOf($meeting), $unseeing)->assertStatus(200)->json('items');
-        $this->assertArrayNotHasKey('correctedByIntegrationKeyId', $listed[0]['correction'], 'Kept from a reader who may not see keys.');
+        $this->assertSame($made->key->public_id, $listed[0]['correction']['correctedByIntegrationKey']['id'] ?? null, 'Given to a reader who may not read keys.');
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_correction_names_the_person(): void

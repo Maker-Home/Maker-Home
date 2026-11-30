@@ -10,8 +10,8 @@ use App\ApiClient\BroadcastLongVersionInput;
 use App\ApiClient\BroadcastShortVersionInput;
 use App\ApiClient\ChangeBroadcastRequest;
 use App\ApiClient\CreateBroadcastRequest;
-use App\ApiClient\MailingListSummary;
 use App\ApiClient\Omitted;
+use App\ApiClient\Reference;
 use App\ApiClient\SharedPlaceInput;
 use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
@@ -147,7 +147,7 @@ final readonly class BroadcastInput
         }
 
         return self::write($broadcast->name, $channels, $broadcast->longVersion === null ? null : [$broadcast->longVersion->subject, $broadcast->longVersion->body],
-            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (MailingListSummary $list): string => $list->id, $broadcast->lists ?? []) : null, $places);
+            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (Reference $list): string => $list->id, $broadcast->lists ?? []) : null, $places);
     }
 
     /**

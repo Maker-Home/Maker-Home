@@ -64,8 +64,8 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
         [, $seeing] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->read($person, $seeing)->assertJsonPath('privatePhoto.takenBy', null)->assertJsonPath('privatePhoto.takenByIntegrationKeyId', $made->key->public_id);
-        $this->read($person, $unseeing)->assertJsonPath('privatePhoto.takenBy', null)->assertJsonMissingPath('privatePhoto.takenByIntegrationKeyId');
+        $this->read($person, $seeing)->assertJsonPath('privatePhoto.takenBy', null)->assertJsonPath('privatePhoto.takenByIntegrationKey.id', $made->key->public_id);
+        $this->read($person, $unseeing)->assertJsonPath('privatePhoto.takenBy', null)->assertJsonPath('privatePhoto.takenByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_never_sets_its_makers_own_photo_and_one_without_the_permission_is_refused(): void

@@ -79,7 +79,7 @@ final readonly class OfferToTeach
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
         $body = $courseId !== '' ? $this->forCourse($request, $courseId) : self::forClass($request, $eventId);
-        $offered = $body instanceof Refusal ? $body : $this->api->offerToTeach($token->personId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
+        $offered = $body instanceof Refusal ? $body : $this->api->offerToTeach($token->person->id, $body, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($offered instanceof Refusal) {
             return $this->outcome->refused($request, $offered, 'offerToTeach', self::FORM, $backTo);
         }

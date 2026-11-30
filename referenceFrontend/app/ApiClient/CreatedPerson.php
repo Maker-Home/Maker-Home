@@ -15,7 +15,7 @@ final readonly class CreatedPerson
      * The fields, as the contract names them.
      *
      * @param  Person  $person  The record made.
-     * @param  list<PersonSummary>  $possibleDuplicates  People already on record whom the new person looks like (MEM-14). A warning, not a refusal.
+     * @param  list<Reference>  $possibleDuplicates  People already on record whom the new person looks like (MEM-14). A warning, not a refusal.
      */
     public function __construct(
         public Person $person,
@@ -33,7 +33,7 @@ final readonly class CreatedPerson
     {
         return new self(
             person: Person::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            possibleDuplicates: array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'possibleDuplicates'))),
+            possibleDuplicates: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'possibleDuplicates'))),
         );
     }
 
@@ -46,7 +46,7 @@ final readonly class CreatedPerson
     {
         $fields = [];
         $fields['person'] = $this->person->toArray();
-        $fields['possibleDuplicates'] = array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->possibleDuplicates);
+        $fields['possibleDuplicates'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->possibleDuplicates);
 
         return $fields;
     }

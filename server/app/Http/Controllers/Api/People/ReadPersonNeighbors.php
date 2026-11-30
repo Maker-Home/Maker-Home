@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * read as the list is, by a caller who may see the names of everyone, and a filter or an order on a field
  * the caller may not see is refused as the list refuses it. A person who is no longer in the list keeps
  * their place by their own name or moment made. A list kept to one standing answers a place and a total as
- * any list does. A caller who may not name the person the path names is answered not
+ * any list does. A caller who may not read the person the path names is answered not
  * found, as for an id that names nobody (R129). `hasComingRegistration` asks, as the list asks it, the
  * permission to view every event's registrations.
  */
@@ -45,8 +45,7 @@ final readonly class ReadPersonNeighbors
      * @param  Person  $personId  The person the path named.
      * @return ListNeighbors|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                               field the caller may not see, or `secondFactorNeeded` where only
-     *                               their roles would let them see it and those powers are not live, or
-     *                               `unknownReference` naming the field of a course not on record.
+     *                               their roles would let them see it and those powers are not live,; a course not on record keeps nobody.
      */
     public function __invoke(ReadPersonNeighborsRequest $request, Person $personId): ListNeighbors|Refusal
     {
@@ -56,10 +55,7 @@ final readonly class ReadPersonNeighbors
             return $may;
         }
         $courses = $this->courses->courses($request->courseIds());
-        if ($courses instanceof Refusal) {
-            return $courses;
-        }
-        $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $courses, null);
+        $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $courses, null, $this->courses->namesNone($request->courseIds(), $courses));
         if ($filter instanceof Refusal) {
             return $filter;
         }

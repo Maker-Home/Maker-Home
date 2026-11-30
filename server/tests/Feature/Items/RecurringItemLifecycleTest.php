@@ -73,7 +73,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $expired = collect((array) $this->callOperation('GET', '/api/v1/recurringItems?state=expired&itemId='.$item->public_id, headers: $admin)->assertStatus(200)->json('items'));
         $this->assertSame([$holding->public_id], $expired->pluck('id')->all());
         $this->assertSame([], $this->callOperation('GET', '/api/v1/recurringItems?state=active&itemId='.$item->public_id, headers: $admin)->json('items'));
-        $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$this->unknownId()->value, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$this->unknownId()->value, headers: $admin)->assertStatus(200)->json('items'), 'A filter by an item of none keeps nothing.');
         $this->callOperation('GET', '/api/v1/recurringItems?held=true', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['held']]]);
     }
 

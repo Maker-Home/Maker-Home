@@ -74,7 +74,7 @@ final readonly class ShowCourseField
         $definition = null;
         $title = EditableFieldWords::name($field, []);
         if ($named[0] === InstructorEditableField::ProfileField) {
-            foreach ([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
+            foreach ([...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
                 if ($given->fieldKey === $named[1]) {
                     $value = $given;
                 }

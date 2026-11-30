@@ -21,8 +21,7 @@ use App\Support\Api\Caller;
  * The list is worked out afresh and nothing is kept.
  *
  * It is read as the list is, under the list's permission, from the one query both call
- * ({@see RegistrationBlockRecords::neighbors()}), which holds the list's sight: a block whose person the caller
- * may not name is never a neighbor and never counted. The block the path names is refused as reading it
+ * ({@see RegistrationBlockRecords::neighbors()}). The block the path names is refused as reading it
  * refuses it, before anything of the list is read, and as an id that names nothing is (R129). A block the
  * filters do not keep now holds its place.
  */
@@ -53,7 +52,7 @@ final readonly class ReadRegistrationBlockNeighbors
         $beside = array_values(array_filter([$neighbors->previous, $neighbors->next]));
         foreach (array_map(null, $beside, $this->answers->of($beside)) as [$block, $answer]) {
             if ($block instanceof RegistrationBlock && $answer !== null) {
-                $names[$block->id] = $answer->person->name.', '.$answer->registration->eventTitle;
+                $names[$block->id] = $answer->person->name.', '.$answer->registration->event->name;
             }
         }
 

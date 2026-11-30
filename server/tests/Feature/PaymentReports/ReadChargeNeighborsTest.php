@@ -72,14 +72,13 @@ final class ReadChargeNeighborsTest extends PayerListNeighborsTestCase
         $this->assertAnsweredAsTheList('/api/v1/charges', $this->path($charge->public_id), $record, $callers);
         $this->assertAnsweredAsTheList('/api/v1/charges?stuck=true', $this->path($charge->public_id).'?stuck=true', $record, $callers);
         $this->callOperation('GET', $this->path($charge->public_id), headers: $callers['the payer themselves'])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.view');
-        $this->callOperation('GET', $this->path($charge->public_id), headers: $callers['an admin who sees every payer\'s money and not their names'])->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
         $this->callOperation('GET', $this->path($charge->public_id), headers: $callers['a personal token narrowed to reading members, of a person the list answers'])->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_the_paths_charge_is_refused_as_reading_it_refuses_it_and_as_an_id_that_names_nothing(): void
     {
         $charge = $this->chargeOf($this->people->person(), $this->fakePlugin(), 1000);
-        foreach (['no names' => [Permission::MoneyChargeView, Permission::MoneyAccountView], 'no money' => [Permission::MoneyChargeView, Permission::MembersPersonView]] as $who => $holds) {
+        foreach (['no money' => [Permission::MoneyChargeView, Permission::MembersPersonView]] as $who => $holds) {
             [, $as] = $this->signedIn($holds);
             $before = $this->refusalsCounted();
             $read = $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(403);

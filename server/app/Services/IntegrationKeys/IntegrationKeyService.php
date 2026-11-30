@@ -15,6 +15,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
+use App\Http\Middleware\ResolveInputIds;
+use App\Http\Resources\Reference;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -186,16 +188,12 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * The refusal of a key for a piece of hardware that is not on record or is retired.
+     * The refusal of a key for a piece of hardware that is not on record, is retired or is out of the
+     * caller's reach: the body step's own refusal of an id of none, so that the three read alike.
      */
     public static function unknownHardware(): Refusal
     {
-        return new Refusal(
-            RefusalCode::UnknownReference,
-            'There is no hardware with that id that is in use.',
-            'hardwareId names no hardware that is on record and not retired.',
-            ['hardwareId' => 'No such hardware.'],
-        );
+        return ResolveInputIds::unknown('hardwareId');
     }
 
     /**
@@ -538,15 +536,15 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * The public id of a key by its row key, revoked or not: what an answer gives for a key that a record
-     * keeps as who did an act (API-22).
+     * The reference to a key by its row key, revoked or not: what an answer gives for a key that a record
+     * keeps as who did an act (API-4, API-22).
      *
      * @param  ?int  $rowKey  The row key; null for none.
-     * @return ?PublicId Null for none, and for a key not on file.
+     * @return ?Reference Null for none, and for a key not on file.
      */
-    public function publicIdOf(?int $rowKey): ?PublicId
+    public function referenceOf(?int $rowKey): ?Reference
     {
-        return $rowKey === null ? null : IntegrationKey::query()->whereKey($rowKey)->first()?->publicId();
+        return $rowKey === null ? null : Reference::ofAny(IntegrationKey::query()->whereKey($rowKey)->first(['id', 'public_id', 'name']));
     }
 
     /**
@@ -568,6 +566,27 @@ final readonly class IntegrationKeyService
         }
 
         return $ids;
+    }
+
+    /**
+     * The references to keys by their row keys, revoked or not, read in one statement, for answers that name the
+     * key that made or changed each of their records (docs/design.md API-4).
+     *
+     * @param  list<?int>  $rowKeys  The row keys; a null among them is passed over.
+     * @return array<int, Reference> By the key's row key.
+     */
+    public function referencesOf(array $rowKeys): array
+    {
+        $keys = array_values(array_unique(array_filter($rowKeys, static fn (?int $key): bool => $key !== null)));
+        if ($keys === []) {
+            return [];
+        }
+        $references = [];
+        foreach (IntegrationKey::query()->whereKey($keys)->get(['id', 'public_id', 'name']) as $key) {
+            $references[$key->id] = Reference::of($key);
+        }
+
+        return $references;
     }
 
     /**

@@ -7,9 +7,9 @@ namespace App\Services\Reports;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Reports\SavedView;
 use App\Http\Resources\Reports\SavedViewYours;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Memberships\MembershipDays;
@@ -108,7 +108,7 @@ final readonly class SavedViewAnswers
                 $view,
                 $given['parameters'],
                 $given['sort'],
-                $maker !== null && $shown($maker) ? PersonSummary::of($maker) : null,
+                $maker !== null && $shown($maker) ? Reference::of($maker) : null,
                 new SavedViewYours(
                     $this->permissions->forRecord($caller, Permission::ReportsSavedViewMineEdit, $view) === true,
                     $this->permissions->forRecord($caller, Permission::ReportsSavedViewMineDelete, $view) === true,

@@ -6,11 +6,11 @@ namespace App\Http\Resources\Documents;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Documents\DocumentBodyFormat;
-use App\Http\Resources\Certifications\CertificationSummary;
-use App\Http\Resources\Courses\CourseSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -59,8 +59,8 @@ final readonly class Document
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for
      *                                    text. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
-     * @param  ?list<CourseSummary>  $courses  The courses it goes with, by name. Given by the read alone.
-     * @param  ?list<CertificationSummary>  $certifications  The certifications it goes with, by name. Given by the read alone.
+     * @param  ?list<Reference>  $courses  The courses it goes with, by name. Given by the read alone.
+     * @param  ?list<Reference>  $certifications  The certifications it goes with, by name. Given by the read alone.
      */
     public function __construct(
         public PublicId $id,
@@ -82,9 +82,9 @@ final readonly class Document
         #[ReadAlone] public ?DocumentVersionPdf $pdf = null,
         /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */
         #[ReadAlone] public ?array $files = null,
-        /** @var list<CourseSummary> The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone. */
-        #[ReadAlone] public ?array $courses = null,
-        /** @var list<CertificationSummary> The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone. */
-        #[ReadAlone] public ?array $certifications = null,
+        /** @var list<Reference> The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone. */
+        #[ReadAlone] #[References('course')] public ?array $courses = null,
+        /** @var list<Reference> The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone. */
+        #[ReadAlone] #[References('certification')] public ?array $certifications = null,
     ) {}
 }

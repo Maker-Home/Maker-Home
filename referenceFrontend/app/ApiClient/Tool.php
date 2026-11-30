@@ -17,11 +17,11 @@ final readonly class Tool
      * @param  string  $id  The tool's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
+     * @param  Reference|null  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
      * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
      * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service. Derived.
      * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service. Derived.
-     * @param  AreaSummary|null  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
+     * @param  Reference|null  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  bool  $inUse  Whether it has an open session now, when a scan by anyone but its holder at the reader that opened it is refused; it names nobody. Derived.
      * @param  ToolSessionMode|string  $sessionMode  How its sessions run: `onOnly`, on only for a set time, which the holder's scan again extends, or `onAndOff`, which the holder's scan again ends.
      * @param  int  $sessionSeconds  How long a session runs, in seconds, from 60 to 86400; an allowed check at it opens one for this long.
@@ -38,11 +38,11 @@ final readonly class Tool
         public string $id,
         public string $etag,
         public string $name,
-        public ?AreaSummary $area,
+        public ?Reference $area,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeImmutable $outOfServiceSince,
-        public ?AreaSummary $outOfServiceInheritedFrom,
+        public ?Reference $outOfServiceInheritedFrom,
         public bool $inUse,
         public ToolSessionMode|string $sessionMode,
         public int $sessionSeconds,
@@ -69,11 +69,11 @@ final readonly class Tool
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
             outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             outOfServiceSince: (Decode::field($data, 'outOfServiceSince')) === null ? null : Decode::asMoment(Decode::field($data, 'outOfServiceSince')),
-            outOfServiceInheritedFrom: (Decode::field($data, 'outOfServiceInheritedFrom')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'outOfServiceInheritedFrom'))),
+            outOfServiceInheritedFrom: (Decode::field($data, 'outOfServiceInheritedFrom')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'outOfServiceInheritedFrom'))),
             inUse: Decode::asBool(Decode::field($data, 'inUse')),
             sessionMode: Decode::caseOrValue(ToolSessionMode::class, Decode::asString(Decode::field($data, 'sessionMode'))),
             sessionSeconds: Decode::asInt(Decode::field($data, 'sessionSeconds')),

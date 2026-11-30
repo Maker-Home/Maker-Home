@@ -128,7 +128,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $plan = $this->app->make(MembershipFixture::class)->plan();
         $as = $this->person(self::everyPermissionOf([Area::Members]));
         $hidden = $this->people->person();
-        $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
+        $this->hiding()->hide($hidden->publicId());
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
         $entries = $this->entriesAbout($hidden);
@@ -157,7 +157,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
 
         $first = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry])->assertStatus(201);
         $shown = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
-        $hiding->hide($holder->publicId(), VisibilityClass::Name);
+        $hiding->hide($holder->publicId());
         $again = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
         $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
 
@@ -240,7 +240,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $blind[0][0])->assertStatus(403)->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $blind[0][0])->getContent());
     }
 
-    public function test_a_payers_invoice_payment_and_balance_answer_a_caller_who_may_not_name_the_payer_as_an_unknown_id(): void
+    public function test_a_payers_invoice_and_payment_are_read_by_their_own_permission_and_the_balance_with_the_person_is_answered_as_an_unknown_id(): void
     {
         $as = $this->person(self::everyPermissionOf([Area::Money]));
         $naming = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView]);
@@ -250,11 +250,10 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $payment = $ledger->pay($invoice);
 
         foreach (['/invoices/'.$invoice->public_id => '/invoices/', '/payments/'.$payment->public_id => '/payments/'] as $path => $type) {
-            $hidden = $this->callOperation('GET', '/api/v1'.$path, headers: $as);
-            $unknown = $this->callOperation('GET', '/api/v1'.$type.$this->ids->next()->value, headers: $as);
+            $read = $this->callOperation('GET', '/api/v1'.$path, headers: $as)->assertStatus(200);
             $named = $this->callOperation('GET', '/api/v1'.$path, headers: $naming)->assertStatus(200);
 
-            $this->assertSame($unknown->assertStatus(403)->getContent(), $hidden->getContent(), $path);
+            $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], ApiTestCase::withoutTags($read->json('payer')), "{$path} is read by its own permission and names its payer.");
             $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], ApiTestCase::withoutTags($named->json('payer')), "{$path} names the payer whole.");
         }
         // The balance comes with the person's record, which a caller who may not name the person is not given.
@@ -270,7 +269,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $nameHidden = $this->people->person();
         $moneyHidden = $this->people->person();
         $hiding = $this->hiding();
-        $hiding->hide($nameHidden->publicId(), VisibilityClass::Name);
+        $hiding->hide($nameHidden->publicId());
         $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
         $body = static fn (string $personId): array => ['personId' => $personId, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => $currency]]], 'reason' => 'A fee.'];
         $nobody = $this->callOperation('POST', '/api/v1/invoices', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'raise-'.$this->ids->next()->value]);
@@ -431,7 +430,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $path = '/api/v1/people/'.$self->public_id.'/notificationPreferences/'.$notification;
         $this->callOperation('PUT', $path, ['channels' => ['email']], $this->withRowTagOf('/api/v1/people/'.$self->public_id.'/notificationPreferences?limit=200', 'notificationKey', $notification, $as))->assertStatus(200);
         $this->app->forgetInstance(ChangePersonNotificationPreferenceRequest::class);
-        $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
+        $this->hiding()->hide($self->publicId(), VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
             // Switched off with the website directory's routes (routes/api/personProfile.php).
             // 'readWebsiteDirectoryListing' => ['GET', '/websiteDirectoryListing', null],
@@ -454,7 +453,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $signedIn = $this->callers->signedIn($this->people->withSignIn());
         $self = $signedIn['person'];
         $as = $frontend->headers($frontends->signedInHandle($frontend, $signedIn['session']), $signedIn['headers']);
-        $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
+        $this->hiding()->hide($self->publicId(), VisibilityClass::Profile, VisibilityClass::Messages);
 
         $this->assertAnsweredAsForNobody('answerPhoneConfirmation', 'POST', $self, '/phoneConfirmations/answer', ['code' => '123456'], $as, $self);
     }
@@ -485,7 +484,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $kept = $this->people->withSignIn();
         $plainKept = $this->people->person();
         $hidden = $this->people->person();
-        $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
+        $this->hiding()->hide($hidden->publicId());
         $unknown = $this->ids->next()->value;
         $calls = [
             'mergePeople' => ['/api/v1/people/'.$plainKept->public_id.'/merge', static fn (string $id): array => ['mergedPersonId' => $id]],
@@ -512,7 +511,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $this->assertIsString($email);
         $hiding = $this->hiding();
         foreach (['First Look-alike', 'Second Look-alike'] as $name) {
-            $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: $email))->publicId(), VisibilityClass::Name);
+            $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: $email))->publicId());
         }
         $as = $this->person([Permission::MembersPersonListView, Permission::MembersPersonView]);
 
@@ -553,19 +552,15 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $this->assertSame($afterHidden + 1, $this->refusals($subject), 'An id that names nobody is counted as a hidden one is.');
     }
 
-    public function test_a_household_whose_answer_is_withheld_and_an_unknown_id_each_count_one_refusal_against_the_caller(): void
+    public function test_a_household_is_read_by_its_own_permission_naming_its_people_and_an_unknown_id_is_not_found(): void
     {
         $key = $this->key(['members.membership.view', 'members.freeMonthGrant.view']);
         $household = $this->people->household()['household'];
-        $subject = 'integrationKey:'.$key['id'];
 
-        $before = $this->refusals($subject);
-        $withheld = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($key['key']));
-        $afterWithheld = $this->refusals($subject);
-        $unknown = $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']));
+        $read = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($key['key']))->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']))->assertStatus(404);
 
-        $this->assertSame($unknown->assertStatus(403)->getContent(), $withheld->getContent());
-        $this->assertSame([$before + 1, $afterWithheld + 1], [$afterWithheld, $this->refusals($subject)], 'A household the answer writer withholds is counted as an unknown id is.');
+        $this->assertSame(['id', 'etag', 'name'], array_keys((array) $read->json('payer')), 'Its people are named, and nothing more of them is given.');
     }
 
     public function test_a_caller_who_sees_the_person_is_answered_not_found_for_nobody_and_a_member_is_refused_for_a_stranger_and_for_nobody_alike(): void
@@ -581,7 +576,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $this->assertSame($nobody->getContent(), $refused->getContent());
     }
 
-    public function test_a_guardian_reads_their_child_without_the_childs_other_guardian_they_may_not_name(): void
+    public function test_a_guardian_reads_their_child_and_each_of_the_childs_guardians_is_named(): void
     {
         $guardian = $this->people->withSignIn(42);
         $other = $this->people->person(45);
@@ -593,7 +588,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $as)->assertStatus(200);
 
-        $this->assertSame([$guardian->public_id], array_column((array) $read->json('guardians'), 'id'), 'The other guardian is left out.');
+        $this->assertEqualsCanonicalizing([$guardian->public_id, $other->public_id], array_column((array) $read->json('guardians'), 'id'), 'A guardian is a mention, named to a person signed in.');
         $this->assertSame([$child->public_id, $child->display_name], [$read->json('id'), $read->json('displayName')]);
         $this->assertNotNull($read->json('email'), 'The rest of the record is answered.');
     }

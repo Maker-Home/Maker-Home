@@ -23,15 +23,18 @@ final readonly class PersonField
      * @param  class-string  $resource  The resource class that answers the field.
      * @param  string  $property  Its property that carries the field, with its `#[Visibility]`.
      * @param  ?string  $onlyWhere  A yes-or-no column of the record: the answer field carries the value only where it was yes at the entry. Null for always.
+     * @param  ?VisibilityClass  $readAs  The class its earlier values are read under in the trail, for a field an answer carries with its record and no class (a person's display name); null where the property declares one.
      */
     public function __construct(
         public string $resource,
         public string $property,
         public ?string $onlyWhere = null,
+        public ?VisibilityClass $readAs = null,
     ) {}
 
     /**
-     * The field's visibility class, as its resource class declares it.
+     * The field's visibility class, as its resource class declares it, or the class it is read under in the
+     * trail where it declares none.
      *
      * @throws \LogicException When the property does not exist or declares no visibility class.
      */
@@ -43,6 +46,9 @@ final readonly class PersonField
             throw new \LogicException("{$this->resource} has no property {$this->property}.", previous: $missing);
         }
         $attributes = $property->getAttributes(Visibility::class);
+        if ($attributes === [] && $this->readAs !== null) {
+            return $this->readAs;
+        }
         if ($attributes === []) {
             throw new \LogicException("{$this->resource}::\${$this->property} declares no visibility class.");
         }

@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/invoices/{invoiceId}/adjustments', [CreateInvoiceAdjustment::class, '__invoke'])->middleware([
     // Its answer is the adjustment, which names nobody, so it names the payer of the invoice the caller must see.
-    CheckPermission::byPath(resource: 'invoiceAdjustment', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'invoiceAdjustment', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

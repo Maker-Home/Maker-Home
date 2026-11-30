@@ -42,12 +42,12 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
         $headers = KeysAlone::headers($made);
 
         $ordered = $this->order($paid['payment'], $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
         $again = $this->order($paid['payment'], $headers)->assertStatus(201);
         $this->assertSame($ordered->json(), $again->json(), 'The repeat answers the first.');
         $orderId = (string) $ordered->json('id');
         $confirming = KeysAlone::headers($made);
-        $confirmed = $this->confirm($orderId, $confirming)->assertStatus(202)->assertJsonPath('state', 'ordered')->assertJsonPath('confirmedByIntegrationKeyId', $made->key->public_id);
+        $confirmed = $this->confirm($orderId, $confirming)->assertStatus(202)->assertJsonPath('state', 'ordered')->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($confirmed->json(), $this->confirm($orderId, $confirming)->assertStatus(202)->json(), 'The repeat answers the first.');
         $this->confirm($orderId, KeysAlone::headers($made))->assertStatus(202);
         KeyActorChecks::assertActorIsTheKey($this, $orderId, $made);
@@ -65,7 +65,7 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'refund_orders', $order->id, 'confirmed', $someone->id);
         [, $unseeing] = $this->admin();
         $this->callOperation('GET', '/api/v1/refundOrders/'.$orderId, headers: $unseeing)->assertStatus(200)
-            ->assertJsonMissingPath('orderedByIntegrationKeyId')->assertJsonMissingPath('confirmedByIntegrationKeyId');
+            ->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_order_names_the_person(): void

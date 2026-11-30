@@ -28,7 +28,7 @@ final readonly class Report
      * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a key needs the permission to export personal data to run it and a download of it is a personal export.
      * @param  bool  $downloadable  Whether a done run of it is given as a file (`exportPersonalReportRun`): only the voting roll and the accounting export are, since each is read into another system.
      * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.
-     * @param  VisibilityClass|string  $rowClass  The class a row about a person tells by being there: a caller is given only the rows of people on whom they see it.
+     * @param  VisibilityClass|string|null  $rowClass  The private class a row about a person tells by being there: a caller is given only the rows of people on whom they see it. Null where a row tells nothing private of its person.
      * @param  VisibilityClass|string|null  $pastDayClass  The class a run for a day before today tells of every row: such a run is refused to a caller who does not see it for everyone. Null where a past day tells nothing more.
      */
     public function __construct(
@@ -46,7 +46,7 @@ final readonly class Report
         public bool $holdsPersonalData,
         public bool $downloadable,
         public bool $heavy,
-        public VisibilityClass|string $rowClass,
+        public VisibilityClass|string|null $rowClass,
         public VisibilityClass|string|null $pastDayClass,
     ) {}
 
@@ -74,7 +74,7 @@ final readonly class Report
             holdsPersonalData: Decode::asBool(Decode::field($data, 'holdsPersonalData')),
             downloadable: Decode::asBool(Decode::field($data, 'downloadable')),
             heavy: Decode::asBool(Decode::field($data, 'heavy')),
-            rowClass: Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'rowClass'))),
+            rowClass: (Decode::field($data, 'rowClass')) === null ? null : Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'rowClass'))),
             pastDayClass: (Decode::field($data, 'pastDayClass')) === null ? null : Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'pastDayClass'))),
         );
     }
@@ -101,7 +101,7 @@ final readonly class Report
         $fields['holdsPersonalData'] = $this->holdsPersonalData;
         $fields['downloadable'] = $this->downloadable;
         $fields['heavy'] = $this->heavy;
-        $fields['rowClass'] = ($this->rowClass instanceof VisibilityClass ? $this->rowClass->value : $this->rowClass);
+        $fields['rowClass'] = $this->rowClass === null ? null : ($this->rowClass instanceof VisibilityClass ? $this->rowClass->value : $this->rowClass);
         $fields['pastDayClass'] = $this->pastDayClass === null ? null : ($this->pastDayClass instanceof VisibilityClass ? $this->pastDayClass->value : $this->pastDayClass);
 
         return $fields;

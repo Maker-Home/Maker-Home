@@ -232,7 +232,7 @@ final class RegistrationsReader implements PooledReader
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->of($token->personId, $cursor, $attendance, $sort);
+        $list = $this->of($token->person->id, $cursor, $attendance, $sort);
 
         return $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : $list;
     }

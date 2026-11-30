@@ -15,9 +15,8 @@ use App\Support\Refusal;
 
 /**
  * List the blocks from registering that missed classes called for (docs/design.md EVT-21), the newest made
- * first: every one, or those of some statuses, or one person's. A block is its person's record: one whose
- * person the caller may not name is on no page, and is left out before the page is cut, so neither a count
- * nor an empty page tells of it (SEC-10, R129). The list is read from the one query a block's place in it is
+ * first: every one, or those of some statuses, or one person's. A block is read by the list's own
+ * permission, whoever its person is. The list is read from the one query a block's place in it is
  * read from too ({@see RegistrationBlockRecords::page()}).
  */
 final readonly class ListRegistrationBlocks

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests\SignIn;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\CatalogueId;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NotARecord;
 
 /**
  * The input of asking for a reauthentication (docs/design.md SEC-59, API-13): the operation and the record it
@@ -17,6 +19,8 @@ use App\Support\Contract\Describes;
 #[Describes('The record the reauthentication is for, as the path parameters of that operation, by name. Empty where the operation has none.', field: 'pathParameters')]
 #[Describes('Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no reauthentication given when it was not signed in to the session that asked.', field: 'returnAddress')]
 #[Describes('A random value of the client\'s, sent back with the browser.', field: 'state')]
+#[CatalogueId('operationId')]
+#[NotARecord('pathParameters', 'The path of the operation the reauthentication is for, whose own step resolves and judges its ids when it is called.')]
 final class RequestReauthenticationRequest extends ApiRequest
 {
     /**

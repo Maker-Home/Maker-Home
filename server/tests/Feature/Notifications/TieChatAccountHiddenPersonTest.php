@@ -6,7 +6,6 @@ namespace Tests\Feature\Notifications;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Notifications\ChatAccount;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\HidingPermissionAnswer;
@@ -26,7 +25,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $hiding = new HidingPermissionAnswer($this->permissions);
-        $hiding->hide($person->publicId(), VisibilityClass::Name);
+        $hiding->hide($person->publicId());
         $this->app->instance(PermissionAnswer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
@@ -48,7 +47,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);
         $hiding = new HidingPermissionAnswer($this->permissions);
-        $hiding->hide($person->publicId(), VisibilityClass::Name);
+        $hiding->hide($person->publicId());
         $this->app->instance(PermissionAnswer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 

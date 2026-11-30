@@ -43,11 +43,11 @@ final class AskAccessTest extends ToolSessionsTestCase
      * The statements one ask about a person at an area makes, once its key has called in the last ten
      * seconds: the API layer's, the area's read and whether the caller's holding reaches it, the person's
      * read, whether the caller may see each class of their fields (the key's maker's holdings read for each),
-     * whether the key was made for hardware, the area's chain, the person's standing and what their plans
+     * whether the key was made for hardware, asked once before the place is taken and once by the check, the area's chain, the person's standing and what their plans
      * grant, the agreements the area lists and the person's signatures of them, the place's age lines and certifications, the record, its audit entry and the values
      * of it kept apart. A start's are held by the check's own test, unchanged.
      */
-    private const int STATEMENTS_OF_ONE_ASK = 128;
+    private const int STATEMENTS_OF_ONE_ASK = 122;
 
     public function test_an_ask_by_a_code_and_about_a_person_answers_what_a_start_there_answers_for_each_standing(): void
     {

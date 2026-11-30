@@ -16,7 +16,7 @@ final readonly class Registrant
      *
      * @param  string  $id  The registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  AttendeeSummary  $person  Who is registered.
+     * @param  Reference  $person  Who is registered.
      * @param  RegistrationState|string  $state  Where it stands.
      * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not current in now, with who still signs it, in order: where the event asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each a class's course asks; empty where nothing is left.
      * @param  \DateTimeImmutable|null  $createdAt  When they were registered; left out for an instructor.
@@ -26,21 +26,21 @@ final readonly class Registrant
      * @param  Attendance|string|null  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  \DateTimeImmutable|null  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  \DateTimeImmutable|null  $completedAt  When they were marked completed; null for not marked.
-     * @param  list<CertificationSummary>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
+     * @param  list<Reference>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
      * @param  list<string>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  list<HeldUpRegistration>|null  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
-     * @param  PersonSummary|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
+     * @param  Reference|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  string|null  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  bool|null  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  bool|null  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
-     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
+     * @param  Reference|null  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public AttendeeSummary $person,
+        public Reference $person,
         public RegistrationState|string $state,
         public array $toSign,
         public ?\DateTimeImmutable $createdAt,
@@ -54,12 +54,12 @@ final readonly class Registrant
         public array $noShowMeetingIds,
         public ?array $restsOn,
         public ?array $heldUp,
-        public ?PersonSummary $walkInBy,
+        public ?Reference $walkInBy,
         public ?string $emailHint,
         public ?bool $guardianOnRecord,
         public ?RegistrantMoney $money,
         public ?bool $courseCompleted,
-        public ?PricingLevelSummary $pricingLevel,
+        public ?Reference $pricingLevel,
     ) {}
 
     /**
@@ -74,7 +74,7 @@ final readonly class Registrant
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: AttendeeSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             state: Decode::caseOrValue(RegistrationState::class, Decode::asString(Decode::field($data, 'state'))),
             toSign: array_map(static fn (mixed $item): CheckInToSign => CheckInToSign::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'toSign'))),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
@@ -84,16 +84,16 @@ final readonly class Registrant
             attendance: (Decode::field($data, 'attendance')) === null ? null : Decode::caseOrValue(Attendance::class, Decode::asString(Decode::field($data, 'attendance'))),
             checkedInAt: (Decode::field($data, 'checkedInAt')) === null ? null : Decode::asMoment(Decode::field($data, 'checkedInAt')),
             completedAt: (Decode::field($data, 'completedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'completedAt')),
-            earnedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earnedCertifications'))),
+            earnedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earnedCertifications'))),
             noShowMeetingIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'noShowMeetingIds'))),
             restsOn: ($data['restsOn'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList($data['restsOn'] ?? null)),
             heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
-            walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
+            walkInBy: ($data['walkInBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
             emailHint: ($data['emailHint'] ?? null) === null ? null : Decode::asString($data['emailHint'] ?? null),
             guardianOnRecord: ($data['guardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['guardianOnRecord'] ?? null),
             money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
             courseCompleted: ($data['courseCompleted'] ?? null) === null ? null : Decode::asBool($data['courseCompleted'] ?? null),
-            pricingLevel: (Decode::field($data, 'pricingLevel')) === null ? null : PricingLevelSummary::fromArray(Decode::asObject(Decode::field($data, 'pricingLevel'))),
+            pricingLevel: (Decode::field($data, 'pricingLevel')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'pricingLevel'))),
         );
     }
 
@@ -117,7 +117,7 @@ final readonly class Registrant
         $fields['attendance'] = $this->attendance === null ? null : ($this->attendance instanceof Attendance ? $this->attendance->value : $this->attendance);
         $fields['checkedInAt'] = $this->checkedInAt === null ? null : Decode::moment($this->checkedInAt);
         $fields['completedAt'] = $this->completedAt === null ? null : Decode::moment($this->completedAt);
-        $fields['earnedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->earnedCertifications);
+        $fields['earnedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->earnedCertifications);
         $fields['noShowMeetingIds'] = $this->noShowMeetingIds;
         $fields['restsOn'] = $this->restsOn === null ? null : array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
         $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);

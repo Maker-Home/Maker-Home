@@ -69,7 +69,7 @@ final readonly class GiveTextConsent
         if ($etag === null) {
             return $this->outcome->untagged($request, 'giveTextConsent', self::FORM, $backTo);
         }
-        $given = $this->api->giveTextConsent($token->personId, new GiveTextConsentRequest(
+        $given = $this->api->giveTextConsent($token->person->id, new GiveTextConsentRequest(
             FormInput::text($request, self::PHONE_FIELD),
             FormInput::text($request, self::VERSION_FIELD),
         ), $etag);

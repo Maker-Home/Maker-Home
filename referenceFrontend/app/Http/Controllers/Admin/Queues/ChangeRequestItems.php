@@ -91,6 +91,6 @@ final readonly class ChangeRequestItems
         $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings ?? []);
         sort($days);
 
-        return 'Asked to '.$verb.' '.$request->event->title.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'.';
+        return 'Asked to '.$verb.' '.$request->event->name.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'.';
     }
 }

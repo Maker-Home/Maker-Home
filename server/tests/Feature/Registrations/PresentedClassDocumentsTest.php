@@ -64,7 +64,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
         foreach ((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $asMember)->assertStatus(200)->json('items') as $item) {
             $this->assertIsArray($item);
             $this->assertArrayHasKey('course', $item);
-            $rows[(string) $item['eventId']] = $item;
+            $rows[(string) $item['event']['id']] = $item;
         }
         $this->assertSame(['id' => $course->public_id, 'name' => $course->name], self::withoutTags($rows[$class->public_id]['course']));
         $this->assertNull($rows[$freeEvening->public_id]['course'], 'A general event teaches no course.');

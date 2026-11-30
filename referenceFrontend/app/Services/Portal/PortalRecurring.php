@@ -82,7 +82,7 @@ final class PortalRecurring
 
             return;
         }
-        $listed = $this->api->listPersonRecurringItems($token->personId, null, self::LIST_LIMIT);
+        $listed = $this->api->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT);
         if ($listed instanceof Refusal) {
             $this->refused = $this->refusals->forPerson($listed, 'listPersonRecurringItems');
 

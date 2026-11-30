@@ -12,7 +12,7 @@ use App\Support\People\DetailsChange;
 /**
  * The payer's legal name on an invoice and a payment (docs/design.md MEM-13, SEC-10, PAY-5): the payer
  * reads it on their own, and so does a key that may read people, on the reads and the lists alike. A key
- * that sees the money alone is given no payer, and so no legal name. An adult of the household who reads
+ * that sees the money alone reads it by its own permission, and is given no legal name. An adult of the household who reads
  * the payer's money does not see the payer's profile, and is not given it.
  */
 final class PayerLegalNameTest extends LedgerTestCase
@@ -33,7 +33,7 @@ final class PayerLegalNameTest extends LedgerTestCase
         }
     }
 
-    public function test_a_key_that_reads_people_is_given_the_legal_name_and_a_key_with_the_money_alone_is_given_no_payer(): void
+    public function test_a_key_that_reads_people_is_given_the_legal_name_and_a_key_with_the_money_alone_reads_the_money_without_it(): void
     {
         $payer = $this->payer('Bea Legal Keyed', 'Bea Shown');
         $invoice = $this->ledgerRows->invoice($payer, [700]);
@@ -44,13 +44,13 @@ final class PayerLegalNameTest extends LedgerTestCase
 
         foreach (['/api/v1/invoices/'.$invoice->public_id => 'raisedFor.legalName', '/api/v1/payments/'.$payment->public_id => 'payerLegalName'] as $read => $field) {
             $this->callOperation('GET', $read, headers: $people)->assertStatus(200)->assertJsonPath($field, 'Bea Legal Keyed');
-            $refused = $this->callOperation('GET', $read, headers: $alone)->assertStatus(403);
-            $this->assertStringNotContainsString('Bea Legal Keyed', (string) $refused->getContent());
+            $given = $this->callOperation('GET', $read, headers: $alone)->assertStatus(200);
+            $this->assertStringNotContainsString('Bea Legal Keyed', (string) $given->getContent(), 'The money is read by its own permission; the legal name is the person\'s.');
         }
         foreach (['/api/v1/invoices?personId='.$payer->public_id => 'raisedFor.legalName', '/api/v1/payments?personId='.$payer->public_id => 'payerLegalName'] as $list => $field) {
             $this->callOperation('GET', $list, headers: $people)->assertStatus(200)->assertJsonPath('items.0.'.$field, 'Bea Legal Keyed');
-            $refused = $this->callOperation('GET', $list, headers: $alone)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
-            $this->assertStringNotContainsString('Bea Legal Keyed', (string) $refused->getContent());
+            $listed = $this->callOperation('GET', $list, headers: $alone)->assertStatus(200);
+            $this->assertStringNotContainsString('Bea Legal Keyed', (string) $listed->getContent(), 'A row is given by the list\'s own permission; the legal name is the person\'s.');
         }
     }
 

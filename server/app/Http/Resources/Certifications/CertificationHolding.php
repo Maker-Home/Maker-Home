@@ -8,10 +8,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Documents\DocumentSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -28,8 +29,8 @@ final readonly class CertificationHolding implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The holding's id.
-     * @param  PersonSummary  $person  Who holds it.
-     * @param  CertificationSummary  $certification  What they hold.
+     * @param  Reference  $person  Who holds it.
+     * @param  Reference  $certification  What they hold.
      * @param  CertificationState  $state  Where it stands today, in the organization's time zone.
      * @param  string  $validFrom  The first day of its latest period. After a renewal made early it is ahead of today, the day after the period before it ends.
      * @param  ?string  $validUntil  The last day it counts; null where it never expires.
@@ -49,8 +50,8 @@ final readonly class CertificationHolding implements ShownForRecord
      */
     public function __construct(
         public PublicId $id,
-        public PersonSummary $person,
-        public CertificationSummary $certification,
+        #[References('person')] public Reference $person,
+        #[References('certification')] public Reference $certification,
         #[Derived] public CertificationState $state,
         #[Format(StringFormat::Date)] public string $validFrom,
         #[Format(StringFormat::Date)] #[Derived] public ?string $validUntil,

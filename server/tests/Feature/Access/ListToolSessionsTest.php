@@ -73,7 +73,7 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $this->assertSame([], $this->ids($this->list('personId='.$this->ids->next()->value)), 'A person who is not there keeps none.');
     }
 
-    public function test_a_steward_lists_their_areas_tools_alone_and_a_hidden_tool_or_name_is_refused_or_kept_out(): void
+    public function test_a_steward_lists_their_areas_tools_alone_and_a_tool_beyond_the_limit_keeps_nothing(): void
     {
         $own = $this->area();
         $elsewhere = $this->area();
@@ -87,10 +87,10 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $items = $this->list('', $steward)->json('items');
         $this->assertIsArray($items);
         $this->assertSame([$mine], array_column($items, 'id'));
-        $this->assertNull($items[0]['person'], 'A steward who may not see names is given none.');
-        $this->list('toolId='.$outside, $steward)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.view');
+        $this->assertSame($person->public_id, $items[0]['person']['id'], 'The person a session mentions is named to a steward who may not read people.');
+        $this->assertSame([], $this->ids($this->list('toolId='.$outside, $steward)->assertStatus(200)), 'A tool beyond the limit keeps nothing, as one that is not there.');
         $this->assertSame([$mine], $this->ids($this->list('toolId='.$inside, $steward)));
-        $this->assertSame([], $this->ids($this->list('personId='.$person->public_id, $steward)), 'A person whose name the steward may not see is filtered as nobody.');
+        $this->assertSame([$mine], $this->ids($this->list('personId='.$person->public_id, $steward)), 'A filter on a person narrows the sessions the steward reads.');
     }
 
     public function test_it_asks_the_permission_and_a_recent_reauthentication(): void

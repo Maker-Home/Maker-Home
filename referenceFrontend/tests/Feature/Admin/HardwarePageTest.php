@@ -98,7 +98,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $select = self::element($html, '#screenLayout');
         $this->assertSame('SELECT', $select->tagName);
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
-        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true]], $options);
+        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true], ['whosHereAndUpcomingEvents', "Who's here and upcoming events", false]], $options);
         $this->assertStringNotContainsString('name="lineName0"', $html);
         $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass]] + $wall);
 

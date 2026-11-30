@@ -8,7 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Items\ItemSummary;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Items\Item;
 use App\Models\Items\ItemWaitlistEntry;
 use App\Models\Items\RecurringItem;
@@ -60,7 +60,7 @@ final readonly class ItemWaitlistAnswers
             return new ItemWaitlistEntryAnswer(
                 $entry->publicId(),
                 ItemSummary::of($item),
-                PersonSummary::of($people[$entry->person_id]),
+                Reference::of($people[$entry->person_id]),
                 $this->reader->stateOf($entry, $item->offered),
                 $positions[$entry->id] ?? null,
                 $this->reader->offerLive($entry) ? $entry->offer_expires_at : null,

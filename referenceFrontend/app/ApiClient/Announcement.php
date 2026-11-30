@@ -23,8 +23,8 @@ final readonly class Announcement
      * @param  \DateTimeImmutable  $endsAt  When it is no longer shown, unless it was retired before.
      * @param  AnnouncementWebsiteVisibility|string  $websiteVisibility  Who sees it on the website while it is current. Every home of a person signed in shows it while it is current.
      * @param  \DateTimeImmutable  $postedAt  When it was posted.
-     * @param  PersonSummary|null  $postedBy  Who posted it; null where the caller may not see their name, or where an integration key posted it.
-     * @param  string|null  $postedByIntegrationKeyId  The integration key that posted it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $postedBy  Who posted it; null to a caller not signed in, or where an integration key posted it.
+     * @param  Reference|null  $postedByIntegrationKey  The integration key that posted it, where a key did; null where a person did.
      * @param  string|null  $broadcastId  The broadcast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, which ended it at once; null where it was not.
      * @param  list<AnnouncementPersistentPlace>|null  $persistentPlaces  The persistent places it is kept in from its start to its end, each with where it stands there.
@@ -39,8 +39,8 @@ final readonly class Announcement
         public \DateTimeImmutable $endsAt,
         public AnnouncementWebsiteVisibility|string $websiteVisibility,
         public \DateTimeImmutable $postedAt,
-        public ?PersonSummary $postedBy,
-        public ?string $postedByIntegrationKeyId,
+        public ?Reference $postedBy,
+        public ?Reference $postedByIntegrationKey,
         public ?string $broadcastId,
         public ?\DateTimeImmutable $retiredAt,
         public ?array $persistentPlaces,
@@ -65,8 +65,8 @@ final readonly class Announcement
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             websiteVisibility: Decode::caseOrValue(AnnouncementWebsiteVisibility::class, Decode::asString(Decode::field($data, 'websiteVisibility'))),
             postedAt: Decode::asMoment(Decode::field($data, 'postedAt')),
-            postedBy: ($data['postedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['postedBy'] ?? null)),
-            postedByIntegrationKeyId: ($data['postedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['postedByIntegrationKeyId'] ?? null),
+            postedBy: ($data['postedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedBy'] ?? null)),
+            postedByIntegrationKey: ($data['postedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedByIntegrationKey'] ?? null)),
             broadcastId: ($data['broadcastId'] ?? null) === null ? null : Decode::asString($data['broadcastId'] ?? null),
             retiredAt: ($data['retiredAt'] ?? null) === null ? null : Decode::asMoment($data['retiredAt'] ?? null),
             persistentPlaces: ($data['persistentPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): AnnouncementPersistentPlace => AnnouncementPersistentPlace::fromArray(Decode::asObject($item)), Decode::asList($data['persistentPlaces'] ?? null)),
@@ -91,7 +91,7 @@ final readonly class Announcement
         $fields['websiteVisibility'] = ($this->websiteVisibility instanceof AnnouncementWebsiteVisibility ? $this->websiteVisibility->value : $this->websiteVisibility);
         $fields['postedAt'] = Decode::moment($this->postedAt);
         $fields['postedBy'] = $this->postedBy === null ? null : $this->postedBy->toArray();
-        $fields['postedByIntegrationKeyId'] = $this->postedByIntegrationKeyId;
+        $fields['postedByIntegrationKey'] = $this->postedByIntegrationKey === null ? null : $this->postedByIntegrationKey->toArray();
         $fields['broadcastId'] = $this->broadcastId;
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['persistentPlaces'] = $this->persistentPlaces === null ? null : array_map(static fn (AnnouncementPersistentPlace $item): array => $item->toArray(), $this->persistentPlaces);

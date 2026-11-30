@@ -15,7 +15,7 @@
 @php
     $form = ShowChangeEarningAmount::FORM;
     $name = $line->instructor->name;
-    $title = $name.'\'s pay for '.$line->event->title;
+    $title = $name.'\'s pay for '.$line->event->name;
     $amountField = $faults->fieldFor($form, 'amount.currency') !== null ? 'amount.currency' : 'amount.amount';
 @endphp
 <x-layouts.admin :title="$title" width="reading">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Imports;
 
+use App\Http\Resources\Reference;
 use App\Support\PublicId;
 
 /**
@@ -21,7 +22,7 @@ final readonly class ImportRunView
      * @param  list<ImportComparisonLine>  $comparison  Its comparison, in order; empty until it ends.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked by hand.
      * @param  ?PublicId  $startedByPersonId  Who started it, the person kept where they were merged since; null for a run on a schedule.
-     * @param  ?PublicId  $startedByIntegrationKeyId  The integration key that started it, where a key did; null otherwise.
+     * @param  ?Reference  $startedByIntegrationKey  The integration key that started it, where a key did; null otherwise.
      */
     public function __construct(
         public ImportRunRecord $run,
@@ -30,6 +31,6 @@ final readonly class ImportRunView
         public array $comparison,
         public int $settledCount = 0,
         public ?PublicId $startedByPersonId = null,
-        public ?PublicId $startedByIntegrationKeyId = null,
+        public ?Reference $startedByIntegrationKey = null,
     ) {}
 }

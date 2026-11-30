@@ -22,16 +22,16 @@ final readonly class AccessRecord
      * @param  AccessReason|string|null  $reason  Why it refused; null when it allowed.
      * @param  bool  $agreementsNotAsked  Whether it let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them (MIG-24); false for every other entry.
      * @param  AccessCredentialType|string|null  $credentialType  The type of credential shown; null where it belongs to nobody on record, and where a person was asked about.
-     * @param  PersonSummary|null  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
-     * @param  ToolSummary|null  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).
-     * @param  AreaSummary|null  $area  The area the hardware that asked was located at then, or the area an ask named; null where it was at none, or the caller may not see that area (`access.area.view`).
-     * @param  HardwareSummary|null  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
+     * @param  Reference|null  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
+     * @param  Reference|null  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).
+     * @param  Reference|null  $area  The area the hardware that asked was located at then, or the area an ask named; null where it was at none, or the caller may not see that area (`access.area.view`).
+     * @param  Reference|null  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
      * @param  string|null  $eventRegistrationId  The registration whose class pass was shown; null for every other credential, and where the caller may not see that registration.
      * @param  AccessRuleRefusal|null  $ruleRefusal  The plugin's rule that refused the check first, with its own code, none where it could not answer; null where no rule refused it.
-     * @param  EventSummary|null  $event  The event a door was kept unlocked for; null for a check, and where the caller may not read that event.
+     * @param  Reference|null  $event  The event a door was kept unlocked for; null for a check, and where the caller may not read that event.
      * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door stopped, or stops, being kept unlocked; null for a check.
-     * @param  PersonSummary|null  $unlockedBy  The person whose unlock by hand kept it unlocked (HW-16); null for a check, for an event's unlock, where a key unlocked it, and where the caller may not see that person's name.
-     * @param  IntegrationKeySummary|null  $unlockedByIntegrationKey  The integration key whose unlock by hand kept it unlocked, where a key called alone (HW-16); null otherwise, and where the caller may not see integration keys (`system.integrationKey.view`).
+     * @param  Reference|null  $unlockedBy  The person whose unlock by hand kept it unlocked (HW-16); null for a check, for an event's unlock, where a key unlocked it, and where the caller may not see that person's name.
+     * @param  Reference|null  $unlockedByIntegrationKey  The integration key whose unlock by hand kept it unlocked, where a key called alone (HW-16); null otherwise.
      */
     public function __construct(
         public string $id,
@@ -42,16 +42,16 @@ final readonly class AccessRecord
         public AccessReason|string|null $reason,
         public bool $agreementsNotAsked,
         public AccessCredentialType|string|null $credentialType,
-        public ?PersonSummary $person,
-        public ?ToolSummary $tool,
-        public ?AreaSummary $area,
-        public ?HardwareSummary $hardware,
+        public ?Reference $person,
+        public ?Reference $tool,
+        public ?Reference $area,
+        public ?Reference $hardware,
         public ?string $eventRegistrationId,
         public ?AccessRuleRefusal $ruleRefusal,
-        public ?EventSummary $event,
+        public ?Reference $event,
         public ?\DateTimeImmutable $unlockedUntil,
-        public ?PersonSummary $unlockedBy,
-        public ?IntegrationKeySummary $unlockedByIntegrationKey,
+        public ?Reference $unlockedBy,
+        public ?Reference $unlockedByIntegrationKey,
     ) {}
 
     /**
@@ -72,16 +72,16 @@ final readonly class AccessRecord
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::caseOrValue(AccessReason::class, Decode::asString(Decode::field($data, 'reason'))),
             agreementsNotAsked: Decode::asBool(Decode::field($data, 'agreementsNotAsked')),
             credentialType: (Decode::field($data, 'credentialType')) === null ? null : Decode::caseOrValue(AccessCredentialType::class, Decode::asString(Decode::field($data, 'credentialType'))),
-            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            tool: (Decode::field($data, 'tool')) === null ? null : ToolSummary::fromArray(Decode::asObject(Decode::field($data, 'tool'))),
-            area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
-            hardware: (Decode::field($data, 'hardware')) === null ? null : HardwareSummary::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
+            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            tool: (Decode::field($data, 'tool')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'tool'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            hardware: (Decode::field($data, 'hardware')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
             eventRegistrationId: (Decode::field($data, 'eventRegistrationId')) === null ? null : Decode::asString(Decode::field($data, 'eventRegistrationId')),
             ruleRefusal: (Decode::field($data, 'ruleRefusal')) === null ? null : AccessRuleRefusal::fromArray(Decode::asObject(Decode::field($data, 'ruleRefusal'))),
-            event: (Decode::field($data, 'event')) === null ? null : EventSummary::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            event: (Decode::field($data, 'event')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
-            unlockedBy: (Decode::field($data, 'unlockedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedBy'))),
-            unlockedByIntegrationKey: (Decode::field($data, 'unlockedByIntegrationKey')) === null ? null : IntegrationKeySummary::fromArray(Decode::asObject(Decode::field($data, 'unlockedByIntegrationKey'))),
+            unlockedBy: (Decode::field($data, 'unlockedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'unlockedBy'))),
+            unlockedByIntegrationKey: ($data['unlockedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['unlockedByIntegrationKey'] ?? null)),
         );
     }
 

@@ -322,7 +322,7 @@ final class SampleSetWords
 
     /** The profile fields of the organization's own, one of each type: key, name, type, who sees a value, whether it may show in the website directory, and the choices of a type that has them. */
     public const array PROFILE_FIELDS = [
-        'pronouns' => ['Pronouns', 'text', 'name', true, null],
+        'pronouns' => ['Pronouns', 'text', 'profile', true, null],
         'interests' => ['What are your interests?', 'multipleChoice', 'profile', true, ['Wood shop', 'Metal shop', 'Laser cutting', 'Sewing and fiber arts', '3D printing', 'Electronics', 'Machine shop', 'CNC']],
         'heardAbout' => ['How did you hear about us?', 'choice', 'admin', false, ['Friend / Family member', 'Meetup', 'A search online', 'Walked by', 'An event we were at']],
         'hamCallSign' => ['Ham radio call sign', 'text', 'profile', true, null],

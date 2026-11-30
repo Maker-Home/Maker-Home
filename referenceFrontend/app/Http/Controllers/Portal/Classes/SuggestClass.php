@@ -60,7 +60,7 @@ final readonly class SuggestClass
         }
         $typed = FormInput::group($request, self::FIELD);
         $text = static fn (string $name): string => is_string($typed[$name] ?? null) ? trim($typed[$name]) : '';
-        $sent = $this->api->requestClass($token->personId, new RequestClassRequest(
+        $sent = $this->api->requestClass($token->person->id, new RequestClassRequest(
             suggestion: new RequestClassRequestSuggestion($text('name'), $text('description')),
             weekdays: SuitingTimes::weekdays($request),
             timesOfDay: SuitingTimes::timesOfDay($request),

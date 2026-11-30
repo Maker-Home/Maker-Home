@@ -227,7 +227,7 @@ final readonly class PersonPrivatePhotos
         foreach ($takerKeys === [] ? [] : Person::query()->whereKey($takerKeys)->get() as $taker) {
             $takers[$taker->id] = $taker;
         }
-        $keyIds = $withTaken ? $this->keys->publicIdsOf(array_values(array_map(static fn (PersonPrivatePhoto $photo): ?int => $photo->taken_by_integration_key_id, $photos))) : [];
+        $keyIds = $withTaken ? $this->keys->referencesOf(array_values(array_map(static fn (PersonPrivatePhoto $photo): ?int => $photo->taken_by_integration_key_id, $photos))) : [];
         $views = [];
         foreach ($photos as $photo) {
             $takerKey = $takerKeys === [] ? null : $photo->taken_by_person_id;

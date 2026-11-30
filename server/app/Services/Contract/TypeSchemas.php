@@ -28,6 +28,7 @@ use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\ShownWith;
 use App\Support\Files\StoredFileDownload;
@@ -422,8 +423,8 @@ final readonly class TypeSchemas
 
                 continue;
             }
-            if (($visibility !== []) !== $isPerson) {
-                $problems[] = "{$where}: every field of a person carries a visibility class, and no other field does";
+            if ($visibility !== [] && ! $isPerson) {
+                $problems[] = "{$where}: only a field of a person's record carries a visibility class";
 
                 continue;
             }
@@ -450,6 +451,10 @@ final readonly class TypeSchemas
             $beyond = $property->getAttributes(SeenBeyondClass::class);
             if ($beyond !== []) {
                 $schema['x-seenBeyondClass'] = $beyond[0]->newInstance()->words;
+            }
+            $references = $property->getAttributes(References::class);
+            if ($references !== []) {
+                $schema['x-references'] = $references[0]->newInstance()->type;
             }
             if ($readAlone) {
                 $schema['x-readAlone'] = true;

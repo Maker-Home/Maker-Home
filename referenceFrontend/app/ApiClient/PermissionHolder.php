@@ -15,14 +15,14 @@ final readonly class PermissionHolder
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $person  The person.
-     * @param  list<RoleSummary>  $roles  The roles that give the person the permission.
+     * @param  Reference  $person  The person.
+     * @param  list<Reference>  $roles  The roles that give the person the permission.
      * @param  list<PermissionCertification>  $certifications  The certifications of theirs that give it now, beside the roles.
      * @param  list<GivenRoleLimit>  $limitedTo  The records the person holds it on alone, where only limited holdings give it; empty where they hold it everywhere.
      */
     public function __construct(
         public string $etag,
-        public PersonSummary $person,
+        public Reference $person,
         public array $roles,
         public array $certifications,
         public array $limitedTo,
@@ -39,8 +39,8 @@ final readonly class PermissionHolder
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            roles: array_map(static fn (mixed $item): RoleSummary => RoleSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'roles'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            roles: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'roles'))),
             certifications: array_map(static fn (mixed $item): PermissionCertification => PermissionCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
             limitedTo: array_map(static fn (mixed $item): GivenRoleLimit => GivenRoleLimit::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'limitedTo'))),
         );
@@ -56,7 +56,7 @@ final readonly class PermissionHolder
         $fields = [];
         $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
-        $fields['roles'] = array_map(static fn (RoleSummary $item): array => $item->toArray(), $this->roles);
+        $fields['roles'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->roles);
         $fields['certifications'] = array_map(static fn (PermissionCertification $item): array => $item->toArray(), $this->certifications);
         $fields['limitedTo'] = array_map(static fn (GivenRoleLimit $item): array => $item->toArray(), $this->limitedTo);
 

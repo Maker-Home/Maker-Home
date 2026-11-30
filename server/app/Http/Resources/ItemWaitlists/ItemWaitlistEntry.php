@@ -8,10 +8,11 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Items\ItemWaitlistEntryState;
 use App\Http\Resources\Items\ItemSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -26,7 +27,7 @@ final readonly class ItemWaitlistEntry implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The entry's id.
      * @param  ItemSummary  $item  The item it waits for.
-     * @param  PersonSummary  $person  Whose it is.
+     * @param  Reference  $person  Whose it is.
      * @param  ItemWaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the item is no longer offered; offered, while its offer's time is ahead; waiting.
      * @param  ?int  $position  Its place among the entries of its item not ended, by joining, the first being 1; null once it has ended.
      * @param  ?\DateTimeInterface  $offerExpiresAt  Until when a unit is held for it; null while none is offered.
@@ -38,7 +39,7 @@ final readonly class ItemWaitlistEntry implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ItemSummary $item,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ItemWaitlistEntryState $state,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public ?int $position,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $offerExpiresAt,

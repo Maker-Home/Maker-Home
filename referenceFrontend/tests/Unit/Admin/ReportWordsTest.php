@@ -14,7 +14,6 @@ use App\ApiClient\ReportRun;
 use App\ApiClient\ReportScheduleFrequency;
 use App\ApiClient\SavedView;
 use App\ApiClient\SavedViewYours;
-use App\ApiClient\VisibilityClass;
 use App\Http\Controllers\Admin\Reports\ListReports;
 use App\Http\Controllers\Admin\Reports\ReportChoices;
 use App\Http\Controllers\Admin\Reports\ReportViews;
@@ -37,7 +36,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function report(string $key, string $permission, ReportPeriodType $period = ReportPeriodType::Day): Report
     {
-        return new Report($key, '"r2e6d117375bdbc19954844e34609af38"', $key, '', [], [], [], [], $period, false, $permission, false, false, false, VisibilityClass::Name, null);
+        return new Report($key, '"r2e6d117375bdbc19954844e34609af38"', $key, '', [], [], [], [], $period, false, $permission, false, false, false, null, null);
     }
 
     /**

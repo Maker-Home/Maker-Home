@@ -90,7 +90,7 @@ final class ReadDisputeNeighborsTest extends PayerListNeighborsTestCase
     public function test_the_paths_dispute_is_refused_as_reading_it_refuses_it_and_as_an_id_that_names_nothing(): void
     {
         $dispute = $this->dispute(100);
-        foreach (['no names' => [Permission::MoneyDisputeView, Permission::MoneyAccountView], 'no money' => [Permission::MoneyDisputeView, Permission::MembersPersonView]] as $who => $holds) {
+        foreach (['no money' => [Permission::MoneyDisputeView, Permission::MembersPersonView]] as $who => $holds) {
             [, $as] = $this->signedIn($holds);
             $before = $this->refusalsCounted();
             $read = $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $as)->assertStatus(403);

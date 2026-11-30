@@ -114,8 +114,7 @@ abstract class AdminTestCase extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r6d73549a04af20d32ca36d82f949f66a"',
-            'personId' => self::ME,
-            'personName' => AdminScreenTestCase::ACCOUNT_NAME,
+            'person' => ['id' => self::ME, 'etag' => '"re789d222ee5440625781c88b160cb32a"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
             'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'ClientClientClientCli01',
@@ -242,7 +241,7 @@ abstract class AdminTestCase extends TestCase
             'phone' => '+15555550100',
             'postalAddress' => null,
             'emergencyContact' => null,
-            'contactPoints' => [['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => 'sample@example.org', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null]],
+            'contactPoints' => [['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null]],
             'guardians' => [],
             'guardianOf' => [],
             'inChargeElsewhere' => false,

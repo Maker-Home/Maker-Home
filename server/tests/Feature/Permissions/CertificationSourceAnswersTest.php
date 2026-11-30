@@ -69,7 +69,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->assertSame($certification->public_id, $holders[$both->public_id]['certifications'][0]['certificationId']);
     }
 
-    public function test_a_caller_who_may_not_see_the_holder_is_told_no_holding_and_one_who_may_not_see_the_holding_no_name(): void
+    public function test_a_caller_who_may_not_see_the_holder_is_told_the_holding_and_refused_their_permissions_and_one_who_may_not_see_the_holding_no_name(): void
     {
         $holder = $this->people->person();
         $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
@@ -79,7 +79,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         [, $holdings] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $blind)->assertStatus(403);
-        $this->assertArrayNotHasKey($holder->public_id, $this->holdersOf(Permission::MembersPersonListView, $blind));
+        $this->assertArrayHasKey($holder->public_id, $this->holdersOf(Permission::MembersPersonListView, $blind), 'A holder of a permission is listed to a reader of roles, who is still refused the person\'s own list.');
         $unnamed = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $roles)->assertStatus(200));
         $this->assertNull($unnamed[Permission::MembersPersonIdentify->value]['certifications'][0]['name'], 'A caller who sees the roles and not the holding is told the source without its name.');
         $this->assertSame($certification->public_id, $unnamed[Permission::MembersPersonIdentify->value]['certifications'][0]['certificationId']);

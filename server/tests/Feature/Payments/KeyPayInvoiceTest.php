@@ -58,7 +58,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->pay($payer['invoice'], $headers, 1500)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer['person']->public_id)->assertJsonPath('charge.orderedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer['person']->public_id)->assertJsonPath('charge.orderedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($first->json(), $this->pay($payer['invoice'], $headers, 1500)->assertStatus(202)->json(), 'The repeat answers the first.');
         $this->pay($payer['invoice'], KeysAlone::headers($made), 1500)->assertStatus(202)->assertJsonPath('charge.id', $first->json('charge.id'));
 
@@ -71,7 +71,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer['person']->id)->count(), 'One charge.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($payer['invoice'])->owed(), 'Paid once.');
         [, $unseeing] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyAccountView, Permission::MembersPersonView]);
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('orderedByIntegrationKeyId');
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_charges_its_makers_own_invoice_for_them_as_one_charge_ordered_by_the_key(): void

@@ -145,12 +145,12 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(PaymentsToRecover::class)->find($few[0]->publicId())), $this->statementsOf(fn (): mixed => $this->app->make(PaymentsToRecover::class)->find($cases[5]->publicId())));
     }
 
-    public function test_the_board_is_refused_to_a_caller_who_may_not_see_everyone_s_name_and_money(): void
+    public function test_the_board_is_given_to_a_caller_who_sees_everyones_money_and_refused_without_its_permission(): void
     {
         [, $nameless] = $this->signedIn([Permission::MoneyRecoveryCaseView, Permission::MoneyAccountView]);
         [, $member] = $this->signedIn();
 
-        $this->callOperation('GET', '/api/v1/recoveryCases', headers: $nameless)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
+        $this->callOperation('GET', '/api/v1/recoveryCases', headers: $nameless)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/recoveryCases', headers: $member)->assertStatus(403)->assertJsonPath('error.permission', 'money.recoveryCase.view');
     }
 
@@ -177,19 +177,16 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->callOperationFromRead('POST', $path, ['words' => 'X'], $as)->assertStatus(400);
     }
 
-    public function test_a_case_whose_payer_the_caller_may_not_name_is_refused_as_an_unknown_case_is_by_every_new_operation(): void
+    public function test_a_case_is_read_by_its_own_permission_whoever_its_payer_is_and_an_unknown_case_is_not_found(): void
     {
         $case = $this->donationCase(400);
         [, $unnaming] = $this->signedIn([Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyAccountView]);
         $unknown = $this->unknownId()->value;
 
-        foreach ([['GET', '/notes', null], ['POST', '/notes', ['words' => 'X', 'contact' => false]], ['GET', '/messages', null], ['POST', '/hold', ['reason' => 'X']], ['POST', '/release', null], ['POST', '/sendReminder', null]] as [$method, $tail, $body]) {
-            $hidden = $this->callOperation($method, '/api/v1/recoveryCases/'.$case->public_id.$tail, $body, $unnaming);
-            $none = $this->callOperation($method, '/api/v1/recoveryCases/'.$unknown.$tail, $body, $unnaming);
-
-            $this->assertSame($none->assertStatus(403)->getContent(), $hidden->getContent(), $method.' '.$tail);
+        foreach (['/notes', '/messages'] as $tail) {
+            $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.$tail, headers: $unnaming)->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/recoveryCases/'.$unknown.$tail, headers: $unnaming)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
-        $this->assertSame(0, $this->stored(RecoveryCaseNote::class)->where('recovery_case_id', $case->id)->count());
     }
 
     public function test_a_payer_reads_their_own_case_without_what_admins_record_and_is_refused_the_admins_acts(): void
@@ -245,9 +242,9 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame(0, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->count());
         $headers = KeysAlone::headers($made);
         $held = $this->callOperationFromRead('POST', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('held', true)->assertJsonPath('hold.heldBy', null)->assertJsonPath('hold.heldByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('held', true)->assertJsonPath('hold.heldBy', null)->assertJsonPath('hold.heldByIntegrationKey.id', $made->key->public_id);
         $this->callOperationFromRead('POST', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: KeysAlone::headers($blind))->assertStatus(200)->assertJsonPath('held', true)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: KeysAlone::headers($blind))->assertStatus(200)->assertJsonPath('held', true)->assertJsonPath('hold.heldByIntegrationKey.id', $made->key->public_id);
 
         $hold = $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->sole();
         $this->assertSame([null, $made->key->id], [$hold->held_by_person_id, $hold->held_by_integration_key_id]);
@@ -263,7 +260,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'recovery_holds', $hold->id, 'held', $someone->id);
         KeyColumnChecks::assertHeld($this, $this->app, 'recovery_holds', $hold->id, 'released', $someone->id);
         [$admin, $as] = $this->signedIn(self::ADMIN);
-        $this->callOperationFromRead('POST', $path, ['reason' => 'Will pay on payday.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Will pay on payday.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonPath('hold.heldByIntegrationKey', null);
         $mine = $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->whereNull('released_at')->sole();
         $this->assertSame([$admin->id, null], [$mine->held_by_person_id, $mine->held_by_integration_key_id]);
     }

@@ -425,7 +425,7 @@ final class RouteWalkTest extends TestCase
 
         $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
 
-        $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither namingPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
+        $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither addressesPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
         $letOff = array_keys(RouteWalk::notNamingPerson());
         sort($letOff);
         $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'deleteFeedbackReport', 'leaveEventWaitlist', 'markRegistrationNoShow', 'readEventInstructorPhoto', 'readEventRegistrationPhoto', 'readEventWaitlistEntry', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeSavedView', 'reopenFeedbackReport'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');

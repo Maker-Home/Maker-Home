@@ -15,13 +15,13 @@ final readonly class CalendarPlace
      * The fields, as the contract names them.
      *
      * @param  EventPlaceType|string  $type  Which of the three.
-     * @param  AreaSummary|null  $area  The area, for an area; null otherwise.
+     * @param  Reference|null  $area  The area, for an area; null otherwise.
      * @param  PostalAddress|null  $address  The area's address: its own, or the nearest area above that has one, as the area's own read works it out. Null for a place that is no area, or where no area of the chain has one. Derived.
      * @param  string|null  $words  The words, for a place elsewhere; null otherwise.
      */
     public function __construct(
         public EventPlaceType|string $type,
-        public ?AreaSummary $area,
+        public ?Reference $area,
         public ?PostalAddress $address,
         public ?string $words,
     ) {}
@@ -37,7 +37,7 @@ final readonly class CalendarPlace
     {
         return new self(
             type: Decode::caseOrValue(EventPlaceType::class, Decode::asString(Decode::field($data, 'type'))),
-            area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             address: (Decode::field($data, 'address')) === null ? null : PostalAddress::fromArray(Decode::asObject(Decode::field($data, 'address'))),
             words: (Decode::field($data, 'words')) === null ? null : Decode::asString(Decode::field($data, 'words')),
         );

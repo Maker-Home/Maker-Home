@@ -40,7 +40,7 @@ $admin = static fn (string $permission, Reauthentication $reauthentication = Rea
 
 Route::get('/chatChannels', [ListChatChannels::class, '__invoke'])->middleware([
     ...$admin(CheckPermission::byPath()),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::get('/directorySyncTransports', [ListDirectorySyncTransports::class, '__invoke'])->middleware($admin(CheckPermission::byPath(resource: 'directorySync')));
 Route::get('/directorySyncs', [ListDirectorySyncs::class, '__invoke'])->middleware($admin(CheckPermission::byPath()));

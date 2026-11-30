@@ -109,7 +109,7 @@ final readonly class ShowPay
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $personId = $token->personId;
+        $personId = $token->person->id;
         $zone = $this->time->zone();
         $years = $this->years($zone);
         $year = self::chosen($request, $years);

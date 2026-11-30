@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\HeldCertificationSources;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -44,7 +43,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         return [ListGivenRolesRequest::class];
     }
 
-    public function test_who_gave_a_role_is_named_to_a_caller_who_may_see_their_name_and_to_nobody_else(): void
+    public function test_who_gave_a_role_is_named_to_every_reader_of_the_holding(): void
     {
         [$giver, $giverAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         ['guardian' => $guardian, 'minor' => $holder] = $this->people->guardianAndMinor(15);
@@ -61,9 +60,9 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, KeysAlone::headers($key))['givenBy']), 'An integration key that may see names.');
 
         $own = $this->givenRole($holder, $grant, $this->callers->signedIn($holder)['headers']);
-        $this->assertSame([null, null], [$own['givenBy'], $own['givenByPersonId']], 'The holder may not see the name of the admin who gave it.');
+        $this->assertSame([$named, $giver->public_id], [ApiTestCase::withoutTags($own['givenBy']), $own['givenByPersonId']], 'The holder reading their own role is told who gave it.');
         [, $rolesOnly] = $this->signedIn([Permission::SystemRoleView]);
-        $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $rolesOnly)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $rolesOnly)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $this->callers->signedIn($guardian)['headers'])->assertStatus(200)->assertJsonMissingPath('roles');
         $other = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $this->callers->signedIn($this->people->person())['headers'])->assertStatus(403);
         $this->assertStringNotContainsString($giver->display_name, (string) $other->getContent());
@@ -155,7 +154,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         ], $reasons, 'A deleted certification is deleted, though its holding is current.');
     }
 
-    public function test_a_key_that_may_not_see_people_is_given_no_giver_and_a_narrowed_token_the_giver_its_person_sees(): void
+    public function test_a_key_that_may_not_see_people_and_a_narrowed_token_are_given_the_giver(): void
     {
         [$giver] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
@@ -166,7 +165,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $byKey = $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: KeysAlone::headers($this->key([Permission::SystemRoleView])))->assertStatus(200);
         foreach ((array) $byKey->json('items') as $item) {
             $this->assertIsArray($item);
-            $this->assertSame([null, null], [$item['givenBy'] ?? null, $item['givenByPersonId'] ?? null], 'A key that sees roles and not people names no giver.');
+            $this->assertSame($named, ApiTestCase::withoutTags($item['givenBy'] ?? null), 'A key that sees roles and not people is given the giver as a reference.');
         }
         // A person's name is of the members fields, which a token its person narrowed keeps (API-18).
         foreach (['the whole token' => [TokenScope::Everything], 'a token narrowed to the system area' => [TokenScope::SystemRead, TokenScope::RolePowers]] as $who => $scopes) {
@@ -175,7 +174,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         }
     }
 
-    public function test_naming_the_givers_of_a_list_of_holdings_asks_nothing_more_than_whether_each_may_be_named(): void
+    public function test_naming_the_givers_of_a_list_of_holdings_costs_nothing_more_for_more_givers(): void
     {
         [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $counts = [];
@@ -197,16 +196,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
             DB::disableQueryLog();
             $this->assertCount($givers, array_unique($named), 'Each giver is named.');
         }
-        [$someone] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $answers = $this->app->make(PermissionAnswer::class);
-        $caller = $this->callerNow($viewer);
-        $answers->visibleClasses($caller, $this->people->person()->publicId());
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $answers->visibleClasses($caller, $someone->publicId());
-        $nameCheck = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        $this->assertSame(2 * $nameCheck, $counts[3] - $counts[1], 'Two more givers cost only the question whether each may be named, asked once for each: the giver\'s name costs nothing more.');
+        $this->assertSame($counts[1], $counts[3], 'Two more givers cost nothing more: each giver\'s reference comes with the rows.');
     }
 
     public function test_a_certification_deleted_between_the_reads_and_one_deleted_and_never_held_are_unmet_as_deleted(): void

@@ -9,6 +9,7 @@ use App\Http\Requests\Documents\DocumentFields;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\IdTypedBy;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -25,6 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]
 #[Describes('The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.', field: 'audience.recordId')]
 #[Example(['title' => 'Table saw procedure', 'body' => "# Before you start\n\n- Check the blade guard."])]
+#[IdTypedBy('audience.recordId', 'audience.key')]
 final class CreateCertificationDocumentRequest extends ApiRequest
 {
     /**

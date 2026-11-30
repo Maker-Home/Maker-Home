@@ -10,7 +10,7 @@ use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\CheckoutGuard\CheckoutAlert;
 use App\Http\Resources\CheckoutGuard\CheckoutAlertList;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Services\CheckoutGuard\CheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Support\Refusal;
@@ -88,14 +88,14 @@ final readonly class ListCheckoutAlerts
 
     /**
      * The payer counted, as the person kept where they were merged into another; the answer leaves them
-     * out where the caller may not see their name.
+     * out where the caller is not signed in.
      *
      * @param  string  $personId  The payer's public id, as counted.
      */
-    private function payer(string $personId): ?PersonSummary
+    private function payer(string $personId): ?Reference
     {
         $person = $this->people->find($this->people->keptFor([$personId])[$personId] ?? $personId);
 
-        return $person === null ? null : PersonSummary::of($person);
+        return $person === null ? null : Reference::of($person);
     }
 }

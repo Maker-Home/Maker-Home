@@ -49,8 +49,8 @@ final class KeyAssignAccessCardTest extends KeyActsTestCase
         [, $seeing] = $this->signedIn([Permission::AccessAccessCardView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::AccessAccessCardView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->callOperation('GET', $this->cardsOf($person), headers: $seeing)->assertStatus(200)->assertJsonPath('items.0.assignedByIntegrationKeyId', $made->key->public_id);
-        $this->callOperation('GET', $this->cardsOf($person), headers: $unseeing)->assertStatus(200)->assertJsonPath('items.0.assignedBy', null)->assertJsonMissingPath('items.0.assignedByIntegrationKeyId');
+        $this->callOperation('GET', $this->cardsOf($person), headers: $seeing)->assertStatus(200)->assertJsonPath('items.0.assignedByIntegrationKey.id', $made->key->public_id);
+        $this->callOperation('GET', $this->cardsOf($person), headers: $unseeing)->assertStatus(200)->assertJsonPath('items.0.assignedBy', null)->assertJsonPath('items.0.assignedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_assigned(): void

@@ -21,8 +21,7 @@ use App\Http\Resources\BillingSwitch\BillerSwitchRefusal;
 use App\Http\Resources\BillingSwitch\BillerSwitchSourcePayment;
 use App\Http\Resources\BillingSwitch\MembershipSummary;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
-use App\Http\Resources\Memberships\PlanSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Imports\ImportLink;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
@@ -140,8 +139,7 @@ final readonly class BillerSwitchList
         foreach ($facts as $one) {
             $holder = $holders[$one->membership->person_id] ?? null;
             if ($holder === null
-                || ! self::holds($visible[$one->payer->id] ??= $this->permissions->visibleClasses($caller, $one->payer->publicId()), [VisibilityClass::Name, VisibilityClass::Money])
-                || ! self::holds($visible[$holder->id] ??= $this->permissions->visibleClasses($caller, $holder->publicId()), [VisibilityClass::Name])) {
+                || ! self::holds($visible[$one->payer->id] ??= $this->permissions->visibleClasses($caller, $one->payer->publicId()), [VisibilityClass::Money])) {
                 continue;
             }
             $kept[] = [$one, $holder];
@@ -160,8 +158,8 @@ final readonly class BillerSwitchList
             $plan = $plans[$membership->id] ?? throw new \LogicException('A membership\'s plan is always on file.');
 
             return new BillerSwitch(
-                new MembershipSummary($membership->publicId(), PersonSummary::of($holder), PlanSummary::of($plan)),
-                PersonSummary::of($facts->payer),
+                new MembershipSummary($membership->publicId(), Reference::of($holder), Reference::of($plan)),
+                Reference::of($facts->payer),
                 $membership->billed_by,
                 $facts->paidThrough,
                 $facts->source->lastBroughtAt,
@@ -180,8 +178,8 @@ final readonly class BillerSwitchList
     }
 
     /**
-     * What keeps a membership's row from the caller: the first class they may not see of its payer's name and
-     * money, then of its holder's name; null where they are given the row.
+     * What keeps a membership's row from the caller: its payer's money, where they may not see it; null where
+     * they are given the row. The holder and the payer are mentions.
      *
      * @param  Caller  $caller  Who asks.
      * @param  Membership  $membership  The membership.
@@ -189,14 +187,8 @@ final readonly class BillerSwitchList
     public function hiddenOfMembership(Caller $caller, Membership $membership): ?VisibilityClass
     {
         $payerSeen = $this->permissions->visibleClasses($caller, $this->dueItems->payerOf($membership)->publicId());
-        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
-            if (! self::holds($payerSeen, [$class])) {
-                return $class;
-            }
-        }
-        $holder = Person::query()->whereKey($membership->person_id)->firstOrFail();
 
-        return $this->shows($caller, $holder, [VisibilityClass::Name]) ? null : VisibilityClass::Name;
+        return self::holds($payerSeen, [VisibilityClass::Money]) ? null : VisibilityClass::Money;
     }
 
     /**

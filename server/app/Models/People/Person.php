@@ -6,7 +6,9 @@ namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\AuditedTogether;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\StatedAge;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
@@ -17,6 +19,7 @@ use App\Support\Audit\PersonField;
 use App\Support\Audit\PersonFields;
 use App\Support\People\EmergencyContact;
 use App\Support\People\PostalAddress;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -64,7 +67,7 @@ use Illuminate\Database\Eloquent\Model;
     'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
     'merged_into_person_id',
 ])]
-final class Person extends Model implements AuditedRecord, AuditedTogether
+final class Person extends Model implements AuditedRecord, AuditedTogether, Referable
 {
     use Audited;
     use HasPublicId;
@@ -129,14 +132,15 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
 
     /**
      * Every sensitive column is a field of this person, read in the trail by whoever may see the field on
-     * them: each name by its own class, why the legal name changed as the legal name is, the date of birth
+     * them: the legal name by its class and the display name by the same, why the legal name changed as the legal name is, the date of birth
      * and the age stated in its place by theirs, the postal address and the emergency contact by theirs (AUD-7, AUD-9).
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
         $fields = [
-            'display_name' => [new PersonField(PersonAnswer::class, 'displayName')],
+            // A display name is a mention in an answer; what it was before is read in the trail as the legal name is.
+            'display_name' => [new PersonField(PersonAnswer::class, 'displayName', readAs: VisibilityClass::Profile)],
             'legal_name' => [new PersonField(PersonAnswer::class, 'legalName')],
             'legal_name_change_reason' => [new PersonField(PersonAnswer::class, 'legalName')],
             'date_of_birth' => [new PersonField(PersonAnswer::class, 'dateOfBirth')],
@@ -223,5 +227,23 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->display_name;
     }
 }

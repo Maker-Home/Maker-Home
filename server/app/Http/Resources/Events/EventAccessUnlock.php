@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Events;
 
-use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * One door that an event keeps unlocked by itself, with how long (docs/design.md EVT-39): what was set, and
@@ -13,11 +14,11 @@ use App\Http\Resources\Areas\AreaSummary;
 final readonly class EventAccessUnlock
 {
     /**
-     * @param  AreaSummary  $area  The area whose door stays unlocked, one of the areas the event opens.
+     * @param  Reference  $area  The area whose door stays unlocked, one of the areas the event opens.
      * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting; at least 60.
      */
     public function __construct(
-        public AreaSummary $area,
+        #[References('area')] public Reference $area,
         public int $unlockSeconds,
     ) {}
 }

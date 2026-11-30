@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Events;
 
-use App\ApiClient\AreaSummary;
 use App\ApiClient\EventAccess;
 use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventAccessInputTools;
@@ -12,6 +11,7 @@ use App\ApiClient\EventAccessInputUnlockAreas;
 use App\ApiClient\EventAccessTool;
 use App\ApiClient\EventAccessUnlock;
 use App\ApiClient\Omitted;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -260,7 +260,7 @@ final readonly class EventAccessFields
         }
 
         return [
-            'areaIds' => array_map(static fn (AreaSummary $area): string => $area->id, $access->areas),
+            'areaIds' => array_map(static fn (Reference $area): string => $area->id, $access->areas),
             'tools' => array_map(static fn (EventAccessTool $line): array => ['toolId' => $line->tool->id, 'instructorFirst' => $line->instructorFirst, 'unlockSeconds' => $line->unlockSeconds], $access->tools),
             'startsBeforeSeconds' => $access->startsBeforeSeconds,
             'endsAfterSeconds' => $access->endsAfterSeconds,

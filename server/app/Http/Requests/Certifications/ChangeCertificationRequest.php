@@ -14,6 +14,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
 use Illuminate\Validation\Validator;
 
 /**
@@ -40,6 +41,7 @@ use Illuminate\Validation\Validator;
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
 #[Example(['validityDays' => 730, 'renewalMethods' => ['grant']])]
+#[NotARecord('documentIds', 'The operation\'s own step judges each document in the list\'s order, one not on record, retired or not readable alike at its own place, so a place tells nothing of whether a document exists.')]
 final class ChangeCertificationRequest extends ApiRequest
 {
     /**

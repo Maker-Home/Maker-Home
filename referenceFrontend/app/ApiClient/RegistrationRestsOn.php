@@ -14,11 +14,11 @@ final readonly class RegistrationRestsOn
     /**
      * The fields, as the contract names them.
      *
-     * @param  CertificationSummary  $certification  The certification.
+     * @param  Reference  $certification  The certification.
      * @param  EarlierRegistration  $registration  The earlier registration that gives it.
      */
     public function __construct(
-        public CertificationSummary $certification,
+        public Reference $certification,
         public EarlierRegistration $registration,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class RegistrationRestsOn
     public static function fromArray(array $data): self
     {
         return new self(
-            certification: CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
+            certification: Reference::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
             registration: EarlierRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
         );
     }

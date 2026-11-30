@@ -116,11 +116,11 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $ends = $book->meetingsOf([$earlier])[$earlier->id][0]->ends_at;
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$resting->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'eventId' => $earlier->public_id, 'eventTitle' => $book->rulesOf($earlier)->title, 'endsOn' => $days->dayOf($ends)]]])
+            ->assertJsonPath('restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $book->rulesOf($earlier)->title], 'endsOn' => $days->dayOf($ends)]]])
             ->assertJsonPath('heldUp', []);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$seat->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('restsOn', [])
-            ->assertJsonPath('heldUp.0.id', $resting->public_id)->assertJsonPath('heldUp.0.eventId', $later->public_id);
+            ->assertJsonPath('heldUp.0.id', $resting->public_id)->assertJsonPath('heldUp.0.event.id', $later->public_id);
     }
 
     public function test_a_registration_confirmed_after_its_earlier_seat_went_is_an_item_at_once_and_stands(): void

@@ -6,10 +6,10 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
-use App\Http\Resources\Events\PricingLevelSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -24,11 +24,10 @@ final readonly class WaitlistEntry
 {
     /**
      * @param  PublicId  $id  The place's id.
-     * @param  PublicId  $eventId  The event.
-     * @param  string  $eventTitle  The event's title.
+     * @param  Reference  $event  The event.
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  WaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the event no longer takes registrations; offered, while its offer's time is ahead; waiting.
-     * @param  ?PersonSummary  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
+     * @param  ?Reference  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
      * @param  ?int  $position  Its place among the places waiting or offered, by joining; left out for one ended.
      * @param  ?\DateTimeInterface  $offerExpiresAt  Until when a seat is held for it; left out where none is offered.
      * @param  ?bool  $offerShared  Whether the seat offered goes to the first of everyone waiting who takes it.
@@ -37,15 +36,14 @@ final readonly class WaitlistEntry
      * @param  ?string  $email  The address of a place made without signing in, for a caller who may list who is registered; left out otherwise.
      * @param  ?int  $offersMissed  How many offers it let run out, for a caller who may list who is registered; left out otherwise.
      * @param  ?WaitlistPurchaseState  $purchaseState  Where the purchase it opened to take its seat stands: open, paid, or ended without the seat; given only for a place accepted by a purchase, and left out otherwise.
-     * @param  ?PricingLevelSummary  $pricingLevel  The pricing level it waits for, where its event limits its seats by its levels, so its place is its place in that level's list and a seat it is offered is of that level (EVT-31); left out for a place on the event's one list.
+     * @param  ?Reference  $pricingLevel  The pricing level it waits for, where its event limits its seats by its levels, so its place is its place in that level's list and a seat it is offered is of that level (EVT-31); left out for a place on the event's one list.
      */
     public function __construct(
         public PublicId $id,
-        public PublicId $eventId,
-        public string $eventTitle,
+        #[References('event')] public Reference $event,
         public int $quantity,
         #[Derived] public WaitlistEntryState $state,
-        #[MayBeLeftOut] public ?PersonSummary $person = null,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $person = null,
         #[MayBeLeftOut] #[Derived] public ?int $position = null,
         #[MayBeLeftOut] #[Derived] public ?\DateTimeInterface $offerExpiresAt = null,
         #[MayBeLeftOut] #[Derived] public ?bool $offerShared = null,
@@ -54,6 +52,6 @@ final readonly class WaitlistEntry
         #[MayBeLeftOut] public ?string $email = null,
         #[MayBeLeftOut] #[Derived] public ?int $offersMissed = null,
         #[MayBeLeftOut] #[Derived] public ?WaitlistPurchaseState $purchaseState = null,
-        #[MayBeLeftOut] public ?PricingLevelSummary $pricingLevel = null,
+        #[MayBeLeftOut] #[References('pricingLevel')] public ?Reference $pricingLevel = null,
     ) {}
 }

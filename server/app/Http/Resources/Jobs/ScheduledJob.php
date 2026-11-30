@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Jobs;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Scheduling\Schedule;
+use App\Http\Resources\Reference;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -29,7 +29,7 @@ final readonly class ScheduledJob
      * @param  ?PublicId  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
      * @param  ?\DateTimeInterface  $lastRunAt  When its last run started. Derived.
      * @param  ?\DateTimeInterface  $lastSuccessAt  When its last run that succeeded started. Derived.
-     * @param  ?PublicId  $scheduledByIntegrationKeyId  The integration key that scheduled it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $scheduledByIntegrationKey  The integration key that scheduled it, where a key did; null otherwise.
      */
     public function __construct(
         public ?PublicId $id,
@@ -42,7 +42,7 @@ final readonly class ScheduledJob
         public ?PublicId $scheduledByPersonId,
         #[Derived] public ?\DateTimeInterface $lastRunAt,
         #[Derived] public ?\DateTimeInterface $lastSuccessAt,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $scheduledByIntegrationKeyId = null,
+        #[References('integrationKey')] public ?Reference $scheduledByIntegrationKey = null,
     ) {}
 
     /**
@@ -66,9 +66,9 @@ final readonly class ScheduledJob
      * @param  ?\DateTimeInterface  $lastSuccessAt  When its last success started.
      * @param  array<string, string>  $keptFor  A merged person's id to the kept person's, so one who
      *                                          scheduled it and was merged since is named as the person kept.
-     * @param  ?PublicId  $scheduledByKey  The integration key that scheduled it; null where none did.
+     * @param  ?Reference  $scheduledByKey  The integration key that scheduled it; null where none did.
      */
-    public static function ofRow(ScheduledJobRecord $row, ?\DateTimeInterface $lastRunAt = null, ?\DateTimeInterface $lastSuccessAt = null, array $keptFor = [], ?PublicId $scheduledByKey = null): self
+    public static function ofRow(ScheduledJobRecord $row, ?\DateTimeInterface $lastRunAt = null, ?\DateTimeInterface $lastSuccessAt = null, array $keptFor = [], ?Reference $scheduledByKey = null): self
     {
         $person = $row->scheduled_by_person === null ? null : PublicId::fromText($keptFor[$row->scheduled_by_person] ?? $row->scheduled_by_person);
         $parameters = [];

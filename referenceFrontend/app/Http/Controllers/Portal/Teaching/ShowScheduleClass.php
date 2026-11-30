@@ -71,7 +71,7 @@ final readonly class ShowScheduleClass
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $options = $this->api->readClassScheduling($token->personId);
+        $options = $this->api->readClassScheduling($token->person->id);
         if ($options instanceof Refusal) {
             return $this->answers->refusedPage($options, 'readClassScheduling', self::TITLE);
         }

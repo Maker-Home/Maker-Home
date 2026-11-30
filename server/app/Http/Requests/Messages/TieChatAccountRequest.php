@@ -6,6 +6,7 @@ namespace App\Http\Requests\Messages;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\JudgedAsPath;
 
 /**
  * The input of tying a person to their account at a chat transport by hand (docs/design.md SLK-2): the
@@ -14,6 +15,7 @@ use App\Support\Contract\Describes;
  */
 #[Describes('The message transport, a plugin that carries chat.', field: 'pluginId')]
 #[Describes('The transport\'s own id for the person\'s account.', field: 'account')]
+#[JudgedAsPath('pluginId')]
 final class TieChatAccountRequest extends ApiRequest
 {
     /** What a public id is. */

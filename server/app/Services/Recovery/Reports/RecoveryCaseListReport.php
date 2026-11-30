@@ -109,7 +109,7 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('payer', 'Payer', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('payer', 'Payer', ReportColumnType::Text),
             new ReportColumn('for', 'For', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('cause', 'Cause', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Money),

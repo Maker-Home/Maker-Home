@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\AccessCards;
 
-use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\AccessCards\AccessCard as AccessCardRecord;
 use App\Models\People\Person;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -24,8 +23,8 @@ final readonly class AccessCard
      * @param  string  $name  What it is listed by.
      * @param  \DateTimeInterface  $assignedAt  When it was assigned.
      * @param  ?\DateTimeInterface  $unassignedAt  When it stopped being the person's; null while it is.
-     * @param  ?PersonSummary  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller may not see their name, and one an integration key assigned.
-     * @param  ?PublicId  $assignedByIntegrationKeyId  The integration key that assigned it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller is not signed in, and one an integration key assigned.
+     * @param  ?Reference  $assignedByIntegrationKey  The integration key that assigned it, where a key did; null otherwise.
      */
     public function __construct(
         public PublicId $id,
@@ -33,8 +32,8 @@ final readonly class AccessCard
         public string $name,
         public \DateTimeInterface $assignedAt,
         public ?\DateTimeInterface $unassignedAt,
-        public ?PersonSummary $assignedBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $assignedByIntegrationKeyId = null,
+        #[References('person')] public ?Reference $assignedBy,
+        #[References('integrationKey')] public ?Reference $assignedByIntegrationKey = null,
     ) {}
 
     /**
@@ -43,10 +42,10 @@ final readonly class AccessCard
      * @param  AccessCardRecord  $card  The card.
      * @param  PublicId  $personId  The person it is assigned to.
      * @param  ?Person  $assignedBy  Who assigned it; null where nobody is recorded.
-     * @param  ?PublicId  $assignedByKey  The integration key that assigned it; null where none did.
+     * @param  ?Reference  $assignedByKey  The integration key that assigned it; null where none did.
      */
-    public static function of(AccessCardRecord $card, PublicId $personId, ?Person $assignedBy, ?PublicId $assignedByKey = null): self
+    public static function of(AccessCardRecord $card, PublicId $personId, ?Person $assignedBy, ?Reference $assignedByKey = null): self
     {
-        return new self($card->publicId(), $personId, $card->name, $card->created_at, $card->unassigned_at, $assignedBy === null ? null : PersonSummary::of($assignedBy), $assignedByKey);
+        return new self($card->publicId(), $personId, $card->name, $card->created_at, $card->unassigned_at, $assignedBy === null ? null : Reference::of($assignedBy), $assignedByKey);
     }
 }

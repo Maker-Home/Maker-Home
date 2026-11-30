@@ -7,8 +7,9 @@ namespace App\Http\Resources\Registrations;
 use App\Enums\Registrations\EventWalkInCodeStatus;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -27,7 +28,7 @@ final readonly class EventWalkInCode
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
      * @param  EventWalkInCodeStatus  $status  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
      * @param  ?string  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
-     * @param  ?PersonSummary  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
+     * @param  ?Reference  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller not signed in.
      * @param  ?list<EventWalkInCodeRegistration>  $registrations  The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of an event's codes alone.
      * @param  ?EventWalkInCodeYours  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      * @param  ?CalendarEvent  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
@@ -42,7 +43,7 @@ final readonly class EventWalkInCode
         public \DateTimeInterface $expiresAt,
         public EventWalkInCodeStatus $status,
         #[MayBeLeftOut] public ?string $secret = null,
-        #[MayBeLeftOut] public ?PersonSummary $createdBy = null,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $createdBy = null,
         #[MayBeLeftOut] public ?array $registrations = null,
         #[MayBeLeftOut] public ?EventWalkInCodeYours $yours = null,
         #[MayBeLeftOut] public ?CalendarEvent $event = null,

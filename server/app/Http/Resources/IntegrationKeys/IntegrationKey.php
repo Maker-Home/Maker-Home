@@ -7,9 +7,10 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\PublicId;
@@ -31,7 +32,7 @@ final readonly class IntegrationKey
      * @param  string  $name  What it is called.
      * @param  list<Permission>  $permissions  What it was given.
      * @param  ?\DateTimeInterface  $expiresAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
-     * @param  ?PersonSummary  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller may not see their name.
+     * @param  ?Reference  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the key last called (INT-14).
      * @param  ?int  $heartbeatIntervalSeconds  Set where the key is expected to call at least this often.
@@ -56,7 +57,7 @@ final readonly class IntegrationKey
         public string $name,
         public array $permissions,
         public ?\DateTimeInterface $expiresAt,
-        public ?PersonSummary $madeBy,
+        #[References('person')] public ?Reference $madeBy,
         public \DateTimeInterface $createdAt,
         #[Derived] public ?\DateTimeInterface $lastUsedAt,
         public ?int $heartbeatIntervalSeconds,
@@ -82,13 +83,13 @@ final readonly class IntegrationKey
      * @param  IntegrationKeyRecord  $key  The key, saved.
      * @param  KeyHealthFacts  $health  When it last called and whether it is quiet.
      * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
-     * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
+     * @param  ?Reference  $madeBy  Its maker, where the caller is signed in or is an integration key.
      * @param  list<KeyUnusualUse>  $unusualUses  Its recent unusual uses, the newest first.
      * @param  ?KeyHardware  $hardware  The piece of hardware it is tied to; null for none.
      *
      * @throws \LogicException When the client the key names has an id of a shape no client is given.
      */
-    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses, ?KeyHardware $hardware = null): self
+    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?Reference $madeBy, array $unusualUses, ?KeyHardware $hardware = null): self
     {
         $networks = $key->allowedNetworks();
 

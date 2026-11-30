@@ -7,10 +7,11 @@ namespace App\Http\Resources\PaymentReports;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PaymentReports\DisputeView;
 use App\Support\PublicId;
 
@@ -25,7 +26,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The dispute's id.
-     * @param  PersonSummary  $payer  The payer who disputed, named whole.
+     * @param  Reference  $payer  The payer who disputed, named whole.
      * @param  PublicId  $chargeId  The charge disputed.
      * @param  ?PublicId  $paymentId  The payment that charge made; null where none was recorded.
      * @param  PaymentDisputeState  $state  Where it stands now.
@@ -35,7 +36,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public PersonSummary $payer,
+        #[AlwaysPresent] #[Derived] #[References('person')] public Reference $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $chargeId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentDisputeState $state,
@@ -53,7 +54,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
     {
         return new self(
             $view->dispute->publicId(),
-            PersonSummary::of($view->payer),
+            Reference::of($view->payer),
             $view->chargeId,
             $view->paymentId,
             $view->state,

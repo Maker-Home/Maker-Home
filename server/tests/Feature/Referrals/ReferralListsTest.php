@@ -27,7 +27,7 @@ final class ReferralListsTest extends MembershipsTestCase
     /** What an admin who reads referrals holds: a role that carries the permission to refer gives it for every person. */
     private const array ADMIN = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit];
 
-    public function test_a_member_lists_their_referrals_newest_first_and_is_never_told_who_joined_and_an_admin_is(): void
+    public function test_a_member_lists_their_referrals_newest_first_naming_who_joined_and_only_an_admin_is_told_the_rest(): void
     {
         $member = $this->member();
         [$first, $second] = [$this->referral($member), $this->referral($member)];
@@ -39,9 +39,10 @@ final class ReferralListsTest extends MembershipsTestCase
         $this->assertSame([$second->public_id, $first->public_id], array_column((array) $listed->json('items'), 'id'));
         $listed->assertJsonPath('items.0.status', 'pending')->assertJsonPath('items.0.referrer.id', $member->public_id)
             ->assertJsonPath('items.0.code', $second->code)->assertJsonPath('items.0.joinedOn', $this->app->make(MembershipDays::class)->today());
-        foreach (['referred', 'detail', 'qualifiesOn', 'settledAt', 'reward'] as $hidden) {
+        foreach (['detail', 'qualifiesOn', 'settledAt', 'reward'] as $hidden) {
             $listed->assertJsonMissingPath('items.0.'.$hidden);
         }
+        $listed->assertJsonPath('items.0.referred.id', $this->stored(Person::class)->whereKey($second->referred_person_id)->value('public_id'));
         $this->callOperation('GET', $this->personPath($member), null, $admin)->assertStatus(200)
             ->assertJsonPath('items.0.referred.id', $this->stored(Person::class)->whereKey($second->referred_person_id)->value('public_id'))
             ->assertJsonPath('items.0.detail', null)->assertJsonPath('items.0.qualifiesOn', null)->assertJsonPath('items.0.settledAt', null)->assertJsonPath('items.0.reward', null);

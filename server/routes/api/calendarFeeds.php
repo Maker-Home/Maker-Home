@@ -42,7 +42,7 @@ Route::get('/people/{personId}/calendarFeed', [ReadPersonCalendarFeed::class, '_
 ]);
 // The person's own alone. No idempotency key: a kept answer would hold the address.
 Route::post('/people/{personId}/calendarFeed/resetAddress', [MakeCalendarFeedAddress::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

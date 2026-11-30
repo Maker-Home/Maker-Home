@@ -15,14 +15,14 @@ final readonly class AreaBusyTime
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  AreaSummary  $area  The area taken.
+     * @param  Reference  $area  The area taken.
      * @param  \DateTimeImmutable  $startsAt  When it is taken from.
      * @param  \DateTimeImmutable  $endsAt  When it is free again, later than its start.
      * @param  string  $day  The day it starts on in the organization's time zone, `Y-m-d`, the day a calendar shows it under.
      */
     public function __construct(
         public string $etag,
-        public AreaSummary $area,
+        public Reference $area,
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable $endsAt,
         public string $day,
@@ -39,7 +39,7 @@ final readonly class AreaBusyTime
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            area: AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             day: Decode::asString(Decode::field($data, 'day')),

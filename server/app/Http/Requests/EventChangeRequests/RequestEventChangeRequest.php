@@ -10,6 +10,7 @@ use App\Http\Requests\Events\EventFields;
 use App\Services\Events\ClassScheduling;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\PartOf;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -28,6 +29,7 @@ use Illuminate\Validation\Validator;
 #[Describes('For a move to another area: the area, not retired. Refused for a cancel.', field: 'areaId')]
 #[Describes('Read only where nobody is signed up for the class, so the move is made at once. '.EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['type' => 'move', 'reason' => 'The wood shop suits this class better.', 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N'])]
+#[PartOf('meetings.*.id', 'eventId')]
 final class RequestEventChangeRequest extends ApiRequest
 {
     /**

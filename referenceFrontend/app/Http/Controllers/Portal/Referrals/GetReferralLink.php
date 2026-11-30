@@ -47,7 +47,7 @@ final readonly class GetReferralLink
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowReferrals::FORM, $page);
         }
-        $made = $this->api->setReferralCode($token->personId);
+        $made = $this->api->setReferralCode($token->person->id);
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'setReferralCode', ShowReferrals::FORM, $page);
         }

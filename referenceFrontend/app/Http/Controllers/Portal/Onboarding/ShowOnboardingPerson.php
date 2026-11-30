@@ -672,7 +672,7 @@ final readonly class ShowOnboardingPerson
     {
         $key = (string) $item->profileFieldKey;
         $value = null;
-        foreach ([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
+        foreach ([...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
             if ($given->fieldKey === $key) {
                 $value = $given;
             }

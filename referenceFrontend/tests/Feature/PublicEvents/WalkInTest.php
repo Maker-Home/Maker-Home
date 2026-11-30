@@ -831,7 +831,7 @@ final class WalkInTest extends PortalTestCase
     {
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
             'id' => A::id('method'),
-            'etag' => '"r0ce2fac7cc2be23f3376edbc82bfbd6c"', 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
+            'etag' => '"r0ce2fac7cc2be23f3376edbc82bfbd6c"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"rf07b3a1be91d40d61bf863e1770efadb"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false,
         ]]));
@@ -889,8 +889,8 @@ final class WalkInTest extends PortalTestCase
     {
         return [
             'id' => A::id('registration'),
-            'etag' => '"r6253b01cd5ceecddd77f1d06bd54a427"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r6253b01cd5ceecddd77f1d06bd54a427"', 'event' => ['id' => A::id('event'), 'etag' => '"r70f390ef25cef435638d7d69fd0b6d2d"', 'name' => 'Sample class'],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

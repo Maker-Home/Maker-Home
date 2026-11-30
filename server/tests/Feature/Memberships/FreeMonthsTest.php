@@ -196,7 +196,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertSame([$second, $first], array_column($listed->json('items'), 'id'));
         $listed->assertJsonPath('items.0.months', 3)->assertJsonPath('items.0.reason', self::REASON)->assertJsonMissingPath('items.0.givenBy');
         $this->list($family, $asAdult)->assertStatus(200)->assertJsonPath('items.1.id', $first);
-        $this->list($family, $as)->assertJsonPath('items.0.givenBy.id', $admin->public_id)->assertJsonPath('items.0.givenByIntegrationKeyId', null);
+        $this->list($family, $as)->assertJsonPath('items.0.givenBy.id', $admin->public_id)->assertJsonPath('items.0.givenByIntegrationKey', null);
         $this->list($family, $stranger)->assertStatus(403);
         $paged = $this->callOperation('GET', $this->path($family).'?limit=1', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $second);
         $this->callOperation('GET', $this->path($family).'?limit=1&cursor='.rawurlencode((string) $paged->json('nextCursor')), headers: $as)->assertJsonPath('items.0.id', $first);
@@ -291,7 +291,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertSame([1, 0], array_values($door->leftOf([$membership, $other])));
         $this->assertSame([], $this->freeMonthNoticesQueued($membership, $other), 'What the system gives for a record is told by the part that owns the record.');
         [, $as] = $this->signedIn(self::ADMIN);
-        $this->list($membership, $as)->assertJsonPath('items.0.givenBy', null)->assertJsonPath('items.0.givenByIntegrationKeyId', null);
+        $this->list($membership, $as)->assertJsonPath('items.0.givenBy', null)->assertJsonPath('items.0.givenByIntegrationKey', null);
     }
 
     public function test_a_key_gives_and_takes_back_and_each_act_names_the_key_and_a_personal_token_its_person(): void
@@ -306,7 +306,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $row = $this->stored(FreeMonthGrant::class)->where('public_id', $grantId)->sole();
         $this->assertSame([null, $made->key->id, null, $made->key->id], [$row->given_by_person_id, $row->given_by_integration_key_id, $row->taken_back_by_person_id, $row->taken_back_by_integration_key_id]);
         $this->assertActorIsTheKey($grantId, $made);
-        $this->list($membership, $seeing)->assertJsonPath('items.0.givenByIntegrationKeyId', $made->key->public_id)->assertJsonPath('items.0.takenBackByIntegrationKeyId', $made->key->public_id);
+        $this->list($membership, $seeing)->assertJsonPath('items.0.givenByIntegrationKey.id', $made->key->public_id)->assertJsonPath('items.0.takenBackByIntegrationKey.id', $made->key->public_id);
         $this->assertSame([$grantId], $this->freeMonthNoticesQueued($membership), 'A key\'s giving tells the payer, as an admin\'s does.');
 
         $person = $this->people->withSignIn();

@@ -7,6 +7,7 @@ namespace App\Http\Requests\Memberships;
 use App\Http\Requests\ApiRequest;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
+use App\Support\Contract\JudgedAsPath;
 use Illuminate\Validation\Validator;
 
 /**
@@ -20,6 +21,7 @@ use Illuminate\Validation\Validator;
 #[Describes('True for a sponsored membership: without charge, started today, never invoiced and not renewed. False for one to be paid: pending, with an invoice for its first term from today raised to whoever pays for the person, and nothing charged.', field: 'withoutCharge')]
 #[Describes('Why it is sponsored, as the admin writes it; only admins read it. Given exactly when withoutCharge is true.', field: 'reason', checkedBeyondRules: true)]
 #[Describes('The last day a sponsored membership runs, where it has one: today or later, in the organization\'s days. Given only when withoutCharge is true.', field: 'endsOn', checkedBeyondRules: true)]
+#[JudgedAsPath('personId', aboutPerson: true)]
 final class AssignMembershipRequest extends ApiRequest
 {
     /**

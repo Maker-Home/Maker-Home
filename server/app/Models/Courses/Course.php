@@ -6,6 +6,7 @@ namespace App\Models\Courses;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\InstructedCourseRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
@@ -18,6 +19,7 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Support\Audit\AuditReference;
 use App\Support\Events\RosterTypes;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -60,7 +62,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('courses')]
 #[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'keeps_materials_fee'])]
-final class Course extends Model implements AuditedRecord, InstructedCourseRecord
+final class Course extends Model implements AuditedRecord, InstructedCourseRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -167,5 +169,23 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

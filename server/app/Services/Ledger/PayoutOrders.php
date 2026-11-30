@@ -37,7 +37,7 @@ final readonly class PayoutOrders
     {
         $payer = $this->reader->payerOf($order);
         $orderedBy = $this->reader->personId($order->ordered_by_person_id);
-        $orderedByKey = $this->integrationKeys->publicIdOf($order->ordered_by_integration_key_id);
+        $orderedByKey = $this->integrationKeys->referenceOf($order->ordered_by_integration_key_id);
         if ($payer === null || ($orderedBy === null && $orderedByKey === null)) {
             return null;
         }
@@ -48,6 +48,6 @@ final readonly class PayoutOrders
             default => LedgerPayoutOrderState::Waiting,
         };
 
-        return new PayoutOrderView($order, $payer, $orderedBy, $orderedByKey, $payout, $this->reader->personId($payout?->confirmed_by_person_id), $this->integrationKeys->publicIdOf($payout?->confirmed_by_integration_key_id), $state);
+        return new PayoutOrderView($order, $payer, $orderedBy, $orderedByKey, $payout, $this->reader->personId($payout?->confirmed_by_person_id), $this->integrationKeys->referenceOf($payout?->confirmed_by_integration_key_id), $state);
     }
 }

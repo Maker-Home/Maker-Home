@@ -81,7 +81,7 @@ final readonly class CallerKeyBehindFrontend
         }
         $frontend->keepAsVouchingForCallerKey($request);
 
-        return new Caller(CredentialType::IntegrationKey, integrationKeyId: $carried->id);
+        return $carried->alone();
     }
 
     /**

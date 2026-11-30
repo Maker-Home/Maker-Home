@@ -96,7 +96,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'type' => 'role']]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'units' => 0]]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $refused = $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'planId' => $this->unknownId()->value]]], $as);
-        $refused->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['includedUnits.0.planId' => 'No plan has this id.']);
+        $refused->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['includedUnits.0.planId' => 'Nothing with this id could be found.']);
 
         $this->assertSame($before, $this->stored(Item::class)->count(), 'Nothing is made where it refuses.');
     }

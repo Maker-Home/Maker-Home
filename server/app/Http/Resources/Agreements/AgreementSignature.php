@@ -9,12 +9,13 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Agreements\AgreementSignature as AgreementSignatureRecord;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -55,28 +56,28 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      *                        as the part the person's age now takes, so a person who has turned 18 since
      *                        counts neither their own signature of when they were under 18 nor a
      *                        guardian's. The guardian who signed is named from a signature that counts.
-     * @param  ?PersonSummary  $pointedBy  At a check-in tablet, the person who had pointed the tablet at
-     *                                     the class at the moment of signing, kept as it was then, named as
-     *                                     their record says now; null where nobody on record had, and at
-     *                                     every other place. Given only to a caller who sees what admins
-     *                                     record of the person, and left out where the caller may not see
-     *                                     the name of the person who pointed it.
+     * @param  ?Reference  $pointedBy  At a check-in tablet, the person who had pointed the tablet at
+     *                                 the class at the moment of signing, kept as it was then, named as
+     *                                 their record says now; null where nobody on record had, and at
+     *                                 every other place. Given only to a caller who sees what admins
+     *                                 record of the person, and left out where the caller may not see
+     *                                 the name of the person who pointed it.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $documentId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $versionNumber,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PublicId $guardianPersonId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigner $signer,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public AgreementSigningPlace $place,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?AccessCredentialType $credentialType,
+        #[AlwaysPresent] public PublicId $id,
+        #[AlwaysPresent] public PublicId $personId,
+        #[AlwaysPresent] public PublicId $documentId,
+        #[AlwaysPresent] public int $versionNumber,
+        #[AlwaysPresent] public ?PublicId $guardianPersonId,
+        #[AlwaysPresent] public AgreementSigner $signer,
+        #[AlwaysPresent] public AgreementSigningPlace $place,
+        #[AlwaysPresent] public ?AccessCredentialType $credentialType,
         #[Visibility(VisibilityClass::Profile)] public string $nameAsSigned,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $signedAt,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $voided,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasScan,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public bool $counts,
-        #[Visibility(VisibilityClass::Admin)] public ?PersonSummary $pointedBy,
+        #[AlwaysPresent] public \DateTimeInterface $signedAt,
+        #[AlwaysPresent] #[Derived] public bool $voided,
+        #[AlwaysPresent] public bool $hasScan,
+        #[AlwaysPresent] #[Derived] public bool $counts,
+        #[Visibility(VisibilityClass::Admin)] #[References('person')] public ?Reference $pointedBy,
     ) {}
 
     /**
@@ -109,7 +110,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
             $voided,
             $hasScan,
             $counts,
-            $signature->pointed_by_person_id === null ? null : PersonSummary::of(self::personOf($people, $signature->pointed_by_person_id)),
+            $signature->pointed_by_person_id === null ? null : Reference::of(self::personOf($people, $signature->pointed_by_person_id)),
         );
     }
 

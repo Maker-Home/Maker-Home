@@ -80,18 +80,14 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $this->assertSame($hidden->public_id, $every->next?->membership->public_id, 'Where every holder may be named, it is beside it.');
     }
 
-    public function test_a_membership_whose_holder_the_caller_may_not_name_is_refused_as_an_id_that_names_nothing_is(): void
+    public function test_a_membership_is_placed_for_a_reader_of_memberships_and_a_bad_query_is_refused(): void
     {
         $membership = $this->fixture->inGoodStanding();
         [, $as] = $this->signedIn([Permission::MembersMembershipView]);
 
-        $badInput = $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors?undeclared=1", headers: $as);
-        $read = $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors", headers: $as);
-        $unknown = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value.'/neighbors?undeclared=1', headers: $as);
-
-        $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
-        $this->assertSame($read->getContent(), $badInput->getContent());
-        $this->assertSame($read->getContent(), $unknown->getContent());
+        $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors", headers: $as)->assertStatus(200)->assertJsonPath('inList', true);
+        $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors?undeclared=1", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_the_call_refuses_what_the_list_refuses(): void

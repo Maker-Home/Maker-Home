@@ -77,7 +77,7 @@ final readonly class ChangeActive
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeCourseInstructor', self::FORM, $teaching);
         }
-        $changed = $this->api->changeCourseInstructor($courseId, $token->personId, new ChangeCourseInstructorRequest($active), $etag);
+        $changed = $this->api->changeCourseInstructor($courseId, $token->person->id, new ChangeCourseInstructorRequest($active), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeCourseInstructor', self::FORM, $teaching);
         }

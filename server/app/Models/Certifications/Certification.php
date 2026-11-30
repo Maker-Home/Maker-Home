@@ -6,6 +6,7 @@ namespace App\Models\Certifications;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Certifications\PermissionsWithin;
@@ -20,6 +21,7 @@ use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\HoldingLimit;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -68,7 +70,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('certifications')]
 #[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'removes_from_course_channel', 'retired_at', 'permissions_within'])]
-final class Certification extends Model implements AuditedRecord, LimitedRecord
+final class Certification extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -253,5 +255,23 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

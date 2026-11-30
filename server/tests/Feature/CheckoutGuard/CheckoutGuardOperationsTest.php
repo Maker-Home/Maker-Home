@@ -6,7 +6,6 @@ namespace Tests\Feature\CheckoutGuard;
 
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
 use App\Support\Refusal;
@@ -190,7 +189,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame(['address', $address, 2, 0, 'ownNumber'], [$items[0]['source'], $items[0]['subject'], $items[0]['starts'], $items[0]['declines'], $items[0]['reached']]);
     }
 
-    public function test_a_signed_in_payer_at_their_number_is_named_only_to_a_caller_who_may_see_their_name(): void
+    public function test_a_signed_in_payer_at_their_number_is_named_to_every_caller_who_reads_the_alert(): void
     {
         [$viewerId, $as] = $this->person();
         $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
@@ -198,7 +197,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->permissions->hold($blindId, Permission::SystemCheckoutAlertView);
         $people = $this->app->make(PersonFixture::class);
         $payer = $this->asAdmin(static fn (): Person => $people->person());
-        $this->permissions->see($viewerId, $payer->publicId(), VisibilityClass::Name);
+        $this->permissions->see($viewerId, $payer->publicId());
         $this->decline(5, fn (int $i): CheckoutAttempt => $this->payerAttempt($payer->publicId()));
 
         $seen = (array) $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->assertStatus(200)->json('items');
@@ -210,7 +209,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($seen[0]['payer']));
         $this->assertSame(5, $seen[0]['declines']);
         $this->assertCount(1, $unseen);
-        $this->assertNull($unseen[0]['payer'], 'Not named to a caller who may not see the person.');
+        $this->assertSame(ApiTestCase::withoutTags($seen[0]['payer']), ApiTestCase::withoutTags($unseen[0]['payer']), 'Named to every caller who reads the alert, as a reference.');
     }
 
     public function test_while_a_pause_the_guard_made_holds_the_alerts_list_from_the_window_in_which_it_began(): void

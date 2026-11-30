@@ -14,12 +14,12 @@ final readonly class EventAccessTool
     /**
      * The fields, as the contract names them.
      *
-     * @param  ToolSummary  $tool  The tool.
+     * @param  Reference  $tool  The tool.
      * @param  bool  $instructorFirst  Whether it opens only once an instructor has badged on to it or has checked the person in; false where it opens on the registration alone.
      * @param  int|null  $unlockSeconds  How long it stays switched on for anyone, with nobody signed in, in seconds from the opening of the window before each meeting; null where it stays locked (EVT-39).
      */
     public function __construct(
-        public ToolSummary $tool,
+        public Reference $tool,
         public bool $instructorFirst,
         public ?int $unlockSeconds,
     ) {}
@@ -34,7 +34,7 @@ final readonly class EventAccessTool
     public static function fromArray(array $data): self
     {
         return new self(
-            tool: ToolSummary::fromArray(Decode::asObject(Decode::field($data, 'tool'))),
+            tool: Reference::fromArray(Decode::asObject(Decode::field($data, 'tool'))),
             instructorFirst: Decode::asBool(Decode::field($data, 'instructorFirst')),
             unlockSeconds: (Decode::field($data, 'unlockSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'unlockSeconds')),
         );

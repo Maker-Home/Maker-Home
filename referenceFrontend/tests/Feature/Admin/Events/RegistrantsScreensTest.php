@@ -63,8 +63,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptPage([
-            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"rb20595548054ee9c8b02a6481cc58616"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"r6b105e6581918f22b9b923f98e62096a"', 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            'heldUp' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]],
+            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"rb20595548054ee9c8b02a6481cc58616"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"r6b105e6581918f22b9b923f98e62096a"', 'event' => ['id' => A::id('earlierEvent'), 'etag' => '"rd8afd441457a80ba47e2f1c7fda89282"', 'name' => 'Intro to the Wood Shop'], 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            'heldUp' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d')]],
         ]);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -205,7 +205,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $id = A::id('first');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => [
             'id' => $id,
-            'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'event' => ['id' => self::EVENT, 'etag' => '"r06b730bff6c88fc7309d1e799fe9a1fe"', 'name' => 'Safety class one'], 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);

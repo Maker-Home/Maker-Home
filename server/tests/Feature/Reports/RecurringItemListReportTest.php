@@ -105,7 +105,7 @@ final class RecurringItemListReportTest extends ReportsTestCase
 
         $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$item->public_id.'&expiringBefore=tomorrow', null, $admin)->assertStatus(400);
         $this->assertSame([], $this->rows($this->runReport(['itemId' => $item->public_id, 'expiringBefore' => 'tomorrow'], $admin)));
-        $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$this->unknownId()->value, null, $admin)->assertStatus(422);
+        $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$this->unknownId()->value, null, $admin)->assertStatus(200)->assertJsonPath('items', []);
         $this->assertSame([], $this->rows($this->runReport(['itemId' => $this->unknownId()->value], $admin)), 'An item not on file keeps every holding out.');
     }
 

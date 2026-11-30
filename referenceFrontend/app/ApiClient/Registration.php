@@ -16,12 +16,11 @@ final readonly class Registration
      *
      * @param  string  $id  The registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $eventId  The event.
-     * @param  string  $eventTitle  The event's title.
+     * @param  Reference  $event  The event.
      * @param  \DateTimeImmutable|null  $eventStartsAt  When its event's first meeting starts, the moment until which it may be canceled; null for an event with no meeting yet.
-     * @param  PersonSummary|null  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
-     * @param  PersonSummary|null  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
-     * @param  string|null  $registeredByIntegrationKeyId  The integration key that registered them, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
+     * @param  Reference|null  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
+     * @param  Reference|null  $registeredByIntegrationKey  The integration key that registered them, where a key did; null where a person did.
      * @param  RegistrationState|string  $state  Where it stands: awaiting payment, confirmed or canceled.
      * @param  EventPriceFor|string  $priceFor  Whether the seat was priced as a member's or a nonmember's.
      * @param  Money|null  $price  The seat's price they were given, before any discount and tax; nothing for one given at no charge.
@@ -45,11 +44,11 @@ final readonly class Registration
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
-     * @param  CourseSummary|null  $course  The course its class teaches, by its id and name: given by the list of a person's registrations, as the portal reads it, beside the course's documents and under the same rule; null for a general event and in every other answer (CNT-7).
+     * @param  Reference|null  $course  The course its class teaches, by its id and name: given by the list of a person's registrations, as the portal reads it, beside the course's documents and under the same rule; null for a general event and in every other answer (CNT-7).
      * @param  list<DocumentSummary>|null  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      * @param  list<CalendarToSign>|null  $toSign  What its event asks its person to sign that they are not current in now, worked out at the moment of the answer: the agreements its place requires where it asks them, then each agreement its course asks, each by its document, its current version and that version's title, as the event's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose event has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
      * @param  list<EventLink>|null  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
-     * @param  PricingLevelSummary|null  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the event offers several.
+     * @param  Reference|null  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the event offers several.
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its event sets, where the event offers several levels and sets one; an admin who manages events, and an instructor of the class, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
      * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its first meeting; null where no person may, or the event has no meeting yet.
      * @param  list<PricingLevelChangeOption>|null  $pricingLevelChanges  Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise.
@@ -59,12 +58,11 @@ final readonly class Registration
     public function __construct(
         public string $id,
         public string $etag,
-        public string $eventId,
-        public string $eventTitle,
+        public Reference $event,
         public ?\DateTimeImmutable $eventStartsAt,
-        public ?PersonSummary $person,
-        public ?PersonSummary $registeredBy,
-        public ?string $registeredByIntegrationKeyId,
+        public ?Reference $person,
+        public ?Reference $registeredBy,
+        public ?Reference $registeredByIntegrationKey,
         public RegistrationState|string $state,
         public EventPriceFor|string $priceFor,
         public ?Money $price,
@@ -88,11 +86,11 @@ final readonly class Registration
         public ?RegistrationNoShow $noShow,
         public ?NoShowExcuse $noShowExcuse,
         public ?Money $refundOwed,
-        public ?CourseSummary $course,
+        public ?Reference $course,
         public ?array $documents,
         public ?array $toSign,
         public ?array $links,
-        public ?PricingLevelSummary $pricingLevel,
+        public ?Reference $pricingLevel,
         public bool $mayChangePricingLevel,
         public ?\DateTimeImmutable $pricingLevelChangeUntil,
         public ?array $pricingLevelChanges,
@@ -112,12 +110,11 @@ final readonly class Registration
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             eventStartsAt: (Decode::field($data, 'eventStartsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'eventStartsAt')),
-            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            registeredBy: ($data['registeredBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['registeredBy'] ?? null)),
-            registeredByIntegrationKeyId: ($data['registeredByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['registeredByIntegrationKeyId'] ?? null),
+            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            registeredBy: ($data['registeredBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['registeredBy'] ?? null)),
+            registeredByIntegrationKey: ($data['registeredByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['registeredByIntegrationKey'] ?? null)),
             state: Decode::caseOrValue(RegistrationState::class, Decode::asString(Decode::field($data, 'state'))),
             priceFor: Decode::caseOrValue(EventPriceFor::class, Decode::asString(Decode::field($data, 'priceFor'))),
             price: ($data['price'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['price'] ?? null)),
@@ -141,11 +138,11 @@ final readonly class Registration
             noShow: (Decode::field($data, 'noShow')) === null ? null : RegistrationNoShow::fromArray(Decode::asObject(Decode::field($data, 'noShow'))),
             noShowExcuse: ($data['noShowExcuse'] ?? null) === null ? null : NoShowExcuse::fromArray(Decode::asObject($data['noShowExcuse'] ?? null)),
             refundOwed: ($data['refundOwed'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundOwed'] ?? null)),
-            course: ($data['course'] ?? null) === null ? null : CourseSummary::fromArray(Decode::asObject($data['course'] ?? null)),
+            course: ($data['course'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['course'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             toSign: ($data['toSign'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarToSign => CalendarToSign::fromArray(Decode::asObject($item)), Decode::asList($data['toSign'] ?? null)),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): EventLink => EventLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
-            pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : PricingLevelSummary::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
+            pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
             mayChangePricingLevel: Decode::asBool(Decode::field($data, 'mayChangePricingLevel')),
             pricingLevelChangeUntil: (Decode::field($data, 'pricingLevelChangeUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'pricingLevelChangeUntil')),
             pricingLevelChanges: ($data['pricingLevelChanges'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevelChangeOption => PricingLevelChangeOption::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevelChanges'] ?? null)),
@@ -164,12 +161,11 @@ final readonly class Registration
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['event'] = $this->event->toArray();
         $fields['eventStartsAt'] = $this->eventStartsAt === null ? null : Decode::moment($this->eventStartsAt);
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
         $fields['registeredBy'] = $this->registeredBy === null ? null : $this->registeredBy->toArray();
-        $fields['registeredByIntegrationKeyId'] = $this->registeredByIntegrationKeyId;
+        $fields['registeredByIntegrationKey'] = $this->registeredByIntegrationKey === null ? null : $this->registeredByIntegrationKey->toArray();
         $fields['state'] = ($this->state instanceof RegistrationState ? $this->state->value : $this->state);
         $fields['priceFor'] = ($this->priceFor instanceof EventPriceFor ? $this->priceFor->value : $this->priceFor);
         $fields['price'] = $this->price === null ? null : $this->price->toArray();

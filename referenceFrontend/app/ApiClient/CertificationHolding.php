@@ -16,8 +16,8 @@ final readonly class CertificationHolding
      *
      * @param  string  $id  The holding's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $person  Who holds it.
-     * @param  CertificationSummary  $certification  What they hold.
+     * @param  Reference  $person  Who holds it.
+     * @param  Reference  $certification  What they hold.
      * @param  CertificationState|string  $state  Where it stands today, in the organization's time zone.
      * @param  string  $validFrom  The first day of its latest period. After a renewal made early it is ahead of today, the day after the period before it ends.
      * @param  string|null  $validUntil  The last day it counts; null where it never expires.
@@ -37,8 +37,8 @@ final readonly class CertificationHolding
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $person,
-        public CertificationSummary $certification,
+        public Reference $person,
+        public Reference $certification,
         public CertificationState|string $state,
         public string $validFrom,
         public ?string $validUntil,
@@ -68,8 +68,8 @@ final readonly class CertificationHolding
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            certification: CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            certification: Reference::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
             state: Decode::caseOrValue(CertificationState::class, Decode::asString(Decode::field($data, 'state'))),
             validFrom: Decode::asString(Decode::field($data, 'validFrom')),
             validUntil: (Decode::field($data, 'validUntil')) === null ? null : Decode::asString(Decode::field($data, 'validUntil')),

@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Events;
 
-use App\Contracts\People\PersonRecords;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Events\SetEventInstructorsRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRanges;
 use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -35,14 +35,12 @@ use App\Support\Refusal;
 final readonly class SetEventInstructors
 {
     /**
-     * @param  PersonRecords  $people  Finds each person named.
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  EventRanges  $ranges  The event, or the range of its run, set.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see each person named.
      */
     public function __construct(
-        private PersonRecords $people,
         private EventInstructors $instructors,
         private EventReadAnswers $answers,
         private PersonViews $views,
@@ -66,16 +64,16 @@ final readonly class SetEventInstructors
         $caller = Caller::of($request);
         $people = [];
         $teaching = null;
-        foreach ($request->personIds() as $index => $id) {
-            $person = $this->people->find($id);
+        foreach (array_keys($request->personIds()) as $index) {
+            $person = InputRecords::of($request)->one("personIds.{$index}", Person::class);
             // A person the caller may not see is answered as nobody, unless they teach it already, so the
             // list can be sent back whole (SEC-10).
-            if ($person instanceof Person && ! $this->views->mayName($person, $caller)) {
+            if ($person instanceof Person && ! $this->views->mayAddress($person, $caller)) {
                 $teaching ??= array_map(static fn (Person $teacher): int => $teacher->id, $this->instructors->of([$eventId])[$eventId->id] ?? []);
                 $person = in_array($person->id, $teaching, true) ? $person : null;
             }
             if (! $person instanceof Person) {
-                return EventBook::unknown("personIds.{$index}", 'It names no person on record.');
+                return ResolveInputIds::unknown("personIds.{$index}");
             }
             $people[] = $person;
         }

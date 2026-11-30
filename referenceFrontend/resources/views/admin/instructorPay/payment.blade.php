@@ -41,7 +41,7 @@
             <x-table label="The lines it covers" :headings="['Class', 'Worked from', 'Amount']">
                 @foreach ($payment->earnings as $line)
                     <tr data-testid="paymentLine">
-                        <td>{{ $line->event->title }}</td>
+                        <td>{{ $line->event->name }}</td>
                         <td>{{ EarningWords::workedFrom($line) }}</td>
                         <td>{{ EarningWords::amount($line) }}</td>
                     </tr>

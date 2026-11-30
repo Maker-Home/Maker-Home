@@ -59,7 +59,7 @@ final class PersonProfileRelationshipsTest extends PersonProfileTestCase
         ['adult' => $adult, 'minor' => $minor, 'payer' => $payer] = $this->fixture->family();
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor();
         $skills = $this->field(ProfileFieldVisibility::Profile);
-        $pronouns = $this->field(ProfileFieldVisibility::Name);
+        $pronouns = $this->field(ProfileFieldVisibility::Profile);
         [, $asGuardian] = $this->signedIn(person: $guardian);
 
         $this->callOperation('PUT', $this->personPath($child, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Robotics']]], $this->withTagOf('/api/v1/people/'.$child->public_id, $asGuardian))

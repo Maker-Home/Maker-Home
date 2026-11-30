@@ -6,6 +6,7 @@ namespace App\Services\Reports\Lists;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Reports\ListReport;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -21,7 +22,6 @@ use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
 use App\Support\Memberships\Money;
 use App\Support\People\PersonFilter;
-use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -49,7 +49,7 @@ use App\Support\Reports\ReportSort;
  * reads, or the permission it asks, as the list does, and a run for a day before today tells the day each person came on file, which is of the class
  * `admin`, so each is refused to a caller who does not see it for everyone (SEC-10).
  */
-final readonly class PeopleListReport implements ListReport, SortedReport
+final readonly class PeopleListReport implements ListReport, PeopleRows, SortedReport
 {
     /** What a person stands as who has no membership. */
     public const string NO_STANDING = 'none';
@@ -130,11 +130,11 @@ final readonly class PeopleListReport implements ListReport, SortedReport
             new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::SignIn),
             new ReportParameter('savedMethod', 'Only the people whose saved payment method is so now.', array_map(static fn (SavedMethodFilter $filter): string => $filter->value, SavedMethodFilter::cases()), asks: Permission::MoneyPaymentMethodView),
             new ReportParameter('holdsCertificationsToEnter', 'Only the people who hold every certification required to enter now, with true; only those who do not, with false.', $yesOrNo, asks: Permission::CertificationsCertificationHoldingView),
-            new ReportParameter(PersonCourseFilters::REGISTERED_FOR, 'Only the people registered for a class of this course, by its id.', filters: VisibilityClass::Name),
+            new ReportParameter(PersonCourseFilters::REGISTERED_FOR, 'Only the people registered for a class of this course, by its id.'),
             new ReportParameter(PersonCourseFilters::COMPLETED, 'Only the people who have completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
             new ReportParameter(PersonCourseFilters::NOT_COMPLETED, 'Only the people who have not completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
             new ReportParameter('hasComingRegistration', 'Only the people who have a coming registration, with true; only those who have none, with false.', $yesOrNo, asks: Permission::EventsEventRegistrationView),
-            new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', filters: VisibilityClass::Name, asks: VisibilityClass::Profile->seenWith()),
+            new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', asks: VisibilityClass::Profile->seenWith()),
         ];
     }
 
@@ -158,7 +158,7 @@ final readonly class PeopleListReport implements ListReport, SortedReport
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('legalName', 'Legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, VisibilityClass::Age),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
@@ -229,9 +229,9 @@ final readonly class PeopleListReport implements ListReport, SortedReport
      * A row tells a person's name.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**
@@ -317,8 +317,9 @@ final readonly class PeopleListReport implements ListReport, SortedReport
         $sort = $query->sort;
         $yes = static fn (string $name): ?bool => $query->parameter($name) === null ? null : $query->parameter($name) === 'true';
         $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
-        $courses = $this->courses->courses(array_combine(PersonCourseFilters::FIELDS, array_map($query->parameter(...), PersonCourseFilters::FIELDS)));
-        if ($courses instanceof Refusal) {
+        $ids = array_combine(PersonCourseFilters::FIELDS, array_map($query->parameter(...), PersonCourseFilters::FIELDS));
+        $courses = $this->courses->courses($ids);
+        if ($this->courses->namesNone($ids, $courses)) {
             return null;
         }
 

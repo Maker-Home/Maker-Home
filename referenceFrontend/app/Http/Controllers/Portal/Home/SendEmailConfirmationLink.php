@@ -53,7 +53,7 @@ final readonly class SendEmailConfirmationLink
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowHome::EMAIL_LINK_FORM, $backTo);
         }
-        $sent = $this->api->sendEmailConfirmationLink($token->personId, FormInput::filled($request, IdempotencyKeys::FIELD));
+        $sent = $this->api->sendEmailConfirmationLink($token->person->id, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendEmailConfirmationLink', ShowHome::EMAIL_LINK_FORM, $backTo);
         }

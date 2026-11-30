@@ -101,7 +101,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
             ->assertJsonCount(2, 'place.toSign')
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertNotSame('', (string) $made->json('secret'));
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place', 'secret'], array_keys((array) $made->json()), 'The tablet is given nothing of the person but the name it greets them by.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place', 'secret', 'createdByIntegrationKey'], array_keys((array) $made->json()), 'The tablet is given nothing of the person but the name it greets them by.');
 
         $stored = $this->requestOf($made);
         $key = $this->keyOf($tablet);

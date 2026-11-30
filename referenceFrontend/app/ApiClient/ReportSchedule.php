@@ -25,7 +25,7 @@ final readonly class ReportSchedule
      * @param  string|null  $madeBy  The person who made it; null where they are no longer on file, or an integration key made it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is suspended, or no longer holds what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or no longer holds those. Derived.
-     * @param  string|null  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $madeByIntegrationKey  The integration key that made it, where a key did; null where a person did.
      */
     public function __construct(
         public string $id,
@@ -39,7 +39,7 @@ final readonly class ReportSchedule
         public ?string $madeBy,
         public \DateTimeImmutable $createdAt,
         public bool $outlivedMaker,
-        public ?string $madeByIntegrationKeyId,
+        public ?Reference $madeByIntegrationKey,
     ) {}
 
     /**
@@ -63,7 +63,7 @@ final readonly class ReportSchedule
             madeBy: (Decode::field($data, 'madeBy')) === null ? null : Decode::asString(Decode::field($data, 'madeBy')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             outlivedMaker: Decode::asBool(Decode::field($data, 'outlivedMaker')),
-            madeByIntegrationKeyId: ($data['madeByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['madeByIntegrationKeyId'] ?? null),
+            madeByIntegrationKey: ($data['madeByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['madeByIntegrationKey'] ?? null)),
         );
     }
 
@@ -86,7 +86,7 @@ final readonly class ReportSchedule
         $fields['madeBy'] = $this->madeBy;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['outlivedMaker'] = $this->outlivedMaker;
-        $fields['madeByIntegrationKeyId'] = $this->madeByIntegrationKeyId;
+        $fields['madeByIntegrationKey'] = $this->madeByIntegrationKey === null ? null : $this->madeByIntegrationKey->toArray();
 
         return $fields;
     }

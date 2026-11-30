@@ -56,9 +56,9 @@ final readonly class MakeCalendarFeedAddress
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $made = $this->api->makeCalendarFeedAddress($token->personId);
+        $made = $this->api->makeCalendarFeedAddress($token->person->id);
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'makeCalendarFeedAddress', self::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $made, 'makeCalendarFeedAddress', self::FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return $this->page->page($request, $made, 201);

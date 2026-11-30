@@ -46,8 +46,8 @@ final readonly class CalendarEvent
      * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
      * @param  string|null  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      * @param  int|null  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
-     * @param  list<CertificationSummary>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
-     * @param  list<CertificationSummary>|null  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
+     * @param  list<Reference>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
+     * @param  list<Reference>|null  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
      * @param  WaitlistMode|string|null  $waitlistMode  How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default; left out of the short answer.
      * @param  list<CalendarInstructor>|null  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  int|null  $registeredCount  How many registrations it has that are not canceled, people registered by name; left out for a caller who may not read its roster.
@@ -196,8 +196,8 @@ final readonly class CalendarEvent
             yours: ($data['yours'] ?? null) === null ? null : CalendarYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             note: ($data['note'] ?? null) === null ? null : Decode::asString($data['note'] ?? null),
             guestLimit: ($data['guestLimit'] ?? null) === null ? null : Decode::asInt($data['guestLimit'] ?? null),
-            requiredCertifications: ($data['requiredCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList($data['requiredCertifications'] ?? null)),
-            grantedCertifications: ($data['grantedCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList($data['grantedCertifications'] ?? null)),
+            requiredCertifications: ($data['requiredCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['requiredCertifications'] ?? null)),
+            grantedCertifications: ($data['grantedCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['grantedCertifications'] ?? null)),
             waitlistMode: ($data['waitlistMode'] ?? null) === null ? null : Decode::caseOrValue(WaitlistMode::class, Decode::asString($data['waitlistMode'] ?? null)),
             instructors: ($data['instructors'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarInstructor => CalendarInstructor::fromArray(Decode::asObject($item)), Decode::asList($data['instructors'] ?? null)),
             registeredCount: ($data['registeredCount'] ?? null) === null ? null : Decode::asInt($data['registeredCount'] ?? null),
@@ -275,8 +275,8 @@ final readonly class CalendarEvent
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['note'] = $this->note;
         $fields['guestLimit'] = $this->guestLimit;
-        $fields['requiredCertifications'] = $this->requiredCertifications === null ? null : array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
-        $fields['grantedCertifications'] = $this->grantedCertifications === null ? null : array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->grantedCertifications);
+        $fields['requiredCertifications'] = $this->requiredCertifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->requiredCertifications);
+        $fields['grantedCertifications'] = $this->grantedCertifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->grantedCertifications);
         $fields['waitlistMode'] = $this->waitlistMode === null ? null : ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
         $fields['instructors'] = $this->instructors === null ? null : array_map(static fn (CalendarInstructor $item): array => $item->toArray(), $this->instructors);
         $fields['registeredCount'] = $this->registeredCount;

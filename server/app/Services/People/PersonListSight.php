@@ -15,7 +15,7 @@ use App\Support\Refusal;
 /**
  * Whether a caller may read a list of people as asked (docs/design.md ADM-1, API-5, SEC-10): the one
  * answer for the list itself and for a person's place in it. A list names no one record, so it is read
- * only by a caller who may see the names of everyone, and it is filtered and sorted only on fields whose
+ * only by a caller who holds the permission to view people, and it is filtered and sorted only on fields whose
  * visibility class the caller may see for everyone, as the permission function says, and on what no
  * class shows only with the permission that filter asks for everyone. A refusal names the
  * permission that would show its field, and is counted as a security event, as a refusal for a missing

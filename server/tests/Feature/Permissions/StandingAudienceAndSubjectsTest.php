@@ -231,7 +231,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->subjects->issue($full, $membership);
         $this->assertRefused('permissionMissing', $answers->forRecord($full, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], new UnderSubject($membership)), 'A token issued for no record never reaches through a subject.');
 
-        $own = [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::PrivatePhoto, VisibilityClass::Money];
+        $own = [VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::PrivatePhoto, VisibilityClass::Money];
         $otherPerson = $this->holder($other);
         $this->assertSame($own, $answers->visibleClasses($scoped, $person->publicId()), 'Of the subject\'s own person it sees what that person sees of their own record.');
         $this->assertSame([], $answers->visibleClasses($scoped, $otherPerson->publicId()), 'Of any other person it sees nothing.');
@@ -248,7 +248,6 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->subjects->issue($handOver, $person);
 
         $this->assertTrue($answers->forRecord($handOver, Permission::MembersAgreementSignatureMineCreate, $person));
-        $this->assertContains(VisibilityClass::Name, $answers->visibleClasses($handOver, $person->publicId()));
         $this->assertContains(VisibilityClass::SignIn, $answers->visibleClasses($handOver, $person->publicId()));
         $this->assertNotContains(VisibilityClass::Admin, $answers->visibleClasses($handOver, $person->publicId()), 'Only what own shows.');
         $this->assertSame([], $answers->visibleClasses($handOver, $guardian->publicId()));

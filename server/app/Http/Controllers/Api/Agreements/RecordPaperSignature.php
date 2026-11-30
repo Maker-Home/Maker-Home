@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Agreements;
 
 use App\Contracts\People\Minors;
-use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Agreements\RecordPaperSignatureRequest;
 use App\Http\Resources\Agreements\AgreementSignature;
 use App\Http\Resources\Agreements\PaperSignatures;
@@ -16,9 +16,10 @@ use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonReads;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -41,16 +42,14 @@ final readonly class RecordPaperSignature
     /**
      * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
-     * @param  PersonRecords  $people  The guardian the body names.
-     * @param  HoldingNames  $names  Whether the caller may name the guardian.
+     * @param  PersonReads  $names  Whether the caller may address a person the body names.
      * @param  MembershipDays  $days  The moment of the day on the paper.
      * @param  Minors  $minors  Whether the person is under 18 now, as every agreement's rule reads it.
      */
     public function __construct(
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
-        private PersonRecords $people,
-        private HoldingNames $names,
+        private PersonReads $names,
         private MembershipDays $days,
         private Minors $minors,
     ) {}
@@ -62,7 +61,7 @@ final readonly class RecordPaperSignature
      * @param  Person  $personId  The person the path names, whom the signatures are for.
      * @return PaperSignatures|Refusal A refusal: `unknownReference` naming `documentId`,
      *                                 `versionNumber` or `guardianPersonId` for one that is not on file,
-     *                                 or a guardian whose name the caller may not see; `guardianNeeded`
+     *                                 or a guardian the caller may not read; `guardianNeeded`
      *                                 for a parent or guardian's part of a person who was not under 18
      *                                 on the day, or a guardian who is not on record for them;
      *                                 `alreadySigned` for a part of a person under 18 that counts
@@ -70,7 +69,7 @@ final readonly class RecordPaperSignature
      */
     public function __invoke(RecordPaperSignatureRequest $request, Person $personId): PaperSignatures|Refusal
     {
-        $agreement = $this->book->find($request->documentId());
+        $agreement = $this->book->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
@@ -79,11 +78,10 @@ final readonly class RecordPaperSignature
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
         $guardian = null;
-        $guardianId = $request->guardianPersonId();
-        if ($guardianId !== null) {
-            $guardian = $this->people->find($guardianId);
-            if ($guardian === null || ! ($this->names->shownTo(Caller::of($request)))($guardian)) {
-                return new Refusal(RefusalCode::UnknownReference, 'That guardian could not be found.', 'guardianPersonId names no person the caller may see.', ['guardianPersonId' => 'No person with this id could be found.']);
+        if ($request->guardianPersonId() !== null) {
+            $guardian = InputRecords::of($request)->one('guardianPersonId', Person::class);
+            if ($guardian === null || ! $this->names->reaches(Caller::of($request), $guardian)) {
+                return ResolveInputIds::unknown('guardianPersonId');
             }
         }
         $signedAt = $this->days->momentOf($request->signedOn());

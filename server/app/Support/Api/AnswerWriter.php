@@ -10,15 +10,18 @@ use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\RecordReach;
 use App\Contracts\PersonRecordAnswer;
 use App\Contracts\PersonRecordSight;
-use App\Contracts\ReachedPersonAnswer;
+use App\Contracts\ReadAsWhole;
 use App\Contracts\RowAnswer;
 use App\Contracts\TextAnswer;
+use App\Enums\CallerType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Resources\Reference;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
+use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
@@ -26,6 +29,7 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\Files\StoredFileDownload;
@@ -46,9 +50,15 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * kept as a `\stdClass` as the object it is, keyed by numbers or empty, and another resource as an
  * object, empty or not. A null field marked {@see MayBeLeftOut} is left out.
  *
- * A resource that is one person's record ({@see PersonRecordAnswer}) carries a {@see Visibility} on every
- * field, and a field leaves only when the permission function says the caller may see its class for that
- * person; a nested record is judged for its own person. A record read for its caller with a page of people
+ * A record is read by its own permission, its own limits and its own relationships, which its operation
+ * asked: a record it only mentions never hides it, drops its row or blanks its fields. A mention of a person
+ * ({@see Reference}) is given to a person signed in and to an integration key; a caller not signed in (a
+ * frontend's key alone, a link's or a hand-over's token, no credential) is given it only of its own person,
+ * as a field with no class of a person's record is, so such a caller is answered no person it was not before.
+ * A resource that is one person's record ({@see PersonRecordAnswer}) may carry a {@see Visibility} on a
+ * private field, and that field leaves only when the permission function says the caller may see its class
+ * for that person; a nested record is judged for its own person. A person read whole ({@see ReadAsWhole}) is
+ * given only to a caller who reaches the person as the list of people does ({@see PersonReads}). A record read for its caller with a page of people
  * ({@see PersonRecordSight}) carries the classes the permission function gave it, and a field marked
  * {@see SeenBeyondClass} leaves too where that record says the caller is given it. A record billed to the caller
  * ({@see BilledRecordAnswer}) is judged as the caller's own, and so is each record it holds of its own
@@ -83,7 +93,7 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * and counts as no person answered. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
  * declared. How many people the written answer holds, counting only the person records actually
  * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export, with each
- * person named whom a rule of their part gave the caller ({@see ReachedPersonAnswer}) for a repeat to ask
+ * person named whom a rule of their part gave the caller ({@see Reference::onRoster()}) for a repeat to ask
  * again; and the
  * classes of another person's fields that left in it are told to the permissions part
  * ({@see FieldsShownByRole}), which stamps the roles that showed them as used (PRM-8).
@@ -102,6 +112,8 @@ final readonly class AnswerWriter
      * @param  DeclaredTypes  $types  Reads a field's doc type, which says whether an array is a map.
      * @param  SeenClasses  $seen  What the caller sees of each person, kept for the caller's request and shared with what the operation asked.
      * @param  RecordTag  $tags  Makes each record's version tag.
+     * @param  ?PersonReads  $reads  Whether the caller reaches a person read whole; null where a stand-in permission answer is
+     *                               asked alone, which then gives a whole person to a caller who sees any class of theirs.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -109,6 +121,7 @@ final readonly class AnswerWriter
         private DeclaredTypes $types = new DeclaredTypes,
         private SeenClasses $seen = new SeenClasses,
         private RecordTag $tags = new RecordTag,
+        private ?PersonReads $reads = null,
     ) {}
 
     /**
@@ -150,8 +163,8 @@ final readonly class AnswerWriter
         if ($fields === null) {
             PeopleAnswered::keep($request, []);
 
-            // Named by the class whose field the answer could not leave out, so never a key the caller holds (PRM-8).
-            return new RefusalResponse(RecordPermissions::notPermitted($request, $hiddenBy ?? VisibilityClass::Name));
+            // Named by the class whose field the answer could not leave out, or the key that reads a person, so never a key the caller holds (PRM-8).
+            return new RefusalResponse(RecordPermissions::notPermitted($request, $hiddenBy ?? Permission::MembersPersonView));
         }
         PeopleAnswered::keep($request, array_map(static fn (array $person): array => array_values($person[1]), $people), $reached);
         foreach ($people as [$personId, $classes]) {
@@ -172,18 +185,14 @@ final readonly class AnswerWriter
      *
      * @param  StoredFileDownload  $file  The file.
      * @param  Request  $request  The request, which carries the caller.
-     *
-     * @throws \LogicException When a person's file is of a purpose that declares no visibility class.
      */
     private function file(StoredFileDownload $file, Request $request): BaseResponse
     {
-        if ($file->personId === null) {
+        // A file that goes with its record, read by its own permission, is no person's private field.
+        if ($file->personId === null || $file->visibility === null) {
             PeopleAnswered::keep($request, []);
 
             return $file->toResponse($request);
-        }
-        if ($file->visibility === null) {
-            throw new \LogicException('A file of a person\'s record is answered only where its purpose declares the visibility class a caller must see of that person.');
         }
         $caller = Caller::of($request);
         if (! in_array($file->visibility, $this->permissions->visibleClasses($caller, $file->personId), true)) {
@@ -272,32 +281,36 @@ final readonly class AnswerWriter
      * @param  object  $resource  The resource.
      * @param  Caller  $caller  Who is calling.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people whose records were written, with the classes of their fields written; a record's are added only once it is given.
-     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see Reference::onRoster()}).
      * @param  array<string, mixed>  $print  Set to the record's fingerprint, its fields as written without what its tag leaves out ({@see RecordTag}).
      * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone; a record made as a row ({@see RowAnswer}) is written as one wherever it stands.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller ({@see BilledRecordAnswer}); null for none.
-     * @param  ?VisibilityClass  $hiddenBy  Set, where the record is not given, to the class of the field it could not leave out, in it or in a record it holds.
+     * @param  VisibilityClass|Permission|null  $hiddenBy  Set, where the record is not given, to the class of the field it could not leave out, in it or in a record it holds, or to the key that reads a person.
      * @return ?array<string, mixed> With the record's tag in its place, where its class carries one.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      * @param-out list<ReachedPerson> $reached
      * @param-out array<string, mixed> $print
-     * @param-out ?VisibilityClass $hiddenBy
+     * @param-out VisibilityClass|Permission|null $hiddenBy
      *
      * @throws \LogicException When the resource breaks the rules above.
      */
-    private function given(object $resource, Caller $caller, array &$people, array &$reached, array &$print, bool $row = false, ?PublicId $asOwn = null, ?VisibilityClass &$hiddenBy = null): ?array
+    private function given(object $resource, Caller $caller, array &$people, array &$reached, array &$print, bool $row = false, ?PublicId $asOwn = null, VisibilityClass|Permission|null &$hiddenBy = null): ?array
     {
         $class = new \ReflectionClass($resource);
         // A record made as a row is written as one, though it is answered alone ({@see RowAnswer}).
         $row = $row || ($resource instanceof RowAnswer && $resource->isRow());
         $visible = null;
+        $mentionsHidden = false;
+        if ($resource instanceof Reference && ! $this->referenceGiven($resource, $caller, $reached, $asOwn, $hiddenBy)) {
+            return null;
+        }
         $isPerson = $resource instanceof PersonRecordAnswer;
         if ($resource instanceof BilledRecordAnswer && $caller->personId !== null && $resource->billedTo()?->equals($caller->personId) === true) {
             $asOwn = $resource->belongsTo();
         }
+        $owner = $isPerson ? $resource->belongsTo() : null;
         if ($isPerson) {
-            $owner = $resource->belongsTo();
             $visible = match (true) {
                 $owner === null => $this->seenOfEveryone($caller),
                 // The caller is billed for the record that holds this one: its person is seen as the caller.
@@ -312,6 +325,16 @@ final readonly class AnswerWriter
             $visible = TokenChoice::isNarrowed($caller)
                 ? array_values(array_filter($visible, static fn (VisibilityClass $seen): bool => $seen->seenWith()->area() === Area::Members || TokenChoice::givesAreaOf($caller, $seen->seenWith())))
                 : $visible;
+            if ($this->signedInOrKey($caller)) {
+                if ($resource instanceof ReadAsWhole && ($owner === null || ! $this->reachesWhole($caller, $owner, $visible))) {
+                    $hiddenBy = Permission::MembersPersonView;
+
+                    return null;
+                }
+            } else {
+                // A caller not signed in sees a person only as its own: nothing of anyone else, as before.
+                $mentionsHidden = $visible === [];
+            }
         }
         $fields = [];
         $prints = [];
@@ -323,8 +346,8 @@ final readonly class AnswerWriter
                 continue;
             }
             $declared = $this->visibilityOf($property);
-            if (($declared !== null) !== ($visible !== null)) {
-                throw new \LogicException($class->getName().'::$'.$property->getName().': every field of a person carries a visibility class, and no other field does; a person record implements PersonRecordAnswer.');
+            if ($declared !== null && $visible === null) {
+                throw new \LogicException($class->getName().'::$'.$property->getName().': only a field of a person\'s record carries a visibility class; a person record implements PersonRecordAnswer.');
             }
             $readAlone = $property->getAttributes(ReadAlone::class) !== [];
             $includeDependent = $property->getAttributes(IncludeDependent::class) !== [];
@@ -333,18 +356,18 @@ final readonly class AnswerWriter
             }
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
             $required = FieldPresence::withholdsItsRecord($property, $isPerson);
-            $beyond = $declared !== null && ! in_array($declared, $visible ?? [], true) && $property->getAttributes(SeenBeyondClass::class) !== []
+            $beyond = $declared !== null && ! in_array($declared, $visible, true) && $property->getAttributes(SeenBeyondClass::class) !== []
                 && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->seenBeyondClass(), true);
-            if ($declared !== null && ! in_array($declared, $visible ?? [], true) && ! $beyond) {
+            if ($declared !== null ? ! in_array($declared, $visible, true) && ! $beyond : $mentionsHidden) {
                 if ($required) {
-                    $hiddenBy = $declared;
+                    $hiddenBy = $declared ?? Permission::MembersPersonView;
 
                     return null;
                 }
 
                 continue;
             }
-            if (! $this->showsWith($resource, $property, $caller)) {
+            if (! $this->showsWith($resource, $property, $caller) || ! $this->mentionShown($property, $caller)) {
                 continue;
             }
             $value = $property->getValue($resource);
@@ -386,9 +409,6 @@ final readonly class AnswerWriter
         foreach ($found as $id => [$personId, $classes]) {
             $people[$id] = [$personId, [...$people[$id][1] ?? [], ...$classes]];
         }
-        if ($resource instanceof ReachedPersonAnswer && $fields !== []) {
-            $foundReached[] = $resource->reachedPerson();
-        }
         array_push($reached, ...$foundReached);
         $print = $prints;
         if (! $this->tags->carries($class->getName())) {
@@ -396,6 +416,87 @@ final readonly class AnswerWriter
         }
 
         return $this->tags->placed($class->getName(), $fields, $this->tags->tag($prints, $row));
+    }
+
+    /**
+     * Whether a reference is given to the caller (SEC-10): a mention of any record but a person always; a person
+     * to a person signed in and to an integration key, which a mention opens nothing to; to a caller not signed
+     * in, only its own person, as before. A person on a class's roster is recorded for a repeat to ask again.
+     * Showing a mention stamps no role as used and counts no person answered. Where it is not given,
+     * `$hiddenBy` is set to the key that reads a person.
+     *
+     * @param  Reference  $reference  The reference.
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far.
+     * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller; null for none.
+     * @param  VisibilityClass|Permission|null  $hiddenBy  Set to the key that reads a person where the reference is not given.
+     *
+     * @param-out list<ReachedPerson> $reached
+     * @param-out VisibilityClass|Permission|null $hiddenBy
+     */
+    private function referenceGiven(Reference $reference, Caller $caller, array &$reached, ?PublicId $asOwn, VisibilityClass|Permission|null &$hiddenBy): bool
+    {
+        if (! $reference->ofPerson()) {
+            return true;
+        }
+        $roster = $reference->reachedPerson();
+        if ($roster !== null) {
+            $reached[] = $roster;
+
+            return true;
+        }
+        if ($this->signedInOrKey($caller)) {
+            return true;
+        }
+        $own = $asOwn !== null && $caller->personId !== null && $reference->id->equals($asOwn) ? $caller->personId : $reference->id;
+        if ($this->visibleClasses($caller, $own) === []) {
+            $hiddenBy = Permission::MembersPersonView;
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the caller is a person signed in or an integration key ({@see CallerType}), who is given every
+     * mention of a person in a record it reads; any other caller is not signed in.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function signedInOrKey(Caller $caller): bool
+    {
+        return in_array($caller->type(), [CallerType::Person, CallerType::Key], true);
+    }
+
+    /**
+     * Whether the caller reaches a person read whole, as the list of people does ({@see PersonReads}); with no
+     * such check given, whether it sees any class of theirs.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person.
+     * @param  list<VisibilityClass>  $visible  The classes of theirs the caller sees.
+     */
+    private function reachesWhole(Caller $caller, PublicId $personId, array $visible): bool
+    {
+        return $this->reads?->reachesId($caller, $personId) ?? $visible !== [];
+    }
+
+    /**
+     * Whether a field that mentions a record is given to the caller by the type it mentions (SEC-10): a mention of
+     * an integration key is given to a person signed in and to a key, and left out for a frontend's key alone, a
+     * link's or a hand-over's token and a call with no credential, which were never shown integration keys. Every
+     * other field is, as far as this asks.
+     *
+     * @param  \ReflectionProperty  $property  The field.
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function mentionShown(\ReflectionProperty $property, Caller $caller): bool
+    {
+        $references = $property->getAttributes(References::class);
+
+        return $references === [] || $references[0]->newInstance()->type !== References::INTEGRATION_KEY
+            || in_array($caller->type(), [CallerType::Person, CallerType::Key], true);
     }
 
     /**
@@ -474,7 +575,7 @@ final readonly class AnswerWriter
      * @param  array<mixed>  $items  The items.
      * @param  Caller  $caller  Who is calling, for a record among them.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
-     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see Reference::onRoster()}).
      * @param  array<mixed>|null  $print  Set to the items' fingerprint, as written without what a record's tag leaves out ({@see RecordTag}): an array, keyed as the items are.
      * @param  bool  $rows  Whether the items are the rows of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
@@ -506,20 +607,20 @@ final readonly class AnswerWriter
      * @param  array<mixed>|scalar|object|resource|null  $value  The property's value.
      * @param  Caller  $caller  Who is calling, for a nested person record.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people written so far.
-     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
+     * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see Reference::onRoster()}).
      * @param  array<mixed>|object|scalar|null  $print  Set to the value's fingerprint, as written without what a record's tag leaves out ({@see RecordTag}).
      * @param  bool  $row  Whether a record is a row of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
-     * @param  ?VisibilityClass  $hiddenBy  Set, where a record is not given, to the class of the field it could not leave out.
+     * @param  VisibilityClass|Permission|null  $hiddenBy  Set, where a record is not given, to the class of the field it could not leave out, or to the key that reads a person.
      * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      * @param-out list<ReachedPerson> $reached
-     * @param-out ?VisibilityClass $hiddenBy
+     * @param-out VisibilityClass|Permission|null $hiddenBy
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
-    private function value(mixed $value, Caller $caller, array &$people, array &$reached, mixed &$print, bool $row = false, ?PublicId $asOwn = null, ?VisibilityClass &$hiddenBy = null): mixed
+    private function value(mixed $value, Caller $caller, array &$people, array &$reached, mixed &$print, bool $row = false, ?PublicId $asOwn = null, VisibilityClass|Permission|null &$hiddenBy = null): mixed
     {
         $nested = [];
         $written = match (true) {

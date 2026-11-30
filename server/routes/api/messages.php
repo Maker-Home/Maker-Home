@@ -95,7 +95,7 @@ Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -132,7 +132,7 @@ Route::post('/people/{personId}/chatAccounts', [TieChatAccount::class, '__invoke
     RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -141,7 +141,7 @@ Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::c
 // What a person chose for each notification, and their consent to texts. A person whose details the
 // caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/notificationPreferences', [ListPersonNotificationPreferences::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

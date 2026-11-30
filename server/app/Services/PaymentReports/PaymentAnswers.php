@@ -107,7 +107,7 @@ final readonly class PaymentAnswers
         $recordedBy = $this->reader->personIds(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_person_id, $payments));
         $purchases = $this->purchases->paidByEach($payments);
         // Null before the migration that keeps the key has run, as for every payment a key did not record.
-        $keys = $this->keys->publicIdsOf(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_integration_key_id, $payments));
+        $keys = $this->keys->referencesOf(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_integration_key_id, $payments));
 
         $answers = [];
         foreach ($payments as $payment) {

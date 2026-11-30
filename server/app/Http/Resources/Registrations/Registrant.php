@@ -7,12 +7,11 @@ namespace App\Http\Resources\Registrations;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
-use App\Http\Resources\Certifications\CertificationSummary;
-use App\Http\Resources\Events\PricingLevelSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -37,7 +36,7 @@ final readonly class Registrant implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The registration's id.
-     * @param  AttendeeSummary  $person  Who is registered.
+     * @param  Reference  $person  Who is registered.
      * @param  RegistrationState  $state  Where it stands.
      * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not current in now, with who still signs it, in order: where the event asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each a class's course asks; empty where nothing is left.
      * @param  ?\DateTimeInterface  $createdAt  When they were registered; left out for an instructor.
@@ -48,21 +47,21 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed; null for not marked.
-     * @param  list<CertificationSummary>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
+     * @param  list<Reference>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
      * @param  list<PublicId>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  ?list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
-     * @param  ?PersonSummary  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
+     * @param  ?Reference  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  ?string  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  ?bool  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  ?bool  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
      * @param  ?Event  $record  The event, which the fields shown with a permission are asked of; never written in the answer.
-     * @param  ?PricingLevelSummary  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
+     * @param  ?Reference  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
      */
     public function __construct(
         public PublicId $id,
-        public AttendeeSummary $person,
+        #[References('person')] public Reference $person,
         public RegistrationState $state,
         #[Derived] public array $toSign,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
@@ -72,17 +71,17 @@ final readonly class Registrant implements ShownForRecord
         public ?Attendance $attendance,
         public ?\DateTimeInterface $checkedInAt,
         public ?\DateTimeInterface $completedAt,
-        public array $earnedCertifications,
+        #[References('certification')] public array $earnedCertifications,
         public array $noShowMeetingIds,
         #[MayBeLeftOut] #[Derived] public ?array $restsOn = null,
         #[MayBeLeftOut] #[Derived] public ?array $heldUp = null,
-        #[ShownWith(Permission::EventsEventRegistrationView)] public ?PersonSummary $walkInBy = null,
+        #[ShownWith(Permission::EventsEventRegistrationView)] #[References('person')] public ?Reference $walkInBy = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView)] public ?string $emailHint = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView)] public ?bool $guardianOnRecord = null,
         #[MayBeLeftOut] #[Derived] public ?RegistrantMoney $money = null,
         #[MayBeLeftOut] #[Derived] public ?bool $courseCompleted = null,
         private ?Event $record = null,
-        public ?PricingLevelSummary $pricingLevel = null,
+        #[References('pricingLevel')] public ?Reference $pricingLevel = null,
     ) {}
 
     /**

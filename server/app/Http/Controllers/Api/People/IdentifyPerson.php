@@ -47,7 +47,7 @@ final readonly class IdentifyPerson
      *
      * @param  IdentifyPersonRequest  $request  The code scanned.
      * @return Person|Refusal The person whose badge this is. A refusal: `credentialNotAccepted` with its
-     *                        reason; `permissionMissing` for a caller who may not see everyone's name.
+     *                        reason; `permissionMissing` for a caller who does not hold the permission to view people.
      */
     public function __invoke(IdentifyPersonRequest $request): Person|Refusal
     {

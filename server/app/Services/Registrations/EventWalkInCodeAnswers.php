@@ -13,11 +13,10 @@ use App\Http\Resources\Calendar\CalendarMissing;
 use App\Http\Resources\Calendar\CalendarOther;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
-use App\Http\Resources\Registrations\AttendeeSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeAnswer;
 use App\Http\Resources\Registrations\EventWalkInCodeRegistration;
 use App\Http\Resources\Registrations\EventWalkInCodeYours;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWalkInCode;
@@ -222,7 +221,7 @@ final readonly class EventWalkInCodeAnswers
             foreach ($standing->registrations as $registration) {
                 $registered = isset($given[$registration->id]) ? $people->get($registration->person_id) : null;
                 if ($registered instanceof Person) {
-                    $registrations[] = new EventWalkInCodeRegistration($registration->publicId(), AttendeeSummary::of($registered, $registration));
+                    $registrations[] = new EventWalkInCodeRegistration($registration->publicId(), Reference::onRoster($registered, $registration));
                 }
             }
 
@@ -233,7 +232,7 @@ final readonly class EventWalkInCodeAnswers
                 $code->expires_at,
                 $standing->status,
                 null,
-                $maker instanceof Person ? PersonSummary::of($maker) : null,
+                $maker instanceof Person ? Reference::of($maker) : null,
                 $registrations,
             );
         }, $codes);

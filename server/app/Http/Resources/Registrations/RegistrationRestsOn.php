@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * A certification a registration needs that its person does not hold yet and has on its way, with the
@@ -13,11 +14,11 @@ use App\Http\Resources\Certifications\CertificationSummary;
 final readonly class RegistrationRestsOn
 {
     /**
-     * @param  CertificationSummary  $certification  The certification.
+     * @param  Reference  $certification  The certification.
      * @param  EarlierRegistration  $registration  The earlier registration that gives it.
      */
     public function __construct(
-        public CertificationSummary $certification,
+        #[References('certification')] public Reference $certification,
         public EarlierRegistration $registration,
     ) {}
 }

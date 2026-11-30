@@ -7,9 +7,11 @@ namespace App\Http\Resources\Roles;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -22,7 +24,7 @@ final readonly class PersonPermission implements PersonRecordAnswer
 {
     /**
      * @param  Permission  $permission  The permission.
-     * @param  list<RoleSummary>  $roles  The roles of the person's that give it.
+     * @param  list<Reference>  $roles  The roles of the person's that give it.
      * @param  list<PermissionCertification>  $certifications  The certifications of the person's that give it now, beside the roles.
      * @param  list<GivenRoleLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
      * @param  bool  $heldInGoodStanding  Whether the person holds it now by being in good standing or in
@@ -31,7 +33,7 @@ final readonly class PersonPermission implements PersonRecordAnswer
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public Permission $permission,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $roles,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[References('role')] public array $roles,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $certifications,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $limitedTo,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public bool $heldInGoodStanding,

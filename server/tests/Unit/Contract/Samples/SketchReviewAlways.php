@@ -6,8 +6,6 @@ namespace Tests\Unit\Contract\Samples;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
-use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -23,8 +21,8 @@ final readonly class SketchReviewAlways implements PersonRecordAnswer
      * @param  ?string  $review  The review.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[ShownWith(Permission::MoneyDisputeView)] public ?string $review,
+        #[AlwaysPresent] public PublicId $id,
+        #[AlwaysPresent] #[ShownWith(Permission::MoneyDisputeView)] public ?string $review,
     ) {}
 
     /**

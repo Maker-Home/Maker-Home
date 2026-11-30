@@ -53,7 +53,7 @@ final readonly class WithdrawTextConsent
         if ($etag === null) {
             return $this->outcome->untagged($request, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
         }
-        $withdrawn = $this->api->withdrawTextConsent($token->personId, $etag);
+        $withdrawn = $this->api->withdrawTextConsent($token->person->id, $etag);
         if ($withdrawn instanceof Refusal) {
             return $this->outcome->refused($request, $withdrawn, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
         }

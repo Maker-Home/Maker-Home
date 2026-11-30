@@ -243,8 +243,8 @@ final class ClassPassCheckTest extends AreasTestCase
         $withNames = $this->admin([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
         $accessAlone = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::MembersPersonView]);
 
-        $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $eventsAlone['headers'])->assertStatus(200)->json('items'), 'The registrations list hides the registrant.');
-        $this->assertSame([], $this->eventRecords($event, '', $eventsAlone['headers'])->assertStatus(200)->json('items'), 'So does the access record of the class.');
+        $this->assertSame([$registration->public_id], array_column((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $eventsAlone['headers'])->assertStatus(200)->json('items'), 'id'), 'The registrations list gives the registration by its own permission.');
+        $this->assertCount(2, (array) $this->eventRecords($event, '', $eventsAlone['headers'])->assertStatus(200)->json('items'), 'So does the access record of the class.');
         $before = $this->readsOf($person);
         $items = $this->eventRecords($event, '', $withNames['headers'])->assertStatus(200)->json('items');
         $this->assertIsArray($items);
@@ -255,7 +255,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertSame([$person->public_id, null], [$whole->json('items.0.person.id'), $whole->json('items.0.eventRegistrationId')], 'A caller who may not see registrations is not given one.');
     }
 
-    public function test_the_events_record_leaves_out_a_check_whose_person_the_caller_may_not_name_before_its_page_and_keeps_the_doors_unlock(): void
+    public function test_the_events_record_gives_every_check_and_the_doors_unlock_to_every_reader_of_it(): void
     {
         $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $doorId = $this->area($admin['headers']);
@@ -277,7 +277,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $named = $this->walkedEventRecords($event, '', $withNames['headers']);
         $this->assertCount(3, $named, 'A caller who may name the registrant is given both checks and the unlock.');
         $this->assertSame($unlock->public_id, $named[2]);
-        $this->assertSame([$unlock->public_id], $this->walkedEventRecords($event, '', $eventsAlone['headers']), 'A caller who may not name the registrant is given the unlock alone, on a first page that is full and the last.');
+        $this->assertSame($named, $this->walkedEventRecords($event, '', $eventsAlone['headers']), 'A caller who may not see people is given the same entries: each is read by the record\'s own permission.');
         $this->assertSame($named, $this->walkedEventRecords($event, 'allowed=true', $withNames['headers']), 'The filter by result keeps the same entries.');
     }
 

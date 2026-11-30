@@ -57,8 +57,8 @@ final class KeyBlockAddressTest extends KeyActsTestCase
         [, $seeing] = $this->signedIn([Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemIntegrationKeyView]);
         $unseeing = KeysAlone::headers($this->key([Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView]));
 
-        $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['blockedByIntegrationKeyId'] ?? null);
-        $this->assertArrayNotHasKey('blockedByIntegrationKeyId', $this->listed($id, $unseeing));
+        $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['blockedByIntegrationKey']['id'] ?? null);
+        $this->assertSame($made->key->public_id, $this->listed($id, $unseeing)['blockedByIntegrationKey']['id'] ?? null, 'A caller who may not read keys is given the key that blocked it.');
     }
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_blocked(): void

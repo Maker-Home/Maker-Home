@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\EventChangeRequests;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -21,31 +20,31 @@ final readonly class EventChangeRequest
 {
     /**
      * @param  PublicId  $id  The request's id.
-     * @param  EventChangeRequestEvent  $event  The class it is about.
-     * @param  ?PersonSummary  $requestedBy  Who asked; left out to a caller who may not see their name.
+     * @param  Reference  $event  The class it is about, by its title, a class's from its course.
+     * @param  ?Reference  $requestedBy  Who asked; left out to a caller not signed in.
      * @param  EventChangeRequestType  $type  Move or cancel.
      * @param  ?EventChangeRequestMove  $move  What a move asks; left out for a cancel.
      * @param  ?string  $reason  Why, as the instructor gave it; left out for a change made at once that gave none.
      * @param  EventChangeRequestState  $state  Waiting, or how it was decided.
      * @param  bool  $automatic  True for a move or a cancel made at once because nobody was signed up for the class: approved as it was made, and decided by no admin. False for every other request.
      * @param  \DateTimeInterface  $createdAt  When it was made.
-     * @param  ?PersonSummary  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller who may not see their name.
-     * @param  ?PublicId  $decidedByIntegrationKeyId  The integration key that approved or declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller not signed in.
+     * @param  ?Reference  $decidedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.
      * @param  ?\DateTimeInterface  $decidedAt  When it was decided; left out while it waits.
      * @param  ?string  $declineReason  An admin's words, for one declined; left out for any other.
      */
     public function __construct(
         public PublicId $id,
-        public EventChangeRequestEvent $event,
-        #[MayBeLeftOut] public ?PersonSummary $requestedBy,
+        #[References('event')] public Reference $event,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $requestedBy,
         public EventChangeRequestType $type,
         #[MayBeLeftOut] public ?EventChangeRequestMove $move,
         #[MayBeLeftOut] public ?string $reason,
         public EventChangeRequestState $state,
         public bool $automatic,
         public \DateTimeInterface $createdAt,
-        #[MayBeLeftOut] public ?PersonSummary $decidedBy = null,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $decidedByIntegrationKeyId = null,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $decidedBy = null,
+        #[References('integrationKey')] public ?Reference $decidedByIntegrationKey = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $decidedAt = null,
         #[MayBeLeftOut] public ?string $declineReason = null,
     ) {}

@@ -14,11 +14,12 @@ use App\Support\PublicId;
  * answer writer keeps (docs/design.md API-1, SEC-10, R129).
  *
  * A field of a person's record ({@see PersonRecordAnswer}) is always there only where it says
- * {@see AlwaysPresent}; any other may be left out, where the caller may not see its visibility class or
- * it holds a record that is not given. A field of any other resource is always there but where it says
+ * {@see AlwaysPresent}; any other may be left out, where the caller may not see its visibility class, the
+ * caller is not signed in and the person is not its own, or it holds a record that is not given. A field of any other resource is always there but where it says
  * {@see MayBeLeftOut}, or {@see ReadAlone}, which a row of a list leaves out. A field marked
  * {@see IncludeDependent} is never always there, since only a read that sent `include` carries it, nor
- * is one marked {@see ShownWith}, which only a caller who holds its permission is given. A field that is
+ * is one marked {@see ShownWith}, which only a caller who holds its permission is given, nor one that mentions an
+ * integration key, which only a person signed in and a key are given. A field that is
  * always there and cannot be written, because the caller may not see it or the record it holds is not
  * given, makes the record that holds it not given, unless it is a
  * nullable field of a resource that is not a person's, which is then answered null. A whole answer that
@@ -45,6 +46,11 @@ final readonly class FieldPresence
             // Given only by a read that sent `include`, or only to a caller who holds a permission.
             return false;
         }
+        $references = $property->getAttributes(References::class);
+        if ($references !== [] && $references[0]->newInstance()->type === References::INTEGRATION_KEY) {
+            // An integration key is named only to a person signed in and to a key.
+            return false;
+        }
 
         return $ofPerson
             ? $property->getAttributes(AlwaysPresent::class) !== []
@@ -64,7 +70,7 @@ final readonly class FieldPresence
     }
 
     /**
-     * The visibility classes a caller must see of a record's person for a record of the class to be given:
+     * The private visibility classes a caller must see of a record's person for a record of the class to be given:
      * the classes of a person's record's fields that are always there, with those of each record such a
      * field always holds, judged for the same person. A field that may be null is not followed, since
      * null is written as it is and what it holds when it is not null may be another person's. A class

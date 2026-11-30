@@ -7,7 +7,7 @@ namespace App\Services\ShadowBilling;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\ShadowBilling\ShadowCharge;
 use App\Http\Resources\ShadowBilling\ShadowChargeCharged;
 use App\Http\Resources\ShadowBilling\ShadowChargeExpected;
@@ -60,8 +60,7 @@ final readonly class ShadowChargeList
             }
         }
         $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, array_values($people));
-        $shown = array_filter($people, static fn (Person $payer): bool => in_array(VisibilityClass::Name, $seen[$payer->public_id], true)
-            && in_array(VisibilityClass::Money, $seen[$payer->public_id], true));
+        $shown = array_filter($people, static fn (Person $payer): bool => in_array(VisibilityClass::Money, $seen[$payer->public_id], true));
         $given = array_values(array_filter($compared, static fn (ComparedCharge $charge): bool => isset($shown[$charge->payerKey])));
         $sliced = $this->pager->slice($given, $page, static fn (ComparedCharge $charge): string => implode(' ', $charge->order()), boundTo: 'shadowCharges');
         if ($sliced instanceof Refusal) {
@@ -85,7 +84,7 @@ final readonly class ShadowChargeList
         return new ShadowCharge(
             $expected === null ? null : self::idOf($expected->publicId),
             $charge->onDay,
-            PersonSummary::of($payer),
+            Reference::of($payer),
             $expected === null ? null : self::idOf($expected->membershipId),
             $expected === null ? null : new ShadowChargeExpected(MoneyAnswer::of($expected->beforeTax), MoneyAnswer::of($expected->tax), MoneyAnswer::of($expected->total)),
             $charged === null ? null : new ShadowChargeCharged(

@@ -15,8 +15,8 @@ final readonly class PersonRequirement
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  CertificationSummary  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.
-     * @param  list<CertificationSummary>  $certifications  Every certification read whose joined list holds it, in the order read: the one certification where each is given under each.
+     * @param  Reference  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.
+     * @param  list<Reference>  $certifications  Every certification read whose joined list holds it, in the order read: the one certification where each is given under each.
      * @param  RequirementType|string  $type  What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.
      * @param  DocumentSummary|null  $document  The agreement, at the version it stands at; null for any other type.
      * @param  CredentialAccepts|string|null  $accepts  Which credential meets it: an access card assigned to the person, a badge they enrolled that has been scanned and accepted, or either; null for any other type.
@@ -25,7 +25,7 @@ final readonly class PersonRequirement
      */
     public function __construct(
         public string $etag,
-        public CertificationSummary $certification,
+        public Reference $certification,
         public array $certifications,
         public RequirementType|string $type,
         public ?DocumentSummary $document,
@@ -45,8 +45,8 @@ final readonly class PersonRequirement
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            certification: CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
-            certifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
+            certification: Reference::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
+            certifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
             type: Decode::caseOrValue(RequirementType::class, Decode::asString(Decode::field($data, 'type'))),
             document: (Decode::field($data, 'document')) === null ? null : DocumentSummary::fromArray(Decode::asObject(Decode::field($data, 'document'))),
             accepts: (Decode::field($data, 'accepts')) === null ? null : Decode::caseOrValue(CredentialAccepts::class, Decode::asString(Decode::field($data, 'accepts'))),
@@ -65,7 +65,7 @@ final readonly class PersonRequirement
         $fields = [];
         $fields['etag'] = $this->etag;
         $fields['certification'] = $this->certification->toArray();
-        $fields['certifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->certifications);
+        $fields['certifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
         $fields['type'] = ($this->type instanceof RequirementType ? $this->type->value : $this->type);
         $fields['document'] = $this->document === null ? null : $this->document->toArray();
         $fields['accepts'] = $this->accepts === null ? null : ($this->accepts instanceof CredentialAccepts ? $this->accepts->value : $this->accepts);

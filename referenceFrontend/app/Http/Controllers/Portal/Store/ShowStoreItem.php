@@ -114,7 +114,7 @@ final readonly class ShowStoreItem
         if (! $token instanceof CurrentToken) {
             return null;
         }
-        $entries = $this->api->listPersonItemWaitlistEntries($token->personId, limit: self::ENTRIES_LIMIT);
+        $entries = $this->api->listPersonItemWaitlistEntries($token->person->id, limit: self::ENTRIES_LIMIT);
         if ($entries instanceof Refusal) {
             return null;
         }

@@ -32,7 +32,7 @@
                 @foreach ($registrations->items as $registration)
                     <tr data-testid="registration">
                         <td>
-                            <a href="{{ route('admin.events.show', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>
+                            <a href="{{ route('admin.events.show', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a>
                             @if ($registration->guestCount > 0)
                                 <span class="text-secondary ms-1" data-testid="registrationGuests">+{{ $registration->guestCount }} {{ $registration->guestCount === 1 ? 'guest' : 'guests' }}</span>
                             @endif

@@ -59,7 +59,7 @@ final class PricingLevelAnswers
 
     /**
      * The level a registration names, as a registration and a row of a roster answer it: the one level,
-     * with no name.
+     * which a reference names "Standard" where it has no name of its own.
      *
      * @param  ?string  $name  Its name; null for none.
      * @param  string  $id  Its id.
@@ -67,6 +67,6 @@ final class PricingLevelAnswers
      */
     public static function summary(?string $name = null, string $id = self::ID): array
     {
-        return ['etag' => self::ETAG, 'id' => $id, 'name' => $name];
+        return ['etag' => self::ETAG, 'id' => $id, 'name' => $name ?? 'Standard'];
     }
 }

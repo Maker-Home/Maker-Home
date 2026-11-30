@@ -99,23 +99,19 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $this->declineAppeal($this->appealOf($other), $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(200)->assertJsonPath('status', 'declined');
     }
 
-    public function test_an_appeal_of_a_person_the_caller_may_not_name_is_refused_and_who_declined_is_left_out(): void
+    public function test_an_appeal_is_read_and_declined_by_its_own_permissions_and_who_declined_is_named_to_its_readers(): void
     {
         [$person, $missed] = $this->missedOne();
         $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
         $appeal = $this->appealOf($missed);
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
+        [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
 
-        $this->readAppeal($appeal, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->declineAppeal($appeal, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->appealOf($missed)->declined_at);
+        $this->readAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('status', 'pending');
         $this->readAppeal($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-
-        [$admin, $deciding] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->declineAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('declinedBy.id', $admin->public_id);
         [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView], person: $person);
-        $read = $this->readAppeal($appeal, $ownReader)->assertStatus(200)->assertJsonMissingPath('declinedBy');
-        $this->assertIsString($read->json('declinedAt'), 'The rest of the appeal is answered.');
+        $read = $this->readAppeal($appeal, $ownReader)->assertStatus(200)->assertJsonPath('declinedBy.id', $admin->public_id);
+        $this->assertIsString($read->json('declinedBy.name'), 'Who declined is named to every reader of the appeal.');
     }
 
     /**

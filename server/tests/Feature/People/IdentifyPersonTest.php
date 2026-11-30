@@ -57,7 +57,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
     private const string PATH = '/api/v1/people/identify';
 
     /** The fields of a person that their own read alone gives, and a row of a list never does. */
-    private const array READ_ALONE = ['nameFields', 'profileFields', 'adminFields', 'household', 'memberships', 'roles', 'noShowWarning', 'balance'];
+    private const array READ_ALONE = ['profileFields', 'adminFields', 'household', 'memberships', 'roles', 'noShowWarning', 'balance'];
 
     private MemoryLogger $log;
 

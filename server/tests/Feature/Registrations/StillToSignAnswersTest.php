@@ -163,7 +163,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->registered($event, $adult);
         $both = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
         $toSign = function (Person $of, array $as) use ($event): mixed {
-            $items = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['eventId'] === $event->public_id));
+            $items = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['event']['id'] === $event->public_id));
             $this->assertCount(1, $items, 'The registration is listed to the caller.');
             $this->assertArrayHasKey('toSign', $items[0]);
 
@@ -309,7 +309,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $toSign = [];
         foreach ((array) $listed->json('items') as $item) {
             if (is_array($item)) {
-                $toSign[(string) $item['eventId']] = ApiTestCase::withoutTags($item['toSign']);
+                $toSign[(string) $item['event']['id']] = ApiTestCase::withoutTags($item['toSign']);
             }
         }
 

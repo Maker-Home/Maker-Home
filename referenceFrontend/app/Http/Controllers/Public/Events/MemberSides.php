@@ -649,7 +649,7 @@ final readonly class MemberSides
         if (! $token instanceof CurrentToken) {
             return new ShownRefusal(RefusalCode::Unexpected->value, MemberSide::UNKNOWN_WORDS);
         }
-        $methods = $this->api->listPersonPaymentMethods($token->personId);
+        $methods = $this->api->listPersonPaymentMethods($token->person->id);
         if ($methods instanceof Refusal) {
             return $this->refusals->forPerson($methods, 'listPersonPaymentMethods');
         }
@@ -744,7 +744,7 @@ final readonly class MemberSides
         }
         // The person's own seat names nobody, so it is priced for the caller; another's names them.
         $token = $this->person->token();
-        $own = $token instanceof CurrentToken ? $token->personId : null;
+        $own = $token instanceof CurrentToken ? $token->person->id : null;
         $items = [];
         foreach ($people ?? [$own] as $id) {
             foreach ($asks as $type) {
@@ -773,7 +773,7 @@ final readonly class MemberSides
     private function quoteLevels(CalendarEvent $event, ?array $people, ?string $code, ?array $donation, mixed $levelsSent): PricingQuoteWithCredit|Refusal|null
     {
         $token = $this->person->token();
-        $own = $token instanceof CurrentToken ? $token->personId : null;
+        $own = $token instanceof CurrentToken ? $token->person->id : null;
         $ids = $people ?? [$own];
         $keys = array_map(static fn (?string $id): string => $id === null || $id === $own ? PricingLevelChoices::SELF : $id, $ids);
         $chosen = PricingLevelChoices::chosenFor($event, $levelsSent, $keys);

@@ -188,7 +188,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $this->mark($registration, $as)->assertStatus(200);
     }
 
-    public function test_attendance_is_not_submitted_while_a_person_marked_completed_lacks_a_requirement_naming_only_those_the_caller_is_given(): void
+    public function test_attendance_is_not_submitted_while_a_person_marked_completed_lacks_a_requirement_naming_each(): void
     {
         $event = $this->aClass();
         $certification = $this->certificationOf($this->courseOf($event));
@@ -211,7 +211,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
 
         $this->assertSame('You can\'t submit attendance while people marked completed are missing what this class\'s certification requires. Clear the marks, or ask an admin.', $both->json('error.message'));
         $this->assertCount(2, (array) $both->json('error.registrations'));
-        $this->assertNull($this->submit($event, $blind)->assertStatus(422)->json('error.registrations'), 'A person the caller is not given is not named.');
+        $this->assertCount(2, (array) $this->submit($event, $blind)->assertStatus(422)->json('error.registrations'), 'Each registration names its person to a caller who may submit attendance.');
         $checker = $this->member(null);
         $this->app->make(IdentityChecks::class)->record($people[0], IdentityDocumentType::Passport, ActedBy::person($checker));
         $one = $this->submit($event, $this->live($teacher))->assertStatus(422);

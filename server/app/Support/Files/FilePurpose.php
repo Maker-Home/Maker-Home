@@ -27,11 +27,11 @@ final readonly class FilePurpose
      * @param  int  $maxBytes  The largest file it takes, in bytes.
      * @param  bool  $encrypted  Whether its files are kept encrypted under a key of their own, itself
      *                           kept under the keyring (SEC-4, SEC-64).
-     * @param  ?VisibilityClass  $visibility  For a purpose whose record is a person's (the person, or a
-     *                                        {@see RecordOfPerson}), the class a caller must see of that
-     *                                        person to be answered one of its files (SEC-10); the API layer
-     *                                        answers a person's file only where its purpose declares one.
-     *                                        Null for a purpose whose record is no person's.
+     * @param  ?VisibilityClass  $visibility  For a purpose whose files are private to the person whose record
+     *                                        holds them (the person, or a {@see RecordOfPerson}), the class a
+     *                                        caller must see of that person to be answered one (SEC-10). Null
+     *                                        for a purpose whose files go with their record, read by its own
+     *                                        permission.
      *
      * @throws \InvalidArgumentException When the name is not lowerCamelCase, no type is given or the
      *                                   largest size is below one byte.

@@ -8,7 +8,9 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\PlanChangeDirection;
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Http\Resources\Pricing\PricingQuote;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\Memberships\PlanChangePreview;
 
@@ -24,8 +26,8 @@ use App\Support\Memberships\PlanChangePreview;
 final readonly class MembershipPlanChangePreview
 {
     /**
-     * @param  PlanSummary  $fromPlan  The plan the membership is on today.
-     * @param  PlanSummary  $toPlan  The plan it would move to.
+     * @param  Reference  $fromPlan  The plan the membership is on today.
+     * @param  Reference  $toPlan  The plan it would move to.
      * @param  PlanChangeDirection  $direction  Up, down or the same, from the change made today; a move down is made only by a caller who may change another person's membership.
      * @param  ?PlanChangeTimeframe  $takesEffect  Now, for a move up or the same. Null for a move down, whose way the caller chooses and sends as changeMembershipPlan's takesEffect. termEnd for any change while a free month covers the present term: it takes effect at the term's end whatever way is sent, and charges and gives back nothing.
      * @param  string  $effectiveOn  The day the change takes effect, which changeMembershipPlan is sent for it: today for a change made now, and atTermEnd while a free month covers the present term; a move down at the end of the paid term is sent atTermEnd.
@@ -38,8 +40,8 @@ final readonly class MembershipPlanChangePreview
      * @param  Money  $amountDue  What the saved payment method is charged for the change made today: the price's total above nothing, less the credit that comes off, which changeMembershipPlan is sent as expectedTotal; 0 for a move down, and while a free month covers the present term.
      */
     public function __construct(
-        public PlanSummary $fromPlan,
-        public PlanSummary $toPlan,
+        #[References('plan')] public Reference $fromPlan,
+        #[References('plan')] public Reference $toPlan,
         public PlanChangeDirection $direction,
         public ?PlanChangeTimeframe $takesEffect,
         #[Format(StringFormat::Date)] public string $effectiveOn,
@@ -63,8 +65,8 @@ final readonly class MembershipPlanChangePreview
         $free = $preview->timeframe === PlanChangeTimeframe::TermEnd;
 
         return new self(
-            PlanSummary::of($preview->from),
-            PlanSummary::of($preview->to),
+            Reference::of($preview->from),
+            Reference::of($preview->to),
             $preview->direction,
             $preview->timeframe,
             $preview->effectiveOn,

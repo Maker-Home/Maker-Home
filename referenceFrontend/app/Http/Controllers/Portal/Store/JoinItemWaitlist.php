@@ -62,7 +62,7 @@ final readonly class JoinItemWaitlist
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $joined = $this->api->joinItemWaitlist($token->personId, new JoinItemWaitlistRequest($itemId), PaymentForms::keyOf($request, $this->keys));
+        $joined = $this->api->joinItemWaitlist($token->person->id, new JoinItemWaitlistRequest($itemId), PaymentForms::keyOf($request, $this->keys));
 
         return $joined instanceof Refusal
             ? $this->outcome->refused($request, $joined, 'joinItemWaitlist', self::FORM, $backTo)

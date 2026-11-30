@@ -35,7 +35,7 @@ final class OnItsWayWords
     {
         $lines = [];
         foreach ($restsOn as $resting) {
-            $seat = $resting->registration->eventTitle.' on '.self::day($resting->registration->endsOn);
+            $seat = $resting->registration->event->name.' on '.self::day($resting->registration->endsOn);
             $lines[] = $own
                 ? 'Needs '.$resting->certification->name.'. Your seat in '.$seat.' gives it.'
                 : 'Needs '.$resting->certification->name.', from a seat in '.$seat.'.';
@@ -53,7 +53,7 @@ final class OnItsWayWords
      */
     public static function named(array $later): array
     {
-        return array_map(static fn (HeldUpRegistration|RefusalErrorHeldUp $one): array => ['title' => $one->eventTitle, 'day' => $one->startsOn], $later);
+        return array_map(static fn (HeldUpRegistration|RefusalErrorHeldUp $one): array => ['title' => $one instanceof HeldUpRegistration ? $one->event->name : $one->eventTitle, 'day' => $one->startsOn], $later);
     }
 
     /**

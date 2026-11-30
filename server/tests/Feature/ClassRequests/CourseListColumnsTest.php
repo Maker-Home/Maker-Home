@@ -45,7 +45,7 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
         $this->callOperation('GET', '/api/v1/courses/'.$coming->id, headers: $as)->assertStatus(200)->assertJsonPath('lastClass', null);
     }
 
-    public function test_the_instructor_count_counts_whom_the_caller_may_name_and_is_left_out_without_the_permission(): void
+    public function test_the_instructor_count_counts_every_instructor_and_is_left_out_without_the_permission(): void
     {
         $course = $this->course();
         $none = $this->course();
@@ -59,7 +59,7 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
         $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $naming)->assertStatus(200)->assertJsonPath('instructorCount', 2);
         $this->callOperation('GET', '/api/v1/courses/'.$none->id, headers: $naming)->assertStatus(200)->assertJsonPath('instructorCount', 0);
         $this->assertSame(2, $this->pageOf($naming, 'search='.urlencode($course->name))[$course->id]['instructorCount'] ?? null);
-        $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $blind)->assertStatus(200)->assertJsonPath('instructorCount', 0);
+        $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $blind)->assertStatus(200)->assertJsonPath('instructorCount', 2);
         $this->assertArrayNotHasKey('instructorCount', (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $reader)->assertStatus(200)->json());
     }
 

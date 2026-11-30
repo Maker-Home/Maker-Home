@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Http\Requests\RecurringItems\PreviewItemAssignmentRequest;
 use App\Http\Resources\RecurringItems\RecurringItemPreview;
+use App\Models\People\Person;
 use App\Services\Items\ItemAssignments;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -40,7 +42,7 @@ final readonly class PreviewItemAssignment
      */
     public function __invoke(PreviewItemAssignmentRequest $request): RecurringItemPreview|Refusal
     {
-        $priced = $this->assignments->price(Caller::of($request), $request->personId(), $request->itemPriceId(), $request->withoutCharge());
+        $priced = $this->assignments->price(Caller::of($request), InputRecords::of($request)->one('personId', Person::class), $request->itemPriceId(), $request->withoutCharge());
 
         return $priced instanceof Refusal ? $priced : RecurringItemPreview::of($priced[2], $request->withoutCharge());
     }

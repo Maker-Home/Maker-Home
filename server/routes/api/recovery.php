@@ -68,13 +68,13 @@ Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware
 // every payer's money and name; one whose payer the caller may not be given is refused, as an id that names
 // nothing is (ADM-1, R129).
 Route::get('/recoveryCases/{recoveryCaseId}/neighbors', [ReadRecoveryCaseNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'recoveryCase', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(resource: 'recoveryCase', addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/recoveryCases/{recoveryCaseId}/notes', [ListRecoveryCaseNotes::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'recoveryCase', namingPerson: []),
+    CheckPermission::byPath(resource: 'recoveryCase'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -91,7 +91,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/notes', [AddRecoveryCaseNote::class
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/recoveryCases/{recoveryCaseId}/messages', [ListRecoveryCaseMessages::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'recoveryCase', namingPerson: []),
+    CheckPermission::byPath(resource: 'recoveryCase'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -127,7 +127,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', [SendRecoveryCaseRem
 ]);
 // A person whose name and money the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

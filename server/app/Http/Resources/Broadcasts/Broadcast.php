@@ -6,12 +6,10 @@ namespace App\Http\Resources\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
-use App\Enums\Catalogue\Permission;
-use App\Http\Resources\MailingLists\MailingListSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\ReadAlone;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -28,11 +26,11 @@ final readonly class Broadcast
      * @param  list<BroadcastChannel>  $channels  The channels it goes by, in their fixed order.
      * @param  ?BroadcastLongVersion  $longVersion  The subject and body an email carries; null until written.
      * @param  ?BroadcastShortVersion  $shortVersion  The body a text and a post carry; null until written.
-     * @param  ?list<MailingListSummary>  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
+     * @param  ?list<Reference>  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
      * @param  ?list<BroadcastSharedPlace>  $sharedPlaces  The shared places a post goes to, each with where its post stands. Given by the read alone.
      * @param  ?\DateTimeInterface  $sendAt  When its send is to start, or started; null while no send is ordered.
-     * @param  ?PersonSummary  $sendOrderedBy  Who ordered the send; null while none is, where the caller may not see their name, or where an integration key ordered it.
-     * @param  ?PublicId  $sendOrderedByIntegrationKeyId  The integration key that ordered the send, where a key did; null while none is, or where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
+     * @param  ?Reference  $sendOrderedByIntegrationKey  The integration key that ordered the send, where a key did; null while none is, or where a person did.
      * @param  ?\DateTimeInterface  $startedAt  When the send started, and its recipients were worked out.
      * @param  ?\DateTimeInterface  $finishedAt  When the send finished.
      * @param  ?\DateTimeInterface  $canceledAt  When the send was canceled once it had started.
@@ -48,13 +46,13 @@ final readonly class Broadcast
         public array $channels,
         public ?BroadcastLongVersion $longVersion,
         public ?BroadcastShortVersion $shortVersion,
-        /** @var list<MailingListSummary>|null The mailing lists it goes to, in the order they were chosen. Given by the read alone. */
-        #[ReadAlone] public ?array $lists,
+        /** @var list<Reference>|null The mailing lists it goes to, in the order they were chosen. Given by the read alone. */
+        #[ReadAlone] #[References('mailingList')] public ?array $lists,
         /** @var list<BroadcastSharedPlace>|null The shared places a post goes to, each with where its post stands. Given by the read alone. */
         #[ReadAlone] public ?array $sharedPlaces,
         public ?\DateTimeInterface $sendAt,
-        public ?PersonSummary $sendOrderedBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $sendOrderedByIntegrationKeyId,
+        #[References('person')] public ?Reference $sendOrderedBy,
+        #[References('integrationKey')] public ?Reference $sendOrderedByIntegrationKey,
         public ?\DateTimeInterface $startedAt,
         public ?\DateTimeInterface $finishedAt,
         public ?\DateTimeInterface $canceledAt,

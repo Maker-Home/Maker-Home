@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Registrations\RegisterPersonForEventRequest;
 use App\Http\Resources\Registrations\RegistrationsMade;
 use App\Models\Events\Event;
+use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Permissions\PersonReads;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\Registrations;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
@@ -36,7 +38,7 @@ final readonly class RegisterPersonForEvent
 {
     /**
      * @param  PersonRecords  $people  The caller and the person.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the person.
+     * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
      * @param  IntegrationKeyService  $keys  The key that calls, where no person does.
@@ -44,7 +46,7 @@ final readonly class RegisterPersonForEvent
      */
     public function __construct(
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private PersonReads $reads,
         private Registrations $registrations,
         private RegistrationAnswers $answers,
         private IntegrationKeyService $keys,
@@ -73,9 +75,9 @@ final readonly class RegisterPersonForEvent
         if ($key !== null && (! $this->keyColumns->isThere('event_registrations.registered_by_integration_key_id') || ! $this->keyColumns->isThere('event_waitlist_entries.ended_by_integration_key_id'))) {
             return new Refusal(RefusalCode::Unavailable, "You can't register people with an integration key until the update finishes.", 'The migration that keeps the integration key that registered a person has not run.');
         }
-        $person = $this->people->find($request->personId());
-        if ($person === null || ! in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true)) {
-            return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person the caller may see.', ['personId' => 'No such person.']);
+        $person = InputRecords::of($request)->one('personId', Person::class);
+        if ($person === null || ! $this->reads->reaches($caller, $person)) {
+            return ResolveInputIds::unknown('personId');
         }
         $made = $this->registrations->register(new RegistrationAsk($eventId, $person, [], $by, adminReason: $request->reason(), withoutCharge: $request->withoutCharge(), guestCount: $request->guestCount(), registrarKey: $key, pricingLevelIds: [$request->pricingLevelId()]));
 

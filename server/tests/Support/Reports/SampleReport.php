@@ -54,7 +54,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
         private readonly Closure $rows,
         private readonly bool $personal = true,
         private readonly ?bool $saysPersonal = null,
-        private readonly VisibilityClass $rowClass = VisibilityClass::Name,
+        private readonly ?VisibilityClass $rowClass = null,
         private readonly ?Closure $moneyTotals = null,
         private readonly ?VisibilityClass $colourFilters = null,
         private readonly array $rowPermissions = [],
@@ -118,7 +118,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
     public function columns(): array
     {
         return [
-            new ReportColumn('name', 'Name', ReportColumnType::Text, $this->personal ? VisibilityClass::Name : null),
+            new ReportColumn('name', 'Name', ReportColumnType::Text, $this->personal ? VisibilityClass::Profile : null),
             new ReportColumn('group', 'Group', ReportColumnType::Text),
             new ReportColumn('count', 'Count', ReportColumnType::Integer, totaled: true),
             new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, $this->personal ? VisibilityClass::Age : null),
@@ -180,7 +180,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
      * The class a row tells by being there.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
         return $this->rowClass;
     }

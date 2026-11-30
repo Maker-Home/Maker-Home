@@ -9,7 +9,9 @@ use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Tests\Support\Permissions\AnswersEachKey;
@@ -18,7 +20,9 @@ use Tests\Support\Permissions\AnswersOneKey;
 /**
  * The real permission function, with classes of some people's fields hidden from every caller: for a test
  * of a caller who may do something to a person and may not see what an answer would need of them, which
- * the catalogue's levels never give together today. Every other question is the real function's answer.
+ * the catalogue's levels never give together today. A person hidden with no class named is one no caller
+ * reads: the permission to view people, and its mine twin, reach every other person and not them, as for a
+ * caller without that permission or a relationship. Every other question is the real function's answer.
  * It answers for many people at once as it answers for each, so a test that hides a class binds it as
  * both contracts.
  */
@@ -28,6 +32,9 @@ final class HidingPermissionAnswer implements AnswersOneKey, PermissionAnswer, V
 
     /** @var array<string, list<VisibilityClass>> A person's id to the classes hidden of them. */
     private array $hidden = [];
+
+    /** @var array<string, true> The people no caller reads, by id. */
+    private array $unreached = [];
 
     /**
      * @param  PermissionAnswer  $inner  The real permission function.
@@ -42,6 +49,9 @@ final class HidingPermissionAnswer implements AnswersOneKey, PermissionAnswer, V
      */
     public function hide(PublicId $personId, VisibilityClass ...$classes): void
     {
+        if ($classes === []) {
+            $this->unreached[$personId->value] = true;
+        }
         $this->hidden[$personId->value] = array_values([...$this->hidden[$personId->value] ?? [], ...$classes]);
     }
 
@@ -67,6 +77,10 @@ final class HidingPermissionAnswer implements AnswersOneKey, PermissionAnswer, V
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
+        if ($record instanceof Person && isset($this->unreached[$record->public_id]) && in_array($permission, PersonReads::KEYS, true)) {
+            return StandardRefusals::permissionMissing(Permission::MembersPersonView);
+        }
+
         return $this->inner->forRecord($caller, $permission, $record);
     }
 
@@ -79,6 +93,10 @@ final class HidingPermissionAnswer implements AnswersOneKey, PermissionAnswer, V
     #[\Override]
     public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
     {
+        if ($this->unreached !== [] && $permission === Permission::MembersPersonView) {
+            return StandardRefusals::permissionMissing($permission);
+        }
+
         return $this->inner->holdsForEveryRecord($caller, $permission);
     }
 

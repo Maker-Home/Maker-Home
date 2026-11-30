@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -25,9 +24,9 @@ final readonly class HardwareRelease
      * @param  int  $sizeBytes  The program's size, in bytes.
      * @param  string  $sha256  The SHA-256 of the program, in lower-case hex.
      * @param  \DateTimeInterface  $createdAt  When it was uploaded.
-     * @param  ?PersonSummary  $uploadedBy  Who uploaded it; null where an integration key did, they are gone, or the caller may not see their name.
+     * @param  ?Reference  $uploadedBy  Who uploaded it; null where an integration key did, they are gone, or the caller is not signed in.
      * @param  bool  $inUse  Whether some piece of hardware of its type that is not retired states that it runs this version now. Derived.
-     * @param  ?PublicId  $uploadedByIntegrationKeyId  The integration key that uploaded it, where a key did; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $uploadedByIntegrationKey  The integration key that uploaded it, where a key did; null where a person did.
      */
     public function __construct(
         public PublicId $id,
@@ -36,8 +35,8 @@ final readonly class HardwareRelease
         public int $sizeBytes,
         public string $sha256,
         public \DateTimeInterface $createdAt,
-        public ?PersonSummary $uploadedBy,
+        #[References('person')] public ?Reference $uploadedBy,
         #[Derived] public bool $inUse,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $uploadedByIntegrationKeyId = null,
+        #[References('integrationKey')] public ?Reference $uploadedByIntegrationKey = null,
     ) {}
 }

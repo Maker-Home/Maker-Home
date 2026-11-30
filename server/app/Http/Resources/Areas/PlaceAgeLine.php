@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Resources\Areas;
 
 use App\Enums\EventGround\AgeLine;
+use App\Http\Resources\Reference;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Contract\Derived;
+use App\Support\Contract\References;
 
 /**
  * The line for one age band at a tool or an area, as the API gives it (docs/design.md AGE-2, AGE-4,
@@ -21,14 +23,14 @@ final readonly class PlaceAgeLine
      * @param  ?int  $untilAge  The first age past the band; null for the last band, which has no upper end.
      * @param  AgeLine  $line  The place's own line for the band; alone where it has none.
      * @param  AgeLine  $lineInForce  The strictest of its own line and of each area above it: not at all, then with a guardian, then alone. Derived.
-     * @param  ?AreaSummary  $lineInForceFrom  The area above whose line is in force, the nearest where two are equally strict; null where it is the place's own, or every line is alone. Derived.
+     * @param  ?Reference  $lineInForceFrom  The area above whose line is in force, the nearest where two are equally strict; null where it is the place's own, or every line is alone. Derived.
      */
     public function __construct(
         public int $fromAge,
         public ?int $untilAge,
         public AgeLine $line,
         #[Derived] public AgeLine $lineInForce,
-        #[Derived] public ?AreaSummary $lineInForceFrom,
+        #[Derived] #[References('area')] public ?Reference $lineInForceFrom,
     ) {}
 
     /**
@@ -38,7 +40,7 @@ final readonly class PlaceAgeLine
      */
     public static function of(AgeLineInForce $line): self
     {
-        return new self($line->band->from, $line->band->until, $line->own, $line->inForce, AreaSummary::of($line->from));
+        return new self($line->band->from, $line->band->until, $line->own, $line->inForce, Reference::ofAny($line->from));
     }
 
     /**

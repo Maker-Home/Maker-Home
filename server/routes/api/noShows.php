@@ -39,7 +39,6 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// A block whose person the caller may not name is left out of every page.
 Route::get('/registrationBlocks', [ListRegistrationBlocks::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -52,11 +51,10 @@ Route::get('/registrationBlocks/{registrationBlockId}', [ReadRegistrationBlock::
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A block's place in the list of blocks, read as the list is, under its permission and its filters: a block whose
-// person the caller may not name is never a neighbor, and the block the path names is refused as reading it is,
+// A block's place in the list of blocks, read as the list is, under its permission and its filters: the block the path names is refused as reading it is,
 // as an id that names nothing is (ADM-1, R129).
 Route::get('/registrationBlocks/{registrationBlockId}/neighbors', [ReadRegistrationBlockNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'registrationBlock', namingPerson: []),
+    CheckPermission::byPath(resource: 'registrationBlock'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -89,7 +87,6 @@ Route::post('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBlo
     DeclareRefusals::using(RefusalCode::RegistrationBlockDecided, RefusalCode::Unavailable),
     RequireIfMatch::of('registrationBlockId'),
 ]);
-// A registration whose person the caller may not name is answered as one that does not exist.
 Route::post('/eventRegistrations/{eventRegistrationId}/excuseNoShow', [ExcuseNoShow::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -105,9 +102,9 @@ Route::post('/eventRegistrations/{eventRegistrationId}/clearNoShowExcuse', [Clea
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('eventRegistrationId'),
 ]);
-// A person whose name the caller may not see is answered as one that does not exist.
+// A person the caller may not read is answered as one that does not exist.
 Route::get('/people/{personId}/noShows', [ListPersonNoShows::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'registrationBlock', namingPerson: []),
+    CheckPermission::byPath(resource: 'registrationBlock', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -125,7 +122,6 @@ Route::post('/eventRegistrations/{eventRegistrationId}/noShowAppeals', [AppealNo
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// An appeal whose person the caller may not name is answered as one that does not exist.
 Route::get('/noShowAppeals/{noShowAppealId}', [ReadNoShowAppeal::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

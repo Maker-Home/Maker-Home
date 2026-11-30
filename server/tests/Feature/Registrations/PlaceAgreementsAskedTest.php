@@ -62,7 +62,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
         $this->assertSame($expected, ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign')), 'The event names each, the agreement the shop lists too once.');
         $at = $this->arrive($event, $person);
-        $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && $row['eventId'] === $event->public_id));
+        $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && $row['event']['id'] === $event->public_id));
         $this->assertCount(1, $listed);
         $this->assertSame($expected, ApiTestCase::withoutTags($listed[0]['toSign']), 'So does the person\'s registration.');
         $this->assertSame([$shopRules->public_id, $this->placeAgreement->public_id, $rules->public_id], $this->idsOf($at['checkIn']), 'And the check-in, which waits.');

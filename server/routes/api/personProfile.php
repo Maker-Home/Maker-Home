@@ -105,7 +105,7 @@ Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->mid
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
     RequireIfMatch::of('personId'),
 ]);
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
 Route::delete('/people/{personId}/photo', [RemovePersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::partOf('person', alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -114,7 +114,7 @@ Route::delete('/people/{personId}/photo', [RemovePersonPhoto::class, '__invoke']
     RequireIfMatch::of('personId'),
 ]);
 Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personPhoto', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Student], namingPerson: []),
+    CheckPermission::byPath(resource: 'personPhoto', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Student], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -123,7 +123,7 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
 
 // Taken in person by the organization: by a role that gives it, or by an instructor whose student the person is through a
 // course that lists it (members.courseField.edit within that course), and never by the person themselves; nothing removes it.
-// Its answer is the person's record, given only to a caller who may see their name.
+// Its answer is the person's record, given only to a caller signed in or an integration key.
 Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -134,7 +134,7 @@ Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__
 ]);
 // The person's own, or an admin's who sees their record; anyone else is answered not found (R129).
 Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Student], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Student], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -8,6 +8,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\InputDefault;
 use App\Support\DirectorySyncs\DirectorySyncWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -27,6 +28,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether a channel made is private: only its members see it. Sent only with channelName.', field: 'channelPrivate', checkedBeyondRules: true)]
 #[InputDefault('channelPrivate', false)]
 #[Example(['pluginId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => 'members', 'channelPrivate' => true])]
+#[IdTypedBy('peopleSet.recordId', 'peopleSet.key')]
 final class CreateDirectorySyncRequest extends ApiRequest
 {
     /**

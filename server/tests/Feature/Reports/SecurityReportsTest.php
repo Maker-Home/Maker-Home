@@ -150,7 +150,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $blind = array_values(array_filter((array) $this->runReport('adminRoles', [], $areaBlind)->json('result.rows'), static fn (array $row): bool => $row['personId'] === $holder->public_id));
         $cells = array_column((array) $blind[0]['cells'], 'value', 'column');
         $this->assertSame(['Area', null], [$cells['limitedTo'], $cells['area']], 'A reader who does not see areas is told the role is limited to an area, and not which.');
-        $this->assertNotContains($holder->public_id, array_column((array) $this->runReport('adminRoles', [], $nameless)->json('result.rows'), 'personId'), 'A holder whose name the caller may not see is in no row.');
+        $this->assertContains($holder->public_id, array_column((array) $this->runReport('adminRoles', [], $nameless)->json('result.rows'), 'personId'), 'A holding is a row of a reader of roles, whoever they may see of its holder.');
     }
 
     public function test_admin_roles_lists_the_roles_stopped_by_training_after_those_that_count_with_the_training_and_the_day(): void
@@ -219,7 +219,7 @@ final class SecurityReportsTest extends ReportsTestCase
         }
         $blind = $this->rowsOf($this->runReport('adminRoles', [], $areaBlind), [$holder])[$holder->public_id];
         $this->assertSame(['Area', null, 'Stopped by training'], [$blind['limitedTo'], $blind['area'], $blind['status']], 'A reader who does not see areas is not told which.');
-        $this->assertSame([], $this->rowsOf($this->runReport('adminRoles', [], $nameless), [$holder]), 'A holder whose name the caller may not see is in no row.');
+        $this->assertSame([$holder->public_id], array_keys($this->rowsOf($this->runReport('adminRoles', [], $nameless), [$holder])), 'A holding is a row of a reader of roles, whoever they may see of its holder.');
     }
 
     public function test_the_row_limit_cuts_across_the_roles_that_count_and_those_stopped(): void
@@ -378,7 +378,7 @@ final class SecurityReportsTest extends ReportsTestCase
         ], $rows[$holder->public_id]);
         $this->assertSame(['Certification', $withinArea->name, 'Area', $area->name, null], [$rows[$limited->public_id]['source'], $rows[$limited->public_id]['certification'], $rows[$limited->public_id]['limitedTo'], $rows[$limited->public_id]['area'], $rows[$limited->public_id]['endsOn']], 'Where it gives what it carries is the area it is managed from.');
         $this->assertSame([$roleHolder->public_id], array_keys($this->rowsOf($this->runReport('adminRoles', [], $holdingsBlind), $ours)), 'A reader who does not see every holding is given no certification\'s row.');
-        $this->assertSame([], $this->rowsOf($this->runReport('adminRoles', [], $nameless), [$holder, $limited]), 'A holder whose name the caller may not see is in no row.');
+        $this->assertNotSame([], $this->rowsOf($this->runReport('adminRoles', [], $nameless), [$holder, $limited]), 'A holder is in the rows the report\'s own permissions give, whoever the reader may see.');
     }
 
     public function test_admin_roles_gives_the_last_use_of_a_certification_after_a_call_it_let_in(): void

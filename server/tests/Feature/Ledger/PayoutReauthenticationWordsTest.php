@@ -55,14 +55,14 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
         $this->assertSame([$madeUp], $words->records($this->reauthenticationFor($made, $madeUp)));
     }
 
-    public function test_an_admin_who_may_pay_out_and_not_see_the_payers_name_is_shown_the_order_by_its_id(): void
+    public function test_an_admin_who_may_pay_out_and_see_every_payers_money_and_no_person_is_shown_the_order_described(): void
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView]);
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $made['person']);
 
-        $this->assertSame([$order->public_id], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
+        $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)), 'The payer is named, as every answer of the order names them.');
     }
 
     public function test_an_admin_who_may_pay_out_and_see_the_payers_name_and_money_is_shown_the_amount_the_payer_and_the_method(): void

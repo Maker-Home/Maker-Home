@@ -67,9 +67,9 @@ final class KeyClosureTest extends ClosuresTestCase
         [, $unseeing] = $this->signedIn([Permission::EventsClosureView]);
 
         $this->callOperation('GET', '/api/v1/closures/'.$closure->public_id, headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('declaredByIntegrationKeyId', $made->key->public_id)->assertJsonPath('liftedByIntegrationKeyId', $made->key->public_id)->assertJsonMissingPath('declaredBy');
+            ->assertJsonPath('declaredByIntegrationKey.id', $made->key->public_id)->assertJsonPath('liftedByIntegrationKey.id', $made->key->public_id)->assertJsonMissingPath('declaredBy');
         $this->callOperation('GET', '/api/v1/closures/'.$closure->public_id, headers: $unseeing)->assertStatus(200)
-            ->assertJsonMissingPath('declaredByIntegrationKeyId')->assertJsonMissingPath('liftedByIntegrationKeyId');
+            ->assertJsonPath('declaredByIntegrationKey.id', $made->key->public_id)->assertJsonPath('liftedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_closure_names_the_person(): void

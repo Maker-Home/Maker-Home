@@ -7,6 +7,7 @@ namespace App\Services\Places;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
@@ -71,7 +72,7 @@ final readonly class NamedPlaces
     {
         $tool = $this->tools->inUseForUpdate($toolId);
 
-        return $this->reached($caller, $permission, $tool, $field, 'There is no such tool.') ?? $tool ?? throw new \LogicException('A tool reached is there.');
+        return $this->reached($caller, $permission, $tool, $field) ?? $tool ?? throw new \LogicException('A tool reached is there.');
     }
 
     /**
@@ -87,7 +88,7 @@ final readonly class NamedPlaces
     {
         $area = $this->areas->inUseForUpdate($areaId);
 
-        return $this->reached($caller, $permission, $area, $field, 'There is no such area.') ?? $area ?? throw new \LogicException('An area reached is there.');
+        return $this->reached($caller, $permission, $area, $field) ?? $area ?? throw new \LogicException('An area reached is there.');
     }
 
     /**
@@ -111,9 +112,8 @@ final readonly class NamedPlaces
      * @param  Permission  $permission  The operation's permission.
      * @param  ?object  $record  The record found; null for none.
      * @param  string  $field  The field that named it.
-     * @param  string  $words  What the field's refusal says.
      */
-    private function reached(Caller $caller, Permission $permission, ?object $record, string $field, string $words): ?Refusal
+    private function reached(Caller $caller, Permission $permission, ?object $record, string $field): ?Refusal
     {
         $answer = $record === null ? null : $this->permissions->forRecord($caller, $permission, $record);
         if ($answer === true) {
@@ -123,6 +123,6 @@ final readonly class NamedPlaces
             return $answer;
         }
 
-        return new Refusal(RefusalCode::UnknownReference, $words.' Choose one from the list.', "{$field} names no record the caller may use here.", [$field => $words]);
+        return ResolveInputIds::unknown($field);
     }
 }

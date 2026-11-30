@@ -13,8 +13,10 @@ use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentVersions;
 use App\Services\Requirements\Requirements;
 use App\Support\Api\CursorPager;
+use App\Support\Api\InputRecords;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,6 +67,21 @@ final readonly class AgreementDocuments
     public function find(string $documentId): ?Document
     {
         return Document::query()->where('public_id', $documentId)->where('signing', true)->whereNull('retired_at')->first();
+    }
+
+    /**
+     * The agreement an input field named, as the step that resolves input ids found it: a document that must be
+     * signed and is not retired, or null for any other document.
+     *
+     * @param  InputRecords  $records  The records the input named.
+     * @param  string  $field  The field's full path.
+     */
+    public function named(InputRecords $records, string $field): ?Document
+    {
+        $named = $records->records[$field] ?? null;
+        $document = $named instanceof DocumentForAudience ? $named->document : $named;
+
+        return $document instanceof Document && $document->mustBeSigned() && $document->retired_at === null ? $document : null;
     }
 
     /**

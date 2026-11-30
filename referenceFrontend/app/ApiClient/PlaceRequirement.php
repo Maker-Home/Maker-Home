@@ -14,14 +14,14 @@ final readonly class PlaceRequirement
     /**
      * The fields, as the contract names them.
      *
-     * @param  CertificationSummary  $certification  The certification.
+     * @param  Reference  $certification  The certification.
      * @param  bool  $required  True where it is asked of everyone who comes in: every one a tool lists, one an area marks as required, and one from above. False for one attached to an area and not marked, which lets its holder come in.
-     * @param  AreaSummary|null  $area  The area above that marks it as required; null for the place's own.
+     * @param  Reference|null  $area  The area above that marks it as required; null for the place's own.
      */
     public function __construct(
-        public CertificationSummary $certification,
+        public Reference $certification,
         public bool $required,
-        public ?AreaSummary $area,
+        public ?Reference $area,
     ) {}
 
     /**
@@ -34,9 +34,9 @@ final readonly class PlaceRequirement
     public static function fromArray(array $data): self
     {
         return new self(
-            certification: CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
+            certification: Reference::fromArray(Decode::asObject(Decode::field($data, 'certification'))),
             required: Decode::asBool(Decode::field($data, 'required')),
-            area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
         );
     }
 

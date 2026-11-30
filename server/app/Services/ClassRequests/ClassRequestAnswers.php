@@ -8,8 +8,7 @@ use App\Enums\ClassRequests\ClassRequestStatus;
 use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestAnswer;
 use App\Http\Resources\ClassRequests\ClassSuggestion;
 use App\Http\Resources\ClassRequests\ClassSummary;
-use App\Http\Resources\Courses\CourseSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -60,8 +59,8 @@ final readonly class ClassRequestAnswers
 
             return new ClassRequestAnswer(
                 $request->publicId(),
-                $person instanceof Person ? PersonSummary::of($person) : null,
-                $course instanceof Course ? CourseSummary::of($course) : null,
+                $person instanceof Person ? Reference::of($person) : null,
+                $course instanceof Course ? Reference::ofAny($course) : null,
                 $request->suggested_name === null ? null : new ClassSuggestion($request->suggested_name, (string) $request->suggested_description),
                 $request->weekdayList(),
                 $request->timeOfDayList(),

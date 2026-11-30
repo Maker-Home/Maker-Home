@@ -142,7 +142,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::SystemRoleView, Permission::SystemRoleMineView], $this->person()));
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::SystemRoleView, Permission::SystemRoleMineView], $this->give($this->person(), $this->role())));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersDateOfBirthEdit, $person), 'A permission no relationship gives is not given by being one\'s own.');
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::PrivatePhoto, VisibilityClass::Money], $this->answers->visibleClasses($caller, $person->publicId()));
+        $this->assertSame([VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::PrivatePhoto, VisibilityClass::Money], $this->answers->visibleClasses($caller, $person->publicId()));
     }
 
     public function test_the_payer_reaches_the_account_of_each_person_of_the_household_and_not_their_profile(): void
@@ -155,7 +155,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, [Permission::MembersPersonView, Permission::MembersPersonMineView], $adult));
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::MembersPersonEdit, Permission::MembersPersonMineEdit], $adult));
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $this->person()));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $adult->publicId()));
+        $this->assertSame([VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $adult->publicId()));
     }
 
     public function test_another_adult_of_the_household_sees_the_account_and_does_nothing_on_another_record(): void
@@ -166,7 +166,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $payer));
         $this->assertTrue($this->answers->forRecord($caller, [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $household));
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::MembersPersonEdit, Permission::MembersPersonMineEdit], $payer));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $payer->publicId()));
+        $this->assertSame([VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($caller, $payer->publicId()));
     }
 
     public function test_a_payer_alone_in_a_household_manages_it_and_another_adult_of_a_fuller_one_does_not(): void
@@ -220,14 +220,14 @@ final class PermissionFunctionTest extends PermissionsTestCase
         });
 
         $this->assertNotTrue($this->answers->forRecord($this->callerOf($young), [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $payer));
-        $this->assertSame([VisibilityClass::Name], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()), 'A person under 18 on the account sees who is on it (D187).');
+        $this->assertSame([], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()), 'A person under 18 on the account sees who is on it (D187).');
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $household), 'They read the household, which names who is on it and who pays.');
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $young), 'Their own record is their own.');
 
         $this->travelTo($start->startOfDay()->addYear());
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $household));
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $payer));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
+        $this->assertSame([VisibilityClass::Account, VisibilityClass::Money], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
     }
 
     public function test_a_guardian_keeps_a_child_s_details_and_sees_no_account_and_the_reach_ends_on_the_eighteenth_birthday(): void
@@ -242,7 +242,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, [Permission::MembersPersonEdit, Permission::MembersPersonMineEdit], $minor));
         $this->assertTrue($this->answers->forRecord($caller, [Permission::MembersPersonView, Permission::MembersPersonMineView], $minor));
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $minor));
-        $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile], $this->answers->visibleClasses($caller, $minor->publicId()));
+        $this->assertSame([VisibilityClass::Profile], $this->answers->visibleClasses($caller, $minor->publicId()));
         $this->assertNotTrue($this->answers->forRecord($this->callerOf($minor), [Permission::MembersPersonEdit, Permission::MembersPersonMineEdit], $guardian));
 
         $this->travelTo($eighteenth);

@@ -6,8 +6,8 @@ namespace App\Services\Events;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Enums\Events\EventPlaceType;
-use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Calendar\AreaBusyTime;
+use App\Http\Resources\Reference;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
@@ -89,7 +89,7 @@ final readonly class AreaBusyTimes
                 throw new \LogicException('An area keeps a public id.');
             }
             $startsAt = new \DateTimeImmutable($row->starts_at);
-            $items[] = new AreaBusyTime(new AreaSummary($id, $area->name), $startsAt, new \DateTimeImmutable($row->ends_at), $this->days->dayOf($startsAt));
+            $items[] = new AreaBusyTime(Reference::byId($id, $area->name), $startsAt, new \DateTimeImmutable($row->ends_at), $this->days->dayOf($startsAt));
         }
 
         return $page->withItems($items);

@@ -24,7 +24,7 @@ final class QuotePriceWithLinkTokenTest extends PricingTestCase
     {
         $plan = $this->fixture->plan();
         [$member, $as] = $this->signedIn();
-        $code = $this->pricing->shareCode(forPersonId: $member->public_id);
+        $code = $this->pricing->shareCode(forPerson: $member);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code];
         $people = $this->app->make(PersonRecords::class);
         // The recovery part registers its own cases at boot; the test's stand-in, a case that is its person, takes their place.

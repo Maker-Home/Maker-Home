@@ -125,7 +125,7 @@
                                     <x-refusal :refusal="$noShowRefused" />
                                 @endif
                                 @if ($noShowWarning !== null)
-                                    <p class="mb-2">You missed {{ $noShowWarning->eventTitle }} on {{ $noShowMissedOn }}. Missing another can block you from registering.</p>
+                                    <p class="mb-2">You missed {{ $noShowWarning->event->name }} on {{ $noShowMissedOn }}. Missing another can block you from registering.</p>
                                     <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['eventRegistrationId' => $noShowWarning->registrationId]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
                                         @csrf
                                         @method('PUT')

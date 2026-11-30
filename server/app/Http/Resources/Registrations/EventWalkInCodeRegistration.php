@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -14,10 +16,10 @@ final readonly class EventWalkInCodeRegistration
 {
     /**
      * @param  PublicId  $id  The registration's id.
-     * @param  AttendeeSummary  $person  The person registered, as the roster names them.
+     * @param  Reference  $person  The person registered, as the roster names them.
      */
     public function __construct(
         public PublicId $id,
-        public AttendeeSummary $person,
+        #[References('person')] public Reference $person,
     ) {}
 }

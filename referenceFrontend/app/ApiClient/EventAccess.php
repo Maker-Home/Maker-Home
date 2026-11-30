@@ -14,7 +14,7 @@ final readonly class EventAccess
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<AreaSummary>  $areas  The areas whose readers it opens, by name, 25 at most.
+     * @param  list<Reference>  $areas  The areas whose readers it opens, by name, 25 at most.
      * @param  list<EventAccessTool>  $tools  The tools it opens, by name, 25 at most.
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds, 0 to 7,200.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds, 0 to 7,200.
@@ -40,7 +40,7 @@ final readonly class EventAccess
     public static function fromArray(array $data): self
     {
         return new self(
-            areas: array_map(static fn (mixed $item): AreaSummary => AreaSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
+            areas: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
             tools: array_map(static fn (mixed $item): EventAccessTool => EventAccessTool::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'tools'))),
             startsBeforeSeconds: Decode::asInt(Decode::field($data, 'startsBeforeSeconds')),
             endsAfterSeconds: Decode::asInt(Decode::field($data, 'endsAfterSeconds')),
@@ -57,7 +57,7 @@ final readonly class EventAccess
     public function toArray(): array
     {
         $fields = [];
-        $fields['areas'] = array_map(static fn (AreaSummary $item): array => $item->toArray(), $this->areas);
+        $fields['areas'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->areas);
         $fields['tools'] = array_map(static fn (EventAccessTool $item): array => $item->toArray(), $this->tools);
         $fields['startsBeforeSeconds'] = $this->startsBeforeSeconds;
         $fields['endsAfterSeconds'] = $this->endsAfterSeconds;

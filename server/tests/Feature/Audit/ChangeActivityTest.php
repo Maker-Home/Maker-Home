@@ -86,7 +86,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->assertCount($lines, (array) $this->changes($person, $as)->json('items'));
     }
 
-    public function test_who_made_a_change_is_named_by_their_id_alone_to_a_caller_who_may_not_see_their_name(): void
+    public function test_who_made_a_change_is_named_to_a_caller_who_may_see_no_class_of_theirs(): void
     {
         [$admin, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
@@ -112,8 +112,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         $response = $this->changes($person, $as)->assertStatus(200);
 
         $response->assertJsonPath('items.0.facts.byPersonId', $admin->public_id);
-        $this->assertArrayNotHasKey('by', (array) $response->json('items.0.facts'));
-        $this->assertStringNotContainsString($admin->display_name, (string) $response->getContent());
+        $response->assertJsonPath('items.0.facts.by', $admin->display_name);
     }
 
     public function test_a_keys_change_names_the_key(): void

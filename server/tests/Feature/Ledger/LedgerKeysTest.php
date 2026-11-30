@@ -44,13 +44,12 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
         }
     }
 
-    public function test_a_key_that_may_list_and_see_money_and_not_names_is_refused_naming_the_view_of_names(): void
+    public function test_a_key_that_may_list_and_see_money_and_not_people_is_given_the_lists(): void
     {
         $key = $this->key(['money.invoice.view', 'money.payment.view', 'money.account.view']);
 
         foreach (['/api/v1/invoices', '/api/v1/payments'] as $list) {
-            $this->callOperation('GET', $list, headers: $this->withKey($key['key']))->assertStatus(403)
-                ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
+            $this->callOperation('GET', $list, headers: $this->withKey($key['key']))->assertStatus(200);
         }
     }
 

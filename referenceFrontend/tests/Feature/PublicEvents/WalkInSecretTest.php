@@ -189,8 +189,8 @@ final class WalkInSecretTest extends PortalTestCase
     {
         return [
             'id' => A::id('registration'),
-            'etag' => '"rdf645ff6253e95168a266c70478a6bc2"', 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKeyId' => null,
+            'etag' => '"rdf645ff6253e95168a266c70478a6bc2"', 'event' => ['id' => A::id('event'), 'etag' => '"rd906088cc8ca4faef968ce9b559e01dc"', 'name' => 'Sample class'],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
             'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,

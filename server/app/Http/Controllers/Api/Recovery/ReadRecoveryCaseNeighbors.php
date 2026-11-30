@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Recovery;
 
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Recovery\ReadRecoveryCaseNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Ledger\PayerListSight;
 use App\Services\Lists\DayRanges;
@@ -56,7 +57,7 @@ final readonly class ReadRecoveryCaseNeighbors
      */
     public function __invoke(ReadRecoveryCaseNeighborsRequest $request, RecoveryCase $recoveryCaseId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->sight->refusal(Caller::of($request), $request->query->has('contacted') ? [VisibilityClass::Admin] : []);
         if ($refused !== null) {
             return $refused;
         }
@@ -77,6 +78,6 @@ final readonly class ReadRecoveryCaseNeighbors
      */
     private static function name(RecoveryCaseView $view): string
     {
-        return PersonSummary::of($view->payer)->name.', '.$view->words;
+        return Reference::of($view->payer)->name.', '.$view->words;
     }
 }

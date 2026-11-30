@@ -216,7 +216,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
 
         $this->assertNull($uploaded->json('uploadedBy'));
         $rows = (array) $this->callOperation('GET', '/api/v1/hardwareReleases?type=reader&limit=200', headers: $admin['headers'])->json('items');
-        $this->assertContains($key['id'], array_column($rows, 'uploadedByIntegrationKeyId'), 'A caller who may see keys is given the key that uploaded it.');
+        $this->assertContains($key['id'], array_column(array_column($rows, 'uploadedByIntegrationKey'), 'id'), 'A caller who may see keys is given the key that uploaded it.');
         $piece = $this->stored(Hardware::class)->where('public_id', $reader['id'])->sole();
         $this->assertNull($piece->release_ordered_by_person_id);
         $this->assertNotNull($piece->release_ordered_by_integration_key_id);

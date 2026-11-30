@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventAudience;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
 use App\Enums\InstructorApplications\InstructorApplicationStatus;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
@@ -348,7 +349,7 @@ final readonly class InstructorApplications
      */
     private static function unknownCourse(): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'That course is not offered. Choose another.', 'No course offered now has that id.', ['courseId' => 'No such course is offered.']);
+        return ResolveInputIds::unknown('courseId');
     }
 
     /**

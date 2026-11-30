@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Http\Resources\Memberships\Membership;
+use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipService;
-use App\Services\Memberships\PlanService;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Contract\FieldPresence;
 use App\Support\Refusal;
@@ -47,20 +48,18 @@ final readonly class AssignMembership
     /**
      * @param  Memberships  $memberships  Writes the membership.
      * @param  MembershipService  $views  Reads it back for the answer.
-     * @param  PersonRecords  $people  The person given it.
-     * @param  PlanService  $plans  The plan.
      * @param  PermissionAnswer  $permissions  Whether the caller may see the person given it.
      * @param  ActedByCaller  $actors  Who assigns it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a membership keeps the key yet.
+     * @param  PersonReads  $reads  Whether the caller may address the person given it.
      */
     public function __construct(
         private Memberships $memberships,
         private MembershipService $views,
-        private PersonRecords $people,
-        private PlanService $plans,
         private PermissionAnswer $permissions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
+        private PersonReads $reads,
     ) {}
 
     /**
@@ -92,15 +91,14 @@ final readonly class AssignMembership
                 return $pending;
             }
         }
-        $holder = $this->people->find($request->personId());
-        if ($holder !== null && ! $this->shown($holder, $caller)) {
-            $holder = null;
+        $named = InputRecords::of($request);
+        $holder = $named->one('personId', Person::class);
+        if ($holder === null || ! $this->shown($holder, $caller)) {
+            return ResolveInputIds::unknown('personId');
         }
-        $plan = $this->plans->find($request->planId());
-        if ($holder === null || $plan === null) {
-            $fields = array_filter(['personId' => $holder === null ? 'No such person.' : null, 'planId' => $plan === null ? 'No such plan.' : null]);
-
-            return new Refusal(RefusalCode::UnknownReference, 'That person or plan was not found.', 'personId or planId names no record; fields says which.', $fields);
+        $plan = $named->one('planId', Plan::class);
+        if ($plan === null) {
+            return ResolveInputIds::unknown('planId');
         }
         $membership = $request->withoutCharge()
             ? $this->memberships->assign($holder, $plan, $request->reason() ?? throw new \LogicException('A sponsored membership\'s input holds its reason.'), $request->endsOn(), $by)
@@ -113,14 +111,18 @@ final readonly class AssignMembership
     }
 
     /**
-     * Whether the caller may be given a membership of the person: they see every class of the person that
-     * a membership's answer needs, as the step for records asks it of `readMembership` and `endMembership`.
+     * Whether the caller may be given a membership of the person: they may address the person (PRM-15), and see
+     * every class of the person that a membership's answer needs, as the step for records asks it of
+     * `readMembership` and `endMembership`.
      *
      * @param  Person  $holder  The person given it.
      * @param  Caller  $caller  Who is calling.
      */
     private function shown(Person $holder, Caller $caller): bool
     {
+        if (! $this->reads->reaches($caller, $holder)) {
+            return false;
+        }
         $seen = $this->permissions->visibleClasses($caller, $holder->publicId());
 
         $values = static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes);

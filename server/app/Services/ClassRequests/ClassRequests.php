@@ -15,6 +15,7 @@ use App\Enums\ClassRequests\ClassRequestsFrom;
 use App\Enums\ClassRequests\TimeOfDay;
 use App\Enums\ClassRequests\Weekday;
 use App\Enums\Events\EventAudience;
+use App\Http\Middleware\ResolveInputIds;
 use App\Jobs\ClassRequests\SendClassRequestNotice;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
@@ -462,7 +463,7 @@ final readonly class ClassRequests
      */
     private static function unknownCourse(): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'That course is not offered. Choose another, or suggest a class.', 'No course offered now has that id.', ['courseId' => 'No such course is offered.']);
+        return ResolveInputIds::unknown('courseId');
     }
 
     /**

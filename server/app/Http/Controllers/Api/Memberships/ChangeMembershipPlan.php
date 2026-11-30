@@ -8,16 +8,17 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
-use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Memberships\ChangeMembershipPlanRequest;
 use App\Http\Resources\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\MembershipPlans;
-use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
@@ -56,7 +57,6 @@ final readonly class ChangeMembershipPlan
     private const string OPERATION_ID = 'changeMembershipPlan';
 
     /**
-     * @param  PlanService  $plans  The plan named.
      * @param  MembershipPlanChanges  $changes  Makes the change.
      * @param  MembershipPlans  $views  Reads it back for the answer.
      * @param  PermissionAnswer  $permissions  Whether the caller may choose any plan, make a move down, and charge for another.
@@ -65,7 +65,6 @@ final readonly class ChangeMembershipPlan
      * @param  ReauthenticationVerifier  $reauthentications  Whether a recent reauthentication was given, for a refund to the caller's own payment method.
      */
     public function __construct(
-        private PlanService $plans,
         private MembershipPlanChanges $changes,
         private MembershipPlans $views,
         private PermissionAnswer $permissions,
@@ -109,9 +108,9 @@ final readonly class ChangeMembershipPlan
         if ($pending !== null) {
             return $pending;
         }
-        $plan = $this->plans->find($request->planId());
+        $plan = InputRecords::of($request)->one('planId', Plan::class);
         if ($plan === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'That plan is not offered.', 'planId names no plan.', ['planId' => 'No such plan.']);
+            return ResolveInputIds::unknown('planId');
         }
         $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipCreate) === true;
         $mayMoveDown = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangeCreate);

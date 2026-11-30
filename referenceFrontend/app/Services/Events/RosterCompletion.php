@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CertificationSummary;
+use App\ApiClient\Reference;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
@@ -69,7 +69,7 @@ final readonly class RosterCompletion
             'name' => $registrant instanceof ShownRefusal ? null : $registrant->person->name,
             'readRefused' => $readRefused,
             'certifications' => $certifications,
-            'ticked' => array_map(static fn (CertificationSummary $certification): string => $certification->id, $certifications),
+            'ticked' => array_map(static fn (Reference $certification): string => $certification->id, $certifications),
             'field' => RosterActions::CERTIFICATIONS,
             'action' => $action,
             'back' => $back,

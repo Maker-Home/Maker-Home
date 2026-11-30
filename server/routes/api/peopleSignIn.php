@@ -26,7 +26,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/changeSignInAddress', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('system.globalAdmin'),
+    CheckPermission::byPath(addressesPerson: []), AlsoAsks::using('system.globalAdmin'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

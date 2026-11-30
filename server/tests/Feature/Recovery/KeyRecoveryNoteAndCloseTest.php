@@ -42,12 +42,12 @@ final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->note($case, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('writtenBy', null)->assertJsonPath('writtenByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('writtenBy', null)->assertJsonPath('writtenByIntegrationKey.id', $made->key->public_id);
         $second = $this->note($case, $headers)->assertStatus(201);
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'/notes', headers: KeysAlone::headers($blind))->assertStatus(200)
-            ->assertJsonPath('items.0.id', $first->json('id'))->assertJsonMissingPath('items.0.writtenByIntegrationKeyId');
+            ->assertJsonPath('items.0.id', $first->json('id'))->assertJsonPath('items.0.writtenByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'/notes', headers: $headers)->assertStatus(200)
-            ->assertJsonPath('items.0.writtenByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('items.0.writtenByIntegrationKey.id', $made->key->public_id);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $note = $this->stored(RecoveryCaseNote::class)->where('recovery_case_id', $case->id)->sole();
@@ -84,7 +84,7 @@ final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
         $this->close($case, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(RecoveryCaseNote::class)->where('recovery_case_id', $case->id)->count(), 'Nothing is written.');
         $this->assertSame(0, $this->stored(RecoveryClosure::class)->where('recovery_case_id', $case->id)->count(), 'Nothing is closed.');
-        $this->note($case, [...$as, 'Idempotency-Key' => 'note-'.bin2hex(random_bytes(8))])->assertStatus(201)->assertJsonPath('writtenBy.id', $admin->public_id)->assertJsonMissingPath('writtenByIntegrationKeyId');
+        $this->note($case, [...$as, 'Idempotency-Key' => 'note-'.bin2hex(random_bytes(8))])->assertStatus(201)->assertJsonPath('writtenBy.id', $admin->public_id)->assertJsonPath('writtenByIntegrationKey', null);
         $this->close($case, $as)->assertStatus(200);
 
         $note = $this->stored(RecoveryCaseNote::class)->where('recovery_case_id', $case->id)->sole();

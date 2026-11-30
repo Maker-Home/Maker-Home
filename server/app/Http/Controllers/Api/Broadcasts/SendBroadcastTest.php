@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Api\Broadcasts;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Broadcasts\SendBroadcastTestRequest;
 use App\Models\Broadcasts\Broadcast;
+use App\Models\People\Person;
 use App\Services\Broadcasts\BroadcastTests;
 use App\Services\Notifications\TestRecipients;
 use App\Support\Api\Caller;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -48,7 +50,7 @@ final readonly class SendBroadcastTest
      */
     public function __invoke(SendBroadcastTestRequest $request, Broadcast $broadcastId): ?Refusal
     {
-        $to = $this->recipients->of(Caller::of($request), $request->toPersonId(), Permission::MessagesBroadcastSend);
+        $to = $this->recipients->of(Caller::of($request), InputRecords::of($request)->one('toPersonId', Person::class), Permission::MessagesBroadcastSend);
         if ($to instanceof Refusal) {
             return $to;
         }

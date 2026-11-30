@@ -7,7 +7,6 @@ namespace Tests\Feature\Imports;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Support\Integrations\InstalledPlugin;
@@ -34,7 +33,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $hidden = $this->linked($source, 'h1');
         $this->permissions->reach($adminId, $hidden->public_id);
         $hiding = new HidingPermissionAnswer($this->permissions);
-        $hiding->hide($hidden->publicId(), VisibilityClass::Name);
+        $hiding->hide($hidden->publicId());
         $this->app->instance(PermissionAnswer::class, $hiding);
         $unknown = $this->ids->next()->value;
         $calls = [
@@ -60,7 +59,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'h1')->sole()->end_type, 'The link still holds.');
     }
 
-    public function test_a_run_names_the_person_it_refreshed_and_who_started_it_only_to_a_caller_who_may_see_their_names(): void
+    public function test_a_run_names_the_person_it_refreshed_and_who_started_it_to_a_reader_of_runs_who_may_not_see_either_person(): void
     {
         $source = $this->source();
         [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
@@ -71,16 +70,17 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $this->permissions->reach($adminId, $refreshed->public_id);
         $runId = (string) $this->callOperation('POST', '/api/v1/people/'.$refreshed->public_id.'/importRefreshes', null, $as)->assertStatus(202)->json('id');
         $hiding = new HidingPermissionAnswer($this->permissions);
-        $hiding->hide($refreshed->publicId(), VisibilityClass::Name);
-        $hiding->hide($adminId, VisibilityClass::Name);
+        $hiding->hide($refreshed->publicId());
+        $hiding->hide($adminId);
         $this->app->instance(PermissionAnswer::class, $hiding);
 
         $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $reader)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value, headers: $reader)->assertStatus(200);
 
-        $this->assertSame([null, null], [$read->json('personId'), $read->json('startedByPersonId')], 'Neither person is named to a caller who may not see their names.');
+        $named = [$refreshed->public_id, $adminId->value];
+        $this->assertSame($named, [$read->json('personId'), $read->json('startedByPersonId')], 'A run is read by its own permission: the people it mentions are named, whoever the reader may see.');
         $run = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $runId))[0];
-        $this->assertSame([null, null], [$run['personId'], $run['startedByPersonId']]);
+        $this->assertSame($named, [$run['personId'], $run['startedByPersonId']]);
     }
 
     /**

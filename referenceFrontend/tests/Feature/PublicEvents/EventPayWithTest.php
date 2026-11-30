@@ -367,7 +367,7 @@ final class EventPayWithTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->scriptEvent($names, ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null), 'yours' => self::yours(true)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
-            'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'pluginName' => 'samplePayments', 'type' => 'card',
+            'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'plugin' => ['id' => 'samplePayments', 'etag' => '"r09d061d5849c65cbc3be16211ac9afa2"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false,
         ]]));
         $money = C::money(16000);
@@ -526,7 +526,7 @@ final class EventPayWithTest extends CheckoutTestCase
     {
         return [
             'id' => $id,
-            'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'eventId' => $eventId, 'eventTitle' => $title, 'quantity' => 1, 'state' => 'offered',
+            'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $eventId, 'etag' => '"r1592598962cfd0716e7dd3a229875a73"', 'name' => $title], 'quantity' => 1, 'state' => 'offered',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'position' => 1,
             'offerExpiresAt' => CarbonImmutable::now('UTC')->addMinutes(30)->format(C::MOMENT), 'offerShared' => false, 'createdAt' => A::MOMENT,
         ];

@@ -733,7 +733,7 @@ final readonly class ImportRuns
         }
 
         $starters = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?string => $run->startedByPerson, $runs), static fn (?string $id): bool => $id !== null));
-        $starterKeys = $this->keys->publicIdsOf(array_map(static fn (ImportRunRecord $run): ?int => $run->startedByIntegrationKey, $runs));
+        $starterKeys = $this->keys->referencesOf(array_map(static fn (ImportRunRecord $run): ?int => $run->startedByIntegrationKey, $runs));
         $keptFor = $this->people->keptFor(array_values(array_unique([...array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())), ...$starters])));
 
         $views = [];

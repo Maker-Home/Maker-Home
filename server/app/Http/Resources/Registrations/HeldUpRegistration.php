@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -17,14 +19,12 @@ final readonly class HeldUpRegistration
 {
     /**
      * @param  PublicId  $id  The later registration's id.
-     * @param  PublicId  $eventId  Its event.
-     * @param  string  $eventTitle  Its event's title.
+     * @param  Reference  $event  Its event.
      * @param  string  $startsOn  The day its event's first meeting starts, where the organization is.
      */
     public function __construct(
         public PublicId $id,
-        public PublicId $eventId,
-        public string $eventTitle,
+        #[References('event')] public Reference $event,
         #[Format(StringFormat::Date)] public string $startsOn,
     ) {}
 }

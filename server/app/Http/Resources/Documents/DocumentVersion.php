@@ -7,7 +7,9 @@ namespace App\Http\Resources\Documents;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Documents\DocumentBodyFormat;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -39,9 +41,9 @@ final readonly class DocumentVersion
      * @param  ?PublicId  $madeByPersonId  The person who made it; null where an integration key or the system did.
      *                                     Given only to a caller who reads every document, since a version of an
      *                                     agreement is read by anyone.
-     * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a
-     *                                             person or the system did. Given only to a caller who may see
-     *                                             integration keys.
+     * @param  ?Reference  $madeByIntegrationKey  The integration key that made it, where a key did; null where a
+     *                                            person or the system did. Given only to a caller who may see
+     *                                            integration keys.
      * @param  ?string  $signAgainBy  The day by which everyone who signed an earlier version of the document must
      *                                sign this one. From that day, in the organization's time zone, a signature of
      *                                an earlier version no longer counts. Null where earlier signatures still count.
@@ -57,7 +59,7 @@ final readonly class DocumentVersion
         public ?DocumentVersionPdf $pdf,
         public array $files,
         #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentEdit)] public ?PublicId $madeByPersonId,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId,
+        #[References('integrationKey')] public ?Reference $madeByIntegrationKey,
         #[Format(StringFormat::Date)] public ?string $signAgainBy,
         public \DateTimeInterface $createdAt,
     ) {}

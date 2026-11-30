@@ -61,7 +61,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $id = A::id('front');
         $piece = $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
         $this->api->fallback('GET', '/api/v1/hardware/'.$id, 200, $piece);
-        $done = ['unlock' => ['endsAt' => $this->at('+90 minutes'), 'startedAt' => $this->at('+0 minutes'), 'startedBy' => null, 'startedByIntegrationKeyId' => null], 'unlockedUntil' => $this->at('+90 minutes')] + $piece;
+        $done = ['unlock' => ['endsAt' => $this->at('+90 minutes'), 'startedAt' => $this->at('+0 minutes'), 'startedBy' => null, 'startedByIntegrationKey' => null], 'unlockedUntil' => $this->at('+90 minutes')] + $piece;
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $done, '/admin/hardware/unlock?hardwareId='.$id, 'POST', '/admin/hardware/unlock', ['hardwareId' => $id, 'fixed' => $id, 'hours' => '1', 'minutes' => '30', 'etag' => [$id => $piece['etag']]], 'unlockHardware', ['hardwareId' => $id]);
 
@@ -77,7 +77,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $piece = [
             'etag' => '"r8334916245132121a4925fce716e11e1"',
-            'unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => ['id' => A::id('sam'), 'etag' => '"r1"', 'name' => 'Sam Rivera'], 'startedByIntegrationKeyId' => null],
+            'unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => ['id' => A::id('sam'), 'etag' => '"r1"', 'name' => 'Sam Rivera'], 'startedByIntegrationKey' => null],
             'unlockedUntil' => $this->at('+1 hour'),
             'settings' => new \stdClass, 'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'address' => 'http://192.0.2.1:8437/hook', 'lastDeliveredAt' => null],
         ] + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
@@ -87,7 +87,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $page->assertSee('by Sam Rivera')->assertSee('http://192.0.2.1:8437/hook')->assertSee('Nothing delivered yet');
         $page->assertSee('href="http://localhost/admin/hardware/unlock?hardwareId='.A::id('front').'"', false);
         $page->assertSee('data-testid="lockHardware"', false);
-        $this->api->answer('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'title' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));
+        $this->api->answer('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'name' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));
         $this->from('/admin/hardware/'.A::id('front'))->delete('/admin/hardware/'.A::id('front').'/unlock', ['etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"'])
             ->assertRedirect('/admin/hardware/'.A::id('front'))->assertSessionHas(AdminFeedback::DONE, 'Front reader is locked. Laser basics still keeps it unlocked.');
     }
@@ -95,7 +95,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
     public function test_without_the_permissions_unlock_and_lock_are_drawn_disabled(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
-        $piece = ['unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => null, 'startedByIntegrationKeyId' => null], 'unlockedUntil' => $this->at('+1 hour')]
+        $piece = ['unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => null, 'startedByIntegrationKey' => null], 'unlockedUntil' => $this->at('+1 hour')]
             + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
 
         $page = $this->pageOf($piece);

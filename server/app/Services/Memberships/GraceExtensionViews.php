@@ -49,7 +49,7 @@ final readonly class GraceExtensionViews
         }
         $personKeys = array_values(array_unique(array_filter(array_map(static fn (GraceExtension $row): ?int => $row->extended_by_person_id, $rows), static fn (?int $key): bool => $key !== null)));
         $people = $personKeys === [] ? [] : Person::query()->whereKey($personKeys)->get()->keyBy('id')->all();
-        $keys = $this->keys->publicIdsOf(array_values(array_map(static fn (GraceExtension $row): ?int => $row->extended_by_integration_key_id, $rows)));
+        $keys = $this->keys->referencesOf(array_values(array_map(static fn (GraceExtension $row): ?int => $row->extended_by_integration_key_id, $rows)));
         $views = [];
         foreach ($inForce as $membershipKey => $rowKey) {
             $row = $rows[$rowKey] ?? null;

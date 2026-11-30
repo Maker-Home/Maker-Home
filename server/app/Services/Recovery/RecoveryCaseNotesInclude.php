@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * A case's notes as an include of its read (docs/design.md API-25, R577, PAY-26): the first page of the
  * list of the notes admins wrote on it, newest first, 25 to a page, which listRecoveryCaseNotes goes on
  * from. Both build their page here, so a page and its cursor are the same wherever they are read. A
- * note's writer is named only to a caller who may see their name.
+ * note's writer is named only to a caller signed in or an integration key.
  */
 final readonly class RecoveryCaseNotesInclude implements RecordInclude
 {

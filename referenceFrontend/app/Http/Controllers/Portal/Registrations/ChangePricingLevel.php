@@ -94,7 +94,7 @@ final readonly class ChangePricingLevel
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeEventRegistrationPricingLevel', self::FORM, $formPage, ['eventRegistrationId' => $eventRegistrationId]);
         }
-        [$route, $parameters] = $place->back($changed->registration->eventId);
+        [$route, $parameters] = $place->back($changed->registration->event->id);
         $backTo = $this->urls->route($route, $parameters, false);
         if ($changed->charge !== null) {
             $outcome = $this->charges->settle($changed->charge);
@@ -112,7 +112,7 @@ final readonly class ChangePricingLevel
         if ($place->paidByCode()) {
             $this->payments->keep($started->purchase->id, $started->secret);
 
-            return $this->outcome->to($this->urls->route('portal.registrations.optionCode', ['purchaseId' => $started->purchase->id, OptionChangePlace::FIELD => $place->value, OptionChangePlace::EVENT => $changed->registration->eventId], false));
+            return $this->outcome->to($this->urls->route('portal.registrations.optionCode', ['purchaseId' => $started->purchase->id, OptionChangePlace::FIELD => $place->value, OptionChangePlace::EVENT => $changed->registration->event->id], false));
         }
         $checkout = $this->checkouts->start($this->api, $request, new KeptPurchase($started->purchase->id, $started->secret, true), AmountShown::answered($started->purchase->amountDue), $started->purchase, $backTo, self::BACK_LABEL, $key.'-checkout');
 

@@ -35,8 +35,8 @@ use Psr\Clock\ClockInterface;
  *
  * A document holds the person's two names and, where recorded, the email address and the phone number
  * messages go to: the name class and the contact class, recorded facts all, and nothing else of the
- * person. A merged person has none. The ask is made only for a caller who may list people and see
- * everyone's name, and matches the legal name, the email address and the phone number only for a caller
+ * person. A merged person has none. The ask is made only for a caller who may list people and holds
+ * the permission to view people, and matches the legal name, the email address and the phone number only for a caller
  * who sees everyone's contact details, as the list of people searches the legal name and the email
  * address only for them; the two names weigh alike (MEM-13). A line says the display name, and the legal
  * name in brackets beside it where it differs and the caller may search it. The lines are the final
@@ -180,7 +180,7 @@ final readonly class PeopleSearchSource implements SearchSource
 
     /**
      * The display name, and the legal name, the email address and the phone number for a caller who sees
-     * everyone's, for a caller who may list people and see everyone's name; null for anyone else.
+     * everyone's, for a caller who may list people and holds the permission to view people; null for anyone else.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words.

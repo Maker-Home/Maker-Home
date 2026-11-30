@@ -9,10 +9,11 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\LegacySubscriptions\LegacySubscriptionDifferenceType;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -27,7 +28,7 @@ final readonly class LegacySubscriptionDifference implements PersonRecordAnswer
     /**
      * @param  LegacySubscriptionDifferenceType  $type  How they differ.
      * @param  ?PublicId  $legacySubscriptionId  The subscription on record; null where none has the payment company's id.
-     * @param  ?PersonSummary  $person  The person it pays for; null where no subscription on record has the payment company's id.
+     * @param  ?Reference  $person  The person it pays for; null where no subscription on record has the payment company's id.
      * @param  ?string  $companyReference  The payment company's own id for the subscription; null where the record has none.
      * @param  ?string  $payerEmail  The payer's email address: the record's, or else the one the payment company gave with its newest payment; null where neither is known.
      * @param  ?Money  $amountHere  The amount on record, as last seen; null where none is known or none is on record.
@@ -41,7 +42,7 @@ final readonly class LegacySubscriptionDifference implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LegacySubscriptionDifferenceType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $legacySubscriptionId,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PersonSummary $person,
+        #[AlwaysPresent] #[References('person')] public ?Reference $person,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $companyReference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $payerEmail,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?Money $amountHere,

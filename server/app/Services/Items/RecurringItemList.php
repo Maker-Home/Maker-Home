@@ -6,7 +6,6 @@ namespace App\Services\Items;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Items\RecurringItem;
 use App\Services\People\PersonListSight;
@@ -31,19 +30,19 @@ use Illuminate\Database\Eloquent\Model;
  * a row out of a page where the caller may not be given that holder (SEC-10). A filter is therefore taken only
  * from a caller who sees the account of everyone, as the list of people refuses a filter on a field the caller
  * may not see: a page's size would otherwise tell how many holdings the filter keeps that the caller is not
- * given. A holding's place is given only to a caller who sees the account and the name of everyone, filtered
+ * given. A holding's place is given only to a caller who sees the account of everyone and holds the permission to view people, filtered
  * or not, since its place, its total and its neighbors' names would otherwise tell what the rows leave out.
  * Any other caller is refused, naming the permission that would show the first class they do not see for
  * everyone, and the refusal is counted as a security event once the operation's transaction has ended. An
- * item a filter names that is not on file is refused, after the sight.
+ * item a filter names that is not on file keeps no holding, as any filter by id only narrows the list (API-5).
  */
 final readonly class RecurringItemList
 {
     /** What a filter of the list asks the caller to see of everyone. */
     private const array FILTERED = [VisibilityClass::Account];
 
-    /** What a holding's place asks the caller to see of everyone: every holder's account, and their name. */
-    private const array PLACED = [VisibilityClass::Account, VisibilityClass::Name];
+    /** What a holding's place asks the caller to see of everyone: every holder's account. */
+    private const array PLACED = [VisibilityClass::Account];
 
     /**
      * @param  RecurringItemReader  $reader  The holdings' query.
@@ -72,8 +71,7 @@ final readonly class RecurringItemList
      * @param  PageRequest  $page  The page.
      * @return Page<RecurringItem>|Refusal A refusal: `permissionMissing` for a filter from a caller who does not
      *                                     see every holder's account, or `secondFactorNeeded` where only their
-     *                                     roles would let them and those powers are not live; `unknownReference`
-     *                                     naming `itemId` for an item not on file; `malformed` for a cursor this
+     *                                     roles would let them and those powers are not live; `malformed` for a cursor this
      *                                     list did not give.
      */
     public function page(RecurringItemListFilters $filters, Caller $caller, PageRequest $page): Page|Refusal
@@ -95,9 +93,9 @@ final readonly class RecurringItemList
      * @param  Caller  $caller  Who is asking.
      * @param  RecurringItem  $holding  The holding.
      * @return Neighbors<RecurringItem>|Refusal A refusal: `permissionMissing` for a caller who does not see the
-     *                                          account and the name of every holder, or `secondFactorNeeded`
+     *                                          account of every holder or the permission to view people, or `secondFactorNeeded`
      *                                          where only their roles would let them and those powers are not
-     *                                          live; `unknownReference` naming `itemId` for an item not on file.
+     *                                          live.
      */
     public function neighbors(RecurringItemListFilters $filters, Caller $caller, RecurringItem $holding): Neighbors|Refusal
     {
@@ -134,11 +132,8 @@ final readonly class RecurringItemList
         }
         $itemKey = null;
         if ($filters->itemId !== null) {
-            $item = $this->items->find($filters->itemId);
-            if ($item === null) {
-                return new Refusal(RefusalCode::UnknownReference, 'That service was not found.', 'itemId names no service.', ['itemId' => 'No such service.']);
-            }
-            $itemKey = $item->id;
+            // A filter by id only narrows the list: an item of none keeps no holding, as no row has the key 0.
+            $itemKey = $this->items->find($filters->itemId)->id ?? 0;
         }
 
         return new RecurringItemFilter(

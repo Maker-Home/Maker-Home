@@ -122,7 +122,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     {
         $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [
             'id' => $this->entryId,
-            'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'offered', 'position' => 1,
+            'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'event' => ['id' => $this->eventId, 'etag' => '"rd0e1bf7d0f605637a8f41a45468e17fb"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'offered', 'position' => 1,
             'offerExpiresAt' => CarbonImmutable::now('UTC')->addMinutes(30)->format(C::MOMENT), 'offerShared' => false, 'createdAt' => A::MOMENT,
         ]);
         $this->scriptEvent($names, $prices);

@@ -45,7 +45,7 @@ final readonly class ShowOwnPhoto
     public function __invoke(): Response
     {
         $token = $this->person->token();
-        $file = $token instanceof CurrentToken && $token->hasPhoto ? $this->api->readPersonPhoto($token->personId) : null;
+        $file = $token instanceof CurrentToken && $token->hasPhoto ? $this->api->readPersonPhoto($token->person->id) : null;
         $type = $file instanceof FileAnswer ? PictureData::typeOf($file) : null;
         if (! $file instanceof FileAnswer || $type === null) {
             return new Response('', 404, ['Cache-Control' => self::NOT_KEPT, 'X-Content-Type-Options' => 'nosniff']);

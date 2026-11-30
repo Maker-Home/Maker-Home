@@ -57,12 +57,12 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
         $headers = KeysAlone::headers($made);
 
         $ordered = $this->order($payer, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($ordered->json(), $this->order($payer, $headers)->assertStatus(201)->json(), 'The repeat answers the first.');
         $orderId = (string) $ordered->json('id');
         $confirming = KeysAlone::headers($made);
         $confirmed = $this->confirm($orderId, $confirming)->assertStatus(201)->assertJsonPath('state', 'confirmed')
-            ->assertJsonPath('confirmedByPersonId', null)->assertJsonPath('confirmedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('confirmedByPersonId', null)->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
         $this->assertSame($confirmed->json(), $this->confirm($orderId, $confirming)->assertStatus(201)->json(), 'The repeat answers the first.');
         $this->confirm($orderId, KeysAlone::headers($made))->assertStatus(201);
 
@@ -78,7 +78,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'credit_payouts', $payout->id, 'confirmed', $someone->id);
         [, $unseeing] = $this->signedIn(self::PAYS_OUT);
         $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$orderId, headers: $unseeing)->assertStatus(200)
-            ->assertJsonPath('orderedByPersonId', null)->assertJsonMissingPath('orderedByIntegrationKeyId')->assertJsonMissingPath('confirmedByIntegrationKeyId');
+            ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
         $listed = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', headers: $headers)->assertStatus(200);
         $this->assertSame([$orderId], array_map(static fn (array $item): mixed => $item['id'], (array) $listed->json('items')), 'A key\'s order is listed.');
     }

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Closures;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Closures\ClosureState;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -27,12 +26,12 @@ final readonly class Closure
      * @param  string  $reason  Why.
      * @param  PublicId  $announcementId  The announcement posted with it (readAnnouncement).
      * @param  ClosureState  $state  Where it stands, worked out now.
-     * @param  ?PersonSummary  $declaredBy  Who declared it; left out to a caller who may not see their name, and where a key declared it.
-     * @param  ?PublicId  $declaredByIntegrationKeyId  The integration key that declared it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $declaredBy  Who declared it; left out to a caller not signed in, and where a key declared it.
+     * @param  ?Reference  $declaredByIntegrationKey  The integration key that declared it, where a key did; null otherwise.
      * @param  \DateTimeInterface  $createdAt  When it was declared.
      * @param  ?\DateTimeInterface  $liftedAt  When it was lifted; left out while it is not.
-     * @param  ?PersonSummary  $liftedBy  Who lifted it; left out while it is not lifted, and to a caller who may not see their name.
-     * @param  ?PublicId  $liftedByIntegrationKeyId  The integration key that lifted it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $liftedBy  Who lifted it; left out while it is not lifted, and to a caller not signed in.
+     * @param  ?Reference  $liftedByIntegrationKey  The integration key that lifted it, where a key did; null otherwise.
      * @param  ?PublicId  $reopeningAnnouncementId  The reopening announcement, posted when it was lifted; left out while it is not lifted.
      */
     public function __construct(
@@ -42,12 +41,12 @@ final readonly class Closure
         public string $reason,
         public PublicId $announcementId,
         #[Derived] public ClosureState $state,
-        #[MayBeLeftOut] public ?PersonSummary $declaredBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $declaredByIntegrationKeyId,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $declaredBy,
+        #[References('integrationKey')] public ?Reference $declaredByIntegrationKey,
         public \DateTimeInterface $createdAt,
         #[MayBeLeftOut] public ?\DateTimeInterface $liftedAt = null,
-        #[MayBeLeftOut] public ?PersonSummary $liftedBy = null,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $liftedByIntegrationKeyId = null,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $liftedBy = null,
+        #[References('integrationKey')] public ?Reference $liftedByIntegrationKey = null,
         #[MayBeLeftOut] public ?PublicId $reopeningAnnouncementId = null,
     ) {}
 }

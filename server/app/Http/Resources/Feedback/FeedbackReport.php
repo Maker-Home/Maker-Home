@@ -6,8 +6,9 @@ namespace App\Http\Resources\Feedback;
 
 use App\Enums\Feedback\FeedbackStatus;
 use App\Enums\Feedback\FeedbackType;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -24,7 +25,7 @@ final readonly class FeedbackReport
      * @param  FeedbackType  $type  What the person picked.
      * @param  FeedbackStatus  $status  New, or how it was closed. Worked out from how it was closed.
      * @param  string  $message  What the person typed.
-     * @param  ?PersonSummary  $sender  Who sent it, given to every caller who may read the report.
+     * @param  ?Reference  $sender  Who sent it, given to every caller who may read the report.
      * @param  \DateTimeInterface  $receivedAt  When it arrived.
      * @param  ?string  $release  The commit the server ran when it arrived; null where it could not be read.
      * @param  string  $url  The address of the page it was sent from.
@@ -47,7 +48,7 @@ final readonly class FeedbackReport
         public FeedbackType $type,
         public FeedbackStatus $status,
         public string $message,
-        #[MayBeLeftOut] public ?PersonSummary $sender,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $sender,
         public \DateTimeInterface $receivedAt,
         public ?string $release,
         public string $url,

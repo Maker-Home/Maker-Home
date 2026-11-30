@@ -16,15 +16,15 @@ final readonly class RecoveryCaseHold
      *
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $heldAt  When.
-     * @param  PersonSummary|null  $heldBy  The admin who holds it; null where the caller may not see their name, and where a key holds it.
-     * @param  string|null  $heldByIntegrationKeyId  The integration key that holds it, where a key does; null where a person does. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $heldBy  The admin who holds it; null to a caller not signed in, and where a key holds it.
+     * @param  Reference|null  $heldByIntegrationKey  The integration key that holds it, where a key does; null where a person does.
      * @param  string|null  $expectedPaymentOn  The day the payer promised to pay by, in the organization's time zone; null for a hold with no day.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $heldAt,
-        public ?PersonSummary $heldBy,
-        public ?string $heldByIntegrationKeyId,
+        public ?Reference $heldBy,
+        public ?Reference $heldByIntegrationKey,
         public ?string $expectedPaymentOn,
     ) {}
 
@@ -40,8 +40,8 @@ final readonly class RecoveryCaseHold
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             heldAt: Decode::asMoment(Decode::field($data, 'heldAt')),
-            heldBy: (Decode::field($data, 'heldBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'heldBy'))),
-            heldByIntegrationKeyId: ($data['heldByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['heldByIntegrationKeyId'] ?? null),
+            heldBy: (Decode::field($data, 'heldBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'heldBy'))),
+            heldByIntegrationKey: ($data['heldByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['heldByIntegrationKey'] ?? null)),
             expectedPaymentOn: (Decode::field($data, 'expectedPaymentOn')) === null ? null : Decode::asString(Decode::field($data, 'expectedPaymentOn')),
         );
     }
@@ -57,7 +57,7 @@ final readonly class RecoveryCaseHold
         $fields['reason'] = $this->reason;
         $fields['heldAt'] = Decode::moment($this->heldAt);
         $fields['heldBy'] = $this->heldBy === null ? null : $this->heldBy->toArray();
-        $fields['heldByIntegrationKeyId'] = $this->heldByIntegrationKeyId;
+        $fields['heldByIntegrationKey'] = $this->heldByIntegrationKey === null ? null : $this->heldByIntegrationKey->toArray();
         $fields['expectedPaymentOn'] = $this->expectedPaymentOn;
 
         return $fields;

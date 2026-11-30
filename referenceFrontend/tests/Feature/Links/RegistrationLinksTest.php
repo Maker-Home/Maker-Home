@@ -241,7 +241,7 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         $this->holdToken('manageRegistration');
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
-        $later = ['id' => A::id('router'), 'etag' => '"r704b8c77c8e5ecf51f3b58dbc1ad4a00"', 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')];
+        $later = ['id' => A::id('router'), 'etag' => '"r704b8c77c8e5ecf51f3b58dbc1ad4a00"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"r7808758dfc40619eab496fdfb7fce0dd"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d')];
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
         $this->scriptEvent();
 
@@ -423,8 +423,8 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         return [
             'id' => $this->registrationId,
-            'etag' => '"re76e320c83437fd074607c89ea4fd5c2"', 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
-            'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'etag' => '"re76e320c83437fd074607c89ea4fd5c2"', 'event' => ['id' => $this->eventId, 'etag' => '"rdae3e5d2d48a4dde0e1b57edde691858"', 'name' => 'Sample class'],
+            'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,

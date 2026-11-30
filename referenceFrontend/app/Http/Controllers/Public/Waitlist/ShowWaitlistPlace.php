@@ -143,7 +143,7 @@ final readonly class ShowWaitlistPlace
             return $this->page(['readRefusal' => $this->refusals->forPerson($entry, 'readEventWaitlistEntry')]);
         }
         $offered = WaitlistWords::offered($entry);
-        $event = $offered ? $this->links->client(null)->readEvent($entry->eventId) : null;
+        $event = $offered ? $this->links->client(null)->readEvent($entry->event->id) : null;
 
         return $this->page([
             'entry' => $entry,

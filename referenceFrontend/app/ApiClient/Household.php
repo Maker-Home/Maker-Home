@@ -16,16 +16,16 @@ final readonly class Household
      *
      * @param  string  $id  The household's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary  $payer  Who pays.
-     * @param  list<PersonSummary>  $people  Everyone in the household, the payer included.
-     * @param  PlanSummary|null  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
+     * @param  Reference  $payer  Who pays.
+     * @param  list<Reference>  $people  Everyone in the household, the payer included.
+     * @param  Reference|null  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public PersonSummary $payer,
+        public Reference $payer,
         public array $people,
-        public ?PlanSummary $plan,
+        public ?Reference $plan,
     ) {}
 
     /**
@@ -40,9 +40,9 @@ final readonly class Household
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
-            people: array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'people'))),
-            plan: (Decode::field($data, 'plan')) === null ? null : PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
+            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            people: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'people'))),
+            plan: (Decode::field($data, 'plan')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
         );
     }
 
@@ -57,7 +57,7 @@ final readonly class Household
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['payer'] = $this->payer->toArray();
-        $fields['people'] = array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->people);
+        $fields['people'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->people);
         $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
 
         return $fields;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\Reports\DownloadableReport;
+use App\Contracts\Reports\PeopleRows;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -31,7 +32,7 @@ use Carbon\CarbonImmutable;
  * who sees that class on its person (SEC-10). A done run is given as a file, which the vote's outside tool
  * reads.
  */
-final readonly class VotingRollReport implements DownloadableReport
+final readonly class VotingRollReport implements DownloadableReport, PeopleRows
 {
     /** The months of unbroken good standing that standing for the board asks where the run does not say. */
     public const int MONTHS = 6;
@@ -108,7 +109,7 @@ final readonly class VotingRollReport implements DownloadableReport
     public function columns(): array
     {
         return [
-            new ReportColumn('name', 'Name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('name', 'Name', ReportColumnType::Text),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('mayVote', 'May vote', ReportColumnType::Boolean, VisibilityClass::Account),
             new ReportColumn('mayStand', 'May stand', ReportColumnType::Boolean, VisibilityClass::Account),

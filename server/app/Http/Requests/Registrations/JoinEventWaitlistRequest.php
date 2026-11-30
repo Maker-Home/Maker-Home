@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\PartOf;
 
 /**
  * The input of joining an event's waitlist (docs/design.md EVT-31): the seats wanted and, from a caller
@@ -19,6 +20,7 @@ use App\Support\Contract\InputDefault;
 #[Describes('The address the place\'s messages go to. Sent by a caller nobody signed in, and refused from one signed in.', field: 'email')]
 #[Describes('The pricing level waited for, by its id, where the event limits its seats by numbers on its levels: it then has a list for each level with a number, and none of its own (EVT-31). Needed there, or the call is refused with malformed; a level it does not offer is refused with unknownReference, and one with no number, or with seats left, with eventNotFull. Left out where the event limits its seats by its own number: the level is chosen as the offered seat is taken.', field: 'pricingLevelId')]
 #[Example(['quantity' => 2, 'email' => 'person@example.org'])]
+#[PartOf('pricingLevelId', 'eventId')]
 final class JoinEventWaitlistRequest extends ApiRequest
 {
     /**

@@ -10,11 +10,12 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -33,7 +34,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
      * @param  PublicId  $pluginId  The plugin whose payment company runs it.
      * @param  ?string  $companyReference  The payment company's own id for it; null until a notice of it gives one.
      * @param  ?string  $payerEmail  The payer's email address at the payment company; null where none is known.
-     * @param  PersonSummary  $person  The person it pays for.
+     * @param  Reference  $person  The person it pays for.
      * @param  PublicId  $membershipId  The membership it pays for.
      * @param  ?Money  $amount  The amount last seen: the newest report's that gives one, or else the amount it was made with; null where none is known.
      * @param  ?int  $intervalMonths  The months each payment is for, last seen as the amount is; null where none is known.
@@ -55,7 +56,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $pluginId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $companyReference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $payerEmail,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
+        #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $membershipId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $intervalMonths,

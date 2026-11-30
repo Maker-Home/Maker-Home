@@ -145,7 +145,7 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         $this->assertCodesRecordedByTheOneRule(
             $address,
             fn (string $code): TestResponse => $this->registerWith($member, $event, null, ['code' => $code]),
-            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPersonId: $this->member()->public_id)->code],
+            ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPerson: $this->member())->code],
             $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
         );
     }

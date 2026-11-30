@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\ShadowBilling;
 
 use App\Enums\ShadowBilling\ShadowChargeDifference;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -19,7 +20,7 @@ final readonly class ShadowCharge
     /**
      * @param  ?PublicId  $id  The shadow charge; null for a renewal invoice nothing here expected.
      * @param  string  $onDay  The day the term fell due here, `Y-m-d`; for a renewal invoice nothing here expected, the day the source raised it.
-     * @param  PersonSummary  $payer  Who pays.
+     * @param  Reference  $payer  Who pays.
      * @param  ?PublicId  $membershipId  The membership; null for a renewal invoice nothing here expected, which names none.
      * @param  ?ShadowChargeExpected  $expected  What this system would have charged; null for a renewal invoice nothing here expected.
      * @param  ?ShadowChargeCharged  $charged  The source's renewal invoice paired with it; null while there is none.
@@ -28,7 +29,7 @@ final readonly class ShadowCharge
     public function __construct(
         public ?PublicId $id,
         public string $onDay,
-        public PersonSummary $payer,
+        #[References('person')] public Reference $payer,
         public ?PublicId $membershipId,
         public ?ShadowChargeExpected $expected,
         public ?ShadowChargeCharged $charged,

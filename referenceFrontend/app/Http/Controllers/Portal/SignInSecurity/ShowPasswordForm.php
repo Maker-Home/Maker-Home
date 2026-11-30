@@ -56,11 +56,11 @@ final readonly class ShowPasswordForm
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $security = $this->api->readSignInSecurity($token->personId);
+        $security = $this->api->readSignInSecurity($token->person->id);
         if ($security instanceof Refusal) {
             return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
-        $reauthentication = $this->forms->reauthenticated(ChangePassword::OPERATION) ? null : $this->forms->begin(ChangePassword::OPERATION, $token->personId);
+        $reauthentication = $this->forms->reauthenticated(ChangePassword::OPERATION) ? null : $this->forms->begin(ChangePassword::OPERATION, $token->person->id);
         if ($reauthentication instanceof Refusal) {
             return $this->answers->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
         }

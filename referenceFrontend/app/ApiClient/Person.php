@@ -26,7 +26,7 @@ final readonly class Person
      * @param  EmergencyContact|null  $emergencyContact  Who to call in an emergency.
      * @param  list<ContactPoint>|null  $contactPoints  Each way the person can be reached and whether it works. Derived.
      * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read.
-     * @param  list<PersonSummary>|null  $guardianOf  The children under 18 this person is a guardian of.
+     * @param  list<Reference>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
      * @param  bool|null  $hasPhoto  Whether the person has given a photo, the one readPersonPhoto gives.
@@ -41,7 +41,7 @@ final readonly class Person
      * @param  string|null  $householdId  The household the person is in.
      * @param  bool|null  $suspended  Whether the person is suspended now.
      * @param  Standing|string|null  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
-     * @param  PlanSummary|null  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
+     * @param  Reference|null  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
      * @param  string|null  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
      * @param  \DateTimeImmutable|null  $registrationBlockedUntil  When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived.
      * @param  string|null  $referralCode  Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1).
@@ -51,11 +51,10 @@ final readonly class Person
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
      * @param  list<UntiedChatAccount>|null  $untiedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
-     * @param  list<ProfileFieldValue>|null  $nameFields  Their values of the fields the organization defines that are seen wherever the person's name is, of fields in use, in the fields' key order (MEM-13).
      * @param  list<ProfileFieldValue>|null  $profileFields  Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order.
      * @param  list<ProfileFieldValue>|null  $adminFields  Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order.
      * @param  bool|null  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read.
-     * @param  Household|null  $household  The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none.
+     * @param  Household|null  $household  The household they are in, with its payer, the people on it whom the caller may read and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none.
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
      * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here.
      * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
@@ -93,7 +92,7 @@ final readonly class Person
         public ?string $householdId,
         public ?bool $suspended,
         public Standing|string|null $standing,
-        public ?PlanSummary $plan,
+        public ?Reference $plan,
         public ?string $paidThrough,
         public ?\DateTimeImmutable $registrationBlockedUntil,
         public ?string $referralCode,
@@ -103,7 +102,6 @@ final readonly class Person
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
         public ?array $untiedChatAccounts,
-        public ?array $nameFields,
         public ?array $profileFields,
         public ?array $adminFields,
         public ?bool $mayBeTexted,
@@ -140,7 +138,7 @@ final readonly class Person
             emergencyContact: ($data['emergencyContact'] ?? null) === null ? null : EmergencyContact::fromArray(Decode::asObject($data['emergencyContact'] ?? null)),
             contactPoints: ($data['contactPoints'] ?? null) === null ? null : array_map(static fn (mixed $item): ContactPoint => ContactPoint::fromArray(Decode::asObject($item)), Decode::asList($data['contactPoints'] ?? null)),
             guardians: ($data['guardians'] ?? null) === null ? null : array_map(static fn (mixed $item): Guardian => Guardian::fromArray(Decode::asObject($item)), Decode::asList($data['guardians'] ?? null)),
-            guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
+            guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
             inChargeElsewhere: ($data['inChargeElsewhere'] ?? null) === null ? null : Decode::asBool($data['inChargeElsewhere'] ?? null),
             importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
             hasPhoto: ($data['hasPhoto'] ?? null) === null ? null : Decode::asBool($data['hasPhoto'] ?? null),
@@ -155,7 +153,7 @@ final readonly class Person
             householdId: ($data['householdId'] ?? null) === null ? null : Decode::asString($data['householdId'] ?? null),
             suspended: ($data['suspended'] ?? null) === null ? null : Decode::asBool($data['suspended'] ?? null),
             standing: ($data['standing'] ?? null) === null ? null : Decode::caseOrValue(Standing::class, Decode::asString($data['standing'] ?? null)),
-            plan: ($data['plan'] ?? null) === null ? null : PlanSummary::fromArray(Decode::asObject($data['plan'] ?? null)),
+            plan: ($data['plan'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['plan'] ?? null)),
             paidThrough: ($data['paidThrough'] ?? null) === null ? null : Decode::asString($data['paidThrough'] ?? null),
             registrationBlockedUntil: ($data['registrationBlockedUntil'] ?? null) === null ? null : Decode::asMoment($data['registrationBlockedUntil'] ?? null),
             referralCode: ($data['referralCode'] ?? null) === null ? null : Decode::asString($data['referralCode'] ?? null),
@@ -165,7 +163,6 @@ final readonly class Person
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
             untiedChatAccounts: ($data['untiedChatAccounts'] ?? null) === null ? null : array_map(static fn (mixed $item): UntiedChatAccount => UntiedChatAccount::fromArray(Decode::asObject($item)), Decode::asList($data['untiedChatAccounts'] ?? null)),
-            nameFields: ($data['nameFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['nameFields'] ?? null)),
             profileFields: ($data['profileFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['profileFields'] ?? null)),
             adminFields: ($data['adminFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['adminFields'] ?? null)),
             mayBeTexted: ($data['mayBeTexted'] ?? null) === null ? null : Decode::asBool($data['mayBeTexted'] ?? null),
@@ -201,7 +198,7 @@ final readonly class Person
         $fields['emergencyContact'] = $this->emergencyContact === null ? null : $this->emergencyContact->toArray();
         $fields['contactPoints'] = $this->contactPoints === null ? null : array_map(static fn (ContactPoint $item): array => $item->toArray(), $this->contactPoints);
         $fields['guardians'] = $this->guardians === null ? null : array_map(static fn (Guardian $item): array => $item->toArray(), $this->guardians);
-        $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->guardianOf);
+        $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->guardianOf);
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
         $fields['hasPhoto'] = $this->hasPhoto;
@@ -226,7 +223,6 @@ final readonly class Person
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
         $fields['untiedChatAccounts'] = $this->untiedChatAccounts === null ? null : array_map(static fn (UntiedChatAccount $item): array => $item->toArray(), $this->untiedChatAccounts);
-        $fields['nameFields'] = $this->nameFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->nameFields);
         $fields['profileFields'] = $this->profileFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->profileFields);
         $fields['adminFields'] = $this->adminFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->adminFields);
         $fields['mayBeTexted'] = $this->mayBeTexted;

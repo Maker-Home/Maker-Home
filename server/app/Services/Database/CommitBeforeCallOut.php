@@ -34,10 +34,12 @@ final readonly class CommitBeforeCallOut
     /**
      * Commit the transaction the transaction step opened for this call.
      *
-     * @throws \LogicException When no try of an API write is open, or the transaction is not the step's alone.
+     * @throws \LogicException When no try of an API write is open, the transaction is not the step's alone, or the
+     *                         call's input names an id of none ({@see TransactionTry::assertMayCallOut()}).
      */
     public function commit(): void
     {
+        $this->tries->assertMayCallOut();
         $connection = $this->connections->connection();
         if ($this->tries->number() === 0 || $connection->transactionLevel() !== 1) {
             throw new \LogicException('Only the transaction the transaction step opened for an API write is committed before a call out.');

@@ -9,6 +9,8 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Items\ItemPictures;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NotARecord;
+use App\Support\Contract\PartOf;
 use App\Support\Items\ItemChange;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -38,6 +40,10 @@ use Illuminate\Validation\Validator;
 #[Describes('The id of the role that includes them, for the type role.', field: 'includedUnits.*.roleId')]
 #[Describes('The id of the certification that includes them, for the type certification.', field: 'includedUnits.*.certificationId')]
 #[Describes('How many units, one or more.', field: 'includedUnits.*.units')]
+#[PartOf('pictureIds', 'itemId')]
+#[NotARecord('includedUnits.*.planId', 'The item\'s own step finds the record of each row with the rows the item holds, so that a row it holds whose role or certification was retired since is kept, and answers one not on record as the body step does.')]
+#[NotARecord('includedUnits.*.roleId', 'The item\'s own step finds the record of each row with the rows the item holds, so that a row it holds whose role or certification was retired since is kept, and answers one not on record as the body step does.')]
+#[NotARecord('includedUnits.*.certificationId', 'The item\'s own step finds the record of each row with the rows the item holds, so that a row it holds whose role or certification was retired since is kept, and answers one not on record as the body step does.')]
 final class ChangeItemRequest extends ApiRequest
 {
     /**

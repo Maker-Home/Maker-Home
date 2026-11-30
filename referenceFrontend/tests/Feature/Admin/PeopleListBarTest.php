@@ -179,7 +179,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->get('/admin/people?standing=lapsed&view=built-in-nothing')->assertStatus(303)->assertRedirect(self::LIST.'?standing=lapsed');
     }
 
-    public function test_a_filter_an_order_the_search_and_a_view_on_a_field_the_caller_is_not_shown_are_drawn_disabled_and_send_nothing(): void
+    public function test_a_filter_an_order_and_a_view_on_a_field_the_caller_is_not_shown_are_drawn_disabled_and_send_nothing(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -193,10 +193,10 @@ final class PeopleListBarTest extends AdminTestCase
         foreach (['savedMethod' => 'Saved payment method', 'hasComingRegistration' => 'Registered for a coming class'] as $field => $label) {
             $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-'.$field.'">'.$label.'<span class="visually-hidden">,</span> <span class="mh-dropdown__words">'.$words.'</span></button>', self::menu($page, 'addFilter'), $label.' is drawn disabled under Add filter.');
         }
-        $this->assertStringContainsString('placeholder="Name or email" disabled title="'.$words.'" data-testid="listSearchDisabled">', $page);
-        $this->assertSame(6, substr_count(self::menu($page, 'sort'), '<input type="radio" class="form-check-input" disabled>'), 'Each order is drawn disabled.');
+        $this->assertStringNotContainsString('data-testid="listSearchDisabled"', $page, 'The search asks nothing beyond the list, so it is offered.');
+        $this->assertSame(4, substr_count(self::menu($page, 'sort'), '<input type="radio" class="form-check-input" disabled>'), 'Each order on a field the caller is not shown is drawn disabled; the display name\'s two ask nothing beyond the list.');
         $this->assertSame(5, substr_count(self::views($page), 'disabled title="'.$words.'" data-testid="builtInViewDisabled"'), 'Each built-in view is drawn disabled.');
-        $this->assertDoesNotMatchRegularExpression('#name="(search|standing|planId|suspended|hasSignIn|savedMethod|hasComingRegistration)"|name="sort" value="[^"]#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
+        $this->assertDoesNotMatchRegularExpression('#name="(standing|planId|suspended|hasSignIn|savedMethod|hasComingRegistration)"|name="sort" value="(legalName|-legalName|createdAt|-createdAt)"#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'The choices of a disabled filter are not read.');
         $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
@@ -269,11 +269,11 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_the_servers_refusal_of_a_course_is_drawn_in_place_of_the_list(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
-        $this->api->answer('GET', self::PEOPLE, 422, self::refusal('unknownReference', 'That course is not on record.'));
+        $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You don\'t have permission to filter people by a course.'));
 
-        $page = (string) $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertStatus(422)->getContent();
+        $page = (string) $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertStatus(403)->getContent();
 
-        $words = strpos($page, 'That course is not on record.');
+        $words = strpos($page, 'You don&#039;t have permission to filter people by a course.');
         $this->assertNotFalse($words);
         $this->assertGreaterThan(strpos($page, 'data-testid="listBar"'), $words, 'The refusal is drawn in the list\'s place, under the bar, as every list\'s is.');
         $this->assertStringContainsString('>Registered for course<', self::menu($page, 'pill-registeredForCourseId'), 'The bar still holds the course.');

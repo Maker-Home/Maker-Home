@@ -39,7 +39,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(1, DB::table('broadcasts')->where('name', $body['name'])->count());
-        $this->assertSame(['id', 'etag', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'etag', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
         $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])

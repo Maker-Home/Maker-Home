@@ -125,7 +125,7 @@ final readonly class RecurringItemListReport implements ListReport
     public function columns(): array
     {
         return [
-            new ReportColumn('holder', 'Holder', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('holder', 'Holder', ReportColumnType::Text),
             new ReportColumn('item', 'Item', ReportColumnType::Text),
             new ReportColumn('state', 'State', ReportColumnType::Text),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, totaled: true),

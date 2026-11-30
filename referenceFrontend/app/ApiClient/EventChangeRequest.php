@@ -16,32 +16,32 @@ final readonly class EventChangeRequest
      *
      * @param  string  $id  The request's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  EventChangeRequestEvent  $event  The class it is about.
-     * @param  PersonSummary|null  $requestedBy  Who asked; left out to a caller who may not see their name.
+     * @param  Reference  $event  The class it is about, by its title, a class's from its course.
+     * @param  Reference|null  $requestedBy  Who asked; left out to a caller not signed in.
      * @param  EventChangeRequestType|string  $type  Move or cancel.
      * @param  EventChangeRequestMove|null  $move  What a move asks; left out for a cancel.
      * @param  string|null  $reason  Why, as the instructor gave it; left out for a change made at once that gave none.
      * @param  EventChangeRequestState|string  $state  Waiting, or how it was decided.
      * @param  bool  $automatic  True for a move or a cancel made at once because nobody was signed up for the class: approved as it was made, and decided by no admin. False for every other request.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  PersonSummary|null  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller who may not see their name.
-     * @param  string|null  $decidedByIntegrationKeyId  The integration key that approved or declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller not signed in.
+     * @param  Reference|null  $decidedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.
      * @param  \DateTimeImmutable|null  $decidedAt  When it was decided; left out while it waits.
      * @param  string|null  $declineReason  An admin's words, for one declined; left out for any other.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public EventChangeRequestEvent $event,
-        public ?PersonSummary $requestedBy,
+        public Reference $event,
+        public ?Reference $requestedBy,
         public EventChangeRequestType|string $type,
         public ?EventChangeRequestMove $move,
         public ?string $reason,
         public EventChangeRequestState|string $state,
         public bool $automatic,
         public \DateTimeImmutable $createdAt,
-        public ?PersonSummary $decidedBy,
-        public ?string $decidedByIntegrationKeyId,
+        public ?Reference $decidedBy,
+        public ?Reference $decidedByIntegrationKey,
         public ?\DateTimeImmutable $decidedAt,
         public ?string $declineReason,
     ) {}
@@ -58,16 +58,16 @@ final readonly class EventChangeRequest
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            event: EventChangeRequestEvent::fromArray(Decode::asObject(Decode::field($data, 'event'))),
-            requestedBy: ($data['requestedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['requestedBy'] ?? null)),
+            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            requestedBy: ($data['requestedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['requestedBy'] ?? null)),
             type: Decode::caseOrValue(EventChangeRequestType::class, Decode::asString(Decode::field($data, 'type'))),
             move: ($data['move'] ?? null) === null ? null : EventChangeRequestMove::fromArray(Decode::asObject($data['move'] ?? null)),
             reason: ($data['reason'] ?? null) === null ? null : Decode::asString($data['reason'] ?? null),
             state: Decode::caseOrValue(EventChangeRequestState::class, Decode::asString(Decode::field($data, 'state'))),
             automatic: Decode::asBool(Decode::field($data, 'automatic')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
-            decidedBy: ($data['decidedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
-            decidedByIntegrationKeyId: ($data['decidedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['decidedByIntegrationKeyId'] ?? null),
+            decidedBy: ($data['decidedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
+            decidedByIntegrationKey: ($data['decidedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['decidedByIntegrationKey'] ?? null)),
             decidedAt: ($data['decidedAt'] ?? null) === null ? null : Decode::asMoment($data['decidedAt'] ?? null),
             declineReason: ($data['declineReason'] ?? null) === null ? null : Decode::asString($data['declineReason'] ?? null),
         );
@@ -92,7 +92,7 @@ final readonly class EventChangeRequest
         $fields['automatic'] = $this->automatic;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['decidedBy'] = $this->decidedBy === null ? null : $this->decidedBy->toArray();
-        $fields['decidedByIntegrationKeyId'] = $this->decidedByIntegrationKeyId;
+        $fields['decidedByIntegrationKey'] = $this->decidedByIntegrationKey === null ? null : $this->decidedByIntegrationKey->toArray();
         $fields['decidedAt'] = $this->decidedAt === null ? null : Decode::moment($this->decidedAt);
         $fields['declineReason'] = $this->declineReason;
 

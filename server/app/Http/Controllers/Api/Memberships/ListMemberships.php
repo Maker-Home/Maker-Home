@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * as a security event, as the API layer's permission step counts its own (SEC-28), once the operation's
  * transaction has ended, so its rollback does not take the count.
  *
- * A membership names its holder whole, so a caller who may not see every name is given only the
+ * A membership names its holder whole, so a caller who does not hold the permission to view people is given only the
  * memberships of the people they may name: none for a key, which no relationship reaches, and for a
  * person only those of the people related to them, asked of each of those alone (R129, SEC-48).
  */
@@ -54,12 +54,8 @@ final readonly class ListMemberships
         if ($may !== true) {
             return $may;
         }
-        // A membership names its holder whole, so one whose holder the caller may not name is in no page (R129).
-        $shown = $this->sight->shownHolders($caller);
-        if ($shown === []) {
-            return Page::empty($request->page());
-        }
-        $page = $this->memberships->page($request->filter(), $request->page(), $shown);
+        // A membership is read by its own permission: its holder is a mention, which hides no row (R129).
+        $page = $this->memberships->page($request->filter(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

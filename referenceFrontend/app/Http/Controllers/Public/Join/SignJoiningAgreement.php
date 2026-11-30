@@ -127,7 +127,7 @@ final readonly class SignJoiningAgreement
         if (! $token instanceof CurrentToken) {
             return $token;
         }
-        $signed = $this->api->signAgreement($token->personId, new SignAgreementRequest($documentId, $versionNumber, FormInput::text($request, 'nameAsSigned')), FormInput::text($request, IdempotencyKeys::FIELD));
+        $signed = $this->api->signAgreement($token->person->id, new SignAgreementRequest($documentId, $versionNumber, FormInput::text($request, 'nameAsSigned')), FormInput::text($request, IdempotencyKeys::FIELD));
 
         return $signed instanceof Refusal ? $signed : true;
     }

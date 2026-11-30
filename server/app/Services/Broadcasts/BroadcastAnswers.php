@@ -12,8 +12,7 @@ use App\Http\Resources\Broadcasts\BroadcastLongVersion;
 use App\Http\Resources\Broadcasts\BroadcastRecipientCount;
 use App\Http\Resources\Broadcasts\BroadcastSharedPlace;
 use App\Http\Resources\Broadcasts\BroadcastShortVersion;
-use App\Http\Resources\MailingLists\MailingListSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\People\Person;
@@ -24,7 +23,7 @@ use App\Support\PublicId;
 
 /**
  * The answer for a broadcast (docs/design.md MSG-4, MSG-8): its record, its results counted now, who ordered
- * its send where the caller may see their name, and, before its send starts, how many each channel would
+ * its send where the caller is signed in or is an integration key, and, before its send starts, how many each channel would
  * reach now, counted as its preview counts them, and where its post to each shared place stands, and the
  * announcement that holds it, where one does. A row of the list is answered without its lists, its
  * shared places and those counts, and a page's results, orderers and announcements are read in a fixed
@@ -83,7 +82,7 @@ final readonly class BroadcastAnswers
         $results = $this->results->of($broadcasts);
         $orderers = array_values(array_unique(array_filter(array_map(static fn (Broadcast $broadcast): ?int => $broadcast->ordered_by_person_id, $broadcasts))));
         $people = $orderers === [] ? [] : Person::query()->whereIn('id', $orderers)->get()->keyBy('id')->all();
-        $orderingKeys = $this->keys->publicIdsOf(array_map(static fn (Broadcast $broadcast): ?int => $broadcast->ordered_by_integration_key_id, $broadcasts));
+        $orderingKeys = $this->keys->referencesOf(array_map(static fn (Broadcast $broadcast): ?int => $broadcast->ordered_by_integration_key_id, $broadcasts));
         $shown = $this->names->for($caller);
         $announcements = $this->announcementsOf($broadcasts);
         $answers = [];
@@ -96,10 +95,10 @@ final readonly class BroadcastAnswers
                 $broadcast->channels(),
                 $broadcast->subject === null || $broadcast->body === null ? null : new BroadcastLongVersion($broadcast->subject, $broadcast->body),
                 $broadcast->short_body === null ? null : new BroadcastShortVersion($broadcast->short_body),
-                $asRows ? null : array_map(MailingListSummary::of(...), $this->broadcasts->listsOf($broadcast)),
+                $asRows ? null : array_map(Reference::of(...), $this->broadcasts->listsOf($broadcast)),
                 $asRows ? null : $this->placesOf($broadcast),
                 $broadcast->send_at,
-                $orderer instanceof Person && $shown($orderer) ? PersonSummary::of($orderer) : null,
+                $orderer instanceof Person && $shown($orderer) ? Reference::of($orderer) : null,
                 $orderingKeys[$broadcast->ordered_by_integration_key_id ?? 0] ?? null,
                 $broadcast->started_at,
                 $broadcast->finished_at,

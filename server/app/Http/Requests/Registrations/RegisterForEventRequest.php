@@ -11,6 +11,7 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\PartOf;
 use App\Support\Events\GuestRule;
 use App\Support\Memberships\Money;
 use App\Support\Registrations\WalkInCodeSent;
@@ -39,6 +40,8 @@ use App\Support\Registrations\WalkInCodeSent;
 #[Describes('A count of minor units above nothing.', field: 'donation.amount.amount')]
 #[Describes('The pricing level of each person\'s seat, by its id: the person the path names first, then each person of attendeeIds in order (EVT-43). The person\'s guests take the person\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people registered, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
 #[Describes('An ISO 4217 currency code.', field: 'donation.amount.currency')]
+#[PartOf('pricingLevelIds', 'eventId')]
+#[PartOf('donation.itemPriceId', 'eventId')]
 final class RegisterForEventRequest extends ApiRequest
 {
     /** The most other people registered along in one call. */

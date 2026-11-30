@@ -102,8 +102,7 @@ abstract class SystemScreenTestCase extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('theAccessToken', 'theRefreshToken', time() + 600))->toArray()]);
         $this->answer('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r7f90d22a7da949ea890c14d0aee0e0fc"',
-            'personId' => self::PERSON_ID,
-            'personName' => AdminScreenTestCase::ACCOUNT_NAME,
+            'person' => ['id' => self::PERSON_ID, 'etag' => '"rd9f7cffb0ede7f154af3180ef5dfb137"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
             'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'Client0000000000000000001',

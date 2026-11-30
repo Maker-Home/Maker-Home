@@ -194,7 +194,6 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         [, $asFormer] = $this->signedIn(person: $family['former']);
 
         $this->payInvoiceFromRead($invoice->public_id, $asFormer)->assertJsonPath('error.code', 'nothingOwed');
-        $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value], $asFormer)->assertJsonPath('error.code', 'nothingOwed');
     }
 
     public function test_aged_receivables_for_a_past_day_name_the_former_payer_whose_money_paid_the_invoice_since(): void

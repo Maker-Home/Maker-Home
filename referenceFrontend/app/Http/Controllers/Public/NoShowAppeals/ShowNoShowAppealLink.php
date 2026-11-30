@@ -101,7 +101,7 @@ final readonly class ShowNoShowAppealLink
         }
 
         return $this->page([
-            'classTitle' => $subject['registration']->eventTitle,
+            'classTitle' => $subject['registration']->event->name,
             'day' => $subject['day'],
             'lastDay' => NoShowAppealWords::lastDay($noShow->appealUntil, $this->organization->zone()),
             'action' => $this->urls->route('noShowAppealLinks.send', ['eventRegistrationId' => $eventRegistrationId], false),

@@ -65,9 +65,9 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
         [, $unseeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/instructorPayments/'.$paymentId, headers: $seeing)->assertStatus(200)
-            ->assertJsonPath('recordedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('void.voidedByIntegrationKeyId', $made->key->public_id);
+            ->assertJsonPath('recordedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('void.voidedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/instructorPayments/'.$paymentId, headers: $unseeing)->assertStatus(200)
-            ->assertJsonMissingPath('recordedByIntegrationKeyId')->assertJsonMissingPath('void.voidedByIntegrationKeyId');
+            ->assertJsonPath('recordedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('void.voidedByIntegrationKey.id', $made->key->public_id);
         $void = $this->stored(InstructorPaymentVoid::class)->where('instructor_payment_id', $this->stored(InstructorPayment::class)->where('public_id', $paymentId)->value('id'))->sole();
         $this->assertSame([null, $made->key->id], [$void->voided_by_person_id, $void->voided_by_integration_key_id]);
         $this->assertActorIsTheKey($void->public_id, $made);

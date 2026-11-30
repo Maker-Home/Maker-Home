@@ -6,9 +6,9 @@ namespace App\Http\Resources\TeachingOffers;
 
 use App\Enums\TeachingOffers\TeachingOfferStatus;
 use App\Http\Resources\ClassRequests\ClassSummary;
-use App\Http\Resources\Courses\CourseSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -21,8 +21,8 @@ final readonly class TeachingOffer
 {
     /**
      * @param  PublicId  $id  The offer's id.
-     * @param  ?PersonSummary  $person  The instructor who offers; left out to a caller who may not see their name.
-     * @param  CourseSummary  $course  The course.
+     * @param  ?Reference  $person  The instructor who offers; left out to a caller not signed in.
+     * @param  Reference  $course  The course.
      * @param  ?ClassSummary  $event  For an offer for a class, that class; for an offer for a course, the class made when it was accepted; null until then.
      * @param  list<\DateTimeInterface>  $starts  For an offer for a course, the starts the instructor can teach, one to five; empty for an offer for a class.
      * @param  ?string  $note  The instructor's note; null for none.
@@ -32,8 +32,8 @@ final readonly class TeachingOffer
      */
     public function __construct(
         public PublicId $id,
-        #[MayBeLeftOut] public ?PersonSummary $person,
-        public CourseSummary $course,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $person,
+        #[References('course')] public Reference $course,
         public ?ClassSummary $event,
         public array $starts,
         public ?string $note,

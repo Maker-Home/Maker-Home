@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Database;
 
+use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\WrapInTransaction;
 use App\Services\Database\CommitBeforeCallOut;
 use App\Services\Integrations\PluginGuard;
@@ -41,6 +42,9 @@ final class TransactionTry
 
     /** Whether the step is rolling back a try it will run again. */
     private bool $endingToRunAgain = false;
+
+    /** Whether the call's input names an id of none, held until the operation has answered ({@see AnswerUnknownInputIds}). */
+    private bool $callsOutHeld = false;
 
     /**
      * Open a try, unmarked.
@@ -97,6 +101,30 @@ final class TransactionTry
     public function number(): int
     {
         return $this->number;
+    }
+
+    /**
+     * Hold every call out while the operation of a call whose input names an id of none runs, or let them again: the
+     * call ends refused, its transaction rolled back, so nothing may leave the server first.
+     *
+     * @param  bool  $held  Whether calls out are held.
+     */
+    public function holdCallsOut(bool $held): void
+    {
+        $this->callsOutHeld = $held;
+    }
+
+    /**
+     * Refuse a call out, a plugin's call or a commit before one, while calls out are held: an operation that goes on
+     * to one with an id of none it never refused is a fault of its code.
+     *
+     * @throws \LogicException While calls out are held.
+     */
+    public function assertMayCallOut(): void
+    {
+        if ($this->callsOutHeld) {
+            throw new \LogicException('An operation called out while its input named an id of none it had not refused.');
+        }
     }
 
     /**

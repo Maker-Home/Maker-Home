@@ -7,7 +7,7 @@
 --}}
 @use('App\Support\Admin\HoursWords')
 @if ($plan->areas !== [])
-    <p class="mb-1" data-testid="planAreas">Areas: {{ implode(', ', array_map(static fn (\App\ApiClient\AreaSummary $area): string => $area->name, $plan->areas)) }}</p>
+    <p class="mb-1" data-testid="planAreas">Areas: {{ implode(', ', array_map(static fn (\App\ApiClient\Reference $area): string => $area->name, $plan->areas)) }}</p>
 @endif
 @if ($plan->hours !== [])
     <p class="mb-1" data-testid="planHours">Hours: {{ HoursWords::short($plan->hours) }}</p>

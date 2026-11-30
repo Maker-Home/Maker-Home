@@ -16,14 +16,14 @@ final readonly class HardwareUnlock
      *
      * @param  \DateTimeImmutable  $endsAt  When it ends, later than now. From then on the piece is locked, unless an event still holds its place unlocked.
      * @param  \DateTimeImmutable  $startedAt  When it was made.
-     * @param  PersonSummary|null  $startedBy  Who made it; null where an integration key called alone, where they are gone, or the caller may not see that person's name or this hardware.
-     * @param  string|null  $startedByIntegrationKeyId  The integration key that made it, where a key called alone and the caller may see integration keys; null otherwise.
+     * @param  Reference|null  $startedBy  Who made it; null where an integration key called alone, where they are gone, or the caller may not see that person's name or this hardware.
+     * @param  Reference|null  $startedByIntegrationKey  The integration key that made it, where a key called alone and the caller may see this hardware; null otherwise.
      */
     public function __construct(
         public \DateTimeImmutable $endsAt,
         public \DateTimeImmutable $startedAt,
-        public ?PersonSummary $startedBy,
-        public ?string $startedByIntegrationKeyId,
+        public ?Reference $startedBy,
+        public ?Reference $startedByIntegrationKey,
     ) {}
 
     /**
@@ -38,8 +38,8 @@ final readonly class HardwareUnlock
         return new self(
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             startedAt: Decode::asMoment(Decode::field($data, 'startedAt')),
-            startedBy: (Decode::field($data, 'startedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'startedBy'))),
-            startedByIntegrationKeyId: (Decode::field($data, 'startedByIntegrationKeyId')) === null ? null : Decode::asString(Decode::field($data, 'startedByIntegrationKeyId')),
+            startedBy: (Decode::field($data, 'startedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'startedBy'))),
+            startedByIntegrationKey: ($data['startedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['startedByIntegrationKey'] ?? null)),
         );
     }
 
@@ -54,7 +54,7 @@ final readonly class HardwareUnlock
         $fields['endsAt'] = Decode::moment($this->endsAt);
         $fields['startedAt'] = Decode::moment($this->startedAt);
         $fields['startedBy'] = $this->startedBy === null ? null : $this->startedBy->toArray();
-        $fields['startedByIntegrationKeyId'] = $this->startedByIntegrationKeyId;
+        $fields['startedByIntegrationKey'] = $this->startedByIntegrationKey === null ? null : $this->startedByIntegrationKey->toArray();
 
         return $fields;
     }

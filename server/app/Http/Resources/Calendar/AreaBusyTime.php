@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
-use App\Http\Resources\Areas\AreaSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * A time an area is taken by a private use, which a calendar shows as taken, with nothing of the event
@@ -14,13 +15,13 @@ use App\Http\Resources\Areas\AreaSummary;
 final readonly class AreaBusyTime
 {
     /**
-     * @param  AreaSummary  $area  The area taken.
+     * @param  Reference  $area  The area taken.
      * @param  \DateTimeInterface  $startsAt  When it is taken from.
      * @param  \DateTimeInterface  $endsAt  When it is free again, later than its start.
      * @param  string  $day  The day it starts on in the organization's time zone, `Y-m-d`, the day a calendar shows it under.
      */
     public function __construct(
-        public AreaSummary $area,
+        #[References('area')] public Reference $area,
         public \DateTimeInterface $startsAt,
         public \DateTimeInterface $endsAt,
         public string $day,

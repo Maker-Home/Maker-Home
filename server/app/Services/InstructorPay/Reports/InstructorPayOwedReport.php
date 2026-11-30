@@ -99,7 +99,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     public function columns(): array
     {
         return [
-            new ReportColumn('instructor', 'Instructor', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
             new ReportColumn('lastMeeting', 'Last meeting', ReportColumnType::Date),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, true),

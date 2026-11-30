@@ -149,10 +149,10 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
     {
         return [
             new ReportColumn('checkedAt', 'Checked at', ReportColumnType::Text),
-            new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
-            new ReportColumn('tool', 'Tool', ReportColumnType::Text, shownWith: Permission::AccessToolView),
-            new ReportColumn('area', 'Area', ReportColumnType::Text, shownWith: Permission::AccessAreaView),
-            new ReportColumn('hardware', 'Hardware', ReportColumnType::Text, shownWith: Permission::AccessHardwareView),
+            new ReportColumn('person', 'Person', ReportColumnType::Text),
+            new ReportColumn('tool', 'Tool', ReportColumnType::Text),
+            new ReportColumn('area', 'Area', ReportColumnType::Text),
+            new ReportColumn('hardware', 'Hardware', ReportColumnType::Text),
             new ReportColumn('allowed', 'Allowed', ReportColumnType::Boolean),
             new ReportColumn('reason', 'Reason', ReportColumnType::Text),
             new ReportColumn('agreementsNotAsked', 'Agreements not asked', ReportColumnType::Boolean),
@@ -222,9 +222,9 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
      * A row tells that its person was checked, which the list gives only beside their name.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

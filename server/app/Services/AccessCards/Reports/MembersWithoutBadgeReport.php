@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AccessCards\Reports;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
@@ -39,7 +40,7 @@ use Illuminate\Database\Eloquent\Builder;
  * standings derived together, so a run costs a few reads for each batch and not for each person. It
  * stores nothing.
  */
-final readonly class MembersWithoutBadgeReport implements WholeReport
+final readonly class MembersWithoutBadgeReport implements PeopleRows, WholeReport
 {
     /** How many people are read and have their standing derived together. */
     private const int BATCH = 500;
@@ -118,7 +119,7 @@ final readonly class MembersWithoutBadgeReport implements WholeReport
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('lastCardEntry', 'Last entry by access card', ReportColumnType::Date),
         ];
     }

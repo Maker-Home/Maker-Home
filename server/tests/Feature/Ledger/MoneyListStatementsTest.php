@@ -137,7 +137,7 @@ final class MoneyListStatementsTest extends ApiTestCase
 
     /**
      * The fields a caller is given of a row of the money lists: the admin all of them; an admin without
-     * disputes or integration keys all but those; the household's payer the adult's money without the
+     * disputes all but those; the household's payer the adult's money without the
      * adult's legal name or who recorded it; the adult their own money and legal name, without who recorded it.
      *
      * @param  string  $caller  The caller, by the test's own name.
@@ -147,13 +147,13 @@ final class MoneyListStatementsTest extends ApiTestCase
     private static function fieldsOf(string $caller, bool $payments): array
     {
         $all = $payments
-            ? ['amount', 'awaitingDecision', 'broughtByImport', 'chargeId', 'dispute', 'etag', 'id', 'leftAsCredit', 'method', 'note', 'paidLines', 'payer', 'payerLegalName', 'purchase', 'receivedOn', 'recordedByIntegrationKeyId', 'recordedByPersonId', 'reference', 'refunded', 'refunds']
-            : ['broughtByImport', 'checkoutUse', 'dueOn', 'etag', 'id', 'lines', 'overdue', 'owed', 'paid', 'payer', 'payments', 'raisedAt', 'raisedByIntegrationKeyId', 'raisedByPersonId', 'raisedFor', 'reason', 'reassigned', 'reference', 'state', 'tax', 'total', 'type'];
+            ? ['amount', 'awaitingDecision', 'broughtByImport', 'chargeId', 'dispute', 'etag', 'id', 'leftAsCredit', 'method', 'note', 'paidLines', 'payer', 'payerLegalName', 'purchase', 'receivedOn', 'recordedByIntegrationKey', 'recordedByPersonId', 'reference', 'refunded', 'refunds']
+            : ['broughtByImport', 'checkoutUse', 'dueOn', 'etag', 'id', 'lines', 'overdue', 'owed', 'paid', 'payer', 'payments', 'raisedAt', 'raisedByIntegrationKey', 'raisedByPersonId', 'raisedFor', 'reason', 'reassigned', 'reference', 'state', 'tax', 'total', 'type'];
         $withheld = match ($caller) {
             'admin' => [],
-            'restricted' => ['dispute', 'recordedByIntegrationKeyId', 'raisedByIntegrationKeyId'],
-            'payer' => ['dispute', 'recordedByIntegrationKeyId', 'raisedByIntegrationKeyId', 'payerLegalName', 'recordedByPersonId', 'raisedFor', 'raisedByPersonId'],
-            default => ['dispute', 'recordedByIntegrationKeyId', 'raisedByIntegrationKeyId', 'recordedByPersonId', 'raisedByPersonId'],
+            'restricted' => ['dispute'],
+            'payer' => ['dispute', 'recordedByIntegrationKey', 'raisedByIntegrationKey', 'payerLegalName', 'recordedByPersonId', 'raisedFor', 'raisedByPersonId'],
+            default => ['dispute', 'recordedByIntegrationKey', 'raisedByIntegrationKey', 'recordedByPersonId', 'raisedByPersonId'],
         };
 
         return array_values(array_diff($all, $withheld));

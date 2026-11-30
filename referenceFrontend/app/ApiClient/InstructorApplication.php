@@ -16,8 +16,8 @@ final readonly class InstructorApplication
      *
      * @param  string  $id  The application's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  PersonSummary|null  $person  The person who applied; left out to a caller who may not see their name.
-     * @param  CourseSummary  $course  The course.
+     * @param  Reference|null  $person  The person who applied; left out to a caller not signed in.
+     * @param  Reference  $course  The course.
      * @param  string  $note  What they know of the course, in their own words.
      * @param  InstructorApplicationStatus|string  $status  Open, or how it ended.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -26,8 +26,8 @@ final readonly class InstructorApplication
     public function __construct(
         public string $id,
         public string $etag,
-        public ?PersonSummary $person,
-        public CourseSummary $course,
+        public ?Reference $person,
+        public Reference $course,
         public string $note,
         public InstructorApplicationStatus|string $status,
         public \DateTimeImmutable $createdAt,
@@ -46,8 +46,8 @@ final readonly class InstructorApplication
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: ($data['person'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['person'] ?? null)),
-            course: CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
+            person: ($data['person'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['person'] ?? null)),
+            course: Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             note: Decode::asString(Decode::field($data, 'note')),
             status: Decode::caseOrValue(InstructorApplicationStatus::class, Decode::asString(Decode::field($data, 'status'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),

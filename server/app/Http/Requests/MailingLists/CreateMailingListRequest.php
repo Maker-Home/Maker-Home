@@ -9,6 +9,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\InputDefault;
 use App\Support\MailingLists\MailingListWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -29,6 +30,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether the public may ask to join it: a subscribed list only.', field: 'openToPublic', checkedBeyondRules: true)]
 #[InputDefault('openToPublic', false)]
 #[Example(['name' => 'Newsletter', 'description' => 'News once a month.', 'type' => 'subscribed', 'openToPublic' => true])]
+#[IdTypedBy('peopleSet.recordId', 'peopleSet.key')]
 final class CreateMailingListRequest extends ApiRequest
 {
     /**

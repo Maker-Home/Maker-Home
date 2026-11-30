@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\AreaSummary;
 use App\ApiClient\ChangePlanRequest;
 use App\ApiClient\CreatePlanRequest;
 use App\ApiClient\HoursPeriodInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Plan;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Support\Admin\HoursInput;
 use Illuminate\Http\Request;
@@ -49,7 +49,7 @@ final readonly class PlanLimitsInput
             return $sent;
         }
 
-        return self::areasSignature($plan === null ? [] : array_map(static fn (AreaSummary $area): string => $area->id, $plan->areas));
+        return self::areasSignature($plan === null ? [] : array_map(static fn (Reference $area): string => $area->id, $plan->areas));
     }
 
     /**

@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * Mark not active, on the Teaching page for oneself and on the course's admin page for anyone. An
  * instructor marks themselves, while their second factor is live, and an admin who manages events marks
  * anyone on the list. Left out, or as it stands already, nothing changes. It announces nothing and tells
- * nobody. A person whose name the caller may not see is refused exactly as an id that names nobody is
+ * nobody. A person the caller may not read is refused exactly as an id that names nobody is
  * refused them (SEC-10); a person not on the list is answered not found.
  */
 final readonly class ChangeCourseInstructor

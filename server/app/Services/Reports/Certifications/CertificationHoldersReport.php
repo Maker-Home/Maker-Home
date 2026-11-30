@@ -189,9 +189,9 @@ final readonly class CertificationHoldersReport implements WholeReport
      * No row is about a person; the class is a name's, asked of none.
      */
     #[\Override]
-    public function rowClass(): VisibilityClass
+    public function rowClass(): ?VisibilityClass
     {
-        return VisibilityClass::Name;
+        return null;
     }
 
     /**

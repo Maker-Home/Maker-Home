@@ -15,8 +15,7 @@ final readonly class CurrentToken
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $personId  The person it stands for.
-     * @param  string  $personName  That person's display name.
+     * @param  Reference  $person  The person it stands for.
      * @param  string|null  $signInAddress  The address they sign in with; null where they have none.
      * @param  list<string>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
      * @param  string|null  $clientId  The client it was issued to; null for a personal token.
@@ -37,8 +36,7 @@ final readonly class CurrentToken
      */
     public function __construct(
         public string $etag,
-        public string $personId,
-        public string $personName,
+        public Reference $person,
         public ?string $signInAddress,
         public array $permissionsHeld,
         public ?string $clientId,
@@ -69,8 +67,7 @@ final readonly class CurrentToken
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            personId: Decode::asString(Decode::field($data, 'personId')),
-            personName: Decode::asString(Decode::field($data, 'personName')),
+            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
             clientId: (Decode::field($data, 'clientId')) === null ? null : Decode::asString(Decode::field($data, 'clientId')),
@@ -100,8 +97,7 @@ final readonly class CurrentToken
     {
         $fields = [];
         $fields['etag'] = $this->etag;
-        $fields['personId'] = $this->personId;
-        $fields['personName'] = $this->personName;
+        $fields['person'] = $this->person->toArray();
         $fields['signInAddress'] = $this->signInAddress;
         $fields['permissionsHeld'] = $this->permissionsHeld;
         $fields['clientId'] = $this->clientId;

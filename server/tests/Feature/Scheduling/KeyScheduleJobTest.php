@@ -62,8 +62,8 @@ final class KeyScheduleJobTest extends KeyActsTestCase
         [, $seeing] = $this->signedIn([Permission::SystemScheduledJobView, Permission::SystemIntegrationKeyView]);
         $unseeing = KeysAlone::headers($this->key([Permission::SystemScheduledJobView]));
 
-        $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['scheduledByIntegrationKeyId'] ?? null);
-        $this->assertArrayNotHasKey('scheduledByIntegrationKeyId', $this->listed($id, $unseeing));
+        $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['scheduledByIntegrationKey']['id'] ?? null);
+        $this->assertSame($made->key->public_id, $this->listed($id, $unseeing)['scheduledByIntegrationKey']['id'] ?? null, 'A caller who may not read keys is given the key that scheduled it.');
     }
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_scheduled(): void

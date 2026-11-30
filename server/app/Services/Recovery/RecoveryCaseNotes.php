@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseNote;
@@ -14,7 +15,6 @@ use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -102,11 +102,11 @@ final readonly class RecoveryCaseNotes
      * where a key wrote one.
      *
      * @param  list<RecoveryCaseNote>  $notes  The notes.
-     * @return array<int, PublicId> By the keys' row keys.
+     * @return array<int, Reference> By the keys' row keys.
      */
     public function keysOf(array $notes): array
     {
-        return $this->integrationKeys->publicIdsOf(array_map(static fn (RecoveryCaseNote $note): ?int => $note->written_by_integration_key_id, $notes));
+        return $this->integrationKeys->referencesOf(array_map(static fn (RecoveryCaseNote $note): ?int => $note->written_by_integration_key_id, $notes));
     }
 
     /**

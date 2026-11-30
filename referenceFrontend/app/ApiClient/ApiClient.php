@@ -536,7 +536,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonSummaryList|Refusal
+    public function listPossibleDuplicates(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferenceList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -553,7 +553,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonSummaryList::fromArray(Decode::asObject($response->object()));
+        return ReferenceList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7322,7 +7322,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AreaSummaryList|Refusal
+    public function listEventAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferenceList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -7339,7 +7339,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return AreaSummaryList::fromArray(Decode::asObject($response->object()));
+        return ReferenceList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -8494,7 +8494,7 @@ final readonly class ApiClient
      * `GET /api/v1/events/{eventId}/accessRecords`, permission events.eventRegistration.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).

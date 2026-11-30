@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\InstructorApplications;
 
 use App\Enums\InstructorApplications\InstructorApplicationStatus;
-use App\Http\Resources\Courses\CourseSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
@@ -19,8 +19,8 @@ final readonly class InstructorApplication
 {
     /**
      * @param  PublicId  $id  The application's id.
-     * @param  ?PersonSummary  $person  The person who applied; left out to a caller who may not see their name.
-     * @param  CourseSummary  $course  The course.
+     * @param  ?Reference  $person  The person who applied; left out to a caller not signed in.
+     * @param  Reference  $course  The course.
      * @param  string  $note  What they know of the course, in their own words.
      * @param  InstructorApplicationStatus  $status  Open, or how it ended.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -28,8 +28,8 @@ final readonly class InstructorApplication
      */
     public function __construct(
         public PublicId $id,
-        #[MayBeLeftOut] public ?PersonSummary $person,
-        public CourseSummary $course,
+        #[MayBeLeftOut] #[References('person')] public ?Reference $person,
+        #[References('course')] public Reference $course,
         public string $note,
         public InstructorApplicationStatus $status,
         public \DateTimeInterface $createdAt,

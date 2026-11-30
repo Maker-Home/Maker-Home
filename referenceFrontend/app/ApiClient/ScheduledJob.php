@@ -25,7 +25,7 @@ final readonly class ScheduledJob
      * @param  string|null  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
      * @param  \DateTimeImmutable|null  $lastRunAt  When its last run started. Derived.
      * @param  \DateTimeImmutable|null  $lastSuccessAt  When its last run that succeeded started. Derived.
-     * @param  string|null  $scheduledByIntegrationKeyId  The integration key that scheduled it, where a key did; null otherwise. Given only to a caller who may see integration keys.
+     * @param  Reference|null  $scheduledByIntegrationKey  The integration key that scheduled it, where a key did; null otherwise.
      */
     public function __construct(
         public ?string $id,
@@ -39,7 +39,7 @@ final readonly class ScheduledJob
         public ?string $scheduledByPersonId,
         public ?\DateTimeImmutable $lastRunAt,
         public ?\DateTimeImmutable $lastSuccessAt,
-        public ?string $scheduledByIntegrationKeyId,
+        public ?Reference $scheduledByIntegrationKey,
     ) {}
 
     /**
@@ -63,7 +63,7 @@ final readonly class ScheduledJob
             scheduledByPersonId: (Decode::field($data, 'scheduledByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'scheduledByPersonId')),
             lastRunAt: (Decode::field($data, 'lastRunAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastRunAt')),
             lastSuccessAt: (Decode::field($data, 'lastSuccessAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSuccessAt')),
-            scheduledByIntegrationKeyId: ($data['scheduledByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['scheduledByIntegrationKeyId'] ?? null),
+            scheduledByIntegrationKey: ($data['scheduledByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['scheduledByIntegrationKey'] ?? null)),
         );
     }
 
@@ -86,7 +86,7 @@ final readonly class ScheduledJob
         $fields['scheduledByPersonId'] = $this->scheduledByPersonId;
         $fields['lastRunAt'] = $this->lastRunAt === null ? null : Decode::moment($this->lastRunAt);
         $fields['lastSuccessAt'] = $this->lastSuccessAt === null ? null : Decode::moment($this->lastSuccessAt);
-        $fields['scheduledByIntegrationKeyId'] = $this->scheduledByIntegrationKeyId;
+        $fields['scheduledByIntegrationKey'] = $this->scheduledByIntegrationKey === null ? null : $this->scheduledByIntegrationKey->toArray();
 
         return $fields;
     }

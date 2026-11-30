@@ -6,6 +6,8 @@ namespace App\Http\Resources\Audit;
 
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * Through which credential, and with what scopes, an audited change was made (docs/design.md AUD-1, API-18):
@@ -16,11 +18,11 @@ final readonly class AuditCredential
     /**
      * @param  CredentialType  $type  The type of credential.
      * @param  list<TokenScope>  $scopes  The token's scopes, when a token came; none for every other credential.
-     * @param  ?AuditPersonalToken  $personalToken  The personal token, when one came; null for every other credential.
+     * @param  ?Reference  $personalToken  The personal token, when one came: its id and the name its person gave it, named still after it is revoked or has ended, so that what one token did can be read after it leaked; null for every other credential.
      */
     public function __construct(
         public CredentialType $type,
         public array $scopes,
-        public ?AuditPersonalToken $personalToken,
+        #[References('personalToken')] public ?Reference $personalToken,
     ) {}
 }

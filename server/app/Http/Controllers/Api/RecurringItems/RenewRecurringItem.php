@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\RecurringItems;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\RecurringItems\RenewRecurringItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
@@ -46,7 +44,6 @@ final readonly class RenewRecurringItem
      * @param  RecurringItems  $holdings  Renews it.
      * @param  RecurringItemReader  $reader  The holding read whole.
      * @param  RecurringItemAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see who pays.
      * @param  RenewalCharges  $charges  Whether the caller may order its charge.
      * @param  ActedByCaller  $actors  Who renews it.
      * @param  KeyColumns  $keyColumns  Whether a charge keeps the key yet.
@@ -55,7 +52,6 @@ final readonly class RenewRecurringItem
         private RecurringItems $holdings,
         private RecurringItemReader $reader,
         private RecurringItemAnswers $answers,
-        private PermissionAnswer $permissions,
         private RenewalCharges $charges,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
@@ -89,7 +85,7 @@ final readonly class RenewRecurringItem
             return $pending;
         }
         $view = $this->reader->view($recurringItemId);
-        $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $view->payer->publicId()), true) ? $view->payer->id : null;
+        $shownPayerKey = $view->payer->id;
         // Who may charge is asked under the renewal's locks, of the payer read there.
         $renewed = $this->holdings->renew($recurringItemId, $actor, $shownPayerKey, fn (RecurringItemView $locked): ?Refusal => $this->charges->refusal($caller, $locked), $request->expectedTotal());
 

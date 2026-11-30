@@ -10,12 +10,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\RequirementHolderType;
 use App\Http\Requests\People\ListPersonRequirementsRequest;
-use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\PersonRequirement;
 use App\Http\Resources\Requirements\PersonRequirementList;
 use App\Http\Resources\Requirements\Requirement;
 use App\Http\Resources\Requirements\RequirementFrom;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Requirements\Requirement as RequirementRow;
@@ -101,7 +100,7 @@ final readonly class ListPersonRequirements
         if ($certifications instanceof Refusal) {
             return $certifications;
         }
-        $summaries = array_map(CertificationSummary::of(...), $certifications);
+        $summaries = array_map(Reference::of(...), $certifications);
         $read = $this->read($certifications, $personId);
         // Each requirement once, under every certification whose list holds it: an agreement by its document, the
         // ID check once, and a credential by what it accepts.
@@ -119,7 +118,7 @@ final readonly class ListPersonRequirements
             $items[] = PersonRequirement::of($each['certifications'], $each['answer'], $shown ? $each['met'] : null, $each['from']);
         }
 
-        return new PersonRequirementList(PersonSummary::of($personId), $summaries, $items);
+        return new PersonRequirementList(Reference::of($personId), $summaries, $items);
     }
 
     /**
@@ -171,14 +170,14 @@ final readonly class ListPersonRequirements
         $summaries = [];
         $items = [];
         foreach ($certifications as $certification) {
-            $summary = CertificationSummary::of($certification);
+            $summary = Reference::of($certification);
             $summaries[] = $summary;
             foreach ($read[$certification->id] ?? [] as [, $answer, $met, $from]) {
                 $items[] = PersonRequirement::of([$summary], $answer, $met, $from);
             }
         }
 
-        return new PersonRequirementList(PersonSummary::of($person), $summaries, $items);
+        return new PersonRequirementList(Reference::of($person), $summaries, $items);
     }
 
     /**

@@ -82,7 +82,6 @@ final class ProfileFieldValue extends Model implements AuditedRecord
     public static function auditPersonFields(): PersonFields
     {
         return new PersonFields(['value' => [
-            new PersonField(PersonProfileFields::class, 'nameFields'),
             new PersonField(PersonProfileFields::class, 'profileFields'),
             new PersonField(PersonProfileFields::class, 'adminFields'),
         ]], 'person_id');

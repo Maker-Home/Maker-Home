@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\IdentityChecks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\IdentityChecks\RecordIdentityCheckRequest;
 use App\Http\Resources\IdentityChecks\IdentityCheck;
+use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\LegalNameAcceptance;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -76,7 +77,7 @@ final readonly class RecordIdentityCheck
             return $check;
         }
 
-        return IdentityCheck::of($check, $personId, $checkedBy->person, $checkedBy->key?->publicId());
+        return IdentityCheck::of($check, $personId, $checkedBy->person, Reference::ofAny($checkedBy->key));
     }
 
     /**

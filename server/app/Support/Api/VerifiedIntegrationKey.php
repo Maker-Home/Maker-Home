@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Contracts\IntegrationKeyVerifier;
+use App\Enums\CredentialType;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
 
@@ -32,8 +34,17 @@ final readonly class VerifiedIntegrationKey
 
     /**
      * @param  PublicId  $id  The key's id. It is not the key.
+     * @param  ?IntegrationKeyType  $type  The key's type, read with it; null where its permissions fit no type.
      */
-    public function __construct(public PublicId $id) {}
+    public function __construct(public PublicId $id, public ?IntegrationKeyType $type = null) {}
+
+    /**
+     * The caller this key is when it comes alone.
+     */
+    public function alone(): Caller
+    {
+        return new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->id, keyType: $this->type);
+    }
 
     /**
      * Keep the key on a request whose token beside it was refused.

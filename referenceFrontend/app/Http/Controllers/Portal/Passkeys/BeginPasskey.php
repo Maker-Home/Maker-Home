@@ -65,9 +65,9 @@ final readonly class BeginPasskey
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $setUp = $this->api->beginPasskeySetUp($token->personId);
+        $setUp = $this->api->beginPasskeySetUp($token->person->id);
         if ($setUp instanceof Refusal) {
-            return $this->outcome->refused($request, $setUp, 'beginPasskeySetUp', self::FORM, $backTo, ['personId' => $token->personId]);
+            return $this->outcome->refused($request, $setUp, 'beginPasskeySetUp', self::FORM, $backTo, ['personId' => $token->person->id]);
         }
 
         return new Response($this->views->make('portal.passkeys.make', [

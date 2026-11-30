@@ -17,7 +17,7 @@ use App\Http\Resources\Hardware\HardwareReleaseOrder;
 use App\Http\Resources\Hardware\HardwareSession;
 use App\Http\Resources\Hardware\HardwareUnlock;
 use App\Http\Resources\Hardware\HardwareWebhookSubscription;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Access\ToolSession;
 use App\Models\Areas\Area;
 use App\Models\Events\Event;
@@ -42,7 +42,6 @@ use App\Support\Access\UnlockQuestion;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
 use App\Support\HardwareReleases\ReleaseOrder;
-use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
@@ -188,7 +187,7 @@ final readonly class HardwareAnswers
         foreach ($ids === [] ? [] : Person::query()->whereKey($ids)->get() as $person) {
             $adders[$person->id] = $person;
         }
-        $keyIds = $this->keys->publicIdsOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_integration_key_id : null, $hardware));
+        $keyIds = $this->keys->referencesOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_integration_key_id : null, $hardware));
         $shown = $this->names->for($caller);
         $reached = $this->pointed->reachedBy($hardware);
         $events = [];
@@ -224,7 +223,7 @@ final readonly class HardwareAnswers
         foreach ($starterIds === [] ? [] : Person::query()->whereKey($starterIds)->get() as $person) {
             $starters[$person->id] = $person;
         }
-        $starterKeyIds = $seesKeys ? $this->keys->publicIdsOf(array_map(static fn (Hardware $piece): ?int => $piece->unlock_started_by_integration_key_id, $hardware)) : [];
+        $starterKeyIds = $this->keys->referencesOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->unlock_started_by_integration_key_id : null, $hardware));
         $answers = [];
         foreach ($hardware as $index => $piece) {
             $pieceFacts = $facts[$piece->id];
@@ -236,7 +235,7 @@ final readonly class HardwareAnswers
                 $chains[$piece->id],
                 $pieceFacts,
                 $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
-                $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,
+                $adder !== null && $shown($adder) ? Reference::of($adder) : null,
                 $now,
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
@@ -325,16 +324,16 @@ final readonly class HardwareAnswers
      * @param  \DateTimeInterface  $now  The answer's moment.
      * @param  ?Person  $starter  Who made it, where the caller may see who; null otherwise.
      * @param  \Closure(Person): bool  $shown  Whether the caller may see a person's name.
-     * @param  ?PublicId  $starterKey  The key that made it, where the caller may see keys; null otherwise.
+     * @param  ?Reference  $starterKey  The key that made it, where the caller may see who; null otherwise.
      */
-    private static function handUnlock(Hardware $piece, \DateTimeInterface $now, ?Person $starter, \Closure $shown, ?PublicId $starterKey): ?HardwareUnlock
+    private static function handUnlock(Hardware $piece, \DateTimeInterface $now, ?Person $starter, \Closure $shown, ?Reference $starterKey): ?HardwareUnlock
     {
         $hand = HandUnlock::of($piece, $now);
         if ($hand === null) {
             return null;
         }
 
-        return new HardwareUnlock($hand->endsAt, $hand->startedAt, $starter !== null && $shown($starter) ? PersonSummary::of($starter) : null, $starterKey);
+        return new HardwareUnlock($hand->endsAt, $hand->startedAt, $starter !== null && $shown($starter) ? Reference::of($starter) : null, $starterKey);
     }
 
     /**

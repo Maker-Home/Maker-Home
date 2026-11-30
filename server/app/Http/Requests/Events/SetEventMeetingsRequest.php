@@ -7,6 +7,7 @@ namespace App\Http\Requests\Events;
 use App\Enums\Events\EventRange;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\PartOf;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,7 @@ use Illuminate\Validation\Validator;
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Describes('Why it moved, as people will read it on the calendar. A published event gives one.', field: 'reason')]
 #[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run. With either of the other two, each other event of the range gets the same meetings moved by its own distance in days from this one, where the organization is, and the same place and reason, and where this event\'s first meeting moves the run\'s recurrence starts again from it.', field: 'range')]
+#[PartOf('meetings.*.id', 'eventId')]
 final class SetEventMeetingsRequest extends ApiRequest
 {
     /**

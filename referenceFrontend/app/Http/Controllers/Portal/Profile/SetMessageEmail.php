@@ -67,7 +67,7 @@ final readonly class SetMessageEmail
             return $this->outcome->untagged($request, 'changePerson', self::FORM, $backTo);
         }
         $typed = FormInput::text($request, self::FIELD);
-        $changed = $this->api->changePerson($token->personId, new ChangePersonRequest(email: $typed === '' ? null : $typed), $etag);
+        $changed = $this->api->changePerson($token->person->id, new ChangePersonRequest(email: $typed === '' ? null : $typed), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $backTo);
         }

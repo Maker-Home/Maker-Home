@@ -23,6 +23,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
+use App\Support\Contract\JudgedAsPath;
 use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ final readonly class RecordPermissions
      * @param  PathPersons  $persons  Whose a record is, and who teaches it.
      * @param  RecordReach  $reach  Through which relationship a record is reached, for an operation built in for a pair, and what the caller holds for every record.
      * @param  PathRecords  $resolvers  The resolver of each parameter, which resolves an id of the body as it would the path's.
+     * @param  PersonReads  $people  Whether the caller may address a person: the one check of a person a call names.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -66,50 +68,51 @@ final readonly class RecordPermissions
         private PathPersons $persons,
         private RecordReach $reach,
         private PathRecords $resolvers,
+        private PersonReads $people,
     ) {}
 
     /**
-     * The record an id of the body names, resolved under the name the path parameter had and given the path's
-     * records, as the path would resolve it, and asked as a record of the path is asked. An id that names
-     * nothing is answered as {@see self::missing()} answers it, and a record the caller may not reach is refused
-     * at the records, so the two are answered alike. Where the operation is about the person the body names, the
-     * caller must also see that person's name, as a path that names a person asks. Called inside the operation's
-     * transaction, it counts neither refusal itself: it marks the request, and the transaction step counts the
-     * refusal once the rollback is over ({@see AnswerWithheld}, SEC-28).
+     * Whether the caller may be given a record an id of the input names, which the step that resolves the
+     * input's ids has found, for an operation that declares it judged as a record of its path is judged
+     * ({@see JudgedAsPath}): asked as a record of the path is asked, under the name
+     * of the parameter whose resolver found it. Where the operation is about the person the input names, the
+     * caller must also reach that person, as a path that names a person asks. Null where they may; otherwise
+     * the refusal, which the step answers as it answers an id of none, so the two are alike.
      *
      * @param  Request  $request  The call, past the step that resolved its path.
-     * @param  string  $parameter  The field's name, which is the name the path parameter had: `guardianPersonId`.
-     * @param  string  $id  The id the body sent.
-     * @param  bool  $aboutPerson  Whether the operation is about the person the id names, who is given only to a caller who may see their name (R129).
-     * @return object The record, or the {@see Refusal} to answer, which the caller tells apart by its class.
+     * @param  string  $parameter  The name of the parameter whose resolver found it: `personId`.
+     * @param  object  $record  The record.
+     * @param  bool  $aboutPerson  Whether the operation is about the person the id names (R129).
      */
-    public function fromBody(Request $request, string $parameter, string $id, bool $aboutPerson = false): object
+    public function refusalForInput(Request $request, string $parameter, object $record, bool $aboutPerson = false): ?Refusal
+    {
+        $route = $request->route();
+        $declared = $route instanceof Route ? $this->operations->read($route) : null;
+        if ($declared === null || $declared->permission === null) {
+            return null;
+        }
+        if ($aboutPerson && ! $declared->namesPathPerson) {
+            $declared = $declared->asAboutPerson();
+        }
+
+        return $this->judged($declared, Caller::of($request), $parameter, $record);
+    }
+
+    /**
+     * Whether the caller may address a person the input names, which the step that resolves the input's ids has
+     * found: as a path that names a person asks, by the one check of a person ({@see PersonReads}), a class's
+     * instructor reaching each person on its roster by the operation's permission (EVT-11).
+     *
+     * @param  Request  $request  The call, past the step that resolved its path.
+     * @param  Person  $person  The person.
+     */
+    public function reachesInputPerson(Request $request, Person $person): bool
     {
         $caller = Caller::of($request);
         $route = $request->route();
-        $declared = $route instanceof Route ? $this->operations->read($route) : null;
-        if ($declared !== null && $aboutPerson && ! $declared->namesPathPerson) {
-            $declared = $declared->asAboutPerson();
-        }
-        $before = ResolvedPath::of($request)->records;
-        $record = $this->resolvers->resolverFor($parameter)->resolve($id, $before);
-        if ($record === null) {
-            AnswerWithheld::mark($request);
+        $permission = $route instanceof Route ? $this->operations->read($route)->permission : null;
 
-            return $declared === null ? StandardRefusals::notFound() : $this->missing($declared, $caller, $parameter, $before);
-        }
-        if ($declared === null || $declared->permission === null) {
-            return $record;
-        }
-        $refusal = $this->judged($declared, $caller, $parameter, $record);
-        if ($refusal === null) {
-            return $record;
-        }
-        if ($refusal->code !== RefusalCode::AudienceExcludes) {
-            AnswerWithheld::mark($request);
-        }
-
-        return $refusal;
+        return $this->people->reaches($caller, $person) || ($permission !== null && $this->persons->teachesClassOf($caller, $permission, $person));
     }
 
     /**
@@ -188,7 +191,11 @@ final readonly class RecordPermissions
             return TokenChoice::refusal($caller, $declared->permission, $declared->method !== 'GET') ?? StandardRefusals::scopeExcludes();
         }
 
-        return $this->refusedAt($declared, $caller, $declared->namesPathPerson ? $declared->pathPersonClasses : []) ?? StandardRefusals::notFound();
+        // On an operation whose path names a person, an id of none in any of its path's parameters is answered
+        // as a person the caller may not address, so no record before the person tells of them.
+        $person = $declared->namesPathPerson && str_contains($declared->path, '{'.OperationDeclarations::PERSON_PARAMETER.'}');
+
+        return $this->refusedAt($declared, $caller, $declared->namesPathPerson ? $declared->pathPersonClasses : [], $person) ?? StandardRefusals::notFound();
     }
 
     /**
@@ -204,13 +211,14 @@ final readonly class RecordPermissions
      * @param  Caller  $caller  Who is calling.
      * @param  list<VisibilityClass>  $classes  The classes of a person needed: the operation's `pathPersonClasses`,
      *                                          or what a record tells of a person.
+     * @param  bool  $person  Whether the call addresses a person, so the key that reads every person is asked after the classes.
      *
      * @throws \LogicException When the operation declares no permission of the catalogue.
      */
-    public function refusalKey(OperationDeclaration $declared, Caller $caller, array $classes): Permission
+    public function refusalKey(OperationDeclaration $declared, Caller $caller, array $classes, bool $person = false): Permission
     {
         $permission = $declared->permission ?? throw new \LogicException("The operation {$declared->operationId} asks no permission of the catalogue, so nothing refuses at its records.");
-        $first = self::firstNotHeld($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->reach->holdsForEveryRecordUnstamped($caller, $key));
+        $first = self::firstNotHeld($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->reach->holdsForEveryRecordUnstamped($caller, $key), $person);
 
         return $first === null ? $permission : $first[0];
     }
@@ -297,12 +305,13 @@ final readonly class RecordPermissions
      * @param  list<Permission>  $keys  The keys asked.
      * @param  list<VisibilityClass>  $classes  The classes of a person needed.
      * @param  Closure(Permission): (true|Refusal)  $heldForEveryRecord  Whether the caller holds a key for every record.
+     * @param  bool  $person  Whether the key that reads every person ({@see PersonReads::KEYS}) is asked after the classes.
      * @return ?array{0: Permission, 1: Refusal}
      */
-    private static function firstNotHeld(array $keys, array $classes, Closure $heldForEveryRecord): ?array
+    private static function firstNotHeld(array $keys, array $classes, Closure $heldForEveryRecord, bool $person = false): ?array
     {
         $asked = array_slice($keys, 0, 1);
-        foreach ([...$asked, ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $classes)] as $key) {
+        foreach ([...$asked, ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $classes), ...($person ? [PersonReads::KEYS[0]] : [])] as $key) {
             $held = $heldForEveryRecord($key);
             if ($held !== true) {
                 return [$key, $held];
@@ -319,10 +328,16 @@ final readonly class RecordPermissions
      * @param  OperationDeclaration  $declared  The operation's declarations, which declare a permission.
      * @param  Caller  $caller  Who is calling.
      * @param  list<VisibilityClass>  $classes  The classes of a person needed.
+     * @param  bool  $person  Whether the call addresses a person, whom the key that reads every person reaches.
      */
-    private function refusedAt(OperationDeclaration $declared, Caller $caller, array $classes): ?Refusal
+    private function refusedAt(OperationDeclaration $declared, Caller $caller, array $classes, bool $person = false): ?Refusal
     {
-        return self::refusedAtRecords($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->reach->holdsForEveryRecordUnstamped($caller, $key));
+        $first = self::firstNotHeld($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->reach->holdsForEveryRecordUnstamped($caller, $key), $person);
+        if ($first === null) {
+            return null;
+        }
+
+        return $first[1]->code === RefusalCode::SecondFactorNeeded ? $first[1] : StandardRefusals::recordRefused($first[0]);
     }
 
     /**
@@ -355,10 +370,12 @@ final readonly class RecordPermissions
     }
 
     /**
-     * The answer for a record of an operation about the person it names: where the record was reached, the caller
-     * must see what the answer needs of the record's person, and is otherwise refused at the records with the
-     * classes the operation needs, as an id of none is ({@see self::missing()}). A refusal, the second factor
-     * among them, stands as given.
+     * The answer for a record of an operation about the person it names, where the record was reached. A person
+     * its path names is addressed: the caller must reach them as the list of people does ({@see PersonReads}).
+     * A record of a person is read by its own permission, limits and relationships alone, which have answered;
+     * only a private class of its person that the operation declares ({@see VisibilityClass}) is asked of it
+     * besides. Otherwise the caller is refused at the records, as an id of none is ({@see self::missing()}). A
+     * refusal, the second factor among them, stands as given.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations.
      * @param  Caller  $caller  Who is calling.
@@ -367,12 +384,21 @@ final readonly class RecordPermissions
      */
     private function asAboutPerson(OperationDeclaration $declared, Caller $caller, object $record, true|Refusal $answer): true|Refusal
     {
-        if ($answer !== true) {
+        if ($answer !== true || ($declared->pathPersonClasses === [] && ! $record instanceof Person)) {
+            return $answer;
+        }
+        // A class's roster names each person on it to its instructors (EVT-11), whom no role need show.
+        if ($declared->permission !== null && $this->persons->teachesClassOf($caller, $declared->permission, $record)) {
+            return $answer;
+        }
+        if ($record instanceof Person && ! $this->people->reaches($caller, $record)) {
+            return $this->refusedAt($declared, $caller, $declared->pathPersonClasses, true) ?? StandardRefusals::recordRefused($this->refusalKey($declared, $caller, $declared->pathPersonClasses, true));
+        }
+        if ($declared->pathPersonClasses === []) {
             return $answer;
         }
         $person = $this->persons->personOf($record);
-        // A class's roster names each person on it to its instructors (EVT-11), whose names no role need show.
-        if ($person === null || ($declared->permission !== null && $this->persons->teachesClassOf($caller, $declared->permission, $record))) {
+        if ($person === null) {
             return $answer;
         }
         // The person a record is billed to sees it as their own, whether or not they are related to its person.

@@ -21,7 +21,7 @@ final readonly class EventWalkInCode
      * @param  \DateTimeImmutable  $expiresAt  When it runs out.
      * @param  EventWalkInCodeStatus|string  $status  Where it stands now: `open` while it still lets a person register with it, `paying` while a person who took its seat pays, `used` once they are on the roster, and `ended` otherwise.
      * @param  string|null  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
-     * @param  PersonSummary|null  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
+     * @param  Reference|null  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller not signed in.
      * @param  list<EventWalkInCodeRegistration>|null  $registrations  The confirmed registrations made with it, a person's and those of the people they registered with them, in the order made: each one the roster names to the caller, and none before the code is used. In a list of an event's codes alone.
      * @param  EventWalkInCodeYours|null  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      * @param  CalendarEvent|null  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
@@ -37,7 +37,7 @@ final readonly class EventWalkInCode
         public \DateTimeImmutable $expiresAt,
         public EventWalkInCodeStatus|string $status,
         public ?string $secret,
-        public ?PersonSummary $createdBy,
+        public ?Reference $createdBy,
         public ?array $registrations,
         public ?EventWalkInCodeYours $yours,
         public ?CalendarEvent $event,
@@ -63,7 +63,7 @@ final readonly class EventWalkInCode
             expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
             status: Decode::caseOrValue(EventWalkInCodeStatus::class, Decode::asString(Decode::field($data, 'status'))),
             secret: ($data['secret'] ?? null) === null ? null : Decode::asString($data['secret'] ?? null),
-            createdBy: ($data['createdBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['createdBy'] ?? null)),
+            createdBy: ($data['createdBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['createdBy'] ?? null)),
             registrations: ($data['registrations'] ?? null) === null ? null : array_map(static fn (mixed $item): EventWalkInCodeRegistration => EventWalkInCodeRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['registrations'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : EventWalkInCodeYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             event: ($data['event'] ?? null) === null ? null : CalendarEvent::fromArray(Decode::asObject($data['event'] ?? null)),

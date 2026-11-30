@@ -274,7 +274,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
         $this->api->fallback('GET', '/api/v1/chatChannels', 200, A::list([
-            ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
+            ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'place' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
         ]));
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course()]));
@@ -338,7 +338,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private,
+            'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('course'), 'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting']],
             'removesPeople' => false, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];

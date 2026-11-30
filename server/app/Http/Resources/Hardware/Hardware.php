@@ -6,17 +6,14 @@ namespace App\Http\Resources\Hardware;
 
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\CannotUnlockReason;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
-use App\Http\Resources\Areas\AreaSummary;
-use App\Http\Resources\Events\EventSummary;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
-use App\Support\Contract\ShownWith;
+use App\Support\Contract\References;
 use App\Support\Hardware\HardwareFacts;
 use App\Support\Hardware\HealthReport;
 use App\Support\PublicId;
@@ -40,7 +37,7 @@ final readonly class Hardware
      * @param  HardwareType  $type  Its type, a key of x-catalogues.hardwareTypes, which says its own permissions, where it may be located and the preset of its key.
      * @param  list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
-     * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
+     * @param  ?Reference  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  ?string  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service. Derived.
      * @param  HardwareState  $state  Where it stands. Derived.
@@ -56,12 +53,12 @@ final readonly class Hardware
      * @param  ?HardwareSession  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  ?\DateTimeInterface  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
      * @param  ?HardwareUnlock  $unlock  An admin's unlock of this piece that holds now, which Lock ends; null for none.
-     * @param  ?EventSummary  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
+     * @param  ?Reference  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
      * @param  ?CannotUnlockReason  $cannotUnlockReason  Why it cannot be unlocked by hand now; null where it can. A screen offers the unlock by it and decides none of it.
      * @param  ?HardwareWebhookSubscription  $webhookSubscription  Its own subscription, by which the server tells it of a change; null while it holds no working key, or one made before hooks until it is replaced.
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
-     * @param  ?PersonSummary  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
-     * @param  ?PublicId  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
+     * @param  ?Reference  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
+     * @param  ?Reference  $addedByIntegrationKey  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did.
      * @param  array<string, int|string|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC. Empty for a type that states none.
      */
     public function __construct(
@@ -71,7 +68,7 @@ final readonly class Hardware
         public HardwareType $type,
         public array $credentialTypes,
         public ?HardwareLocation $location,
-        #[Derived] public ?AreaSummary $area,
+        #[Derived] #[References('area')] public ?Reference $area,
         #[Derived] public bool $inService,
         #[Derived] public ?string $outOfServiceReason,
         #[Derived] public HardwareState $state,
@@ -87,10 +84,10 @@ final readonly class Hardware
         #[Derived] public ?HardwareSession $session,
         #[Derived] public ?\DateTimeInterface $unlockedUntil,
         public ?HardwareKeySummary $key,
-        public ?PersonSummary $addedBy,
-        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $addedByIntegrationKeyId = null,
+        #[References('person')] public ?Reference $addedBy,
+        #[References('integrationKey')] public ?Reference $addedByIntegrationKey = null,
         #[Derived] public ?HardwareUnlock $unlock = null,
-        #[Derived] public ?EventSummary $unlockedFor = null,
+        #[Derived] #[References('event')] public ?Reference $unlockedFor = null,
         #[Derived] public ?CannotUnlockReason $cannotUnlockReason = null,
         public ?HardwareWebhookSubscription $webhookSubscription = null,
         public array $settings = [],
@@ -103,9 +100,9 @@ final readonly class Hardware
      * @param  AreaChain  $chain  The area it belongs to and every area above it; empty for none.
      * @param  HardwareFacts  $facts  What its keys say of it.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
-     * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
+     * @param  ?Reference  $addedBy  Who added it, where the caller may see them.
      * @param  \DateTimeInterface  $now  The moment of the answer, against which a demonstration lasts.
-     * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
+     * @param  ?Reference  $addedByKey  The integration key that added it, where the caller may see who added it.
      * @param  ?HardwarePointedAt  $pointedAt  The answer for the event it reaches now; null for none.
      * @param  ?HardwareSession  $session  The open tool session its working key opened; null for none.
      * @param  ?\DateTimeInterface  $unlockedUntil  Until when the door it is located at is kept unlocked by itself now; null while it is locked.
@@ -113,13 +110,13 @@ final readonly class Hardware
      * @param  ?HardwareReleaseNotTaken  $releaseNotTaken  The last order, where it ended not taken; null otherwise.
      * @param  ?HealthReport  $health  Its last report of its health; null where it never reported.
      * @param  ?HardwareUnlock  $unlock  An admin's unlock of it that holds now; null for none.
-     * @param  ?EventSummary  $unlockedFor  The event its place is kept unlocked for now, where the caller may read it; null otherwise.
+     * @param  ?Reference  $unlockedFor  The event its place is kept unlocked for now, where the caller may read it; null otherwise.
      * @param  ?HardwareWebhookSubscription  $webhookSubscription  Its own subscription; null for none.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?EventSummary $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?Reference $addedBy, \DateTimeInterface $now, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -137,7 +134,7 @@ final readonly class Hardware
             $hardware->typeOf(),
             $hardware->credentialTypes(),
             $location,
-            AreaSummary::of($chain->areas[0] ?? null),
+            Reference::ofAny($chain->areas[0] ?? null),
             $mark === null,
             $mark?->out_of_service_reason,
             $facts->state,

@@ -25,7 +25,7 @@ final readonly class AppData implements PersonRecordAnswer
      * @param  \stdClass  $data  The object the app keeps, whose properties are the app's own; an empty object where nothing is kept.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
+        #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public AppDataClient $client,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public \stdClass $data,
     ) {}

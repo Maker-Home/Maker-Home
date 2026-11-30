@@ -6,7 +6,8 @@ namespace App\Http\Resources\CheckoutGuard;
 
 use App\Enums\CheckoutGuard\CheckoutGuardReach;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
+use App\Support\Contract\References;
 
 /**
  * One count of the checkout guard at a number (docs/design.md SEC-12): every public form together at the
@@ -21,8 +22,8 @@ final readonly class CheckoutAlert
      *                            null for an email address or a payment method, which are kept only as
      *                            fingerprints, for a payer, who is named in `payer`, and for every public
      *                            form together.
-     * @param  ?PersonSummary  $payer  The signed-in payer counted, for a payer's count, and only where the
-     *                                 caller may see the person's name; null otherwise.
+     * @param  ?Reference  $payer  The signed-in payer counted, for a payer's count, and only where the
+     *                             caller may see the person's name; null otherwise.
      * @param  int  $starts  The checkouts the guard let start from it, from 0; always 0 for a payment
      *                       method, an event and every public form together, whose starts are not counted.
      * @param  int  $attempts  The outcomes noted, from 0.
@@ -34,7 +35,7 @@ final readonly class CheckoutAlert
     public function __construct(
         public CheckoutGuardSource $source,
         public ?string $subject,
-        public ?PersonSummary $payer,
+        #[References('person')] public ?Reference $payer,
         public int $starts,
         public int $attempts,
         public int $declines,

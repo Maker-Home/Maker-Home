@@ -77,7 +77,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     private static function listing(string $id, string $name, string $status, array $fields = []): array
     {
         return ['publisher' => ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'address' => null, 'postedAt' => null,
-            'postedByIntegrationKeyId' => null, 'failure' => null, 'prepared' => null, ...$fields];
+            'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null, ...$fields];
     }
 
     /**
@@ -438,7 +438,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
             'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,
             'since' => self::at('-1 hour'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'sourceRoll' => null,
-            'eventListing' => ['eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
+            'eventListing' => ['event' => ['id' => self::EVENT, 'etag' => '"rf815f4ffa007087c2c1dc75c4c78de70"', 'name' => 'Safety class one'], 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
         ]]));
 
         $page = $this->get('/admin/queues/listingsToPost')->assertOk();

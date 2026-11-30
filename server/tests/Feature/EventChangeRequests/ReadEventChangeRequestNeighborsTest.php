@@ -37,7 +37,7 @@ final class ReadEventChangeRequestNeighborsTest extends EventChangeRequestsTestC
 
         $this->assertSame(array_reverse($made), $walked, 'The newest first.');
         $second = $this->neighborsOf($event, $made[3], $admin)->assertStatus(200);
-        $title = (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/changeRequests', headers: $admin)->json('items.0.event.title');
+        $title = (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/changeRequests', headers: $admin)->json('items.0.event.name');
         $this->assertNotSame('', $title);
         $this->assertSame([$made[4], $made[2], $title, $title], [$second->json('previous.id'), $second->json('next.id'), $second->json('previous.name'), $second->json('next.name')], 'A neighbor is named by its class\'s title, as the list gives it.');
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $second->json()));

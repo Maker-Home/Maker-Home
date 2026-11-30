@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/classRequests', [RequestClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     // A course's answer tells a caller these scopes shut out that asking would refuse them.
@@ -44,7 +44,7 @@ Route::post('/people/{personId}/classRequests', [RequestClass::class, '__invoke'
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/classRequests', [ListPersonClassRequests::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -57,7 +57,7 @@ Route::get('/classRequests', [ListClassRequests::class, '__invoke'])->middleware
 ]);
 // A request of a person the caller may not reach is answered not found, as an id that names nothing.
 Route::patch('/classRequests/{classRequestId}', [ChangeClassRequest::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -65,7 +65,7 @@ Route::patch('/classRequests/{classRequestId}', [ChangeClassRequest::class, '__i
     RequireIfMatch::of('classRequestId'),
 ]);
 Route::delete('/classRequests/{classRequestId}', [WithdrawClassRequest::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -50,7 +50,7 @@ final class PermissionDeclarationsTest extends TestCase
         $alone = FormSamples::add($router, 'POST', '/events/{eventId}/people/{personId}/start', 'Events\\StartClass', [
             CheckPermission::byPath(resource: 'shiftEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]),
         ]);
-        $marks = FormSamples::add($router, 'GET', '/people/{personId}/roles', 'People\\ListPersonRoles', [CheckPermission::byPath(resource: 'person', ownRecords: true, namingPerson: [VisibilityClass::SignIn])]);
+        $marks = FormSamples::add($router, 'GET', '/people/{personId}/roles', 'People\\ListPersonRoles', [CheckPermission::byPath(resource: 'person', ownRecords: true, addressesPerson: [VisibilityClass::SignIn])]);
 
         $read = $declarations->read($also);
         $this->assertSame(['members.person.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.dateOfBirth.view', 'members.legalName.edit'], 'members.person.mine.view'],

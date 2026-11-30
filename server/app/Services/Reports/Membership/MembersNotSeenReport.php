@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Membership;
 
+use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -40,7 +41,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * memberships', and the class a run for a day before today tells is the list of people's, each by that
  * list's own code. It is heavy: it reads every person's standing. It stores nothing.
  */
-final readonly class MembersNotSeenReport implements WholeReport
+final readonly class MembersNotSeenReport implements PeopleRows, WholeReport
 {
     /** The days asked where none are given. */
     public const int DEFAULT_DAYS = 90;
@@ -142,7 +143,7 @@ final readonly class MembersNotSeenReport implements WholeReport
     public function columns(): array
     {
         return [
-            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('lastEntry', 'Last entry', ReportColumnType::Date),
             new ReportColumn('daysSince', 'Days since', ReportColumnType::Integer),

@@ -10,6 +10,7 @@ use App\Contracts\People\Suspensions;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\NoShows\RegistrationBlockState;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\NoShows\RegistrationBlock;
@@ -23,7 +24,6 @@ use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\WaitlistLinks;
 use App\Support\ActedBy;
 use App\Support\People\NewPerson;
-use App\Support\Registrations\RegistrationAsk;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -376,7 +376,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
 
         foreach (['a stranger' => $take($stranger), 'an adult of the household' => $take($adult)] as $who => $refused) {
             $this->answered($refused, 422, $who);
-            $this->assertSame(['unknownReference', RegistrationAsk::ATTENDEE_NOT_YOURS], [$refused->json('error.code'), $refused->json('error.message')], $who);
+            $this->assertSame(['unknownReference', ResolveInputIds::unknown('attendeeIds.0')->message], [$refused->json('error.code'), $refused->json('error.message')], $who);
         }
         $other = $this->openClass(seats: 5);
         $seat = $this->registrations->byAdmin($other, $payer, $this->people->withSignIn());

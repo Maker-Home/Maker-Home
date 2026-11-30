@@ -9,6 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\JudgedAsPath;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,7 @@ use Illuminate\Validation\Rule;
 #[Describes('Why it is raised, as the payer will read it.', field: 'reason')]
 #[Describes('The day it is due, in the organization\'s time zone. Left out, it is due today.', field: 'dueOn')]
 #[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1500, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'])]
+#[JudgedAsPath('personId', aboutPerson: true)]
 final class RaiseInvoiceRequest extends ApiRequest
 {
     /** The types of line an admin raises by hand. */

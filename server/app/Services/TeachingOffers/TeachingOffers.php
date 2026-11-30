@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\TeachingOffers\TeachingOfferEnd;
 use App\Enums\TeachingOffers\TeachingOfferStatus;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -116,12 +117,12 @@ final readonly class TeachingOffers
             $readable = $event !== null && $event->published_at !== null && ! $event->private;
             $course = ! $readable || $event->course_id === null ? null : Course::query()->whereKey($event->course_id)->first();
             if ($event === null || $course === null) {
-                return new Refusal(RefusalCode::UnknownReference, 'That class is not on the calendar. Choose another.', 'No class of a course has that id.', ['eventId' => 'No such class.']);
+                return ResolveInputIds::unknown('eventId');
             }
         } else {
             $course = $this->courses->record((string) $input->courseId);
             if ($course === null || $course->retired_at !== null) {
-                return new Refusal(RefusalCode::UnknownReference, 'That course is not offered. Choose another.', 'No course offered now has that id.', ['courseId' => 'No such course is offered.']);
+                return ResolveInputIds::unknown('courseId');
             }
         }
         $refused = self::startsRefused($input->starts, $this->days->now());

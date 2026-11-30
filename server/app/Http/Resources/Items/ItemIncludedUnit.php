@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Resources\Items;
 
 use App\Enums\Items\IncludedUnitType;
-use App\Http\Resources\Certifications\CertificationSummary;
-use App\Http\Resources\Memberships\PlanSummary;
-use App\Http\Resources\Roles\RoleSummary;
+use App\Http\Resources\Reference;
 use App\Models\Certifications\Certification;
 use App\Models\Memberships\Plan;
 use App\Models\Permissions\Role;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\References;
 use App\Support\Items\IncludedWith as IncludedWithRow;
 use App\Support\PublicId;
 
@@ -27,17 +26,17 @@ final readonly class ItemIncludedUnit
      * @param  PublicId  $id  The row's id.
      * @param  IncludedUnitType  $type  What the units are included with; the property it names carries that record.
      * @param  int  $units  How many units, one or more.
-     * @param  ?PlanSummary  $plan  The plan that includes them, for the type `plan`; left out for any other type.
-     * @param  ?RoleSummary  $role  The role, for the type `role`; left out for any other type.
-     * @param  ?CertificationSummary  $certification  The certification, for the type `certification`; left out for any other type.
+     * @param  ?Reference  $plan  The plan that includes them, for the type `plan`; left out for any other type.
+     * @param  ?Reference  $role  The role, for the type `role`; left out for any other type.
+     * @param  ?Reference  $certification  The certification, for the type `certification`; left out for any other type.
      */
     public function __construct(
         public PublicId $id,
         public IncludedUnitType $type,
         public int $units,
-        #[MayBeLeftOut] public ?PlanSummary $plan = null,
-        #[MayBeLeftOut] public ?RoleSummary $role = null,
-        #[MayBeLeftOut] public ?CertificationSummary $certification = null,
+        #[MayBeLeftOut] #[References('plan')] public ?Reference $plan = null,
+        #[MayBeLeftOut] #[References('role')] public ?Reference $role = null,
+        #[MayBeLeftOut] #[References('certification')] public ?Reference $certification = null,
     ) {}
 
     /**
@@ -53,9 +52,9 @@ final readonly class ItemIncludedUnit
             $with->row->publicId(),
             $with->type,
             $with->row->units,
-            $record instanceof Plan ? PlanSummary::of($record) : null,
-            $record instanceof Role ? RoleSummary::of($record) : null,
-            $record instanceof Certification ? CertificationSummary::of($record) : null,
+            $record instanceof Plan ? Reference::of($record) : null,
+            $record instanceof Role ? Reference::of($record) : null,
+            $record instanceof Certification ? Reference::of($record) : null,
         );
     }
 }

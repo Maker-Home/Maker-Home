@@ -9,9 +9,9 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationState;
-use App\ApiClient\CertificationSummary;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueRecordType;
+use App\ApiClient\Reference;
 use App\ApiClient\Registration;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\OnItsWayWords;
@@ -60,7 +60,7 @@ final readonly class NotEarnedItems
                 continue;
             }
             $registration = $this->api->readEventRegistration($item->record->id);
-            $event = $registration instanceof Registration ? $this->api->readEvent($registration->eventId) : null;
+            $event = $registration instanceof Registration ? $this->api->readEvent($registration->event->id) : null;
             if (! $registration instanceof Registration || ! $event instanceof CalendarEvent) {
                 $shown[$item->id] = ['line' => null, 'link' => null];
 
@@ -69,7 +69,7 @@ final readonly class NotEarnedItems
             $shown[$item->id] = [
                 'line' => $this->line($registration, $event, $item->person->id ?? null),
                 'link' => $this->access->mayCall('listEventRegistrations')
-                    ? ['label' => 'The registration', 'address' => $this->urls->route('admin.events.show', ['eventId' => $registration->eventId]).'#registrant-'.$registration->id]
+                    ? ['label' => 'The registration', 'address' => $this->urls->route('admin.events.show', ['eventId' => $registration->event->id]).'#registrant-'.$registration->id]
                     : null,
             ];
         }
@@ -88,18 +88,18 @@ final readonly class NotEarnedItems
     {
         $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings);
         sort($days);
-        $line = $registration->eventTitle.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'.';
+        $line = $registration->event->name.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'.';
         $needs = $this->notHeld($event->requiredCertifications ?? [], $personId);
 
-        return $needs === [] ? $line : $line.' Needs '.implode(', ', array_map(static fn (CertificationSummary $certification): string => $certification->name, $needs)).'.';
+        return $needs === [] ? $line : $line.' Needs '.implode(', ', array_map(static fn (Reference $certification): string => $certification->name, $needs)).'.';
     }
 
     /**
      * The certifications of a list that the person does not hold: all of them, where what they hold cannot be read.
      *
-     * @param  list<CertificationSummary>  $required  What the course requires.
+     * @param  list<Reference>  $required  What the course requires.
      * @param  ?string  $personId  The person.
-     * @return list<CertificationSummary>
+     * @return list<Reference>
      */
     private function notHeld(array $required, ?string $personId): array
     {
@@ -117,6 +117,6 @@ final readonly class NotEarnedItems
             }
         }
 
-        return array_values(array_filter($required, static fn (CertificationSummary $certification): bool => ! in_array($certification->id, $held, true)));
+        return array_values(array_filter($required, static fn (Reference $certification): bool => ! in_array($certification->id, $held, true)));
     }
 }

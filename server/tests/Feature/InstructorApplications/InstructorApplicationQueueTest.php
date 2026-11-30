@@ -44,7 +44,7 @@ final class InstructorApplicationQueueTest extends InstructorApplicationsTestCas
         $this->assertSame(['id' => $person->public_id, 'name' => $person->display_name], ApiTestCase::withoutTags($items[$accepted]['person']));
         $this->assertSame(['courseName' => $course->name], ApiTestCase::withoutTags($items[$accepted]['instructorApplication']));
         $this->assertSame([$accepted, $declined, $withdrawn], array_values(array_intersect(array_keys($items), [$accepted, $declined, $withdrawn])), 'Oldest first.');
-        $this->assertArrayNotHasKey($accepted, $this->items($notNaming), 'A holder who may not see the person\'s name is not given the item.');
+        $this->assertArrayHasKey($accepted, $this->items($notNaming), 'A holder of the queue who may not see people is given the item by the queue\'s permission.');
 
         $this->accept($accepted, $admin)->assertStatus(200);
         $this->decline($declined, ['reason' => 'Not this term.'], $admin)->assertStatus(200);

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Jobs;
 
 use App\Http\Requests\Jobs\ScheduleJobRequest;
 use App\Http\Resources\Jobs\ScheduledJob;
+use App\Http\Resources\Reference;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Scheduling\ScheduledJobs;
@@ -56,6 +57,6 @@ final readonly class ScheduleJob
         }
         $row = $this->jobs->schedule($request->job(), $request->schedule(), $request->runAt(), $request->parameters(), $by);
 
-        return $row instanceof Refusal ? $row : ScheduledJob::ofRow($row, scheduledByKey: $by->key?->publicId());
+        return $row instanceof Refusal ? $row : ScheduledJob::ofRow($row, scheduledByKey: Reference::ofAny($by->key));
     }
 }

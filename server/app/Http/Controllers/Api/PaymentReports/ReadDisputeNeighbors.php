@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\PaymentReports;
 use App\Http\Requests\PaymentReports\ReadDisputeNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
-use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Reference;
 use App\Models\PaymentReports\Dispute;
 use App\Services\Ledger\PayerListSight;
 use App\Services\PaymentReports\Disputes;
@@ -75,7 +75,7 @@ final readonly class ReadDisputeNeighbors
      */
     private static function name(DisputeView $view): string
     {
-        $name = PersonSummary::of($view->payer)->name;
+        $name = Reference::of($view->payer)->name;
         foreach (array_reverse($view->events) as $event) {
             if ($event->amount !== null) {
                 return $name.', '.LedgerAmounts::words(new Money($event->amount->amount, $event->amount->currency));

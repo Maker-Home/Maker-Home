@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PersonPermission;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
-use App\ApiClient\RoleSummary;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\PermissionCatalogue;
@@ -109,7 +109,7 @@ final readonly class ShowPersonRoles
      */
     private static function source(PersonPermission $permission, LimitChoices $limits): string
     {
-        $from = array_map(static fn (RoleSummary $role): string => $role->name, $permission->roles);
+        $from = array_map(static fn (Reference $role): string => $role->name, $permission->roles);
         foreach ($permission->certifications as $certification) {
             $limit = PowerWords::givenWithin($certification->within);
             $from[] = PowerWords::certificationSource($certification->name, $certification->countsUntil).($limit === '' ? '' : ', '.$limit);

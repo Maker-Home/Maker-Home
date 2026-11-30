@@ -83,12 +83,12 @@ final class KeyRolesTest extends KeyActsTestCase
         $seen = $this->holdingsOf($role, $seeing);
         $unseen = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->json('roles');
 
-        $this->assertSame([null, $made->key->public_id], [$seen[$person->public_id]['givenByPersonId'], $seen[$person->public_id]['givenByIntegrationKeyId']]);
-        $this->assertSame([null, null], [$seen[$byCommandLine->public_id]['givenByPersonId'], $seen[$byCommandLine->public_id]['givenByIntegrationKeyId']], 'The command line names neither.');
+        $this->assertSame([null, $made->key->public_id], [$seen[$person->public_id]['givenByPersonId'], $seen[$person->public_id]['givenByIntegrationKey']['id'] ?? null]);
+        $this->assertSame([null, null], [$seen[$byCommandLine->public_id]['givenByPersonId'], $seen[$byCommandLine->public_id]['givenByIntegrationKey']], 'The command line names neither.');
         $this->assertCount(1, $unseen, 'The holder reads their own holding.');
         $this->assertIsArray($unseen[0]);
         $this->assertSame($role->public_id, $unseen[0]['role']['id']);
-        $this->assertArrayNotHasKey('givenByIntegrationKeyId', $unseen[0], 'A holder who may not see keys is not given the key.');
+        $this->assertSame($made->key->public_id, $unseen[0]['givenByIntegrationKey']['id'] ?? null, 'A holder who may not read keys is given the key that gave it.');
     }
 
     public function test_a_key_makes_changes_and_retires_a_role_and_each_entry_names_the_key(): void

@@ -51,7 +51,7 @@
         CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
     ];
-    $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->id, $named);
+    $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named);
     $certificationGroups = [
         CourseInput::GRANTED => ['Grants', 'Completing a class of it grants these.', $course?->grantedCertifications ?? [], 'courseGrants', $certifications !== null && $mayGrant],
         CourseInput::REQUIRED => ['Required before registering', 'A person must hold these to register.', $course?->requiredCertifications ?? [], 'courseRequires', $certifications !== null],

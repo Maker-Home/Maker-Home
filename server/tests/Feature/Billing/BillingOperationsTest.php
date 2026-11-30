@@ -77,7 +77,7 @@ final class BillingOperationsTest extends BillingTestCase
         $items = $this->callOperation('GET', $query, headers: $unnamed)->assertStatus(200)->json('items');
         $this->assertIsArray($items);
         $mine = array_values(array_filter($items, static fn (array $item): bool => ($item['things'][0]['forId'] ?? null) === $membership->public_id));
-        $this->assertNull($mine[0]['payer']);
+        $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($mine[0]['payer']), 'A run\'s payer is named to every reader of runs.');
 
         $this->callOperation('GET', $query, headers: $member)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, -1), headers: $named)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -113,7 +113,7 @@ final class BillingOperationsTest extends BillingTestCase
         $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$today.'&until='.$today, headers: $unnamed)->assertStatus(200)->json('items');
         $this->assertIsArray($rows);
         $mine = array_values(array_filter($rows, static fn (array $row): bool => $row['chargeId'] === $charge->public_id));
-        $this->assertNull($mine[0]['payer']);
+        $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($mine[0]['payer']), 'A run\'s payer is named to every reader of runs.');
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $as)->assertStatus(202)->assertJsonPath('chargeId', $charge->public_id)->assertJsonPath('chargeState', 'succeeded');
         $this->travel(1)->days();
         [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
@@ -139,8 +139,8 @@ final class BillingOperationsTest extends BillingTestCase
         $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
         [, $seeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id);
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('orderedByIntegrationKeyId');
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_while_the_keys_column_is_pending_a_key_is_refused_and_an_admin_bills(): void

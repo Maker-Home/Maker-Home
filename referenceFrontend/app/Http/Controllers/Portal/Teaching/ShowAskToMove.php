@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\AreaSummary;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ClassSchedulingOptions;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPlaceType;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
@@ -124,7 +124,7 @@ final readonly class ShowAskToMove
         if (! $token instanceof CurrentToken || ! $token->schedulesClasses) {
             return null;
         }
-        $options = $this->api->readClassScheduling($token->personId);
+        $options = $this->api->readClassScheduling($token->person->id);
 
         return $options instanceof ClassSchedulingOptions ? $options : null;
     }
@@ -160,7 +160,7 @@ final readonly class ShowAskToMove
         if ($options === null || $options->areas === []) {
             return [];
         }
-        $areas = array_map(static fn (AreaSummary $area): array => ['id' => $area->id, 'name' => $area->name], $options->areas);
+        $areas = array_map(static fn (Reference $area): array => ['id' => $area->id, 'name' => $area->name], $options->areas);
         $present = $event->place?->type === EventPlaceType::Area ? $event->place->area : null;
         if ($present !== null && ! in_array($present->id, array_column($areas, 'id'), true)) {
             array_unshift($areas, ['id' => $present->id, 'name' => $present->name]);

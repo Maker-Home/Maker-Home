@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\People\MergePeopleWithSignInRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
 use App\Services\People\PersonViews;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
-use App\Support\People\MergeReference;
+use App\Support\Api\InputRecords;
 use App\Support\Refusal;
 
 /**
@@ -24,16 +24,14 @@ use App\Support\Refusal;
 final readonly class MergePeopleWithSignIn
 {
     /**
-     * @param  PersonRecords  $people  Finds the records named in the body.
      * @param  PersonMerger  $merger  Merges.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  HoldingNames  $names  Whether the caller may name a person the body names.
+     * @param  PersonReads  $names  Whether the caller may address a person the body names.
      */
     public function __construct(
-        private PersonRecords $people,
         private PersonMerger $merger,
         private PersonViews $views,
-        private HoldingNames $names,
+        private PersonReads $names,
     ) {}
 
     /**
@@ -42,7 +40,7 @@ final readonly class MergePeopleWithSignIn
      * @param  MergePeopleWithSignInRequest  $request  The record merged and whose sign-in is kept.
      * @param  PersonRecord  $personId  The record kept.
      * @return Person|Refusal The record kept, or a refusal: `unknownReference` for a record named that
-     *                        cannot be found or whose name the caller may not see, or a sign-in kept that is neither's, `sameRecord`,
+     *                        cannot be found or the caller may not read, or a sign-in kept that is neither's, `sameRecord`,
      *                        `ownRecord` when the caller is one of the two, `roleHolder` when either
      *                        holds a role and the caller is not a system admin, `householdConflict` when
      *                        the two are in different households, `dateOfBirthConflict` when their
@@ -52,14 +50,15 @@ final readonly class MergePeopleWithSignIn
      */
     public function __invoke(MergePeopleWithSignInRequest $request, PersonRecord $personId): Person|Refusal
     {
-        $shown = $this->names->shownTo(Caller::of($request));
-        $merged = $this->people->find($request->mergedPersonId());
+        $caller = Caller::of($request);
+        $shown = fn (PersonRecord $person): bool => $this->names->reaches($caller, $person);
+        $merged = InputRecords::of($request)->one('mergedPersonId', PersonRecord::class);
         if ($merged === null || ! $shown($merged)) {
-            return MergeReference::unknown('mergedPersonId');
+            return ResolveInputIds::unknown('mergedPersonId');
         }
-        $keepSignInOf = $this->people->find($request->keepSignInOfPersonId());
+        $keepSignInOf = InputRecords::of($request)->one('keepSignInOfPersonId', PersonRecord::class);
         if ($keepSignInOf === null || ! $shown($keepSignInOf)) {
-            return MergeReference::unknown('keepSignInOfPersonId');
+            return ResolveInputIds::unknown('keepSignInOfPersonId');
         }
         $kept = $this->merger->merge($personId, $merged, $keepSignInOf, Caller::of($request));
         if ($kept instanceof Refusal) {

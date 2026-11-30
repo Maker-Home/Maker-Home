@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\NoShows;
 
 use App\Contracts\PersonRecordAnswer;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\RegistrationNoShow;
-use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
@@ -28,10 +26,10 @@ final readonly class PersonNoShow implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose no-show it is.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationBlockRegistration $registration,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationNoShow $noShow,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?NoShowExcuse $noShowExcuse,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PersonNoShowBlock $block,
+        #[AlwaysPresent] public RegistrationBlockRegistration $registration,
+        #[AlwaysPresent] public RegistrationNoShow $noShow,
+        #[AlwaysPresent] public ?NoShowExcuse $noShowExcuse,
+        #[AlwaysPresent] public ?PersonNoShowBlock $block,
         private PublicId $personId,
     ) {}
 
