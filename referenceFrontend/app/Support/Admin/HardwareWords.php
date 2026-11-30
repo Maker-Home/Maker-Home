@@ -36,6 +36,9 @@ final readonly class HardwareWords
     /** What Set up says of a key that is sent (HW-4). */
     public const string SEND_WORDS = 'Send makes its key and sends it to that address. The key crosses the network unencrypted. It is shown once as text too.';
 
+    /** Under the settings of a piece whose key is sent: how its settings reach it (HW-17). */
+    public const string SETTINGS_SENT = 'The reader takes these by itself within a minute of Save. Before it is set up, they go to it with its key.';
+
     /** The value of a type's key delivery that sends the key to the piece (HW-4). */
     private const string KEY_SENT = 'sent';
 

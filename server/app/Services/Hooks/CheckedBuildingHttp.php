@@ -45,6 +45,9 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /** The seconds the send of a key may take: the piece checks the key with the server before it answers. */
     public const int SET_UP_SECONDS = 15;
 
+    /** The seconds the question before a key is made may take: whether the piece is there and will take one. */
+    public const int PROBE_SECONDS = 5;
+
     /**
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  SettingsReader  $settings  The building's network and the size limit.
@@ -101,6 +104,33 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     #[\Override]
     public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = self::TIMEOUT_SECONDS): OutboundAnswer|Refusal
     {
+        return $this->call('POST', $address, $body, $headers, $seconds);
+    }
+
+    /**
+     * Ask an address that passes the checks by GET, with no body.
+     *
+     * @param  string  $address  The address.
+     * @param  int  $seconds  How long the whole call may take.
+     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     */
+    #[\Override]
+    public function get(string $address, int $seconds): OutboundAnswer|Refusal
+    {
+        return $this->call('GET', $address, '', [], $seconds);
+    }
+
+    /**
+     * Make one call to an address that passes the checks, held to the size limit both ways.
+     *
+     * @param  'GET'|'POST'  $method  The method.
+     * @param  string  $address  The address.
+     * @param  string  $body  The body, empty for a GET.
+     * @param  array<string, string>  $headers  The headers.
+     * @param  int  $seconds  How long the whole call may take.
+     */
+    private function call(string $method, string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds): OutboundAnswer|Refusal
+    {
         $target = $this->target($address);
         if ($target instanceof Refusal) {
             return $target;
@@ -117,7 +147,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
             }
         };
         try {
-            $response = $this->http->withOptions([
+            $request = $this->http->withOptions([
                 'allow_redirects' => false,
                 'protocols' => ['http'],
                 'timeout' => $seconds,
@@ -129,7 +159,8 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
                 'progress' => static function (int|float $downloadTotal, int|float $downloaded) use ($guard): void {
                     $guard($downloadTotal, $downloaded);
                 },
-            ])->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
+            ])->withHeaders($headers);
+            $response = $method === 'GET' ? $request->get($address) : $request->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
         } catch (HttpClientException|GuzzleException) {
             return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }

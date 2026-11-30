@@ -10,7 +10,7 @@ use App\Support\Refusal;
 /**
  * The one way the server calls a piece of hardware inside the building (docs/design.md SEC-65, HW-7, HW-4):
  * the hook that tells it to read its state, and the send of a key to a piece whose type says its key is
- * sent, over plain HTTP. Only the sender of hooks, the report that places a piece's address and the send of
+ * sent, with the question before it whether the piece is there and will take one, over plain HTTP. Only the sender of hooks, the report that places a piece's address and the send of
  * a key hold it; a plugin never does, and every other call out goes through {@see OutboundHttp}.
  *
  * At the report that places an address and again at every call it refuses with `addressRefused` an address
@@ -42,4 +42,14 @@ interface BuildingHttp
      *                                with code `addressRefused` for an address it may not call.
      */
     public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = 3): OutboundAnswer|Refusal;
+
+    /**
+     * Ask an address by GET, with no body.
+     *
+     * @param  string  $address  The address.
+     * @param  int  $seconds  How long the whole call may take.
+     * @return OutboundAnswer|Refusal How the address answered, or that it gave no answer in time; a refusal
+     *                                with code `addressRefused` for an address it may not call.
+     */
+    public function get(string $address, int $seconds): OutboundAnswer|Refusal;
 }

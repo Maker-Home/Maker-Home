@@ -16,6 +16,9 @@ final readonly class SendToField
     /** The field. */
     public const string FIELD = 'sendTo';
 
+    /** What a person is told for an address that is not an IPv4 address. */
+    public const string NOT_AN_ADDRESS = 'That isn\'t an IP address. Type one like 192.0.2.1.';
+
     /** What the contract says of it. */
     public const string WORDS = 'The IPv4 address on the building\'s network of the piece of hardware the key is tied to, for a type whose keyDelivery is sent (x-catalogues.hardwareTypes): the server sends the new key there, by plain HTTP, and the answer\'s send says whether the piece took it. Refused as malformed for any other type, for a key tied to no hardware, while the setting legacyHardwareServerAddress is empty or plain HTTP for legacy hardware is off, and for an address the server may not call. The key is made, and kept, whether or not the piece takes it.';
 
@@ -26,7 +29,17 @@ final readonly class SendToField
      */
     public static function rules(): array
     {
-        return ['sometimes', 'string', 'regex:/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/'];
+        return ['sometimes', 'string', 'regex:/^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$/'];
+    }
+
+    /**
+     * What a person is told for an address that is not one.
+     *
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        return [self::FIELD.'.string' => self::NOT_AN_ADDRESS, self::FIELD.'.regex' => self::NOT_AN_ADDRESS];
     }
 
     /**

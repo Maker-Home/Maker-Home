@@ -26,6 +26,17 @@ final class ReplaceIntegrationKeyRequest extends ApiRequest
     }
 
     /**
+     * What a person is told for an address that is not one.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function messages(): array
+    {
+        return [...parent::messages(), ...SendToField::messages()];
+    }
+
+    /**
      * The address to send the new key to, an IPv4 address; null where none was sent.
      */
     public function sendTo(): ?string

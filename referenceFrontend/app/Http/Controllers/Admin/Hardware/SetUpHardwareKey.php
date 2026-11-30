@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
 final readonly class SetUpHardwareKey
 {
     /** What Set up says where a piece whose key is sent was given no address. */
-    public const string NO_ADDRESS = 'Type the reader\'s address on the building\'s network, then press Send.';
+    public const string NO_ADDRESS = 'Type the reader\'s address.';
 
     /**
      * @param  ApiClient  $api  The API.

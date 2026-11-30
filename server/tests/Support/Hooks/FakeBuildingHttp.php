@@ -10,13 +10,16 @@ use App\Support\Refusal;
 
 /**
  * The call into the building for tests: it keeps every call and answers each with the next answer the test
- * gave, or 204 once they run out; it refuses nothing, so the sender's own rules are what a test sees. Nothing
+ * gave, or 204 once they run out, or a POST by the listener a test sets; it refuses nothing, so the sender's own rules are what a test sees. Nothing
  * leaves the process.
  */
 final class FakeBuildingHttp implements BuildingHttp
 {
-    /** @var list<array{address: string, body: string, headers: array<string, string>, seconds: int}> Every call, in order. */
+    /** @var list<array{method: string, address: string, body: string, headers: array<string, string>, seconds: int}> Every call, in order. */
     public array $calls = [];
+
+    /** @var ?\Closure(string, string): OutboundAnswer What answers a POST in place of the answers given: it is given the address and the body. */
+    public ?\Closure $listener = null;
 
     /** @var list<OutboundAnswer> The answers still to give, in order. */
     private array $answers = [];
@@ -53,7 +56,21 @@ final class FakeBuildingHttp implements BuildingHttp
     #[\Override]
     public function post(string $address, string $body, array $headers, int $seconds = 3): OutboundAnswer
     {
-        $this->calls[] = ['address' => $address, 'body' => $body, 'headers' => $headers, 'seconds' => $seconds];
+        $this->calls[] = ['method' => 'POST', 'address' => $address, 'body' => $body, 'headers' => $headers, 'seconds' => $seconds];
+
+        return $this->listener !== null ? ($this->listener)($address, $body) : array_shift($this->answers) ?? new OutboundAnswer(204, null);
+    }
+
+    /**
+     * Keep the call and give the next answer.
+     *
+     * @param  string  $address  The address.
+     * @param  int  $seconds  How long the whole call may take.
+     */
+    #[\Override]
+    public function get(string $address, int $seconds): OutboundAnswer
+    {
+        $this->calls[] = ['method' => 'GET', 'address' => $address, 'body' => '', 'headers' => [], 'seconds' => $seconds];
 
         return array_shift($this->answers) ?? new OutboundAnswer(204, null);
     }

@@ -120,6 +120,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('4 to 9 or 14 to 19', $html);
         $this->assertSame('SELECT', self::element($html, '#hardwareSettinglockOnLevel')->tagName);
         $this->assertSame('datetime-local', self::element($html, '#hardwareSettingcardSystemUntil')->getAttribute('type'));
+        $this->assertSame(HardwareWords::SETTINGS_SENT, trim(self::element($html, '[data-testid="hardwareSettingsSent"]')->textContent ?? ''), 'The card says how a piece whose key is sent takes its settings.');
         $fields = self::fieldsOf($html);
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $this->assertSame([], $this->changes(), 'Settings left as drawn are not sent.');

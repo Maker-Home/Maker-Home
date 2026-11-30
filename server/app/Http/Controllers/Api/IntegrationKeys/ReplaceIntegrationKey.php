@@ -35,7 +35,7 @@ use App\Support\Refusal;
  *
  * A key tied to a piece whose type says its key is sent is given `sendTo`, the piece's address on the
  * building's network, which asks the permission to manage that piece, as making its key does: whether the
- * key may be sent there is asked before it is replaced, and the new key is
+ * key may be sent there is asked, then the piece whether it will take one, before it is replaced, and the new key is
  * sent there, and the answer says whether the piece took it (HW-4, {@see HardwareKeySend}).
  */
 final readonly class ReplaceIntegrationKey
@@ -97,6 +97,11 @@ final readonly class ReplaceIntegrationKey
             if ($sendable instanceof Refusal) {
                 return $sendable;
             }
+        }
+        // The piece is asked last, after every refusal that needs no call, and no key is made unless it will take one.
+        $there = $hardware === null ? true : $this->send->probe($hardware, $sendTo);
+        if ($there instanceof Refusal) {
+            return $there;
         }
         $made = $this->keys->replace($integrationKeyId, $replacer->personId);
         if ($made instanceof Refusal) {

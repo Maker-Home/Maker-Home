@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Database;
 
 use App\Http\Middleware\WrapInTransaction;
+use App\Services\Database\CommitBeforeCallOut;
 use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\RollbackProofWrites;
 use App\Services\RateLimits\AfterTransactions;
@@ -35,6 +36,9 @@ final class TransactionTry
     /** Whether work run once the call's transaction committed failed: the write stands. */
     private bool $failedAfterCommit = false;
 
+    /** Whether the operation committed the try's transaction itself, before a call out ({@see CommitBeforeCallOut}). */
+    private bool $committed = false;
+
     /** Whether the step is rolling back a try it will run again. */
     private bool $endingToRunAgain = false;
 
@@ -48,6 +52,25 @@ final class TransactionTry
         $this->number = $number;
         $this->unrepeatable = false;
         $this->failedAfterCommit = false;
+        $this->committed = false;
+    }
+
+    /**
+     * Note that the operation is committing the try's transaction itself, before a call out that must find
+     * what it wrote saved. The try is never run again after, and the step neither commits nor rolls it back.
+     */
+    public function markCommitted(): void
+    {
+        $this->unrepeatable = true;
+        $this->committed = true;
+    }
+
+    /**
+     * Whether the operation committed the try's transaction itself.
+     */
+    public function committed(): bool
+    {
+        return $this->committed;
     }
 
     /**

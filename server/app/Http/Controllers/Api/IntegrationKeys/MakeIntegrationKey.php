@@ -39,7 +39,7 @@ use App\Support\Refusal;
  * holds a working key is refused. The page sends its hardware type's
  * preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to
  * the device, as for every key. A piece whose type says its key is sent is given `sendTo`, its address on
- * the building's network: whether the key may be sent there is asked before it is made, and the key, once
+ * the building's network: whether the key may be sent there is asked, then the piece whether it will take one, before it is made, and the key, once
  * made and kept, is sent there, and the answer says whether the piece took it ({@see HardwareKeySend}).
  */
 final readonly class MakeIntegrationKey
@@ -112,6 +112,11 @@ final readonly class MakeIntegrationKey
         $client = $this->rules->clientFor($permissions, $clientId);
         if ($client instanceof Refusal) {
             return $client;
+        }
+        // The piece is asked last, after every refusal that needs no call, and no key is made unless it will take one.
+        $there = $hardware === null || $sendTo === null ? true : $this->send->probe($hardware, $sendTo);
+        if ($there instanceof Refusal) {
+            return $there;
         }
         $made = $hardware === null
             ? $this->keys->make($request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId, $request->allowedNetworks())

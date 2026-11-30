@@ -98,6 +98,17 @@ final class CheckedBuildingHttpTest extends TestCase
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/setUp' && $request->method() === 'POST' && $request->body() === '{"key":"x"}');
     }
 
+    public function test_a_piece_is_asked_at_its_set_up_address_by_get_and_a_refused_address_is_not_asked(): void
+    {
+        Http::fake(['http://192.0.2.1:8437/setUp' => Http::response('', 403)]);
+        $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
+
+        $this->assertEquals(new OutboundAnswer(403, null), $http->get(CheckedBuildingHttp::setUpAddressOf('192.0.2.1'), CheckedBuildingHttp::PROBE_SECONDS));
+        $this->assertInstanceOf(Refusal::class, $http->get(CheckedBuildingHttp::setUpAddressOf('192.0.2.1'), CheckedBuildingHttp::PROBE_SECONDS));
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/setUp' && $request->method() === 'GET' && $request->body() === '');
+    }
+
     public function test_an_empty_building_network_refuses_every_address(): void
     {
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, []);

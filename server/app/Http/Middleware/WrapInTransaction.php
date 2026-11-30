@@ -14,6 +14,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Services\Api\IdempotencyKeyStore;
+use App\Services\Database\CommitBeforeCallOut;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
@@ -53,7 +54,9 @@ use Symfony\Component\HttpFoundation\Response;
  * before the operation's code runs, so nothing is written, charged or sent (API-26).
  * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
  * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
- * rolls everything back, the claim on a reauthentication included, so a refused call changes nothing. Where the
+ * rolls everything back, the claim on a reauthentication included, so a refused call changes nothing. An
+ * operation that must call out once its change is saved commits it itself ({@see CommitBeforeCallOut}), after
+ * every refusal it can give first; its answer is then given as it is, with no commit and no rollback. Where the
  * answer writer withheld the whole answer of an operation that is not public, the refusal is counted
  * against the caller once the transaction has ended ({@see AnswerWithheld}, SEC-28).
  *
@@ -214,6 +217,10 @@ final readonly class WrapInTransaction
             }
 
             throw $thrown;
+        }
+        if ($this->tries->committed()) {
+            // The operation committed before a call out, so what it answers stands as it is.
+            return $response;
         }
         if (! $response->isSuccessful()) {
             if ($this->rollBackFor($request, self::failureCarriedBy($response))) {

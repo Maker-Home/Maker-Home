@@ -18,6 +18,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -332,6 +333,49 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['send' => ['taken' => false, 'reason' => 'pastFirstHour', 'message' => 'The reader is past its first hour. Switch it off and on, then send again.']] + $made);
         $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertStatus(201)
             ->assertSee('The reader is past its first hour. Switch it off and on, then send again.')->assertDontSee('data-testid="keyQr"', false);
+    }
+
+    /**
+     * Each refusal of an address the server gives before a key is made, in its own words.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function addressRefusals(): array
+    {
+        return [
+            'not an IP address' => ['That isn\'t an IP address. Type one like 192.0.2.1.'],
+            'outside the building\'s network' => ['That address isn\'t on the building\'s network.'],
+            'plain HTTP off' => ['Turn on plain HTTP for legacy hardware in Settings first.'],
+            'no server address' => ['Set the server\'s address for legacy hardware in Settings first.'],
+            'past its first hour' => ['The reader is past its first hour. Restart it, or switch it off and on, then send again.'],
+            'no answer' => ['No reader answered at that address. Check the address and that it is switched on.'],
+        ];
+    }
+
+    #[DataProvider('addressRefusals')]
+    public function test_a_refused_address_is_said_beside_its_field_in_the_set_up_box_opened_again(string $said): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.create', 'system.integrationKey.replace']);
+        $legacy = ['state' => 'notSetUp'] + $this->legacy();
+        $this->api->answer('GET', '/api/v1/hardware/'.$legacy['id'], 200, $legacy);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['sendTo' => $said]));
+        $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertRedirect('/admin/hardware/'.$legacy['id']);
+
+        $page = HTMLDocument::createFromString((string) $this->piecePage($legacy)->getContent(), LIBXML_NOERROR);
+        $this->assertTrue($page->querySelector('details#setUpHardware')?->hasAttribute('open'), 'The box opens again.');
+        $this->assertSame($said, trim($page->querySelector('#setUpHardware [id$="-error"]')->textContent ?? ''), 'The words stand beside "Its address".');
+    }
+
+    public function test_replace_key_with_no_address_typed_makes_no_key_and_says_so_beside_the_field(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.replace']);
+        $key = ['id' => A::id('sideKey'), 'etag' => '"r6a1f0c3e9b2d4a5f60718293a4b5c6d7"', 'publicId' => 'pubside', 'name' => 'Side door', 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]];
+        $this->from('/admin/hardware/'.A::id('side'))->post('/admin/hardware/'.A::id('side').'/keys/'.A::id('sideKey').'/replacements', ['sendTo' => ' '])->assertRedirect('/admin/hardware/'.A::id('side'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('sideKey').'/replace'), 'No key is made that would never be sent.');
+
+        $page = HTMLDocument::createFromString((string) $this->piecePage(['key' => $key] + $this->legacy())->getContent(), LIBXML_NOERROR);
+        $this->assertTrue($page->querySelector('details#replaceHardwareKey')?->hasAttribute('open'), 'The box opens again.');
+        $this->assertSame('Type the reader\'s address.', trim($page->querySelector('#replaceHardwareKey [id$="-error"]')->textContent ?? ''));
     }
 
     public function test_set_up_taken_by_another_key_is_said_as_the_pieces_pages_notice(): void

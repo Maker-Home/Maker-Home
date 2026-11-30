@@ -22,7 +22,9 @@
     person may not make the call it makes. Every act in More but the two whole pages redraws the head and the
     form (ShowHardware::DETAILS), and the page asks first where the form holds changes not saved
     (public/assets/recordHead.js). A refusal of Set up, Replace key, End the demonstration or Delete is said as
-    the page's notice; one of a form in the modal is drawn in that form.
+    the page's notice; one of a form in the modal is drawn in that form. A refusal of Set up or Replace key that
+    names the address of a piece whose key is sent ($sendToFault) also opens that box again, its words beside
+    "Its address".
 
     The part #hardwareDetails holds the form (#hardwareForm, PATCH to admin.hardware.change, acting in place
     and redrawing ShowHardware::DETAILS), with $etag, the piece's version tag as the page read it, or the one
@@ -66,6 +68,8 @@
 @use('App\Support\Kit\NoPermission')
 @php
     $refused = $faults->refusalFor(ChangeHardware::FORM);
+    // A refusal of Set up or Replace key that names the address opens its box again with the words beside it.
+    $sendToFault = $faults->fieldFor(ShowHardware::ACT_FORM, 'sendTo');
     $typed = $refused !== null && is_array(old()) && old() !== [];
     $sentReads = old(ChangeHardware::READS);
     $ticked = $typed ? (is_array($sentReads) ? array_values(array_filter($sentReads, is_string(...))) : []) : $reads;
@@ -100,10 +104,10 @@
                     <x-permitted-action item operation="makeIntegrationKey" label="Set up" testid="setUpHardware" :words="ShowHardware::MAKE_KEYS_NOT_HELD">
                         <x-permitted-action item operation="makeIntegrationKey" :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" :words="ShowHardware::NO_BUILDING_NETWORK">
                             @if (HardwareWords::keySent($piece))
-                                <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Send" tone="primary" page
+                                <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Send" tone="primary" page :opens="$sendToFault !== null"
                                                   :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
                                     <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" />
+                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                     <p class="mb-0">{{ HardwareWords::SEND_WORDS }} You may be asked to confirm it is you.</p>
                                 </x-confirm-action>
                             @else
@@ -118,11 +122,11 @@
                 @endif
                 @if ($setUp && $piece->key !== null)
                     <x-permitted-action item operation="replaceIntegrationKey" label="Replace key" testid="replaceHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_HELD">
-                        <x-confirm-action item id="replaceHardwareKey" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" page
+                        <x-confirm-action item id="replaceHardwareKey" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" page :opens="$sendToFault !== null && HardwareWords::keySent($piece)"
                                           :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])">
                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @if (HardwareWords::keySent($piece))
-                                <x-field field="sendTo" id="replaceSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" />
+                                <x-field field="sendTo" id="replaceSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                 <p class="mb-0">Its key gets a new value, which is sent to it. The old value stops working at once. You may be asked to confirm it is you.</p>
                             @else
                                 <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
@@ -288,6 +292,9 @@
                                     <div class="form-hint mb-3">{{ NoPermission::WORDS }}</div>
                                 @endunless
                             </fieldset>
+                            @if (HardwareWords::keySent($piece))
+                                <div class="form-hint" data-testid="hardwareSettingsSent">{{ HardwareWords::SETTINGS_SENT }}</div>
+                            @endif
                         </x-card>
                     @endif
                     <x-slot:side>

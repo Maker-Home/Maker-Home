@@ -7,11 +7,13 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\ReplaceIntegrationKeyRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +56,10 @@ final readonly class ReplaceHardwareKey
     {
         // The box of a piece whose key is sent carries its address (HW-4); any other carries none.
         $sendTo = trim(FormInput::text($request, 'sendTo'));
+        if ($sendTo === '' && $request->has('sendTo')) {
+            // The box drew the address, so the piece's key is sent: a key replaced and never sent would cut it off.
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, SetUpHardwareKey::NO_ADDRESS, ['sendTo' => SetUpHardwareKey::NO_ADDRESS]), ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]));
+        }
         $made = $this->api->replaceIntegrationKey($integrationKeyId, new ReplaceIntegrationKeyRequest($sendTo === '' ? Omitted::Field : $sendTo));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'replaceIntegrationKey', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ['integrationKeyId' => $integrationKeyId]);
