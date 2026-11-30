@@ -63,6 +63,7 @@ final class ControlsFollowOperationsTest extends TestCase
         'app/Support/Kit/PermissionSamples.php',
         'app/Http/Controllers/Admin/Roles/ListGivenRoles.php',
         'app/Http/Controllers/Admin/Keys/ShowNewIntegrationKey.php',
+        'app/Http/Controllers/Admin/Hardware/HardwareActivity.php',
     ];
 
     /**

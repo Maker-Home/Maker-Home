@@ -37,7 +37,8 @@ use Tests\Support\Hooks\FakeBuildingHttp;
  * hook gets every piece's; its address placed by the piece's report at the address it called from, cleared
  * by a report with no port and refused outside the building; sent through the call into the building, signed
  * with the key's secret, failed unsent with no address or while the piece is not online, tried twice at
- * most, and never an item of the system faults; and shown on the hardware's answer. A legacy reader's report
+ * most, and never an item of the system faults; shown on the hardware's answer, whose subscription id filters
+ * the delivery log to the piece's own deliveries. A legacy reader's report
  * over plain HTTP places its address as any straight connection's (SEC-68).
  */
 final class HardwareHookTest extends HardwareTestCase
@@ -93,6 +94,22 @@ final class HardwareHookTest extends HardwareTestCase
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: [...$as, 'If-Match' => '"r0"'])->assertStatus(404);
         $listed = $this->callOperation('GET', '/api/v1/webhookSubscriptions?limit=200', headers: $as)->assertStatus(200);
         $this->assertNotContains($id, array_column((array) $listed->json('items'), 'id'));
+    }
+
+    public function test_the_delivery_log_filtered_by_the_subscription_the_pieces_read_answers_holds_its_deliveries_alone(): void
+    {
+        $admin = $this->manager();
+        $one = $this->pieceOf($this->reader($admin['headers'])['id']);
+        $other = $this->pieceOf($this->reader($admin['headers'])['id']);
+        $mine = $this->deliveryTo($one);
+        $this->deliveryTo($other);
+        $as = $this->admin(self::everyPermissionOf([Area::System, Area::Access]))['headers'];
+        $id = (string) $this->callOperation('GET', '/api/v1/hardware/'.$one->public_id, headers: $as)->assertStatus(200)->json('webhookSubscription.id');
+
+        $listed = $this->callOperation('GET', '/api/v1/webhookDeliveries?limit=5&webhookSubscriptionId='.$id, headers: $as)->assertStatus(200);
+        $this->assertSame([$mine], array_column((array) $listed->json('items'), 'id'));
+        $none = $this->callOperation('GET', '/api/v1/webhookDeliveries?limit=5&webhookSubscriptionId='.str_repeat('x', 22), headers: $as)->assertStatus(200);
+        $this->assertSame([], $none->json('items'), 'An id that names no subscription answers an empty page.');
     }
 
     public function test_an_admins_subscription_gets_every_pieces_hook_and_a_pieces_own_only_its_own(): void

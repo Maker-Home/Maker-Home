@@ -53,7 +53,8 @@
     pending or not taken; its hooks, the address its own subscription delivers to and when one was last taken;
     and the demonstration it is in, with its title and when it ends. The head and the status say until when it
     is unlocked, and by whom or for which event. A legacy piece's status carries a red Plain HTTP (SEC-68), and
-    where $plainHttpOn, the setting as read, is false, HardwareWords::PLAIN_HTTP_OFF.
+    where $plainHttpOn, the setting as read, is false, HardwareWords::PLAIN_HTTP_OFF. Under it, for a piece whose
+    type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -353,7 +354,7 @@
                                     @else
                                         {{ $piece->webhookSubscription->address ?? 'No address yet: it has not said where it listens' }}
                                         <div class="form-hint" data-testid="hardwareLastDelivery">{{ $piece->webhookSubscription->lastDeliveredAt === null ? 'Nothing delivered yet' : 'Last delivered '.$moments->show($piece->webhookSubscription->lastDeliveredAt) }}</div>
-                                        <a href="{{ route('admin.webhookDeliveries') }}" data-testid="hardwareDeliveries">Delivery log</a>
+                                        <a href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $piece->webhookSubscription->id]) }}" data-testid="hardwareDeliveries">Delivery log</a>
                                     @endif
                                 </dd>
                                 <dt>Demonstration</dt>
@@ -368,6 +369,9 @@
                                 </dd>
                             </dl>
                         </x-card>
+                        @if ($activity !== null)
+                            @include('admin.hardware.activityCard')
+                        @endif
                     </x-slot:side>
                 </x-record-section>
             </form>

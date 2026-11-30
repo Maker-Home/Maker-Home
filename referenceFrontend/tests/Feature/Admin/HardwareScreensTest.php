@@ -157,6 +157,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
                 $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
                 $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
                 $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
+                $this->api->fallback('GET', '/api/v1/accessRecords', 200, A::list([]));
+                $this->api->fallback('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
             }, ['discard', 'discardItem']);
         }
     }

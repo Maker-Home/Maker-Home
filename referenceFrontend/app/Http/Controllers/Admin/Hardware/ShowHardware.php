@@ -61,6 +61,9 @@ use Psr\Clock\ClockInterface;
  * read only for such a piece and a person who may read settings; its type draws no layout, so the page
  * draws no Screen for it. Each press that moves the piece's version tag redraws the head and
  * the part that holds the form ({@see self::DETAILS}), so the page asks first where the form holds a change.
+ *
+ * For a piece whose type asks the access check, the card Recent activity lists the last hooks sent to it and
+ * the last entries of the access record from it ({@see HardwareActivity}).
  */
 final readonly class ShowHardware
 {
@@ -108,6 +111,7 @@ final readonly class ShowHardware
      * @param  ApiClient  $api  The piece, and the building network's setting.
      * @param  Places  $places  The tools and areas to choose from.
      * @param  HardwareReads  $reads  The releases of the piece's type.
+     * @param  HardwareActivity  $activity  The card Recent activity, of a piece whose type asks the access check.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, see the places it goes to, and read settings.
@@ -120,6 +124,7 @@ final readonly class ShowHardware
         private ApiClient $api,
         private Places $places,
         private HardwareReads $reads,
+        private HardwareActivity $activity,
         private AdminAnswers $pages,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
@@ -161,6 +166,10 @@ final readonly class ShowHardware
         }
         $location = $piece->location === null ? '' : ($piece->location->type instanceof HardwareLocationType ? LocationChoice::value($piece->location->type, $piece->location->id) : $piece->location->type.':'.$piece->location->id);
         $fieldsOpen = ! $retired && $this->access->mayCall('changeHardware');
+        $activity = $this->activity->of($piece, $request);
+        if ($activity instanceof RedirectResponse) {
+            return $activity;
+        }
 
         return new Response($this->views->make('admin.hardware.show', [
             'piece' => $piece,
@@ -182,6 +191,7 @@ final readonly class ShowHardware
             'buildingNetworkEmpty' => ! $retired && $this->buildingNetworkEmpty($piece),
             'releaseOnFile' => $retired ? true : $this->releaseOnFile($piece),
             'plainHttpOn' => $this->plainHttpOn($piece),
+            'activity' => $activity,
             'now' => $this->clock->now(),
         ])->render());
     }
