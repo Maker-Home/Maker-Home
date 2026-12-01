@@ -696,6 +696,8 @@ final class StartingRoles
                 Permission::ReportsReportRunView,
             ],
             'frontDesk' => [
+                Permission::AccessAccessCardCreate,
+                Permission::AccessAccessCardView,
                 Permission::EventsCheckInSignatureRequestCreate,
                 Permission::EventsCheckInTabletCreate,
                 Permission::EventsCheckInTabletDelete,

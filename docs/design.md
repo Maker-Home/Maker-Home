@@ -1667,9 +1667,10 @@ Admins are not all permitted the same things, and what a member may do depends o
   - Messages and documents: Notifications VCED · Mailing lists VCE · Documents VCED · Broadcasts VCED + Send · Announcements CED · Directory syncs VCD
   - Reports: Reports VC · Metrics V
 
-  **Employee** (85 permissions)
+  **Employee** (87 permissions)
 
   - Members: People VC½[person.create, importRefresh.create, importRefresh.view] + Correct date of birth, Set private photo, Identify · ID checks VC · Memberships VCD + Cancel · Plans V · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V
+  - Access: Access cards VC
   - Money: Invoices V · Payments V · Pricing V · Charges V · Billing V · Payment recovery V · Refunds V · Disputes and reports V · Legacy subscriptions V · Billing switch V · Instructor pay V
   - Events: Courses V · Events V · Event listings V · Registrations V · Check-in VCED + Submit attendance · Class requests VED · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
 
