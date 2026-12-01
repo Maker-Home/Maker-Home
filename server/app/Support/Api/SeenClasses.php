@@ -6,7 +6,7 @@ namespace App\Support\Api;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 use Closure;
@@ -16,9 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  * The visibility classes of each person's fields that one request's caller sees, kept for that caller
  * while their answer is worked out and written ({@see AnswerWriter}): an answer that names one person many
  * times, as a list of a person's own records does, asks the permission function once for that person, so
- * a page is written in a fixed number of statements. What an operation asked of a person's name before
- * its answer is written ({@see HoldingNames}) is kept here too, so the answer
- * does not ask it again. Whether the caller holds a permission for a record, or for every record, which a
+ * a page is written in a fixed number of statements. What an operation asked of a person a record mentions
+ * before its answer is written ({@see PersonMentions}) is kept here too, so the answer does not ask it
+ * again. Whether the caller holds a permission for a record, or for every record, which a
  * field shown with one asks ({@see ShownWith}), is kept the same way, so a page whose every row carries
  * such fields asks once for each permission. What is kept is the caller's own: a caller is one
  * request's, and what one caller sees never serves another. It is emptied before and after a record is

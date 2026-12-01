@@ -18,7 +18,7 @@ final readonly class ImportRun
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
-     * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29), and the caller may see their name.
+     * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29), and the caller is given a mention of them.
      * @param  ImportRunState|string  $state  Where the run is.
      * @param  string|null  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller is not signed in.
      * @param  \DateTimeImmutable|null  $startedAt  When it started running; null while it waits.

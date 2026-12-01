@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
  * digits and no token.
  *
  * Only a caller who may list payments asks, as the list asks. Each line is read from the ledger as the
- * list reads it, and is drawn only for a payer whose name and money the caller sees, as the permission
+ * list reads it, and is drawn only for a payer whose money the caller sees, as the permission
  * function says for each payer at once. A line shows the payer, the amount, the day it was received and
  * how it was paid; a payment refunded whole is past.
  */

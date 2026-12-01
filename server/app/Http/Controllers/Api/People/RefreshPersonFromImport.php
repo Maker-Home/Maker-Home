@@ -11,7 +11,7 @@ use App\Services\Imports\ImportLinks;
 use App\Services\Imports\ImportRuns;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -30,14 +30,14 @@ final readonly class RefreshPersonFromImport
     /**
      * @param  ImportLinks  $links  Which source the person came from.
      * @param  ImportRuns  $runs  Starts the run.
-     * @param  HoldingNames  $names  Whether the caller may see the name of each person a run names.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ActedByCaller  $actors  Who starts it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the run keeps the key yet.
      */
     public function __construct(
         private ImportLinks $links,
         private ImportRuns $runs,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -74,6 +74,6 @@ final readonly class RefreshPersonFromImport
             return $run;
         }
 
-        return ImportRun::of($this->runs->views([$run])[0], $this->names->idsShownTo(Caller::of($request)));
+        return ImportRun::of($this->runs->views([$run])[0], $this->mentions->idsGivenTo(Caller::of($request)));
     }
 }

@@ -28,7 +28,7 @@ final readonly class ListPossibleDuplicates
 {
     /**
      * @param  PersonListing  $listing  Pages the candidates.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PersonViews  $views  Whom the caller reaches, as the list of people does.
      * @param  PermissionAnswer  $permissions  Whether the caller lists every person.
      */
     public function __construct(

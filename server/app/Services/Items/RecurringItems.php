@@ -265,8 +265,8 @@ final readonly class RecurringItems
      *
      * @param  RecurringItem  $holding  The holding.
      * @param  ActedBy  $by  Who renews it: its holder or the person who pays for it.
-     * @param  ?int  $shownPayerKey  The row key of the person who pays for it, where who acts was found to
-     *                               see their name, so a refusal may name them; null otherwise.
+     * @param  ?int  $shownPayerKey  The row key of the person who pays for it, as read before the renewal,
+     *                               so a refusal may name them; null to name nobody.
      * @param  \Closure(RecurringItemView): ?Refusal  $notToCharge  Why who acts may not order a charge on
      *                                                              the saved method of the holding's payer, or
      *                                                              null where they may: asked of the holding as
@@ -672,7 +672,7 @@ final readonly class RecurringItems
      *
      * @param  RecurringItem  $holding  The holding.
      * @param  ActedBy  $by  Who renews it.
-     * @param  ?int  $shownPayerKey  The payer's row key where who acts may see their name; null otherwise.
+     * @param  ?int  $shownPayerKey  The payer's row key, so a refusal may name them; null to name nobody.
      * @param  \Closure(RecurringItemView): ?Refusal  $notToCharge  Why who acts may not order the charge of
      *                                                              the holding as read under the locks; null where
      *                                                              they may.

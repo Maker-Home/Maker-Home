@@ -809,12 +809,13 @@ final readonly class MembershipService implements Memberships
 
     /**
      * One page of every membership, filtered, with standing derived as it is read, and kept to the
-     * holders a caller may be told of before the page is cut, so its pages and cursors count nobody else
-     * (R129).
+     * holders asked for before the page is cut, so its pages and cursors count nobody else. A membership
+     * is read by its own permission, and its holder is a reference (SEC-10), so the list of memberships
+     * asks for every holder.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?list<Person>  $shownHolders  The people the caller may name, the only ones a row may be answered as, its holder or a household's payer; null for every one.
+     * @param  ?list<Person>  $shownHolders  The only people a row may be answered as, its holder or a household's payer; null for every one.
      * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(MembershipFilter $filter, PageRequest $page, ?array $shownHolders = null): Page|Refusal
@@ -824,13 +825,13 @@ final readonly class MembershipService implements Memberships
 
     /**
      * Where a membership stands in the list a filter keeps (docs/design.md ADM-1, R526): the memberships
-     * on either side, its place and the total, kept to the holders a caller may be told of, as a page is.
+     * on either side, its place and the total, kept to the holders asked for, as a page is.
      * It is placed by its own days of the order whether or not the filter keeps it now. Each neighbor is
      * answered with its holder, as a row of the list names it.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  Membership  $membership  The membership.
-     * @param  ?list<Person>  $shownHolders  The people the caller may name, as {@see Page()} takes them; null for every one.
+     * @param  ?list<Person>  $shownHolders  The holders it keeps to, as {@see Page()} takes them; null for every one.
      * @return Neighbors<MembershipView>
      */
     public function neighbors(MembershipFilter $filter, Membership $membership, ?array $shownHolders = null): Neighbors
@@ -856,7 +857,7 @@ final readonly class MembershipService implements Memberships
      * keys of those that stand so now are the condition.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
-     * @param  ?list<Person>  $shownHolders  The people the caller may name; null for every one.
+     * @param  ?list<Person>  $shownHolders  The holders it keeps to; null for every one.
      * @return Builder<Membership>
      */
     private function listed(MembershipFilter $filter, ?array $shownHolders): Builder
@@ -888,13 +889,13 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * The query of every membership a filter keeps, but for its standing, kept to the holders a caller may
-     * be told of and ordered by the filter's order and then by row key, so the order is total. The
+     * The query of every membership a filter keeps, but for its standing, kept to the holders asked for and
+     * ordered by the filter's order and then by row key, so the order is total. The
      * memberships' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
      * to what the list does.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
-     * @param  ?list<Person>  $shownHolders  The people the caller may name; null for every one.
+     * @param  ?list<Person>  $shownHolders  The holders it keeps to; null for every one.
      * @return Builder<Membership>
      */
     public function listQuery(MembershipFilter $filter, ?array $shownHolders): Builder

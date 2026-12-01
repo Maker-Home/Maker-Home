@@ -29,11 +29,11 @@ final readonly class PersonWhole
      * @param  list<array{0: ProfileField, 1: ProfileFieldValue}>  $profileValues  Their values of the fields in use, each with its field, in the fields' key order.
      * @param  ?Household  $household  The household they are in; null for none.
      * @param  ?Person  $householdPayer  Who pays for it; null with no household.
-     * @param  list<Person>  $householdPeople  Its people whom the caller may read.
+     * @param  list<Person>  $householdPeople  Its people whose mention the caller is given.
      * @param  ?Plan  $householdPlan  The plan its account is on now; null where none covers it, or with no household.
      * @param  list<MembershipView>  $memberships  The memberships that cover them and have not ended, the newest first.
      * @param  list<GivenRoleView>  $roles  The holdings of theirs that count now, oldest first.
-     * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name, which decides who gave a role is named.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person, which decides whether who gave a role is named.
      * @param  ?PayerBalance  $balance  What they owe and have in credit; null where it was not worked out.
      * @param  ?NoShowWarningView  $noShowWarning  Their warning for a missed class not acknowledged; null for none, and where it was not worked out.
      * @param  list<ProfileField>  $listed  The organization's fields whose class the caller does not see that they are given the values of all the same, as a course they teach the person in lists them (EVT-1).
@@ -47,7 +47,7 @@ final readonly class PersonWhole
         public ?Plan $householdPlan,
         public array $memberships,
         public array $roles,
-        public \Closure $nameable,
+        public \Closure $mentionGiven,
         public ?PayerBalance $balance,
         public ?NoShowWarningView $noShowWarning = null,
         public array $listed = [],

@@ -16,7 +16,7 @@ use App\Support\Refusal;
 
 /**
  * List the orders to pay a person's credit out (docs/design.md PAY-41), the newest first, each with where it
- * stands: confirmed, waiting, or lapsed. The layer gives it only to a caller who may name the person; a caller
+ * stands: confirmed, waiting, or lapsed. The layer gives it only to a caller who reaches the person; a caller
  * who may not also be given their money is refused here naming the permission that shows it, exactly as for an
  * id that names nobody, so no page counts records it may not see (SEC-10, R129).
  */

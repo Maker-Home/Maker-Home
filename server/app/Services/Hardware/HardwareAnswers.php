@@ -35,7 +35,7 @@ use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\Hooks\HardwareSubscriptions;
 use App\Services\Hooks\WebhookDeliveries;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Access\AccessUnlock;
 use App\Support\Access\HandUnlock;
 use App\Support\Access\UnlockQuestion;
@@ -88,7 +88,7 @@ final readonly class HardwareAnswers
     /**
      * @param  HardwareService  $hardware  What its keys say of each piece.
      * @param  PermissionAnswer  $permissions  Whether the caller may see keys, and hardware.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ClockInterface  $clock  The moment of the answer.
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
      * @param  PointedEvents  $pointed  The event each check-in tablet reaches now.
@@ -106,7 +106,7 @@ final readonly class HardwareAnswers
     public function __construct(
         private HardwareService $hardware,
         private PermissionAnswer $permissions,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
         private PointedEvents $pointed,
@@ -188,7 +188,7 @@ final readonly class HardwareAnswers
             $adders[$person->id] = $person;
         }
         $keyIds = $this->keys->referencesOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_integration_key_id : null, $hardware));
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $reached = $this->pointed->reachedBy($hardware);
         $events = [];
         foreach ($reached as $event) {
@@ -322,7 +322,7 @@ final readonly class HardwareAnswers
      * @param  Hardware  $piece  The piece.
      * @param  \DateTimeInterface  $now  The answer's moment.
      * @param  ?Person  $starter  Who made it, where the caller may see who; null otherwise.
-     * @param  \Closure(Person): bool  $shown  Whether the caller may see a person's name.
+     * @param  \Closure(Person): bool  $shown  Whether the caller is given a mention of a person.
      * @param  ?Reference  $starterKey  The key that made it, where the caller may see who; null otherwise.
      */
     private static function handUnlock(Hardware $piece, \DateTimeInterface $now, ?Person $starter, \Closure $shown, ?Reference $starterKey): ?HardwareUnlock

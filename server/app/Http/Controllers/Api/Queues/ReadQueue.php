@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Queues;
 
 use App\Http\Resources\Queues\Queue;
-use App\Services\Queues\NamesShown;
 use App\Services\Queues\QueueItems;
+use App\Services\Queues\QueueItemsGiven;
 use App\Support\Api\Caller;
 use App\Support\Queues\QueueInPath;
 use Illuminate\Http\Request;
@@ -19,9 +19,9 @@ final readonly class ReadQueue
 {
     /**
      * @param  QueueItems  $items  Counts its items.
-     * @param  NamesShown  $shown  Which items the caller is given.
+     * @param  QueueItemsGiven  $shown  Which items the caller is given.
      */
-    public function __construct(private QueueItems $items, private NamesShown $shown) {}
+    public function __construct(private QueueItems $items, private QueueItemsGiven $shown) {}
 
     /**
      * Read it.

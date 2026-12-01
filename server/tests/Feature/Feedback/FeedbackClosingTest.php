@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\SignIn\SignInFactor;
 use App\Jobs\Feedback\DeleteClosedFeedbackFiles;
+use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Feedback\FeedbackFiles;
 use App\Services\Files\StoredFiles;
@@ -19,6 +20,7 @@ use App\Services\Scheduling\BuiltInSchedule;
 use App\Support\ActedBy;
 use App\Support\Feedback\FeedbackSettings;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
 use Illuminate\Console\Scheduling\Schedule;
@@ -169,7 +171,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::Feedback);
         $this->assertNotNull($declaration);
         $queue = $settings->of($declaration);
-        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, [...$queue->roleIds, $role->publicId()], null));
+        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, [...array_map(fn (PublicId $id): ?Role => $this->app->make(RoleService::class)->find($id->value), $queue->roleIds), $role], null));
 
         return $made['headers'];
     }

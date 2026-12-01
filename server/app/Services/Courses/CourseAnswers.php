@@ -30,7 +30,7 @@ use App\Services\EventGround\EventAccessPlaces;
 use App\Services\Events\PricingLevels;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Items\ListedItems;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\EventGround\EventAccess;
@@ -48,7 +48,7 @@ use App\Support\Events\RosterTypes;
  * its certifications and two more for such a reader, two for its next classes, one for its last classes and a few for the caller's
  * requests, however many courses it holds. How many instructors each has is read only for a caller who
  * reads the instructors of every course: one statement for the holders of every course's certification
- * for its teachers, and the check of whose names the caller may see, asked once for them all (CERT-11). The demand for each is worked out in one statement more, and
+ * for its teachers, and whose mentions the caller is given, asked once for them all (CERT-11). The demand for each is worked out in one statement more, and
  * only for the courses the caller may be given it of: every one, to a caller who reads the demand for
  * every course, and those they teach to anyone else, which are read in one statement (EVT-20). How the
  * instructors of each are paid is read in one statement more (INS-3). Whether each needs more instructors
@@ -82,7 +82,7 @@ final readonly class CourseAnswers
      * @param  CourseEditableFields  $editable  The fields each lets its instructors set.
      * @param  AttachedDocumentAnswers  $documents  The documents each carries.
      * @param  CourseInstructors  $courseInstructors  How many instructors each has.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  PricingLevels  $levels  Each one's pricing levels.
      * @param  ListedItems  $items  The Store items each lists.
      */
@@ -107,7 +107,7 @@ final readonly class CourseAnswers
         private CourseEditableFields $editable,
         private AttachedDocumentAnswers $documents,
         private CourseInstructors $courseInstructors,
-        private PersonViews $views,
+        private PersonMentions $mentions,
         private PricingLevels $levels,
         private ListedItems $items,
     ) {}
@@ -136,7 +136,7 @@ final readonly class CourseAnswers
         $last = $this->last->of($courses);
         // How many instructors each has counts only the people the caller may be shown by name, as the list of them does (CERT-11).
         $instructorsShown = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseInstructorView) === true;
-        $instructorCounts = $instructorsShown ? $this->courseInstructors->countsOf($courses, fn (array $people): array => $this->views->nameable($people, $caller)) : [];
+        $instructorCounts = $instructorsShown ? $this->courseInstructors->countsOf($courses, fn (array $people): array => $this->mentions->givenAmong($people, $caller)) : [];
         $needsMore = $this->needs->of($courses);
         $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller));
         $taught = $this->demandShownFor($caller);

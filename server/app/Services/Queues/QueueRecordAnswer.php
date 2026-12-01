@@ -26,13 +26,13 @@ final readonly class QueueRecordAnswer implements PathRecordAnswer
     /**
      * @param  QueueSettings  $settings  Holds the queue's record, and gives the queue as it then stands.
      * @param  QueueItems  $items  Counts its items.
-     * @param  NamesShown  $shown  Which items the caller is given.
+     * @param  QueueItemsGiven  $shown  Which items the caller is given.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private QueueSettings $settings,
         private QueueItems $items,
-        private NamesShown $shown,
+        private QueueItemsGiven $shown,
         private ReadPermission $reads,
     ) {}
 

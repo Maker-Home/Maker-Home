@@ -9,7 +9,7 @@ use App\Http\Resources\Courses\CourseInstructor;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Courses\CourseForAudience;
@@ -27,11 +27,11 @@ final readonly class ListCourseInstructors
 {
     /**
      * @param  CourseInstructors  $instructors  The list.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private CourseInstructors $instructors,
-        private PersonViews $views,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class ListCourseInstructors
     {
         $caller = Caller::of($request);
         $course = CourseForAudience::courseOf($courseId);
-        $page = $this->instructors->page($course, $request->page(), fn (array $people): array => $this->views->nameable($people, $caller));
+        $page = $this->instructors->page($course, $request->page(), fn (array $people): array => $this->mentions->givenAmong($people, $caller));
         if ($page instanceof Refusal) {
             return $page;
         }

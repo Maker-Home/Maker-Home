@@ -115,7 +115,7 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
 
     /**
      * The most statements of the page: the holdings, then their people, certifications and last grants, the
-     * people who granted and revoked them and whose names the caller sees, the classes they came from with
+     * people who granted and revoked them, the classes they came from with
      * their titles, and the refresher courses.
      */
     #[\Override]

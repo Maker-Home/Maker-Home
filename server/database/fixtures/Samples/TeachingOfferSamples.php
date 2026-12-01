@@ -110,7 +110,7 @@ final readonly class TeachingOfferSamples implements SampleChapter
                 continue;
             }
             $evening = $context->now->setTime(18, 0);
-            if ($this->offers->offer($instructor, new TeachingOfferInput($course->public_id, null, [$evening->modify('+14 days'), $evening->modify('+21 days')], 'Weekday evenings suit me best.')) instanceof TeachingOffer) {
+            if ($this->offers->offer($instructor, TeachingOfferInput::forCourse($course, [$evening->modify('+14 days'), $evening->modify('+21 days')], 'Weekday evenings suit me best.')) instanceof TeachingOffer) {
                 $offered++;
                 $made++;
             }

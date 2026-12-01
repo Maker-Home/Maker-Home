@@ -9,7 +9,7 @@ use App\Contracts\People\Households;
 use App\Http\Resources\People\Household;
 use App\Models\People\Household as HouseholdRecord;
 use App\Services\People\CallingPerson;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -24,13 +24,13 @@ final readonly class ReadHousehold
     /**
      * @param  Households  $households  The household's people.
      * @param  CallingPerson  $callers  The caller's person, where there is one.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  MembershipStandings  $standings  The plan the account is on now.
      */
     public function __construct(
         private Households $households,
         private CallingPerson $callers,
-        private PersonViews $views,
+        private PersonMentions $mentions,
         private MembershipStandings $standings,
     ) {}
 
@@ -53,6 +53,6 @@ final readonly class ReadHousehold
             }
         }
 
-        return Household::of($householdId->publicId(), $payer, $this->views->nameable($people, $caller), $this->standings->householdPlanNow($householdId), $seenThrough);
+        return Household::of($householdId->publicId(), $payer, $this->mentions->givenAmong($people, $caller), $this->standings->householdPlanNow($householdId), $seenThrough);
     }
 }

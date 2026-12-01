@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Resources\Courses\CourseInstructor;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
@@ -30,12 +30,12 @@ final readonly class CourseInstructorRecordAnswer implements PathRecordAnswer
 
     /**
      * @param  CourseInstructors  $instructors  Who is on the list, and who is active.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares for the course.
      */
     public function __construct(
         private CourseInstructors $instructors,
-        private PersonViews $views,
+        private PersonMentions $mentions,
         private ReadPermission $reads,
     ) {}
 
@@ -55,7 +55,7 @@ final readonly class CourseInstructorRecordAnswer implements PathRecordAnswer
             return null;
         }
         $locked = Course::query()->whereKey(CourseForAudience::courseOf($named)->id)->lockForUpdate()->first();
-        if ($locked === null || ! $this->instructors->lists($locked, $person) || $this->views->nameable([$person], $caller) === []) {
+        if ($locked === null || ! $this->instructors->lists($locked, $person) || $this->mentions->givenAmong([$person], $caller) === []) {
             return null;
         }
 

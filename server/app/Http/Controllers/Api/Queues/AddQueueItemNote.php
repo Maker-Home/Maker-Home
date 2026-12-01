@@ -7,8 +7,9 @@ namespace App\Http\Controllers\Api\Queues;
 use App\Http\Requests\Queues\AddQueueItemNoteRequest;
 use App\Http\Resources\Queues\QueueItem;
 use App\Services\People\CallingPerson;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Queues\QueueItems;
+use App\Services\Queues\QueueItemsGiven;
 use App\Support\Api\Caller;
 use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueueItemInPath;
@@ -22,12 +23,14 @@ final readonly class AddQueueItemNote
     /**
      * @param  QueueItems  $items  The queue's items.
      * @param  CallingPerson  $callers  Who writes it.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  QueueItemsGiven  $given  Which items, and which facts that lead to where one is worked, the caller is given.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private QueueItems $items,
         private CallingPerson $callers,
-        private NamesShown $names,
+        private QueueItemsGiven $given,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -41,6 +44,6 @@ final readonly class AddQueueItemNote
     {
         $state = $this->items->addNote($queueItemId, $this->callers->of($request), $request->text());
 
-        return QueueItem::of($queueKey->declaration->key, $state, $this->names->for(Caller::of($request)), $this->names->factsFor(Caller::of($request)));
+        return QueueItem::of($queueKey->declaration->key, $state, $this->mentions->givenTo(Caller::of($request)), $this->given->factsFor(Caller::of($request)));
     }
 }

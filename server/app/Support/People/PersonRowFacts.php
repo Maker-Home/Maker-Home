@@ -24,8 +24,8 @@ final readonly class PersonRowFacts
      * @param  ?ContactPoint  $phone  Their number for messages; null for none.
      * @param  list<ReachablePoint>  $chatAccounts  Their chat accounts, each as a way to reach them.
      * @param  list<UntiedChatAccountView>  $untiedChatAccounts  The accounts an admin untied from them.
-     * @param  list<GuardianView>  $guardians  Their guardians whose names the caller may see, each with the ways to reach them.
-     * @param  list<Person>  $children  The children they are a guardian of whose names the caller may see.
+     * @param  list<GuardianView>  $guardians  Their guardians whose mention the caller is given, each with the ways to reach them.
+     * @param  list<Person>  $children  The children they are a guardian of whose mention the caller is given.
      * @param  bool  $inChargeElsewhere  Whether an import source is in charge of their details.
      * @param  ?\DateTimeImmutable  $lastBroughtAt  When that source last brought them; null where none has or none is in charge.
      * @param  ?ContactPoint  $signIn  Their sign-in address; null for none.

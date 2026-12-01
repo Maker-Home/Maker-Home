@@ -64,7 +64,7 @@ final readonly class BillerSwitchList
 
     /**
      * @param  BillerSwitchReadiness  $readiness  The one decider of a switch, and what it decides from.
-     * @param  PermissionAnswer  $permissions  Whose name and money the caller may see.
+     * @param  PermissionAnswer  $permissions  Whose money the caller may see.
      * @param  LedgerReader  $ledger  Where each first charge stands.
      * @param  MembershipDays  $days  The day an invoice was raised on, and today.
      * @param  CursorPager  $pager  Pages the list.

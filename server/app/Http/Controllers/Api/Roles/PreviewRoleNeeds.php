@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Roles;
 use App\Http\Requests\Roles\PreviewRoleNeedsRequest;
 use App\Http\Resources\Roles\RoleNeedsPreview;
 use App\Models\Permissions\Role as RoleRecord;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\RoleNeeds;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,11 +21,11 @@ final readonly class PreviewRoleNeeds
 {
     /**
      * @param  RoleNeeds  $needs  What a role needs, and who would stop.
-     * @param  HoldingNames  $names  Whose holdings the caller may be told of.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private RoleNeeds $needs,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -43,6 +43,6 @@ final readonly class PreviewRoleNeeds
             return $needs;
         }
 
-        return RoleNeedsPreview::of($this->needs->wouldStop($roleId, $needs), $this->names->shownTo(Caller::of($request)));
+        return RoleNeedsPreview::of($this->needs->wouldStop($roleId, $needs), $this->mentions->givenTo(Caller::of($request)));
     }
 }

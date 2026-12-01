@@ -77,14 +77,14 @@ final readonly class QueueItem
      *
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemState  $state  The item.
-     * @param  \Closure(Person): bool  $nameShown  Whether the caller may see the name of a person who took it or wrote a note.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person who took it or wrote a note.
      * @param  QueueItemFactsShown  $factsShown  Which facts that lead to where it is worked the caller may see.
      */
-    public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $nameShown, QueueItemFactsShown $factsShown): self
+    public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $mentionGiven, QueueItemFactsShown $factsShown): self
     {
         $fact = $state->fact;
         $person = $fact->person === null ? null : Reference::of($fact->person);
-        $takenBy = $state->takenBy !== null && $nameShown($state->takenBy) ? Reference::of($state->takenBy) : null;
+        $takenBy = $state->takenBy !== null && $mentionGiven($state->takenBy) ? Reference::of($state->takenBy) : null;
 
         return new self(
             $fact->recordId,
@@ -94,7 +94,7 @@ final readonly class QueueItem
             $fact->since,
             $takenBy,
             $state->takenAt,
-            array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $nameShown), $state->notes),
+            array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $mentionGiven), $state->notes),
             $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
             $factsShown->plugins ? $fact->pluginId : null,
             $fact->type === QueueRecordType::LogEntry && $factsShown->backups ? $fact->staleBackup : null,

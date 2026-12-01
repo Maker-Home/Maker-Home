@@ -7,7 +7,9 @@ namespace App\Http\Requests\Queues;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Queues\PostingMode;
 use App\Http\Requests\ApiRequest;
+use App\Models\Permissions\Role;
 use App\Services\Queues\QueueSettings;
+use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
@@ -77,6 +79,23 @@ final class ChangeQueueRequest extends ApiRequest
         }
 
         return $roleIds;
+    }
+
+    /**
+     * The roles sent, as the step that resolves a call's ids found them ({@see InputRecords}), so none is looked
+     * up again; null in place of an id that named none, and null when none were sent.
+     *
+     * @return list<?Role>|Refusal|null A refusal as {@see roleIds()} gives it.
+     */
+    public function roles(): array|Refusal|null
+    {
+        $roleIds = $this->roleIds();
+        if (! is_array($roleIds)) {
+            return $roleIds;
+        }
+        $named = InputRecords::of($this);
+
+        return array_map(static fn (int $index): ?Role => $named->one("roleIds.{$index}", Role::class), array_keys($roleIds));
     }
 
     /**

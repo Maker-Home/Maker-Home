@@ -21,6 +21,7 @@ use App\Http\Middleware\AnswerStatus;
 use App\Http\Resources\Reference;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Contract\AlwaysPresent;
@@ -114,6 +115,8 @@ final readonly class AnswerWriter
      * @param  RecordTag  $tags  Makes each record's version tag.
      * @param  ?PersonReads  $reads  Whether the caller reaches a person read whole; null where a stand-in permission answer is
      *                               asked alone, which then gives a whole person to a caller who sees any class of theirs.
+     * @param  ?PersonMentions  $mentions  Whether a person a record mentions is given to the caller; null to ask the
+     *                                     same rule of `$permissions` and `$seen`.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -122,6 +125,7 @@ final readonly class AnswerWriter
         private SeenClasses $seen = new SeenClasses,
         private RecordTag $tags = new RecordTag,
         private ?PersonReads $reads = null,
+        private ?PersonMentions $mentions = null,
     ) {}
 
     /**
@@ -421,8 +425,8 @@ final readonly class AnswerWriter
     /**
      * Whether a reference is given to the caller (SEC-10): a mention of any record but a person always; a person
      * to a person signed in and to an integration key, which a mention opens nothing to; to a caller not signed
-     * in, only its own person, as before. A person on a class's roster is recorded for a repeat to ask again.
-     * Showing a mention stamps no role as used and counts no person answered. Where it is not given,
+     * in, only its own person ({@see PersonMentions}). A person on a class's roster is recorded for a repeat to
+     * ask again. Showing a mention stamps no role as used and counts no person answered. Where it is not given,
      * `$hiddenBy` is set to the key that reads a person.
      *
      * @param  Reference  $reference  The reference.
@@ -445,11 +449,8 @@ final readonly class AnswerWriter
 
             return true;
         }
-        if ($this->signedInOrKey($caller)) {
-            return true;
-        }
         $own = $asOwn !== null && $caller->personId !== null && $reference->id->equals($asOwn) ? $caller->personId : $reference->id;
-        if ($this->visibleClasses($caller, $own) === []) {
+        if (! ($this->mentions ?? new PersonMentions($this->permissions, $this->seen))->given($caller, $own)) {
             $hiddenBy = Permission::MembersPersonView;
 
             return false;

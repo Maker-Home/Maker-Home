@@ -46,8 +46,8 @@ final readonly class LegacySubscriptionListing
 
     /**
      * @param  LegacySubscriptionAnswers  $answers  Each row as the API gives it.
-     * @param  PermissionAnswer  $permissions  Whose name and money the caller may see of one person.
-     * @param  VisibleClassesOfMany  $visible  Whose name and money the caller may see of many people at once.
+     * @param  PermissionAnswer  $permissions  Whose money the caller may see of one person.
+     * @param  VisibleClassesOfMany  $visible  Whose money the caller may see of many people at once.
      * @param  RecordReach  $reach  Whether the caller sees them of everyone.
      * @param  CursorPager  $pager  Pages the list.
      */
@@ -229,8 +229,8 @@ final readonly class LegacySubscriptionListing
     }
 
     /**
-     * Whether the caller may see the name and the money of the person a row pays for: the one rule of who
-     * is given a subscription's person, for the list and the comparison with the payment company's own.
+     * Whether the caller sees the money of the person a row pays for: the one rule of who is given a
+     * subscription's person, for the list and the comparison with the payment company's own.
      *
      * @param  Caller  $caller  Who asks.
      * @param  LegacySubscriptionAnswer  $answer  The row.

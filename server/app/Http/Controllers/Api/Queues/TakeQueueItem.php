@@ -6,8 +6,9 @@ namespace App\Http\Controllers\Api\Queues;
 
 use App\Http\Resources\Queues\QueueItem;
 use App\Services\People\CallingPerson;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Queues\QueueItems;
+use App\Services\Queues\QueueItemsGiven;
 use App\Support\Api\Caller;
 use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueueItemInPath;
@@ -24,12 +25,14 @@ final readonly class TakeQueueItem
     /**
      * @param  QueueItems  $items  The queue's items.
      * @param  CallingPerson  $callers  Who takes it.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  QueueItemsGiven  $given  Which items, and which facts that lead to where one is worked, the caller is given.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private QueueItems $items,
         private CallingPerson $callers,
-        private NamesShown $names,
+        private QueueItemsGiven $given,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -47,6 +50,6 @@ final readonly class TakeQueueItem
             return $taken;
         }
 
-        return QueueItem::of($queueKey->declaration->key, $taken, $this->names->for(Caller::of($request)), $this->names->factsFor(Caller::of($request)));
+        return QueueItem::of($queueKey->declaration->key, $taken, $this->mentions->givenTo(Caller::of($request)), $this->given->factsFor(Caller::of($request)));
     }
 }

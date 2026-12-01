@@ -350,8 +350,8 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventInput  $input  What changes.
-     * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name, for the words of
-     *                                            a refusal that names who is not on a course's list; null to
+     * @param  ?\Closure(Person): bool  $reaches  Whether the caller reaches a person, for the words of a
+     *                                            refusal that names who is not on a course's list; null to
      *                                            name nobody.
      * @return Event|Refusal A refusal: `eventCanceled` for a canceled event; `privateNotPublished` for a
      *                       published event made private; `courseFixed` for a published event, or a class
@@ -359,9 +359,9 @@ final readonly class EventBook
      *                       `courseId` for an event given a course while a person named on it is not on that
      *                       course's list of instructors; and those of {@see create()} for its facts.
      */
-    public function change(Event $event, EventInput $input, ?\Closure $mayName = null): Event|Refusal
+    public function change(Event $event, EventInput $input, ?\Closure $reaches = null): Event|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($event, $input, $mayName): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $input, $reaches): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at !== null) {
                 return self::canceled();
@@ -374,7 +374,7 @@ final readonly class EventBook
             if ($after instanceof Refusal) {
                 return $after;
             }
-            $notListed = $after->courseKey !== null && $after->courseKey !== $before->courseKey ? $this->notOnCourseList($locked, $after->courseKey, $mayName) : null;
+            $notListed = $after->courseKey !== null && $after->courseKey !== $before->courseKey ? $this->notOnCourseList($locked, $after->courseKey, $reaches) : null;
             if ($notListed !== null) {
                 return $notListed;
             }
@@ -408,13 +408,13 @@ final readonly class EventBook
     /**
      * The refusal of an event given a course while someone named on it is not on that course's list of
      * instructors (CERT-11, EVT-11); null where everyone named is on it. The words name each such person
-     * only where the caller may see every one of their names, and otherwise say only that one is not.
+     * only where the caller reaches every one of them, and otherwise say only that one is not.
      *
      * @param  Event  $event  The event, locked, so nobody is named on it meanwhile.
      * @param  int  $courseKey  The row key of the course it is given.
-     * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name; null for nobody.
+     * @param  ?\Closure(Person): bool  $reaches  Whether the caller reaches a person; null for nobody.
      */
-    private function notOnCourseList(Event $event, int $courseKey, ?\Closure $mayName): ?Refusal
+    private function notOnCourseList(Event $event, int $courseKey, ?\Closure $reaches): ?Refusal
     {
         $named = $this->instructors->of([$event])[$event->id] ?? [];
         if ($named === []) {
@@ -426,11 +426,11 @@ final readonly class EventBook
             return null;
         }
         $course = $this->courses->byKeys([$courseKey])[$courseKey] ?? throw new \LogicException('A course given to an event is on record.');
-        $nameable = $mayName !== null && array_filter($off, static fn (Person $person): bool => ! $mayName($person)) === [];
+        $reachesAll = $reaches !== null && array_filter($off, static fn (Person $person): bool => ! $reaches($person)) === [];
         $names = array_map(static fn (Person $person): string => $person->display_name, $off);
         $last = array_pop($names);
         $message = match (true) {
-            ! $nameable => "An instructor of this event is not an instructor of {$course->name}.",
+            ! $reachesAll => "An instructor of this event is not an instructor of {$course->name}.",
             $names === [] => "{$last} is not an instructor of {$course->name}.",
             default => implode(', ', $names)." and {$last} are not instructors of {$course->name}.",
         };

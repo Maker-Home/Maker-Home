@@ -27,8 +27,8 @@ final readonly class PersonView
      * @param  ?string  $email  The address messages go to.
      * @param  ?string  $phone  The phone number.
      * @param  list<ReachablePoint>  $reachablePoints  Each way to reach them, the sign-in address apart.
-     * @param  list<GuardianView>  $guardians  Their guardians whom the caller may name.
-     * @param  list<Person>  $guardianOf  The children they are a guardian of whom the caller may name.
+     * @param  list<GuardianView>  $guardians  Their guardians whose mention the caller is given.
+     * @param  list<Person>  $guardianOf  The children they are a guardian of whose mention the caller is given.
      * @param  bool  $inChargeElsewhere  Whether the import source is in charge of their contact details.
      * @param  ?\DateTimeImmutable  $importedAt  When the import source last brought them; null while none is in charge, or none has.
      * @param  ?string  $signInAddress  The address they sign in with; null with no sign-in.

@@ -111,7 +111,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      *
      * @param  RecoveryCaseView  $view  The case as it stands.
      * @param  RecoveryFollowUp  $followUp  How it is followed through.
-     * @param  \Closure(Person): bool  $nameShown  Whether the caller may see the name of the admin who holds it.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of the admin who holds it.
      * @param  bool  $whole  Whether it is answered whole, as its read gives it.
      * @param  ?Included  $included  What the read gives beside the case for the includes named; null where the call sent no `include`.
      * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of its grace today; null otherwise.
@@ -119,7 +119,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      *
      * @throws \LogicException For a thing whose id is not a public id, which a case never names.
      */
-    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $nameShown, bool $whole, ?Included $included = null, ?string $graceEndsOn = null, ?GraceExtensionView $graceExtension = null): self
+    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $mentionGiven, bool $whole, ?Included $included = null, ?string $graceEndsOn = null, ?GraceExtensionView $graceExtension = null): self
     {
         $case = $view->case;
         $forId = PublicId::fromText($case->for_record);
@@ -150,7 +150,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
             $followUp->linkOpenedAt,
             $followUp->lastMessageAt,
             $followUp->lastContactAt,
-            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null, $followUp->heldByKey),
+            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $mentionGiven($heldBy) ? $heldBy : null, $followUp->heldByKey),
             $graceEndsOn,
             $graceExtension === null ? null : MembershipGraceExtension::of($graceExtension, $view->payer->publicId()),
             $included?->values,

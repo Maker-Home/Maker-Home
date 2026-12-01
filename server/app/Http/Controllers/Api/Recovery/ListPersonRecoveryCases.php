@@ -41,8 +41,8 @@ final readonly class ListPersonRecoveryCases
      *
      * @param  ListPersonRecoveryCasesRequest  $request  The standings and the page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `permissionMissing` for a person whose name and
-     *                                          money the caller may not be given, or `malformed` for a cursor this
+     * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `permissionMissing` for a person the caller does
+     *                                          not reach or whose money they may not be given, or `malformed` for a cursor this
      *                                          list did not give.
      */
     public function __invoke(ListPersonRecoveryCasesRequest $request, Person $personId): Page|Refusal

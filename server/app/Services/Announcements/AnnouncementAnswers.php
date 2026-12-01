@@ -14,7 +14,7 @@ use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
@@ -31,14 +31,14 @@ final readonly class AnnouncementAnswers
 {
     /**
      * @param  PermissionAnswer  $permissions  Whether the caller reads every broadcast.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  IntegrationKeyService  $keys  The id of the integration key that posted one.
      * @param  ClockInterface  $clock  The time now, at which each stands.
      * @param  PersistentPlaceStates  $persistentPlaces  Where each stands at its persistent places.
      */
     public function __construct(
         private PermissionAnswer $permissions,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
         private PersistentPlaceStates $persistentPlaces,
@@ -102,7 +102,7 @@ final readonly class AnnouncementAnswers
             $postingKeys = $this->keys->referencesOf(array_map(static fn (Announcement $one): ?int => $one->posted_by_integration_key_id, $announcements));
             $broadcastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->broadcast_id, $announcements)));
             $broadcasts = $broadcastKeys === [] ? [] : Broadcast::query()->whereIn('id', $broadcastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
-            $shown = $this->names->for($caller);
+            $shown = $this->mentions->givenTo($caller);
             $persistent = $this->persistentPlaces->of($announcements, $now);
         }
         $answers = [];

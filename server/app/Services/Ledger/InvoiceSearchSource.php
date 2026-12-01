@@ -33,7 +33,7 @@ use App\Support\Search\SearchWeight;
  * invoice comes to and what is owed are worked out from the ledger's rows when a line is drawn (P6).
  *
  * Only a caller who may list invoices asks, as the list asks. Each line is read from the ledger as the
- * list reads it, and is drawn only for a payer whose name and money the caller sees, as the permission
+ * list reads it, and is drawn only for a payer whose money the caller sees, as the permission
  * function says for each payer at once. A line shows the payer, what the invoice comes to, what is owed
  * and the day it was raised; an invoice voided whole is past.
  */

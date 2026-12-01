@@ -21,8 +21,8 @@ use App\Support\PublicId;
  * person, where it stands and each document the event asks that they have still to sign, with who still signs it, how many guests they
  * bring, whether the roster's photo of them is given, whether they attended and when they were last
  * checked in, when the class pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, and
- * what it rests on and what rests on it (CERT-5). An admin is given only the people whose names they may
- * see (R129). An instructor of the class is
+ * what it rests on and what rests on it (CERT-5). An admin who reads the roster is given every
+ * person. An instructor of the class is
  * given every person, and only what taking attendance needs: when the registration was made, and what it
  * rests on and what rests on it, are left out. Who let the person in at the door with an event walk-in
  * code (EVT-40) is read from the code the registration names, never stored twice, and given to a caller

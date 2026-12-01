@@ -17,7 +17,6 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
-use App\Services\Courses\Courses;
 use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -67,7 +66,6 @@ final readonly class TeachingOffers
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  TeachingOfferReader  $reader  The offers there already.
      * @param  TeacherNeeds  $needs  Whether the course or the class needs a teacher.
-     * @param  Courses  $courses  Finds a course by its id.
      * @param  CourseInstructorList  $courseInstructors  Whether the person is on the course's list of instructors.
      * @param  EventBook  $events  Makes the class of an offer for a course.
      * @param  EventInstructors  $instructors  Names the instructor on the class.
@@ -81,7 +79,6 @@ final readonly class TeachingOffers
         private ConnectionResolverInterface $connections,
         private TeachingOfferReader $reader,
         private TeacherNeeds $needs,
-        private Courses $courses,
         private CourseInstructorList $courseInstructors,
         private EventBook $events,
         private EventInstructors $instructors,
@@ -111,8 +108,8 @@ final readonly class TeachingOffers
     public function offer(Person $person, TeachingOfferInput $input): TeachingOffer|Refusal
     {
         $event = null;
-        if ($input->eventId !== null) {
-            $event = Event::query()->where('public_id', $input->eventId)->first();
+        if ($input->forClass) {
+            $event = $input->event;
             // A draft or a private class is one the caller may not read, so it is answered as one not there (SEC-10).
             $readable = $event !== null && $event->published_at !== null && ! $event->private;
             $course = ! $readable || $event->course_id === null ? null : Course::query()->whereKey($event->course_id)->first();
@@ -120,7 +117,7 @@ final readonly class TeachingOffers
                 return ResolveInputIds::unknown('eventId');
             }
         } else {
-            $course = $this->courses->record((string) $input->courseId);
+            $course = $input->course;
             if ($course === null || $course->retired_at !== null) {
                 return ResolveInputIds::unknown('courseId');
             }

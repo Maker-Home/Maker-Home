@@ -9,12 +9,14 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\SignIn\SignInFactor;
+use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
 use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
@@ -92,7 +94,7 @@ final class InstructorApplicationQueueTest extends InstructorApplicationsTestCas
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $settings = $this->app->make(QueueSettings::class);
         $queue = $settings->of($this->declaration());
-        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, [...$queue->roleIds, $role->publicId()], null));
+        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, [...array_map(fn (PublicId $id): ?Role => $this->app->make(RoleService::class)->find($id->value), $queue->roleIds), $role], null));
 
         return $made['headers'];
     }

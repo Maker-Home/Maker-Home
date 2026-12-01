@@ -35,7 +35,7 @@ final readonly class RosterReach implements PersonReach
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  RecordReach  $reach  Whether the caller reaches the event through the relationship `instructor`.
-     * @param  VisibleClassesOfMany  $many  Whose names the caller may see, for many people at once.
+     * @param  VisibleClassesOfMany  $many  Which classes of each person the caller sees, for many people at once.
      */
     public function __construct(
         private PermissionAnswer $permissions,

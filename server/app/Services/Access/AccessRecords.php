@@ -46,10 +46,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * An entry of a class pass names the registration the pass is for, by its id, only to a caller who may
  * see that registration: one who is given the entry's person and either is that person or may see every
  * registration for events (`events.eventRegistration.view`), and is otherwise null (EVT-37, R129). Each other record an
- * entry names is given only to a caller who may be given that record, and is otherwise null, as for none: the person to a caller who may see their name, the tool, the area and the hardware
- * each to a caller who may see it, the event a door was kept unlocked for to a caller who may read
- * that event, as its read decides (EVT-39), and who unlocked it by hand, a person to a caller who may see
- * their name and a key to a caller who may see integration keys (HW-16).
+ * entry names, the person, the tool, the area, the hardware and who unlocked it by hand (HW-16), is a
+ * reference, given as every reference is (SEC-10); the event a door was kept unlocked for is given to a
+ * caller who may read that event, as its read decides (EVT-39).
  */
 final readonly class AccessRecords
 {

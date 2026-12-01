@@ -23,9 +23,8 @@ use App\Support\Refusal;
  * as a security event, as the API layer's permission step counts its own (SEC-28), once the operation's
  * transaction has ended, so its rollback does not take the count.
  *
- * A membership names its holder whole, so a caller who does not hold the permission to view people is given only the
- * memberships of the people they may name: none for a key, which no relationship reaches, and for a
- * person only those of the people related to them, asked of each of those alone (R129, SEC-48).
+ * A membership is read by its own permission, and its holder is a reference, given as every reference to a
+ * person is (SEC-10, SEC-48).
  */
 final readonly class ListMemberships
 {

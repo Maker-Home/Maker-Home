@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Queues\QueueList;
 use App\Http\Resources\Queues\QueueSummary;
-use App\Services\Queues\NamesShown;
 use App\Services\Queues\QueueItems;
+use App\Services\Queues\QueueItemsGiven;
 use App\Services\Queues\QueueSettings;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -32,14 +32,14 @@ final readonly class ListQueues
      * @param  QueueSettings  $settings  The queues.
      * @param  QueueItems  $items  Counts each queue's items and finds the oldest.
      * @param  PermissionAnswer  $permissions  Says which queues the caller reaches.
-     * @param  NamesShown  $shown  Which items the caller is given.
+     * @param  QueueItemsGiven  $shown  Which items the caller is given.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private QueueSettings $settings,
         private QueueItems $items,
         private PermissionAnswer $permissions,
-        private NamesShown $shown,
+        private QueueItemsGiven $shown,
         private CursorPager $pager,
     ) {}
 

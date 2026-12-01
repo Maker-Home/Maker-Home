@@ -24,7 +24,6 @@ use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\StudentReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Referrals\PersonReferrals;
-use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Courses\InstructorEditableField;
@@ -36,6 +35,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
@@ -55,7 +55,7 @@ use Psr\Clock\ClockInterface;
  * Reads together what an answer says about a person (docs/design.md MEM-1, MEM-13, SEC-10), for one
  * caller. Which of its fields leave is the answer writer's, by each field's visibility class; what is
  * read here is only which other people the answer names: a guardian, a child or a household's person
- * is named only to a caller who may see that person's name, as the permission function says. Each
+ * is a reference, given as every reference to a person is ({@see PersonMentions}). Each
  * guardian comes with the ways to reach them, which leave only to a caller who may see the guardian's
  * contact details, their child among them (D186).
  *
@@ -96,7 +96,7 @@ use Psr\Clock\ClockInterface;
  * accepts it (MEM-18); and read alone, the record of their private photo to a caller who may set it, for
  * every person or through a course that lists it (MEM-13); and read alone, to an instructor who may set a
  * field a course lists for the person, that field's value and nothing else of its class (EVT-1). A page reads the classes its caller sees of each person in one pass, with whose
- * instructor the caller is, and reads nothing more of a person whose name alone the caller sees, so such a
+ * instructor the caller is, and reads nothing more of a person the caller sees no class of, so such a
  * page costs the same however many people it holds.
  */
 final readonly class PersonViews
@@ -110,12 +110,12 @@ final readonly class PersonViews
      * @param  ChatAccounts  $chatAccounts  Accounts at chat transports.
      * @param  SecondFactorStates  $secondFactors  Whether a second factor is set up.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge, and when it last brought the person.
-     * @param  PermissionAnswer  $permissions  Whose names the caller may see.
+     * @param  PermissionAnswer  $permissions  Which classes of a person's fields the caller sees.
      * @param  DoNotSend  $doNotSend  Whether the email address may be sent to.
      * @param  MembershipStandings  $standings  Where the person stands now.
      * @param  TextConsents  $consents  Whether the person may be texted now.
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
-     * @param  VisibleClassesOfMany  $many  Whose names the caller may see, of many people at once.
+     * @param  VisibleClassesOfMany  $many  Which classes of each person's fields the caller sees, of a page at once.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
      * @param  RegistrationBlocks  $blocks  The blocks from registering that hold now.
      * @param  ClockInterface  $clock  The time now.
@@ -129,6 +129,7 @@ final readonly class PersonViews
      * @param  RecordReach  $reach  Whether the caller may set the private photo, asked without counting as a use.
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given: the guardians and children a row names.
      */
     public function __construct(
         private PersonRecords $people,
@@ -158,6 +159,7 @@ final readonly class PersonViews
         private RecordReach $reach,
         private PersonReferrals $referrals,
         private PersonReads $reads,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -295,8 +297,8 @@ final readonly class PersonViews
 
     /**
      * What an answer says of each of some people beyond their standing, for a caller, each fact read once
-     * for all of them: the ways to reach them, their guardians and children whose names the caller may
-     * see, whether an import source is in charge of them, their sign-in, second factor, household and the
+     * for all of them: the ways to reach them, their guardians and children whose mention the caller is
+     * given, whether an import source is in charge of them, their sign-in, second factor, household and the
      * suspension that holds now.
      *
      * @param  list<Person>  $people  The people.
@@ -321,9 +323,9 @@ final readonly class PersonViews
         foreach ([...array_merge([], ...array_values($guardians)), ...array_merge([], ...array_values($children))] as $one) {
             $related[$one->id] = $one;
         }
-        $nameable = array_flip(array_map(static fn (Person $one): int => $one->id, $this->nameable(array_values($related), $caller)));
-        $named = static fn (array $some): array => array_values(array_filter($some, static fn (Person $one): bool => isset($nameable[$one->id])));
-        $shownRelated = array_values(array_filter($related, static fn (Person $one): bool => isset($nameable[$one->id])));
+        $given = array_flip(array_map(static fn (Person $one): int => $one->id, $this->mentions->givenAmong(array_values($related), $caller)));
+        $named = static fn (array $some): array => array_values(array_filter($some, static fn (Person $one): bool => isset($given[$one->id])));
+        $shownRelated = array_values(array_filter($related, static fn (Person $one): bool => isset($given[$one->id])));
         $guardianEmails = $this->people->emailsOf($shownRelated);
         $guardianPhones = $this->people->phonesOf($shownRelated);
         $charge = $this->charge->inChargeElsewhereOfEach($people);
@@ -416,24 +418,6 @@ final readonly class PersonViews
             $photo?->keptAt,
             $referrals,
         );
-    }
-
-    /**
-     * The people of a list the caller is told of where an answer mentions them, in its order: every one for a
-     * person signed in and an integration key, and only its own for a caller not signed in (SEC-10).
-     *
-     * @param  list<Person>  $people  The people.
-     * @param  Caller  $caller  Who is asking.
-     * @return list<Person>
-     */
-    public function nameable(array $people, Caller $caller): array
-    {
-        if ($people === [] || in_array($caller->type(), [CallerType::Person, CallerType::Key], true)) {
-            return $people;
-        }
-        $classes = $this->many->visibleClassesOfMany($caller, $people);
-
-        return array_values(array_filter($people, static fn (Person $person): bool => ($classes[$person->public_id] ?? []) !== []));
     }
 
     /**

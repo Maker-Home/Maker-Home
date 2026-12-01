@@ -15,7 +15,7 @@ final readonly class MailingListMember
 {
     /**
      * @param  string  $address  The email address, in lower case.
-     * @param  ?Reference  $person  The person a computed list gave it for; null for a subscription, which is kept by its address alone. A member whose name the caller may not see is left out of the list.
+     * @param  ?Reference  $person  The person a computed list gave it for; null for a subscription, which is kept by its address alone. The person is a reference, given as every reference to a person is (SEC-10).
      */
     public function __construct(
         public string $address,

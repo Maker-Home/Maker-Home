@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
  * who may list everyone, as the list of people decides.
  *
  * A document holds the person's two names and, where recorded, the email address and the phone number
- * messages go to: the name class and the contact class, recorded facts all, and nothing else of the
+ * messages go to: the person's names and the contact class, recorded facts all, and nothing else of the
  * person. A merged person has none. The ask is made only for a caller who may list people and holds
  * the permission to view people, and matches the legal name, the email address and the phone number only for a caller
  * who sees everyone's contact details, as the list of people searches the legal name and the email

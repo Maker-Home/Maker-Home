@@ -38,8 +38,8 @@ use App\Support\Refusal;
  * permission, `money.invoice.create`, is one the treasurer's role holds and the Membership and
  * Events roles do not (PAY-19). A caller without it is refused before the payer is looked up.
  *
- * A person not on file, one merged into another, and one whose name or money the caller may not be given
- * are each `unknownReference`, in the same words and before anything is priced or written, so the answer
+ * A person not on file, one merged into another, one the caller does not reach and one whose money the caller
+ * may not be given are each `unknownReference`, in the same words and before anything is priced or written, so the answer
  * tells nobody whether the id is a person's (R129, SEC-10).
  *
  * An integration key given the permission raises one too, and the invoice records the key as who raised it (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.

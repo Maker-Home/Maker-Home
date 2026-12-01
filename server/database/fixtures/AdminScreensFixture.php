@@ -22,6 +22,7 @@ use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
 use Database\Fixtures\Samples\SampleClock;
@@ -194,7 +195,7 @@ final readonly class AdminScreensFixture
         $declaration = $this->queues->find($key) ?? throw new \LogicException("The {$key->value} queue is declared by the queues part.");
         $this->database->transaction(function () use ($declaration, $role): void {
             $queue = $this->queueSettings->of($declaration);
-            $changed = $this->queueSettings->change($queue, [...$queue->roleIds, $role->publicId()], null);
+            $changed = $this->queueSettings->change($queue, [...array_map(fn (PublicId $id): ?Role => $this->roles->find($id->value), $queue->roleIds), $role], null);
             if ($changed instanceof Refusal) {
                 throw new \LogicException('A role in use can be given a queue.');
             }

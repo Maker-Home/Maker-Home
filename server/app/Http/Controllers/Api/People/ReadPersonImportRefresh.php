@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\People;
 use App\Http\Resources\Imports\ImportRun;
 use App\Models\People\Person;
 use App\Services\Imports\ImportRuns;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportRunRecord;
@@ -25,11 +25,11 @@ final readonly class ReadPersonImportRefresh
 {
     /**
      * @param  ImportRuns  $runs  The runs.
-     * @param  HoldingNames  $names  Whether the caller may see the name of each person a run names.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private ImportRuns $runs,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -46,6 +46,6 @@ final readonly class ReadPersonImportRefresh
             return StandardRefusals::notFound();
         }
 
-        return ImportRun::of($this->runs->views([$this->runs->asNow($importRunId)])[0], $this->names->idsShownTo(Caller::of($request)));
+        return ImportRun::of($this->runs->views([$this->runs->asNow($importRunId)])[0], $this->mentions->idsGivenTo(Caller::of($request)));
     }
 }

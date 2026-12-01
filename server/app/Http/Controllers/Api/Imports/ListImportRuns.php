@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Imports;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Resources\Imports\ImportRun;
 use App\Services\Imports\ImportRuns;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Imports\ImportRunView;
@@ -23,11 +23,11 @@ final readonly class ListImportRuns
 {
     /**
      * @param  ImportRuns  $runs  The runs.
-     * @param  HoldingNames  $names  Whether the caller may see the name of each person a run names.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private ImportRuns $runs,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -43,8 +43,8 @@ final readonly class ListImportRuns
             return $page;
         }
 
-        $nameable = $this->names->idsShownTo(Caller::of($request));
+        $mentionGiven = $this->mentions->idsGivenTo(Caller::of($request));
 
-        return $page->withItems(array_map(static fn (ImportRunView $view): ImportRun => ImportRun::of($view, $nameable), $page->items));
+        return $page->withItems(array_map(static fn (ImportRunView $view): ImportRun => ImportRun::of($view, $mentionGiven), $page->items));
     }
 }

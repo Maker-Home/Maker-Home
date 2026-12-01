@@ -9,7 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -30,12 +30,12 @@ final readonly class RegistrationBlockRecords
 
     /**
      * @param  CursorPager  $pager  Pages a list.
-     * @param  PersonViews  $views  Whose names a caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  PersonRecords  $people  The person a list is kept to.
      */
     public function __construct(
         private CursorPager $pager,
-        private PersonViews $views,
+        private PersonMentions $mentions,
         private PersonRecords $people,
     ) {}
 
@@ -147,7 +147,7 @@ final readonly class RegistrationBlockRecords
             });
         }
         $people = array_values(Person::query()->whereIn('id', (clone $query)->reorder()->select('person_id'))->orderBy('id')->get()->all());
-        $query->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $this->views->nameable($people, $caller)));
+        $query->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $this->mentions->givenAmong($people, $caller)));
 
         return $query;
     }

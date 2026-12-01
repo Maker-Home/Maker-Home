@@ -12,8 +12,8 @@ use App\Support\Contract\References;
 /**
  * Who would stop were a role to need some certifications (docs/design.md PRM-7): each holder whose holding
  * of the role counts now and would stop counting at once, for the screen's "{n} holders would stop now:
- * {names}" before Save. A holder the caller may not see the name of is in no list, as in the list of given
- * roles. None for a role that carries the global admin permission, which keeps working.
+ * {names}" before Save. Each holder is a reference, given as every reference to a person is (SEC-10), as in
+ * the list of given roles. None for a role that carries the global admin permission, which keeps working.
  */
 final readonly class RoleNeedsPreview
 {
@@ -28,10 +28,10 @@ final readonly class RoleNeedsPreview
      * The preview, of the holders the caller may see.
      *
      * @param  list<Person>  $stopping  Every holder who would stop.
-     * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person.
      */
-    public static function of(array $stopping, \Closure $nameable): self
+    public static function of(array $stopping, \Closure $mentionGiven): self
     {
-        return new self(array_values(array_map(Reference::of(...), array_filter($stopping, $nameable))));
+        return new self(array_values(array_map(Reference::of(...), array_filter($stopping, $mentionGiven))));
     }
 }

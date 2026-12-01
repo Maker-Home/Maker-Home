@@ -48,8 +48,8 @@ Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrder
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// An order's place in the list of its payer's orders, read as the list is; a person whose name or money the
-// caller may not see is refused, as an id that names nobody is, and the order the path names is answered or
+// An order's place in the list of its payer's orders, read as the list is; a person the caller does not reach,
+// or whose money they may not see, is refused, as an id that names nobody is, and the order the path names is answered or
 // missing as reading it is (R129). The list takes no filter (ADM-1).
 Route::get('/people/{personId}/creditPayoutOrders/{creditPayoutOrderId}/neighbors', [ReadCreditPayoutOrderNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'creditPayoutOrder', addressesPerson: [VisibilityClass::Money]),

@@ -16,7 +16,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipService;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\Api\Caller;
 use App\Support\People\NoShowWarningView;
@@ -43,7 +43,7 @@ final readonly class PersonWholeFields
      * @param  MembershipStandings  $standings  The plan the household's account is on.
      * @param  MembershipService  $memberships  The memberships not ended.
      * @param  RoleGrantService  $grants  The roles held now.
-     * @param  HoldingNames  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  LedgerReader  $ledger  What they owe and have in credit.
      * @param  NoShows  $noShows  Their warning for a missed class.
      * @param  EventRules  $rules  The missed class's title.
@@ -56,7 +56,7 @@ final readonly class PersonWholeFields
         private MembershipStandings $standings,
         private MembershipService $memberships,
         private RoleGrantService $grants,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
         private LedgerReader $ledger,
         private NoShows $noShows,
         private EventRules $rules,
@@ -75,7 +75,7 @@ final readonly class PersonWholeFields
     {
         $seen = $this->permissions->visibleClasses($caller, $person->publicId());
         $sees = static fn (VisibilityClass $class): bool => in_array($class, $seen, true);
-        $nameable = $this->names->shownTo($caller);
+        $mentionGiven = $this->mentions->givenTo($caller);
         $household = null;
         $payer = null;
         $people = [];
@@ -84,7 +84,7 @@ final readonly class PersonWholeFields
             $household = $this->households->of($person);
             if ($household !== null) {
                 $payer = $this->households->payer($household);
-                $people = array_values(array_filter($this->households->people($household), $nameable));
+                $people = array_values(array_filter($this->households->people($household), $mentionGiven));
                 $plan = $this->standings->householdPlanNow($household);
             }
         }
@@ -101,7 +101,7 @@ final readonly class PersonWholeFields
             $plan,
             $sees(VisibilityClass::Account) ? $this->memberships->notEndedFor($person) : [],
             $sees(VisibilityClass::Roles) ? $this->grants->heldBy($person) : [],
-            $nameable,
+            $mentionGiven,
             $sees(VisibilityClass::Money) ? $this->ledger->balance($person) : null,
             $sees(VisibilityClass::Account) ? $this->warningOf($person) : null,
             $listed,

@@ -33,7 +33,7 @@ final readonly class ShadowChargeList
 {
     /**
      * @param  ShadowComparison  $comparison  The comparison.
-     * @param  VisibleClassesOfMany  $visible  Whose name and money the caller may see, asked for every payer at once.
+     * @param  VisibleClassesOfMany  $visible  Whose money the caller may see, asked for every payer at once.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(

@@ -13,7 +13,7 @@ use App\Services\Registrations\RosterReach;
  */
 enum PersonReachType: string
 {
-    /** A person on a class's roster, given to its instructors and to whoever sees their name (EVT-9, R129). */
+    /** A person on a class's roster, given to its instructors (EVT-9). */
     case Roster = 'roster';
 
     /**

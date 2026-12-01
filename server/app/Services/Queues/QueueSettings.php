@@ -178,18 +178,18 @@ final readonly class QueueSettings
      * transaction, joined to the caller's, with somebody known to be acting.
      *
      * @param  QueueInPath  $queue  The queue.
-     * @param  ?list<PublicId>  $roleIds  The roles it is given to; null to leave them.
+     * @param  ?list<?Role>  $roles  The roles it is given to, as the step that resolves a call's ids found
+     *                               them, null in place of an id that named none; null to leave them.
      * @param  ?QueuePosting  $posting  Where it posts; null to leave it.
      * @return QueueInPath|Refusal The queue as it now is; a refusal with code `unknownReference` for a
      *                             role that is not in use, or a shared place at no installed transport
      *                             that posts to one.
      */
-    public function change(QueueInPath $queue, ?array $roleIds, ?QueuePosting $posting): QueueInPath|Refusal
+    public function change(QueueInPath $queue, ?array $roles, ?QueuePosting $posting): QueueInPath|Refusal
     {
         $roleKeys = [];
-        foreach ($roleIds ?? [] as $index => $roleId) {
-            $role = $this->roles->inUse()->where('public_id', $roleId->value)->first();
-            if (! $role instanceof Role) {
+        foreach ($roles ?? [] as $index => $role) {
+            if ($role === null || $role->retired_at !== null) {
                 return new Refusal(RefusalCode::UnknownReference, 'One of the roles is not a role in use.', 'Each role id names a role that is in use.', ["roleIds.{$index}" => 'No role in use has this id.']);
             }
             $roleKeys[$role->id] = $role->id;
@@ -203,14 +203,14 @@ final readonly class QueueSettings
             $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
         }
 
-        $this->connections->connection()->transaction(function () use ($queue, $roleIds, $roleKeys, $posting, $placeRows): void {
+        $this->connections->connection()->transaction(function () use ($queue, $roles, $roleKeys, $posting, $placeRows): void {
             $record = $this->recordFor($queue->declaration, $posting->mode ?? self::startingMode($queue->declaration));
             $before = $this->eachItemPlaces($this->of($queue->declaration));
             if ($posting !== null && $record->posting_mode !== $posting->mode) {
                 $record->posting_mode = $posting->mode;
                 $record->save();
             }
-            if ($roleIds !== null) {
+            if ($roles !== null) {
                 $this->replaceRoles($record, array_values($roleKeys));
             }
             if ($posting !== null) {

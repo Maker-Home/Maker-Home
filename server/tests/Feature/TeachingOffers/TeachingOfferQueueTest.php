@@ -18,6 +18,7 @@ use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
 use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
@@ -195,8 +196,8 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
     {
         $settings = $this->app->make(QueueSettings::class);
         $queue = $settings->of($this->declaration());
-        $roleIds = [...$queue->roleIds, $role->publicId()];
-        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, $roleIds, null));
+        $roles = [...array_map(fn (PublicId $id): ?Role => $this->app->make(RoleService::class)->find($id->value), $queue->roleIds), $role];
+        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, $roles, null));
     }
 
     /**

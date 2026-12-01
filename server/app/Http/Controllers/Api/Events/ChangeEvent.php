@@ -48,7 +48,7 @@ final readonly class ChangeEvent
      * @param  EventBook  $book  What the event's registrations open now, whose places the caller may not see a save keeps as they stand.
      * @param  EventAccessPlaces  $places  Finds each place its registrations open and asks whether the caller reaches it.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
-     * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
+     * @param  PersonViews  $views  Whether the caller reaches a person a refusal would name.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction its facts and its choices are written in. Its default connection is asked at each call.
      */

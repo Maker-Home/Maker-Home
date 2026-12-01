@@ -125,7 +125,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', [SendRecoveryCaseRem
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// A person whose name and money the caller may not see is refused, as an id that names nobody is (R129).
+// A person the caller does not reach, or whose money they may not see, is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),

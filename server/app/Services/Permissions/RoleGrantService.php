@@ -299,13 +299,13 @@ final readonly class RoleGrantService implements SystemAdmins
     /**
      * One page of the holdings that count now, or of those in date that a certification their role needs
      * stops (PRM-7), oldest first: of one role, of one person, or every one,
-     * and of the people a caller may be told of, before the page is cut (R129), so the pages and their
-     * cursors count nobody else.
+     * and of the holders whose mention a caller is given ({@see PersonMentions}), before the page is cut, so
+     * the pages and their cursors count nobody else.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?Role  $role  Only holdings of this role.
      * @param  ?Person  $person  Only this person's holdings.
-     * @param  ?\Closure(Person): bool  $shown  Whether a holder is one the caller may be told of; null for every one.
+     * @param  ?\Closure(Person): bool  $shown  Whether the caller is given a mention of a holder; null for every one.
      * @param  GivenRoleStatus  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
      * @return Page<GivenRoleView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */

@@ -50,7 +50,7 @@ use App\Support\PublicId;
  * their roles and their balance. A
  * row is built without them, so each is null here where it was not read: in a row, and for a class the
  * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`. An
- * instructor whose student the person is sees their name, whether they gave a photo and, read alone, their
+ * instructor whose student the person is sees their record, whether they gave a photo and, read alone, their
  * private photo's record, and nothing else by that (EVT-1); one who may set a field a course lists for
  * them is given, read alone, that field's present value and no other field of its class.
  */
@@ -329,7 +329,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
         $payer = $whole?->householdPayer;
         $this->household = $whole === null || $household === null || $payer === null ? null : Household::of($household->publicId(), $payer, $whole->householdPeople, $whole->householdPlan, $person);
         $this->memberships = $whole?->has(VisibilityClass::Account) === true ? array_map(Membership::of(...), $whole->memberships) : null;
-        $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->nameable), $whole->roles) : null;
+        $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->mentionGiven), $whole->roles) : null;
         $this->noShowWarning = NoShowWarning::of($whole?->noShowWarning);
         $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
         $this->courseFields = $courseFields;

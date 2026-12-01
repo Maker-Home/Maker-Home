@@ -17,7 +17,7 @@ use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 
@@ -34,14 +34,14 @@ final readonly class BroadcastAnswers
     /**
      * @param  BroadcastBook  $broadcasts  The lists and places of a broadcast.
      * @param  BroadcastResults  $results  What came of each send.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  BroadcastAudience  $audience  How many each channel would reach now.
      * @param  IntegrationKeyService  $keys  The id of the integration key that ordered a send.
      */
     public function __construct(
         private BroadcastBook $broadcasts,
         private BroadcastResults $results,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private BroadcastAudience $audience,
         private IntegrationKeyService $keys,
     ) {}
@@ -83,7 +83,7 @@ final readonly class BroadcastAnswers
         $orderers = array_values(array_unique(array_filter(array_map(static fn (Broadcast $broadcast): ?int => $broadcast->ordered_by_person_id, $broadcasts))));
         $people = $orderers === [] ? [] : Person::query()->whereIn('id', $orderers)->get()->keyBy('id')->all();
         $orderingKeys = $this->keys->referencesOf(array_map(static fn (Broadcast $broadcast): ?int => $broadcast->ordered_by_integration_key_id, $broadcasts));
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $announcements = $this->announcementsOf($broadcasts);
         $answers = [];
         foreach ($broadcasts as $broadcast) {

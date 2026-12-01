@@ -9,7 +9,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\PermissionHolder;
 use App\Http\Resources\Roles\PermissionHolderList;
 use App\Services\Permissions\CertificationSourceAnswers;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
 use App\Support\Api\SectionPager;
@@ -19,21 +19,21 @@ use App\Support\Refusal;
 /**
  * List who holds a permission (docs/design.md PRM-8): every person whose roles or certifications give it
  * now, with the roles and the certifications that do, in the order the people were first recorded.
- * A holding names its person whole, so one whose person's name the caller may not see is in no page and
- * no count: the holders are kept to the people the caller may name before the page is cut (R129).
+ * Each holder is a reference, given as every reference to a person is (SEC-10): to a caller not signed in,
+ * only its own person, kept before the page is cut.
  */
 final readonly class ListPermissionHolders
 {
     /**
      * @param  RoleHoldings  $holdings  Who holds what.
      * @param  SectionPager  $pager  Pages the list.
-     * @param  HoldingNames  $names  Whose holdings the caller may be told of.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  CertificationSourceAnswers  $certifications  The certifications that give it, for the page.
      */
     public function __construct(
         private RoleHoldings $holdings,
         private SectionPager $pager,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
         private CertificationSourceAnswers $certifications,
     ) {}
 
@@ -46,7 +46,7 @@ final readonly class ListPermissionHolders
      */
     public function __invoke(Permission $permissionKey, PagedListRequest $request): PermissionHolderList|Refusal
     {
-        $shown = $this->names->shownTo(Caller::of($request));
+        $shown = $this->mentions->givenTo(Caller::of($request));
         $holders = array_values(array_filter($this->holdings->holders($permissionKey), static fn (PermissionHolding $holding): bool => $shown($holding->person)));
         $page = $this->pager->page([$holders], $request->page());
         if ($page instanceof Refusal) {

@@ -12,7 +12,7 @@ use App\Support\Queues\QueueItemNoteView;
 
 /**
  * A note on a queue item, as the API gives it (docs/design.md QUE-2, SEC-10): who wrote it, where the
- * caller may see their name, when, and what.
+ * caller is given a mention of them (SEC-10), when, and what.
  */
 final readonly class QueueItemNote
 {
@@ -33,10 +33,10 @@ final readonly class QueueItemNote
      * The answer for a note.
      *
      * @param  QueueItemNoteView  $note  The note.
-     * @param  \Closure(Person): bool  $nameShown  Whether the caller may see a person's name.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person.
      */
-    public static function of(QueueItemNoteView $note, \Closure $nameShown): self
+    public static function of(QueueItemNoteView $note, \Closure $mentionGiven): self
     {
-        return new self($note->id, $nameShown($note->by) ? Reference::of($note->by) : null, $note->at, $note->text);
+        return new self($note->id, $mentionGiven($note->by) ? Reference::of($note->by) : null, $note->at, $note->text);
     }
 }

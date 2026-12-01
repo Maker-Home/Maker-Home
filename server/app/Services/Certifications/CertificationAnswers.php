@@ -42,7 +42,7 @@ use App\Services\Documents\DocumentVersions;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\HoldingUses;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Requirements\Requirements;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
@@ -70,7 +70,7 @@ final readonly class CertificationAnswers
 {
     /**
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  CertificationRefreshers  $refreshers  Each certification's refresher course and its next class.
      * @param  EventRules  $rules  The title of each class a grant came from.
      * @param  LimitedReach  $limits  Which areas a caller who may see tools or areas only in some reaches.
@@ -88,7 +88,7 @@ final readonly class CertificationAnswers
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private CertificationRefreshers $refreshers,
         private EventRules $rules,
         private LimitedReach $limits,
@@ -276,7 +276,7 @@ final readonly class CertificationAnswers
             ...array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, array_values($last)),
         ]);
         $keyed = static fn (?int $key): ?Reference => $key === null ? null : ($keys[$key] ?? null);
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $named = static fn (?int $key): ?Reference => $key !== null && isset($people[$key]) && $shown($people[$key]) ? Reference::of($people[$key]) : null;
         $today = $this->holdings->today();
         $sources = $this->sources(array_values($last));
@@ -339,7 +339,7 @@ final readonly class CertificationAnswers
         $unmetShown = $this->unmetShown($caller, array_map(static fn (CertificationGrant $grant): array => [$grant, $holding], $grants));
         $people = $this->people(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, $grants));
         $keys = $this->keys->referencesOf(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, $grants));
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $sources = $this->sources($grants);
 
         return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources, $unmetShown): GrantAnswer {

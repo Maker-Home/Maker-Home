@@ -33,8 +33,8 @@ use App\Support\PublicId;
  * where its latest term was given under an item's included units (SVC-11), the last day before it expires,
  * whether it may be renewed, and, but in a row of a list, whether the caller may end it and what renewing
  * it would charge them. It is its holder's
- * account, given only to a caller who may see that class of the holder (SEC-10); the payer is named only to
- * a caller who may see the payer's name, and left out for any other (R129). The person it is billed to
+ * account, given only to a caller who may see that class of the holder (SEC-10); the payer is a reference,
+ * given as every reference to a person is (SEC-10). The person it is billed to
  * is given it as their own, whether or not they still pay for the holder (SVC-8).
  */
 final readonly class RecurringItem implements BilledRecordAnswer

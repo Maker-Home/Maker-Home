@@ -43,7 +43,7 @@ final readonly class Household implements PersonRecordAnswer
      *
      * @param  PublicId  $id  The household's id.
      * @param  PersonRecord  $payer  Who pays.
-     * @param  list<PersonRecord>  $people  Its people the caller may name.
+     * @param  list<PersonRecord>  $people  Its people whose mention the caller is given.
      * @param  ?PlanRecord  $plan  The plan its account is on now, or null.
      * @param  PersonRecord  $seenThrough  The person through whom the caller reached it.
      */

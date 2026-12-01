@@ -33,7 +33,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -70,7 +70,7 @@ final readonly class BillingAccounts
      * @param  BillingDays  $billingDays  Each account's billing day.
      * @param  BillingRunRows  $rows  What each run did.
      * @param  PermissionAnswer  $permissions  Whether the caller may see the saved method.
-     * @param  HoldingNames  $names  Whom the caller may be given.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  MembershipDays  $days  Today.
      * @param  LegacySubscriptionAnswers  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
      * @param  MembershipDueItems  $due  The memberships whose renewal is held.
@@ -86,7 +86,7 @@ final readonly class BillingAccounts
         private BillingDays $billingDays,
         private BillingRunRows $rows,
         private PermissionAnswer $permissions,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
         private MembershipDays $days,
         private LegacySubscriptionAnswers $legacySubscriptions,
         private MembershipDueItems $due,
@@ -384,7 +384,7 @@ final readonly class BillingAccounts
         if ($payerIds === []) {
             return [];
         }
-        $shown = $this->names->shownTo($caller);
+        $shown = $this->mentions->givenTo($caller);
         $named = [];
         foreach (Person::query()->whereIn('public_id', $payerIds)->get() as $person) {
             if ($shown($person)) {

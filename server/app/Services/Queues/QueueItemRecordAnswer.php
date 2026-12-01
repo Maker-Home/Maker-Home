@@ -7,6 +7,7 @@ namespace App\Services\Queues;
 use App\Contracts\PathRecordAnswer;
 use App\Http\Controllers\Api\Queues\ListQueueItems;
 use App\Http\Resources\Queues\QueueItem;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
@@ -25,12 +26,14 @@ final readonly class QueueItemRecordAnswer implements PathRecordAnswer
 
     /**
      * @param  QueueItems  $items  Holds the item, and gives it as it then stands.
-     * @param  NamesShown  $shown  Whose names, and which facts, the caller may see.
+     * @param  QueueItemsGiven  $shown  Which items, and which facts that lead to where one is worked, the caller is given.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares.
      */
     public function __construct(
         private QueueItems $items,
-        private NamesShown $shown,
+        private QueueItemsGiven $shown,
+        private PersonMentions $mentions,
         private ReadPermission $reads,
     ) {}
 
@@ -49,6 +52,6 @@ final readonly class QueueItemRecordAnswer implements PathRecordAnswer
         }
         $this->items->lock($named);
 
-        return QueueItem::of($named->queue->declaration->key, $this->items->state($named), $this->shown->for($caller), $this->shown->factsFor($caller));
+        return QueueItem::of($named->queue->declaration->key, $this->items->state($named), $this->mentions->givenTo($caller), $this->shown->factsFor($caller));
     }
 }

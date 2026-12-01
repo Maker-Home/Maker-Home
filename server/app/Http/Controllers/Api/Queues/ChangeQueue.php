@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Queues;
 
 use App\Http\Requests\Queues\ChangeQueueRequest;
 use App\Http\Resources\Queues\Queue;
-use App\Services\Queues\NamesShown;
 use App\Services\Queues\QueueItems;
+use App\Services\Queues\QueueItemsGiven;
 use App\Services\Queues\QueueSettings;
 use App\Support\Api\Caller;
 use App\Support\Queues\QueueInPath;
@@ -23,12 +23,12 @@ final readonly class ChangeQueue
     /**
      * @param  QueueSettings  $settings  What is set on the queue.
      * @param  QueueItems  $items  Counts its items.
-     * @param  NamesShown  $shown  Which items the caller is given.
+     * @param  QueueItemsGiven  $shown  Which items the caller is given.
      */
     public function __construct(
         private QueueSettings $settings,
         private QueueItems $items,
-        private NamesShown $shown,
+        private QueueItemsGiven $shown,
     ) {}
 
     /**
@@ -41,15 +41,15 @@ final readonly class ChangeQueue
      */
     public function __invoke(ChangeQueueRequest $request, QueueInPath $queueKey): Queue|Refusal
     {
-        $roleIds = $request->roleIds();
-        if ($roleIds instanceof Refusal) {
-            return $roleIds;
+        $roles = $request->roles();
+        if ($roles instanceof Refusal) {
+            return $roles;
         }
         $posting = $request->posting();
         if ($posting instanceof Refusal) {
             return $posting;
         }
-        $changed = $this->settings->change($queueKey, $roleIds, $posting);
+        $changed = $this->settings->change($queueKey, $roles, $posting);
         if ($changed instanceof Refusal) {
             return $changed;
         }

@@ -223,7 +223,7 @@ final readonly class EventRanges
      * @param  Event  $event  The event named; it is given the stored values after the change.
      * @param  EventRange  $range  Which events.
      * @param  EventInput  $input  What changes.
-     * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name, for the words of a
+     * @param  ?\Closure(Person): bool  $reaches  Whether the caller reaches a person, for the words of a
      *                                            refusal; null to name nobody.
      * @param  ?EventAccess  $access  What the registrations of each event of the range open from now, each
      *                                place one the caller may see; null to leave it as it is.
@@ -236,14 +236,14 @@ final readonly class EventRanges
      *                       for any event of the range; `malformed` naming `range` for an event of no run, or
      *                       a range of more than {@see MOST_EVENTS} events.
      */
-    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $mayName = null, ?EventAccess $access = null, ?\Closure $keep = null): Event|Refusal
+    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $reaches = null, ?EventAccess $access = null, ?\Closure $keep = null): Event|Refusal
     {
-        $change = function (Event $one) use ($input, $mayName, $access, $keep): Event|Refusal {
+        $change = function (Event $one) use ($input, $reaches, $access, $keep): Event|Refusal {
             if ($access !== null && $input->sendsNoFact()) {
                 // The access alone: the facts, as they stand, are not judged again.
                 return $this->book->setAccess($one, $access, $keep);
             }
-            $changed = $this->book->change($one, $input, $mayName);
+            $changed = $this->book->change($one, $input, $reaches);
 
             return $changed instanceof Refusal || $access === null ? $changed : $this->book->setAccess($one, $access, $keep);
         };

@@ -13,8 +13,9 @@ use App\Support\PublicId;
 
 /**
  * One run of an import and its comparison with its source, as the API gives it (docs/design.md MIG-3).
- * The people it names beside itself, the one it brought up to date and the one who started it, are named
- * only to a caller who may see their name, and are null for any other (R129).
+ * The people it names beside itself, the one it brought up to date and the one who started it, are given
+ * as every mention of a person is (SEC-10): to a person signed in and an integration key, and null for a
+ * caller not signed in.
  */
 final readonly class ImportRun
 {
@@ -22,7 +23,7 @@ final readonly class ImportRun
      * @param  PublicId  $id  The run's id.
      * @param  PublicId  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
-     * @param  ?PublicId  $personId  Set where the run brought one person up to date (MIG-29), and the caller may see their name.
+     * @param  ?PublicId  $personId  Set where the run brought one person up to date (MIG-29), and the caller is given a mention of them.
      * @param  ImportRunState  $state  Where the run is.
      * @param  ?PublicId  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller is not signed in.
      * @param  ?\DateTimeInterface  $startedAt  When it started running; null while it waits.
@@ -63,13 +64,13 @@ final readonly class ImportRun
      * The answer for a run as read.
      *
      * @param  ImportRunView  $view  The run with what it names.
-     * @param  \Closure(PublicId): bool  $nameable  Whether the caller may see a person's name, which decides
-     *                                              whether each person the run names is named.
+     * @param  \Closure(PublicId): bool  $mentionGiven  Whether the caller is given a mention of a person, which
+     *                                                  decides whether each person the run names is named.
      */
-    public static function of(ImportRunView $view, \Closure $nameable): self
+    public static function of(ImportRunView $view, \Closure $mentionGiven): self
     {
         $run = $view->run;
-        $named = static fn (?PublicId $personId): ?PublicId => $personId !== null && $nameable($personId) ? $personId : null;
+        $named = static fn (?PublicId $personId): ?PublicId => $personId !== null && $mentionGiven($personId) ? $personId : null;
 
         return new self(
             $run->publicId,

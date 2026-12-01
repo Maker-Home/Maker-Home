@@ -8,15 +8,14 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Memberships\Membership;
-use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\GraceExtensionViews;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Includes\Included;
 use App\Support\Memberships\GraceExtensionView;
 use App\Support\Recovery\RecoveryCaseView;
-use App\Support\Recovery\RecoveryFollowUp;
 
 /**
  * The answers of cases of failed payments (docs/design.md PAY-22, PAY-26, PAY-35): each case as it stands
@@ -29,7 +28,7 @@ final readonly class RecoveryCaseAnswers
     /**
      * @param  RecoveryReader  $reader  The cases as they stand.
      * @param  RecoveryFollowUps  $followUps  How admins follow them through.
-     * @param  RecoveryAdminNames  $names  Whether the caller may see the name of an admin who holds one.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  MembershipStandings  $standings  The facts of the memberships the cases are for.
      * @param  GraceExtensionViews  $extensions  The extensions of their grace in force.
      * @param  MembershipDays  $days  Today.
@@ -37,7 +36,7 @@ final readonly class RecoveryCaseAnswers
     public function __construct(
         private RecoveryReader $reader,
         private RecoveryFollowUps $followUps,
-        private RecoveryAdminNames $names,
+        private PersonMentions $mentions,
         private MembershipStandings $standings,
         private GraceExtensionViews $extensions,
         private MembershipDays $days,
@@ -54,10 +53,10 @@ final readonly class RecoveryCaseAnswers
     {
         $views = $this->reader->viewsOf($cases);
         $followUps = $this->followUps->of($views);
-        $nameShown = $this->names->shownTo($caller, self::holders($followUps));
+        $mentionGiven = $this->mentions->givenTo($caller);
         $grace = $this->graceOf($views);
 
-        return array_map(static fn (RecoveryCaseView $view): RecoveryCaseDetail => RecoveryCaseDetail::of($view, $followUps[$view->case->id], $nameShown, false, null, ($grace[$view->case->id] ?? null)['graceEndsOn'] ?? null, ($grace[$view->case->id] ?? null)['graceExtension'] ?? null), $views);
+        return array_map(static fn (RecoveryCaseView $view): RecoveryCaseDetail => RecoveryCaseDetail::of($view, $followUps[$view->case->id], $mentionGiven, false, null, ($grace[$view->case->id] ?? null)['graceEndsOn'] ?? null, ($grace[$view->case->id] ?? null)['graceExtension'] ?? null), $views);
     }
 
     /**
@@ -74,7 +73,7 @@ final readonly class RecoveryCaseAnswers
 
         $grace = $this->graceOf([$view])[$case->id] ?? null;
 
-        return RecoveryCaseDetail::of($view, $followUps[$case->id], $this->names->shownTo($caller, self::holders($followUps)), true, $included, $grace['graceEndsOn'] ?? null, $grace['graceExtension'] ?? null);
+        return RecoveryCaseDetail::of($view, $followUps[$case->id], $this->mentions->givenTo($caller), true, $included, $grace['graceEndsOn'] ?? null, $grace['graceExtension'] ?? null);
     }
 
     /**
@@ -110,23 +109,5 @@ final readonly class RecoveryCaseAnswers
         }
 
         return $grace;
-    }
-
-    /**
-     * The admins who hold some cases, each once.
-     *
-     * @param  array<int, RecoveryFollowUp>  $followUps  How the cases are followed through.
-     * @return list<Person>
-     */
-    private static function holders(array $followUps): array
-    {
-        $holders = [];
-        foreach ($followUps as $followUp) {
-            if ($followUp->heldBy !== null) {
-                $holders[$followUp->heldBy->id] = $followUp->heldBy;
-            }
-        }
-
-        return array_values($holders);
     }
 }

@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PageRequest;
@@ -30,7 +30,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * caller, each fact read once for all the releases of an answer, so a page of them costs the same few
  * statements as one. Its program's size and SHA-256 are its stored file's. Whether a piece runs it is
  * worked out when asked, from the version each piece of its type that is not retired last stated, by the
- * hardware's ordering of versions. Who uploaded it is named only to a caller who may see that person's name,
+ * hardware's ordering of versions. Who uploaded it is a reference, given as every reference to a person is (SEC-10),
  * and the key that did only to one who may see integration keys.
  */
 final readonly class HardwareReleaseAnswers
@@ -38,14 +38,14 @@ final readonly class HardwareReleaseAnswers
     /**
      * @param  StoredFiles  $files  Each release's program.
      * @param  HardwareService  $hardware  What each piece last stated.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  IntegrationKeyService  $keys  The key that uploaded a release, where a key did.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private StoredFiles $files,
         private HardwareService $hardware,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private IntegrationKeyService $keys,
         private CursorPager $pager,
     ) {}
@@ -112,7 +112,7 @@ final readonly class HardwareReleaseAnswers
         foreach ($personIds === [] ? [] : Person::query()->whereKey($personIds)->get() as $person) {
             $people[$person->id] = $person;
         }
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $keyIds = $this->keys->referencesOf(array_map(static fn (HardwareRelease $release): ?int => $release->uploaded_by_integration_key_id, $releases));
         $stated = $this->statedByType(array_values(array_unique(array_map(static fn (HardwareRelease $release): string => $release->hardware_type, $releases))));
         $answers = [];

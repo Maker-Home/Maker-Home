@@ -25,8 +25,8 @@ use Psr\Clock\ClockInterface;
  * It reads the guard's window, and while a pause the guard made by itself holds, from the start of the
  * window in which that pause began, so the sources that made it are found however late an admin comes.
  * An address, a link and an event are named; an email address and a payment method are kept only as
- * fingerprints, and are listed by type alone; a signed-in payer is named only where the caller may see
- * that person's name.
+ * fingerprints, and are listed by type alone; a signed-in payer is a reference, given as every reference
+ * to a person is (SEC-10).
  */
 final readonly class ListCheckoutAlerts
 {

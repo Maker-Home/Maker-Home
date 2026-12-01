@@ -18,7 +18,7 @@ final readonly class GivenRole
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $person  Who holds it, as their record says at each read.
      * @param  Reference  $role  The role, as its record says at each read.
-     * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  string|null  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where an integration key gave it, and where the caller is not given a mention of the person who gave it.
      * @param  Reference|null  $givenByIntegrationKey  The integration key that gave it, where a key did; null where a person or the command line did.
      * @param  \DateTimeImmutable  $givenAt  When it was given.
      * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, where it was given for a time.
@@ -27,7 +27,7 @@ final readonly class GivenRole
      * @param  GivenRoleStatus|string  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  string|null  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
-     * @param  Reference|null  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  Reference|null  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller is not given a mention of the person who gave it.
      * @param  list<NeededCertification>  $stopsOnCertifications  The certifications its role needs that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; two due on the same day are both there. Empty where `stopsOn` is null.
      */
     public function __construct(

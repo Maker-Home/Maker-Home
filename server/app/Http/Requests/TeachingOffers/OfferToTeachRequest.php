@@ -7,9 +7,12 @@ namespace App\Http\Requests\TeachingOffers;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\CourseFields;
 use App\Http\Requests\Events\EventFields;
+use App\Models\Events\Event;
 use App\Services\TeachingOffers\TeachingOffers;
+use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Courses\CourseForAudience;
 use App\Support\TeachingOffers\TeachingOfferInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
@@ -70,18 +73,21 @@ final class OfferToTeachRequest extends ApiRequest
     }
 
     /**
-     * What is offered.
+     * What is offered, with the course or the class it names as the step that resolves a call's ids found it.
      */
     public function offer(): TeachingOfferInput
     {
-        $courseId = $this->validated('courseId');
-        $eventId = $this->validated('eventId');
         $note = $this->validated('note');
+        $note = is_string($note) ? $note : null;
+        $named = InputRecords::of($this);
+        if (is_string($this->validated('eventId'))) {
+            return TeachingOfferInput::forClass($named->one('eventId', Event::class), $note);
+        }
         $starts = [];
         foreach ((array) $this->validated('starts', []) as $start) {
             $starts[] = CarbonImmutable::parse((string) $start)->utc()->toDateTimeImmutable();
         }
 
-        return new TeachingOfferInput(is_string($courseId) ? $courseId : null, is_string($eventId) ? $eventId : null, $starts, is_string($note) ? $note : null);
+        return TeachingOfferInput::forCourse($named->one('courseId', CourseForAudience::class)?->course, $starts, $note);
     }
 }

@@ -32,9 +32,9 @@ final readonly class ItemTake
      * @param  ?string  $reason  Why it is given without charge; required then, and null otherwise.
      * @param  ?int  $amount  The amount the giver chose for each term, in minor units, where the price has
      *                        none; null otherwise.
-     * @param  ?int  $shownPayerKey  The row key of the person who pays for the holder, as read when who acts
-     *                               was found to see their name, so that a refusal may name them while they
-     *                               still pay; null where who acts may not see the payer's name.
+     * @param  ?int  $shownPayerKey  The row key of the person who pays for the holder, as read before the
+     *                               take, so that a refusal may name them while they still pay; null to
+     *                               name nobody.
      * @param  ?IntegrationKey  $byKey  The integration key that assigns it, calling alone, which the holding
      *                                  and its charge record as who did it (API-22); null for a person's take.
      * @param  ?\Closure(Person): ?Refusal  $notToCharge  Why who acts may not order a charge on the saved

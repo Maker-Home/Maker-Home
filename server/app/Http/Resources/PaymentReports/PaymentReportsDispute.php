@@ -20,7 +20,7 @@ use App\Support\PublicId;
  * and the payment it disputes, where it stands, which is its newest report by the payment company's own
  * time, every report, and the notes admins wrote. Nothing was done to the member. It is the payer's money
  * (D187), and the notes, which name the admins who wrote them, are the admin class (SEC-10). The payer is
- * named whole, so it is given only to a caller who may see the name (R129).
+ * a reference, given as every reference to a person is (SEC-10).
  */
 final readonly class PaymentReportsDispute implements PersonRecordAnswer
 {

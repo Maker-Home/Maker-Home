@@ -24,8 +24,8 @@ use App\Support\PublicId;
 /**
  * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
  * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
- * sees everyone's. Who gave it is a person beside the holding's subject, so it is named only to a caller
- * who may see that person's name, and is null for any other (R129). Where an integration key gave it, the
+ * sees everyone's. Who gave it is a person beside the holding's subject, given as every mention of a
+ * person is (SEC-10): to a person signed in and an integration key, and null for a caller not signed in. Where an integration key gave it, the
  * key is named to a caller who may see integration keys, so a key's holding never reads as the command
  * line's. What it lacks of the certifications its role needs, and when one due for renewal stops, are
  * worked out at each read (PRM-7). A holding limited to a type of record
@@ -38,8 +38,8 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  Reference  $person  Who holds it, as their record says at each read.
      * @param  Reference  $role  The role, as its record says at each read.
      * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31), where
-     *                                      an integration key gave it, and where the caller may not see the
-     *                                      name of the person who gave it.
+     *                                      an integration key gave it, and where the caller is not given a
+     *                                      mention of the person who gave it.
      * @param  ?Reference  $givenByIntegrationKey  The integration key that gave it, where a key did; null where a person or the command line did.
      * @param  \DateTimeInterface  $givenAt  When it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
@@ -48,7 +48,7 @@ final readonly class GivenRole implements PersonRecordAnswer
      * @param  GivenRoleStatus  $status  Whether it counts now: `stopped` where a certification its role needs does not count for its holder, so it gives nothing until renewed, and `counting` otherwise, a role that carries the global admin permission always (PRM-7).
      * @param  list<UnmetNeed>  $unmetNeeds  The certifications its role needs that do not count for the holder now, each with the day it stopped, so the holding gives nothing until they are renewed (PRM-7); empty where none. A role that carries the global admin permission keeps working, and answers its unmet needs as any other.
      * @param  ?string  $stopsOn  The earliest day on which a certification its role needs, due for renewal now, stops counting (CERT-8); null where none is due.
-     * @param  ?Reference  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller may not see the name of the person who gave it.
+     * @param  ?Reference  $givenBy  Who gave it, by name, under the same rule as `givenByPersonId`: null where the command line tool or an integration key gave it, and where the caller is not given a mention of the person who gave it.
      * @param  list<NeededCertification>  $stopsOnCertifications  The certifications its role needs that count for the holder and stop counting on `stopsOn`, in the order the certifications were made; two due on the same day are both there. Empty where `stopsOn` is null.
      */
     public function __construct(
@@ -72,12 +72,12 @@ final readonly class GivenRole implements PersonRecordAnswer
      * The answer for a holding, with when its role last allowed the holder something; null when never.
      *
      * @param  GivenRoleView  $view  The holding with its role, its holder and who gave it.
-     * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name, which decides
-     *                                            whether the person who gave it is named.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person, which
+     *                                                decides whether the person who gave it is named.
      */
-    public static function of(GivenRoleView $view, \Closure $nameable): self
+    public static function of(GivenRoleView $view, \Closure $mentionGiven): self
     {
-        $givenBy = $view->givenBy !== null && $nameable($view->givenBy) ? $view->givenBy : null;
+        $givenBy = $view->givenBy !== null && $mentionGiven($view->givenBy) ? $view->givenBy : null;
         $limit = $view->grant->limit();
         $needs = $view->needs ?? GrantNeeds::none();
 

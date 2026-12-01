@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Permissions\HoldingNames;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
@@ -40,13 +40,13 @@ final readonly class GiveRole
     /**
      * @param  RoleGrantService  $grants  Gives it.
      * @param  ActedByCaller  $actors  Who is giving it: the caller's person, or an integration key.
-     * @param  HoldingNames  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  KeyColumns  $keyColumns  Whether a holding keeps the key yet.
      */
     public function __construct(
         private RoleGrantService $grants,
         private ActedByCaller $actors,
-        private HoldingNames $names,
+        private PersonMentions $mentions,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -81,6 +81,6 @@ final readonly class GiveRole
             return $grant;
         }
 
-        return GivenRole::of($this->grants->views([$grant])[0], $this->names->shownTo(Caller::of($request)));
+        return GivenRole::of($this->grants->views([$grant])[0], $this->mentions->givenTo(Caller::of($request)));
     }
 }

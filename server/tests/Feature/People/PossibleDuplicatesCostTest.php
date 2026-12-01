@@ -9,7 +9,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Models\People\Person;
 use App\Services\People\PersonListing;
-use App\Services\People\PersonViews;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\People\NewPerson;
@@ -55,9 +55,9 @@ final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
      */
     private function page(Person $person, Caller $caller): mixed
     {
-        $views = $this->app->make(PersonViews::class);
+        $mentions = $this->app->make(PersonMentions::class);
 
-        return $this->app->make(PersonListing::class)->duplicates($person, new PageRequest(null, 10), static fn (array $people): array => $views->nameable($people, $caller));
+        return $this->app->make(PersonListing::class)->duplicates($person, new PageRequest(null, 10), static fn (array $people): array => $mentions->givenAmong($people, $caller));
     }
 
     /**

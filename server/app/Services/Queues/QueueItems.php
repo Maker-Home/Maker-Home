@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
  * untaken for everyone. Nothing removes the row. Two people taking one item at once meet at a lock
  * named for the item, inside the operation's transaction: the first takes it and the second is refused.
  *
- * A caller is given only the items {@see NamesShown::itemsGiven()} says they may see (R106): the others
+ * A caller is given only the items {@see QueueItemsGiven::itemsGiven()} says they may see (R106): the others
  * are in neither their list nor their count. The items are in the order their facts began, the oldest
  * first, and paged by the shared pager. A reader that reads a page in the database
  * ({@see PagedQueueReader}) gives its query, and that page alone is read where nothing else filters the

@@ -58,7 +58,7 @@ final readonly class ReferralAnswers
      * @param  ?int  $referredKey  Only that of this person, by row key; null for every person referred.
      * @param  list<ReferralStatus>  $statuses  Only those standing one of these ways now; none for every one.
      * @param  PageRequest  $page  The page asked for.
-     * @param  Caller  $caller  Who is asking, whose names they may see.
+     * @param  Caller  $caller  Who is asking.
      * @return Page<Answer>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(?int $referrerKey, ?int $referredKey, array $statuses, PageRequest $page, Caller $caller): Page|Refusal

@@ -11,7 +11,7 @@ use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Http\Resources\Reference;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\MadeKey;
@@ -33,14 +33,14 @@ final readonly class KeyAnswers
      * @param  IntegrationKeyService  $keys  Where each stands, and who made each.
      * @param  KeyHealth  $health  When each last called and whether it is quiet.
      * @param  KeyUnusualUses  $uses  The recent unusual uses of each.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  Repository  $config  The server's own address, `app.url`.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyHealth $health,
         private KeyUnusualUses $uses,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private Repository $config,
     ) {}
 
@@ -82,7 +82,7 @@ final readonly class KeyAnswers
         $makers = $this->keys->makersOf($keys);
         $standings = $this->keys->standingsOf($keys, $makers);
         $uses = $this->uses->of($keys);
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $hardware = $this->hardwareOf($keys);
         $answers = [];
         foreach ($keys as $key) {

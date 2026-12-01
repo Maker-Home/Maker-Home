@@ -130,7 +130,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A person whose name or account the caller may not see is unknownReference, as one not on file, before
+    // A person the caller does not reach, or whose account they may not see, is unknownReference, as one not on file, before
     // anything is written (R129); notFound is the answer writer's, for an answer it may not give.
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AlreadyMember, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,

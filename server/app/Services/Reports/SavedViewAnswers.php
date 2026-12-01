@@ -13,7 +13,7 @@ use App\Http\Resources\Reports\SavedViewYours;
 use App\Models\People\Person;
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Queues\NamesShown;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
@@ -36,14 +36,14 @@ final readonly class SavedViewAnswers
 {
     /**
      * @param  PermissionAnswer  $permissions  Who may change a view, and what the caller holds for everyone.
-     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ReportDefinitions  $definitions  Each view's report.
      * @param  ReportEngine  $engine  What a run with a parameter or an order asks.
      * @param  MembershipDays  $days  Today, so a view is read as a run of today is asked.
      */
     public function __construct(
         private PermissionAnswer $permissions,
-        private NamesShown $names,
+        private PersonMentions $mentions,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
         private MembershipDays $days,
@@ -97,7 +97,7 @@ final readonly class SavedViewAnswers
         foreach (Person::query()->whereIn('id', array_values(array_unique(array_map(static fn (SavedViewRecord $view): int => $view->person_id, $views))))->get() as $person) {
             $makers[$person->id] = $person;
         }
-        $shown = $this->names->for($caller);
+        $shown = $this->mentions->givenTo($caller);
         $holds = $this->holds($caller);
         $today = $this->days->today();
         $answers = [];

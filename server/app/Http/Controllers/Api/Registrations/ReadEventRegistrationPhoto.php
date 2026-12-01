@@ -22,8 +22,7 @@ use Illuminate\Http\Request;
  * that nothing along the way may keep. It is given to a caller who reads the event's roster, an admin
  * who holds that over the event or an instructor of the event, and only for a registration that is
  * confirmed: one awaiting payment or canceled is not found. An instructor is given every person on the
- * roster; anyone else only a person whose name they may see, as the roster gives them
- * ({@see RosterReach::shown()}). An instructor is given a student's photos by the person's own reads too
+ * roster, and so is anyone else who reads it, as the roster gives them ({@see RosterReach::shown()}). An instructor is given a student's photos by the person's own reads too
  * (EVT-1). The private photo is given to an instructor of the event and to a caller who sees the
  * person's class `private` ({@see RosterReach::privatePhotosGiven()}); any other reader is given the
  * photo the person gave. A person with

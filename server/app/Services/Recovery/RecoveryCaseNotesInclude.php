@@ -12,6 +12,7 @@ use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Resources\Recovery\RecoveryCaseNote;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseNote as Note;
+use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -34,12 +35,12 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     /**
      * @param  RecoveryCaseNotes  $notes  The notes.
      * @param  RecoveryReader  $reader  The case's payer.
-     * @param  RecoveryAdminNames  $names  Whether the caller may see a writer's name.
+     * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private RecoveryCaseNotes $notes,
         private RecoveryReader $reader,
-        private RecoveryAdminNames $names,
+        private PersonMentions $mentions,
     ) {}
 
     /**
@@ -59,13 +60,13 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
         $payerId = $this->reader->payerOf($case)->publicId();
         $writers = $this->notes->writersOf($notes->items);
         $keys = $this->notes->keysOf($notes->items);
-        $nameShown = $this->names->shownTo($caller, array_values($writers));
+        $mentionGiven = $this->mentions->givenTo($caller);
 
-        return $notes->withItems(array_map(static function (Note $note) use ($payerId, $writers, $keys, $nameShown): RecoveryCaseNote {
+        return $notes->withItems(array_map(static function (Note $note) use ($payerId, $writers, $keys, $mentionGiven): RecoveryCaseNote {
             $writer = $note->written_by_person_id === null ? null : ($writers[$note->written_by_person_id] ?? null);
             $key = $note->written_by_integration_key_id === null ? null : ($keys[$note->written_by_integration_key_id] ?? null);
 
-            return RecoveryCaseNote::of($note, $payerId, $writer !== null && $nameShown($writer) ? $writer : null, $key);
+            return RecoveryCaseNote::of($note, $payerId, $writer !== null && $mentionGiven($writer) ? $writer : null, $key);
         }, $notes->items));
     }
 
