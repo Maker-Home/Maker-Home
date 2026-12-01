@@ -21,8 +21,9 @@
             <h2 class="card-title" id="importTitle">Import</h2>
             <div class="card-actions">
                 <x-permitted-action operation="refreshPersonFromImport" label="Import now" testid="importNow" small>
-                    <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IMPORT }}" data-testid="importNow">
+                    <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id, ...($fromList ?? [])]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IMPORT }}" data-testid="importNow">
                         @csrf
+                        @foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                         <x-button small>Import now</x-button>
                     </form>
                 </x-permitted-action>

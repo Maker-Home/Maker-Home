@@ -18,8 +18,8 @@ use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
-use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -33,9 +33,10 @@ use Illuminate\Http\Response;
  * PAY-17, ADM-1, D317, readDiscountCode), under its head, in two sections: Details, the form, and Claims,
  * after it. Opened from the list of codes, its head steps through that list ({@see Stepping}, with
  * readDiscountCodeNeighbors asked in the round after the code is given) and Back leads to the list as it
- * was paged; opened any other way, Back alone leads to the list, "Back to Discount codes". Every link and
- * form of the page that comes back to it carries the list's address ({@see self::fromList()}), so a press
- * keeps its stepping.
+ * was paged; opened from another page of the admin screens, Back alone leads there ({@see OpenedFrom});
+ * opened any other way, Back alone leads to the list, "Back to Discount codes". Every link and form of the
+ * page that comes back to it carries where it was opened from ({@see self::fromList()}), so a press keeps its
+ * stepping and its way back.
  *
  * Details holds the code's own fields, open and filled in, which the head's Save sends
  * ({@see ChangeDiscountCode}): its description, its uses in all and for each person, and its first and last
@@ -125,18 +126,16 @@ final readonly class ShowDiscountCode
     ) {}
 
     /**
-     * The list a code's page was opened from, as its address carries it ({@see Stepping}), so a page a press
+     * Where a code's page was opened from, as its address carries it ({@see OpenedFrom::kept()}), so a page a press
      * of it comes back to keeps its way back and its stepping: each link and form of the page carries it,
      * and each press's answer leads back with it.
      *
      * @param  Request  $request  The page's or the form's request.
-     * @return array<string, string> The list's address, where given.
+     * @return array<string, string> The list's address or the other page's, where given.
      */
     public static function fromList(Request $request): array
     {
-        $given = FormInput::query($request, ListAddress::FIELD);
-
-        return $given !== null && strlen($given) <= ListAddress::LENGTH ? [ListAddress::FIELD => $given] : [];
+        return OpenedFrom::kept($request);
     }
 
     /**
@@ -147,6 +146,10 @@ final readonly class ShowDiscountCode
      */
     public function __invoke(Request $request, string $discountCodeId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         $fromList = self::fromList($request);
         // The list the page was opened from is the page's, not the claims': the claims' reader never sees it.
         $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true]);
@@ -186,7 +189,7 @@ final readonly class ShowDiscountCode
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => [...$code, ...$query->withoutPage(), ...$fromList],
-            'steps' => $this->stepping->drawn($steps) ?? Steps::backAlone($this->urls->route(DiscountCodeList::ROUTE), self::BACK_TO),
+            'steps' => $this->stepping->drawn($steps) ?? OpenedFrom::backAlone($request, $this->urls->route(DiscountCodeList::ROUTE), self::BACK_TO),
             'fromList' => $fromList,
             'etag' => RecordTags::forForm($request, self::FORM, $read->etag),
             'saveWhyOff' => $this->access->mayCall('changeDiscountCode') ? null : NoPermission::WORDS,

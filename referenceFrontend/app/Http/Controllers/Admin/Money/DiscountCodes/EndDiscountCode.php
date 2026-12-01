@@ -9,6 +9,7 @@ use App\ApiClient\ChangeDiscountCodeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,7 @@ final readonly class EndDiscountCode
      */
     public function __invoke(Request $request, string $discountCodeId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...ShowDiscountCode::fromList($request)]);
+        $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
         $refused = $this->pages->unlessRoleRefusal('changeDiscountCode');
         if ($refused !== null) {
             return $this->outcome->refusedShown($request, $refused, ShowDiscountCode::END_FORM, $backTo);

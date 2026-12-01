@@ -190,17 +190,17 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
         $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refunds', 201, M::refund('refund', 5000));
 
-        $this->from('http://localhost'.$payment.$fromList('/admin/payments'))->post($payment.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
+        $this->post($payment.'/creditRelease'.$fromList('/admin/payments'), ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
-        $this->from('http://localhost'.$payment.$fromList('/admin/people'))->post($payment.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'])
+        $this->post($payment.'/companyReference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/people'));
-        $this->from('http://localhost'.$payment.$fromList('/admin/payments'))->post($payment.'/outsideRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
+        $this->post($payment.'/outsideRefunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
-        $this->from('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'))->post($order.'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])
+        $this->post($order.'/confirmation'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])
             ->assertRedirect('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'));
-        $this->from('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'))->post($order.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('g', 32)])
+        $this->post($order.'/handSettlement'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('g', 32)])
             ->assertRedirect('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'));
-        $this->from('http://localhost'.$charge.$fromList('/admin/charges/stuck'))->post($charge.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'idempotencyKey' => str_repeat('i', 32)])
+        $this->post($charge.'/handSettlement'.$fromList('/admin/charges/stuck'), ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'idempotencyKey' => str_repeat('i', 32)])
             ->assertRedirect('http://localhost'.$charge.$fromList('/admin/charges/stuck'));
 
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit')[0]['headers']['Idempotency-Key']);

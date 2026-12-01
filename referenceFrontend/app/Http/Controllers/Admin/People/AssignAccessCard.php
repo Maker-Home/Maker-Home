@@ -10,6 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\SecretFields;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -63,12 +64,12 @@ final readonly class AssignAccessCard
         ));
         if ($assigned instanceof Refusal) {
             $form = $accessCardId === null
-                ? $this->urls->route('admin.people.accessCards.new', ['personId' => $personId])
-                : $this->urls->route('admin.people.accessCards.replacement', ['personId' => $personId, 'accessCardId' => $accessCardId]);
+                ? $this->urls->route('admin.people.accessCards.new', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)])
+                : $this->urls->route('admin.people.accessCards.replacement', ['personId' => $personId, 'accessCardId' => $accessCardId, ...OpenedFrom::keptOrSent($request)]);
 
             return $this->outcome->refused($request, $assigned, 'assignAccessCard', ShowAssignAccessCard::FORM, $form, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->pages->access($personId), $accessCardId === null ? $assigned->name.' was assigned.' : $assigned->name.' was assigned, and the card it replaces stopped working.');
+        return $this->outcome->done($request, $this->pages->access($personId, OpenedFrom::keptOrSent($request)), $accessCardId === null ? $assigned->name.' was assigned.' : $assigned->name.' was assigned, and the card it replaces stopped working.');
     }
 }

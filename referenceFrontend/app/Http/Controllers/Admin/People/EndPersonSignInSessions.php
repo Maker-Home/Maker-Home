@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -39,7 +40,7 @@ final readonly class EndPersonSignInSessions
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->pages->person($personId);
+        $backTo = $this->pages->person($personId, OpenedFrom::keptOrSent($request));
         $ended = $this->api->endAllSignInSessions($personId);
         if ($ended instanceof Refusal) {
             return $this->outcome->refused($request, $ended, 'endAllSignInSessions', PersonSignIns::FORM, $backTo, ['personId' => $personId]);

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -50,7 +51,7 @@ final readonly class CloseRecoveryCase
      */
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.recoveryCases.close', ['recoveryCaseId' => $recoveryCaseId]);
+        $backTo = $this->urls->route('admin.recoveryCases.close', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('closeRecoveryCase')) {
             return $this->outcome->notPermitted($request, ShowCloseRecoveryCase::FORM, $backTo);
         }

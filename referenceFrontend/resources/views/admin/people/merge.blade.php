@@ -9,7 +9,7 @@
     $withSignIn = array_values(array_filter([$kept, $merged], static fn (\App\ApiClient\Person $record): bool => $record->signInAddress !== null));
 @endphp
 <x-layouts.admin title="Merge two records">
-    <x-page-header title="Merge two records" :back="route('admin.people.show', ['personId' => $kept->id])" :back-label="$kept->displayName" />
+    <x-page-header title="Merge two records" :back="route('admin.people.show', ['personId' => $kept->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])" :back-label="$kept->displayName" />
     @include('admin.shared.formRefusal', ['form' => 'merge'])
     <div class="row row-cards">
         @foreach (['kept' => $kept, 'merged' => $merged] as $which => $record)
@@ -38,8 +38,9 @@
         <div class="card-header"><h2 class="card-title" id="mergeTitle">The merge</h2></div>
         <div class="card-body">
             <p>{{ $merged->displayName }} will be merged into {{ $kept->displayName }}. Both histories are kept. Anything {{ $kept->displayName }}'s record is missing is filled in from the other.</p>
-            <form method="post" action="{{ route('admin.people.merges', ['personId' => $kept->id]) }}" data-mh-page data-testid="mergeForm">
+            <form method="post" action="{{ route('admin.people.merges', ['personId' => $kept->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]) }}" data-mh-page data-testid="mergeForm">
                 @csrf
+                @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                 <x-record-tag :etag="$etag" />
                 <input type="hidden" name="mergedPersonId" value="{{ $merged->id }}">
                 @if ($withSignIn !== [])
@@ -49,7 +50,7 @@
                 @endif
                 <div class="btn-list">
                     <x-button variant="danger">Merge</x-button>
-                    <x-button :href="route('admin.people.merge', ['personId' => $merged->id, 'mergedPersonId' => $kept->id])">Keep the other record instead</x-button>
+                    <x-button :href="route('admin.people.merge', ['personId' => $merged->id, 'mergedPersonId' => $kept->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])">Keep the other record instead</x-button>
                 </div>
             </form>
         </div>

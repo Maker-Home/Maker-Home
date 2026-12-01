@@ -8,6 +8,7 @@ use App\ApiClient\AddGuardianRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -44,9 +45,9 @@ final readonly class AddGuardian
         if ($added instanceof Refusal) {
             $find = $input->textOrNone(PersonSearch::FIND);
 
-            return $this->outcome->refused($request, $added, 'addGuardian', 'guardians', $this->pages->findGuardian($personId, $find));
+            return $this->outcome->refused($request, $added, 'addGuardian', 'guardians', $this->pages->findGuardian($personId, $find, OpenedFrom::keptOrSent($request)));
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId), 'The guardian was added.');
+        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), 'The guardian was added.');
     }
 }

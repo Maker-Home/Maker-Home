@@ -18,7 +18,7 @@
         <div class="card-header">
             <h2 class="card-title" id="recurringItemsTitle">Recurring</h2>
             <div class="card-actions">
-                <x-button :href="route('admin.people.items.create', ['personId' => $personId])" modal target="personRecurring" testid="giveItem" operation="assignItem">Assign item</x-button>
+                <x-button :href="route('admin.people.items.create', ['personId' => $personId, ...($fromList ?? [])])" modal target="personRecurring" testid="giveItem" operation="assignItem">Assign item</x-button>
             </div>
         </div>
         @if ($holdings instanceof ShownRefusal)

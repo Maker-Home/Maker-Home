@@ -16,7 +16,8 @@
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="addCaseNote" testid="noteForm" save="Add note"
                   :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...$kept])"
-                  :action="route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id])" :refusal="$faults->refusalFor($form)" :saveDisabled="$mayAdd ? null : \App\Support\Kit\NoPermission::WORDS">
+                  :action="route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id, ...$kept])" :refusal="$faults->refusalFor($form)" :saveDisabled="$mayAdd ? null : \App\Support\Kit\NoPermission::WORDS">
+        @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
         <input type="hidden" name="form" value="{{ $form }}">
         <x-field :form="$form" :faults="$faults" field="words" label="Note" type="textarea" value="" required hint="For the admins. The payer is not shown it." />

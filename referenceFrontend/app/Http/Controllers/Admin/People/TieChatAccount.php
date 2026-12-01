@@ -11,6 +11,7 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\TieChatAccountRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -46,7 +47,7 @@ final readonly class TieChatAccount
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.chatAccounts.create', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.chatAccounts.create', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'tieChatAccount', ShowLinkChatAccount::FORM, $backTo);
@@ -59,6 +60,6 @@ final readonly class TieChatAccount
             return $this->outcome->refused($request, $tied, 'tieChatAccount', ShowLinkChatAccount::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->pages->messages($personId), 'The chat account was linked.');
+        return $this->outcome->done($request, $this->pages->messages($personId, OpenedFrom::keptOrSent($request)), 'The chat account was linked.');
     }
 }

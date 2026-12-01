@@ -9,6 +9,7 @@ use App\ApiClient\MergePeopleRequest;
 use App\ApiClient\MergePeopleWithSignInRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,7 @@ final readonly class MergePeople
         $input = new PersonInput($request);
         $mergedPersonId = $input->text('mergedPersonId');
         $keepSignInOf = $input->text('keepSignInOfPersonId');
-        $backTo = $this->pages->merge($personId, $mergedPersonId);
+        $backTo = $this->pages->merge($personId, $mergedPersonId, OpenedFrom::keptOrSent($request));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, $keepSignInOf === '' ? 'mergePeople' : 'mergePeopleWithSignIn', self::FORM, $backTo);
@@ -64,6 +65,6 @@ final readonly class MergePeople
             }
         }
 
-        return $this->outcome->done($request, $this->pages->person($merged->id), 'The records were merged.');
+        return $this->outcome->done($request, $this->pages->person($merged->id, OpenedFrom::keptOrSent($request)), 'The records were merged.');
     }
 }

@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\RefererPage;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Relationships;
 use App\Support\Api\OperationPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -34,17 +34,15 @@ final readonly class MembershipPresses
     ) {}
 
     /**
-     * The membership's page a press comes back to: as the press's Referer gives it, its query and so the page
-     * it was opened from kept, where the press was made on it; the page's own address otherwise.
+     * The membership's page a press comes back to, keeping where it was opened from, as the press carries it
+     * ({@see OpenedFrom::keptOrSent()}).
      *
      * @param  Request  $request  The press.
      * @param  string  $membershipId  The membership's id, from the path.
      */
     public function backTo(Request $request, string $membershipId): string
     {
-        $page = $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]);
-
-        return RefererPage::at($request, $page) ?? $page;
+        return $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId, ...OpenedFrom::keptOrSent($request)]);
     }
 
     /**

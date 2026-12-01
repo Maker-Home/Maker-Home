@@ -34,7 +34,7 @@
         </x-slot:line>
         @if ($needsSettling)
             <x-slot:actions>
-                <x-dropdown.item :href="route('admin.charges.settle', ['chargeId' => $charge->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowCharge::HEAD" testid="settleCharge" operation="settleChargeByHand">Settle manually</x-dropdown.item>
+                <x-dropdown.item :href="route('admin.charges.settle', ['chargeId' => $charge->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowCharge::HEAD" testid="settleCharge" operation="settleChargeByHand">Settle manually</x-dropdown.item>
             </x-slot:actions>
         @endif
     </x-record-head>

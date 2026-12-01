@@ -40,9 +40,9 @@
                 <x-permitted-action item operation="confirmCreditPayout" label="Confirm the payout" testid="confirmPayout">
                     <x-confirm-action item id="confirmPayout" testid="confirmPayout" label="Confirm the payout" tone="primary"
                                       :title="'Pay '.$amount.' of credit out to '.$order->payer->name.'?'" :confirm="'Pay out '.$amount"
-                                      :action="route('admin.creditPayouts.confirm', ['creditPayoutOrderId' => $order->id])" :opens="$faults->form === ShowPayoutOrder::CONFIRM_FORM"
+                                      :action="route('admin.creditPayouts.confirm', ['creditPayoutOrderId' => $order->id, ...$kept])" :opens="$faults->form === ShowPayoutOrder::CONFIRM_FORM"
                                       :target="\App\Http\Controllers\Admin\Money\Accounts\ShowPayoutOrder::ACTS">
-                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}"></x-slot:fields>
+                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}">@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         @include('admin.shared.formRefusal', ['form' => ShowPayoutOrder::CONFIRM_FORM])
                         <p class="text-secondary">Confirm only once the money has been handed over. It cannot be undone here. You may be asked to confirm it is you.</p>
                     </x-confirm-action>

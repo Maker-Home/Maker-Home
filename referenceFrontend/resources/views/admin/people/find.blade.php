@@ -23,6 +23,7 @@
         </header>
         <x-card title="Find a person" id="findTitle" class="mb-3">
             <form method="get" action="{{ route($route, ['personId' => $person->id]) }}" role="search" aria-label="Find a person">
+                @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                 <x-field field="find" :name="PersonSearch::FIND" id="find" label="Name or email" type="search" :value="$find ?? ''" autocomplete="off">
                     <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
                 </x-field>
@@ -52,14 +53,15 @@
                                     @endif
                                 </span>
                                 @if ($act === FindGuardian::ACT)
-                                    <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id]) }}" data-mh-target="foundList">
+                                    <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]) }}" data-mh-target="foundList">
                                         @csrf
+                                        @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                                         <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
                                         <input type="hidden" name="{{ PersonSearch::FIND }}" value="{{ $find }}">
                                         <x-button small>Add</x-button>
                                     </form>
                                 @else
-                                    <x-button small :href="route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id])">Review</x-button>
+                                    <x-button small :href="route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])">Review</x-button>
                                 @endif
                             </li>
                         @endforeach
@@ -69,7 +71,7 @@
             </x-card>
         @endif
         <footer class="mh-modal__actions">
-            <x-button variant="link" :href="route('admin.people.show', ['personId' => $person->id])" data-mh-modal-close>Cancel</x-button>
+            <x-button variant="link" :href="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])" data-mh-modal-close>Cancel</x-button>
         </footer>
     </section>
 </x-layouts.admin>

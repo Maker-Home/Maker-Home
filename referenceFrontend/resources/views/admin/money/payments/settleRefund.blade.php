@@ -17,10 +17,11 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="settleRefund" testid="settleRefundForm" save="Record what happened" :back="route('admin.refundOrders.show', ['refundOrderId' => $order->id])"
-                  :action="route('admin.refundOrders.handSettlement', ['refundOrderId' => $order->id])" :refusal="$faults->refusalFor($form)"
+    <x-modal-page :title="$title" id="settleRefund" testid="settleRefundForm" save="Record what happened" :back="route('admin.refundOrders.show', ['refundOrderId' => $order->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+                  :action="route('admin.refundOrders.handSettlement', ['refundOrderId' => $order->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $order->etag)">
         <x-slot:line>Look at the payment company's own records first. Only a refund that has waited past the set time for an answer is settled this way. You will be asked to confirm it is you.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <x-choices class="mb-3" name="outcome" label="What do the payment company's records show?" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'outcome')"
                    :choices="['givenBack' => 'The money was refunded', 'notGivenBack' => 'Nothing was refunded']" />

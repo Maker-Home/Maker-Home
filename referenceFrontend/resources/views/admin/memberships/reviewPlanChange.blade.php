@@ -19,7 +19,7 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Portal\PlanChangeWords')
 <x-layouts.admin :title="ShowReviewMembershipPlanChange::TITLE" width="reading">
-    <x-page-header :title="ShowReviewMembershipPlanChange::TITLE" :back="route('admin.memberships.plan', ['membershipId' => $membership->id])" back-label="Change plan" />
+    <x-page-header :title="ShowReviewMembershipPlanChange::TITLE" :back="route('admin.memberships.plan', ['membershipId' => $membership->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" back-label="Change plan" />
     @include('admin.shared.formRefusal', ['form' => ShowReviewMembershipPlanChange::FORM])
     @if ($refused !== null)
         <x-refusal :refusal="$refused" />
@@ -49,8 +49,9 @@
             @endif
             <p class="text-secondary">The payer is not asked. You may be asked to confirm it is you.</p>
             <div class="d-flex flex-wrap gap-2 mt-3">
-                <form method="post" action="{{ route('admin.memberships.changePlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm" data-mh-page>
+                <form method="post" action="{{ route('admin.memberships.changePlan', ['membershipId' => $membership->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())]) }}" data-testid="confirmPlanForm" data-mh-page>
                     @csrf
+                    @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowReviewMembershipPlanChange::FORM, $membership->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
@@ -71,7 +72,7 @@
                     @endif
                     <x-button variant="primary">Confirm</x-button>
                 </form>
-                <x-button variant="link" :href="route('admin.memberships.show', ['membershipId' => $membership->id])" testid="reviewCancel">Cancel</x-button>
+                <x-button variant="link" :href="route('admin.memberships.show', ['membershipId' => $membership->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" testid="reviewCancel">Cancel</x-button>
             </div>
         </x-card>
     @endif

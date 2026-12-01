@@ -8,7 +8,7 @@
 @use('App\Http\Controllers\Admin\Memberships\ShowChangeMembershipPlan')
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin :title="ShowChangeMembershipPlan::TITLE">
-    <x-page-header :title="ShowChangeMembershipPlan::TITLE" :back="route('admin.memberships.show', ['membershipId' => $membership->id])" :back-label="$membership->plan->name">{{ $membership->person->name }} is on {{ $membership->plan->name }}.</x-page-header>
+    <x-page-header :title="ShowChangeMembershipPlan::TITLE" :back="route('admin.memberships.show', ['membershipId' => $membership->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :back-label="$membership->plan->name">{{ $membership->person->name }} is on {{ $membership->plan->name }}.</x-page-header>
     @if ($refused !== null)
         <x-refusal :refusal="$refused" />
     @elseif ($plans === [])
@@ -21,7 +21,7 @@
                     <p class="mb-1">{{ MembershipWords::covers($plan->peopleCovered) }}</p>
                     <p class="text-secondary mb-0">{{ MembershipWords::soldTo($plan->publicCanBuy) }}</p>
                     <x-slot:actions>
-                        <x-button variant="primary" :href="route('admin.memberships.review', ['membershipId' => $membership->id, 'planId' => $plan->id])" testid="planReview" aria-label="{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }} {{ $plan->name }}">{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }}</x-button>
+                        <x-button variant="primary" :href="route('admin.memberships.review', ['membershipId' => $membership->id, 'planId' => $plan->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" testid="planReview" aria-label="{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }} {{ $plan->name }}">{{ $upgrades[$plan->id] ? 'Upgrade' : 'Choose' }}</x-button>
                     </x-slot:actions>
                 </x-card>
             @endforeach

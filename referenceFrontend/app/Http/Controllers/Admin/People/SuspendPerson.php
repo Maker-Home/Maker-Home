@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SuspendPersonRequest;
-use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,7 +45,7 @@ final readonly class SuspendPerson
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $reason = (new PersonInput($request))->text('reason');
-        $backTo = $this->pages->person($personId, ChangeCourse::listOf($request));
+        $backTo = $this->pages->person($personId, OpenedFrom::keptOrSent($request));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'suspendPerson', self::FORM, $backTo);

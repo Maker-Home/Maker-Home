@@ -16,7 +16,8 @@ use Tests\Support\InPlace;
  * The head of the admin's page of one person (docs/design.md ADM-2, PAY-32): the name, the standing, the
  * plan with the day it is paid through, a suspension's moment and reason, the acts on the whole person in
  * More, each acting in place, and the links to the page's sections, Billing flagged while something is
- * overdue and its section closed to a caller who may not see a person's money.
+ * overdue and its section closed to a caller who may not see a person's money; opened from another page of
+ * the admin screens, Back alone leads there and every press keeps it.
  */
 final class PersonHeadTest extends AdminTestCase
 {
@@ -250,6 +251,24 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertStringContainsString('data-testid="next"', $redrawn);
         $this->assertStringContainsString('data-testid="place">3 of 40</span>', $redrawn);
         $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/suspend'));
+    }
+
+    public function test_a_person_opened_from_another_admin_page_goes_back_there_and_every_press_keeps_it(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersSignInSessionDelete);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->always('GET', self::PERSON.'/signInSessions', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
+        $this->api->always('GET', self::PERSON.'/personalTokens', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
+        $this->api->answer('DELETE', self::PERSON.'/signInSessions', 204);
+        $from = '/admin/memberships/'.self::THIRD;
+        $kept = '?from='.rawurlencode($from);
+
+        $this->get(self::PAGE, ['Referer' => 'http://localhost'.$from])->assertRedirect('http://localhost'.self::PAGE.$kept);
+        $html = (string) $this->get(self::PAGE.$kept)->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.e($from).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'personHead'));
+        $this->assertStringContainsString('action="'.e('http://localhost/admin/sessions/people/'.self::OTHER.$kept).'"', $html, 'Sign out everywhere carries where the page was opened from.');
+        $this->delete('/admin/sessions/people/'.self::OTHER.$kept)->assertRedirect('http://localhost'.self::PAGE.$kept);
     }
 
     public function test_a_suspension_over_a_change_made_since_is_drawn_under_the_head_in_the_servers_words_with_the_person_as_they_stand_and_the_tag_it_was_sent_with(): void

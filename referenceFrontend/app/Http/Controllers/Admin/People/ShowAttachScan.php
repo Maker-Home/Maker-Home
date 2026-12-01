@@ -9,6 +9,7 @@ use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -58,8 +59,8 @@ final readonly class ShowAttachScan
         $ids = ['personId' => $personId, 'agreementSignatureId' => $agreementSignatureId];
 
         return new Response($this->views->make('admin.people.attachScan', [
-            'back' => $this->urls->route('admin.people.show', ['personId' => $personId]),
-            'action' => $this->urls->route('admin.people.signatureScan.set', $ids),
+            'back' => $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::kept($request)]),
+            'action' => $this->urls->route('admin.people.signatureScan.set', [...$ids, ...OpenedFrom::kept($request)]),
             'etag' => RecordTags::forForm($request, AttachScan::FORM, self::signatureTag($person, $agreementSignatureId)),
         ])->render());
     }

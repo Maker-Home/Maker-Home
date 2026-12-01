@@ -69,8 +69,9 @@
             @endif
             @if ($keepable)
                 <x-permitted-action item operation="reactivateMembership" :relationships="$relationships" label="Keep membership" testid="keepForm">
-                    <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD }}">
+                    <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id, ...$kept]) }}" data-testid="keepForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD }}">
                         @csrf
+                        @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                         <x-record-tag :etag="RecordTags::forForm(request(), ReactivateMembership::FORM, $membership->etag)" />
                         <x-dropdown.item>Keep membership</x-dropdown.item>
                     </form>
@@ -78,8 +79,9 @@
             @endif
             @if ($membership->pendingPlanChange !== null && $planChangeCancelable)
                 <x-permitted-action item operation="removeMembershipPlanChange" :relationships="$relationships" label="Cancel change" testid="cancelPlanChangeForm">
-                    <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD }}">
+                    <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id, ...$kept]) }}" data-testid="cancelPlanChangeForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD }}">
                         @csrf
+                        @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                         <x-dropdown.item>Cancel change</x-dropdown.item>
                     </form>
                 </x-permitted-action>
@@ -102,7 +104,7 @@
         @if ($planChangeable)
             <x-slot:act>
                 <x-permitted-action operation="changeMembershipPlan" :relationships="$relationships" label="Switch plan" testid="changePlanLink" small>
-                    <x-button small variant="primary" :href="route('admin.memberships.plan', ['membershipId' => $membership->id])" testid="changePlanLink">Switch plan</x-button>
+                    <x-button small variant="primary" :href="route('admin.memberships.plan', ['membershipId' => $membership->id, ...$kept])" testid="changePlanLink">Switch plan</x-button>
                 </x-permitted-action>
             </x-slot:act>
         @endif

@@ -12,17 +12,18 @@
     $form = ShowAssignAccessCard::FORM;
     $title = $replaced === null ? ShowAssignAccessCard::TITLE : 'Replace '.$replaced->name;
     $action = $replaced === null
-        ? route('admin.people.accessCards.assign', ['personId' => $personId])
-        : route('admin.people.accessCards.replace', ['personId' => $personId, 'accessCardId' => $replaced->id]);
+        ? route('admin.people.accessCards.assign', ['personId' => $personId, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])
+        : route('admin.people.accessCards.replace', ['personId' => $personId, 'accessCardId' => $replaced->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="assignAccessCard" testid="assignAccessCardForm" save="Assign"
-                  :back="route('admin.people.show', ['personId' => $personId]).'#'.\App\Support\Admin\PersonSections::ACCESS"
+                  :back="route('admin.people.show', ['personId' => $personId, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="$action"
                   :refusal="$faults->refusalFor($form)">
         @if ($replaced !== null)
             <x-slot:line>The card it replaces stops working now.</x-slot:line>
         @endif
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @include('admin.shared.accessCardNumber', ['form' => $form, 'hint' => 'Scan the card, or type its number.'])
         <x-field :form="$form" :faults="$faults" field="name" label="Name" hint="Left empty, it is called Card." maxlength="100" autocomplete="off" />
     </x-modal-page>

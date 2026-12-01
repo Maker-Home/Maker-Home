@@ -15,7 +15,7 @@
 @endphp
 <x-layouts.admin :title="ShowLinkChatAccount::TITLE" width="reading">
     @if ($transportsRefusal !== null || $transports === [])
-        <x-page-header :title="ShowLinkChatAccount::TITLE" :back="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::MESSAGES" back-label="Messages" />
+        <x-page-header :title="ShowLinkChatAccount::TITLE" :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::MESSAGES" back-label="Messages" />
         @if ($transportsRefusal !== null)
             <x-refusal :refusal="$transportsRefusal" />
         @else
@@ -23,10 +23,11 @@
         @endif
     @else
         <x-modal-page :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
-                      :back="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::MESSAGES"
-                      :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id])"
+                      :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::MESSAGES"
+                      :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                       :refusal="$faults->refusalFor($form)" :etag="$etag">
             <x-slot:line>{{ $person->displayName }}</x-slot:line>
+            @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
             <x-field id="chatAccount-pluginId" field="pluginId" label="Chat service" type="select" required :error="$fault">
                 @foreach ($transports as $transport)
                     <option value="{{ $transport->pluginId }}" @selected($chosen === $transport->pluginId)>{{ $transport->name }}{{ isset($linked[$transport->pluginId]) ? ', replacing '.$linked[$transport->pluginId] : '' }}</option>

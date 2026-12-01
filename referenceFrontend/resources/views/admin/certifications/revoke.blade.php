@@ -9,10 +9,11 @@
 @use('App\Http\Controllers\Admin\Certifications\ShowRevokeCertification')
 <x-layouts.admin :title="ShowRevokeCertification::TITLE" width="reading">
     <x-modal-page :title="'Revoke '.$holding->certification->name" id="revokeCertification" testid="revokeCertificationForm" save="Revoke it" method="put"
-                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $holding->certification->id]) : route('admin.people.show', ['personId' => $holding->person->id]).'#'.\App\Support\Admin\PersonSections::ACCESS"
-                  :action="route('admin.certificationHoldings.revocation', ['certificationHoldingId' => $holding->id])"
+                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $holding->certification->id]) : route('admin.people.show', ['personId' => $holding->person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
+                  :action="route('admin.certificationHoldings.revocation', ['certificationHoldingId' => $holding->id, ...($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()))])"
                   :refusal="$faults->refusalFor(RevokeCertification::FORM)" :etag="\App\Support\Admin\RecordTags::forForm(request(), RevokeCertification::FORM, $holding->etag)">
         <x-slot:line>From {{ $holding->person->name }}. It stops opening anything at once. A later grant starts it again from the beginning.</x-slot:line>
+        @foreach ($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @if ($fromCertification)
             <input type="hidden" name="{{ RevokeCertification::FROM_CERTIFICATION }}" value="1">
         @endif

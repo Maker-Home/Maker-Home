@@ -21,7 +21,7 @@ final readonly class PersonPages
      * A person's page.
      *
      * @param  string  $personId  The person's id.
-     * @param  array<string, string>  $query  What its query carries, such as the run a refresh started.
+     * @param  array<string, string>  $query  What its query carries, such as where it was opened from or the run a refresh started.
      */
     public function person(string $personId, array $query = []): string
     {
@@ -33,10 +33,11 @@ final readonly class PersonPages
      *
      * @param  string  $personId  The record kept.
      * @param  string  $mergedPersonId  The record merged into it.
+     * @param  array<string, string>  $query  What its query carries: where the person's page was opened from.
      */
-    public function merge(string $personId, string $mergedPersonId): string
+    public function merge(string $personId, string $mergedPersonId, array $query = []): string
     {
-        return $this->urls->route('admin.people.merge', ['personId' => $personId, 'mergedPersonId' => $mergedPersonId]);
+        return $this->urls->route('admin.people.merge', ['personId' => $personId, 'mergedPersonId' => $mergedPersonId, ...$query]);
     }
 
     /**
@@ -44,29 +45,32 @@ final readonly class PersonPages
      *
      * @param  string  $personId  The person the guardian is for.
      * @param  ?string  $find  The words searched for; null for none.
+     * @param  array<string, string>  $query  What its query carries besides: where the person's page was opened from.
      */
-    public function findGuardian(string $personId, ?string $find): string
+    public function findGuardian(string $personId, ?string $find, array $query = []): string
     {
-        return $this->urls->route('admin.people.guardians.find', ['personId' => $personId, ...($find === null ? [] : [PersonSearch::FIND => $find])]);
+        return $this->urls->route('admin.people.guardians.find', ['personId' => $personId, ...($find === null ? [] : [PersonSearch::FIND => $find]), ...$query]);
     }
 
     /**
      * The Access section of a person's page.
      *
      * @param  string  $personId  The person's id.
+     * @param  array<string, string>  $query  What its query carries: where the page was opened from.
      */
-    public function access(string $personId): string
+    public function access(string $personId, array $query = []): string
     {
-        return $this->person($personId).'#'.PersonSections::ACCESS;
+        return $this->person($personId, $query).'#'.PersonSections::ACCESS;
     }
 
     /**
      * The Messages section of a person's page.
      *
      * @param  string  $personId  The person's id.
+     * @param  array<string, string>  $query  What its query carries: where the page was opened from.
      */
-    public function messages(string $personId): string
+    public function messages(string $personId, array $query = []): string
     {
-        return $this->person($personId).'#'.PersonSections::MESSAGES;
+        return $this->person($personId, $query).'#'.PersonSections::MESSAGES;
     }
 }

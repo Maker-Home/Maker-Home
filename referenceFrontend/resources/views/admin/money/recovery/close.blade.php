@@ -11,10 +11,11 @@
     $title = 'Close the case of '.$case->payer->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="closeCase" testid="closeCaseForm" save="Close the case" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id])"
-                  :action="route('admin.recoveryCases.closure', ['recoveryCaseId' => $case->id])" :refusal="$faults->refusalFor($form)"
+    <x-modal-page :title="$title" id="closeCase" testid="closeCaseForm" save="Close the case" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+                  :action="route('admin.recoveryCases.closure', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $case->etag)">
         <x-slot:line>No more messages or retries follow. The {{ MoneyWords::money($case->owed) }} it owes stays owed, and no money moves.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="For the admins. The payer is not shown it." />
     </x-modal-page>
 </x-layouts.admin>

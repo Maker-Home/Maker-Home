@@ -35,6 +35,7 @@
         <form id="{{ ShowRecordPaperSignature::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.people.paperSignatures.store', ['personId' => $person->id, ...$fromList]) }}" enctype="multipart/form-data"
               data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-page data-testid="paperSignatureForm">
             @csrf
+            @foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             @if ($faults->refusalFor($form) !== null)
                 <div class="mh-record__refusal" data-testid="paperSignatureRefused"><x-refusal :refusal="$faults->refusalFor($form)" /></div>

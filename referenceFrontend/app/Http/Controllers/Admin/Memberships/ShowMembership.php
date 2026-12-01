@@ -129,6 +129,7 @@ final readonly class ShowMembership
         return new Response($this->views->make('admin.memberships.show', [
             'membership' => $membership,
             'steps' => OpenedFrom::backAlone($request, $this->urls->route('admin.people.show', ['personId' => $membership->person->id]), $membership->person->name),
+            'kept' => OpenedFrom::kept($request),
             'endable' => $endable,
             'heldFor' => $heldFor,
             'cancelable' => $cancelable,

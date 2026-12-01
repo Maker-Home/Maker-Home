@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -60,7 +61,7 @@ final readonly class ChangeDiscountCode
      */
     public function __invoke(Request $request, string $discountCodeId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...ShowDiscountCode::fromList($request)]);
+        $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
         $refused = $this->pages->unlessRoleRefusal('changeDiscountCode');
         if ($refused !== null) {
             return $this->outcome->refusedShown($request, $refused, ShowDiscountCode::FORM, $backTo);

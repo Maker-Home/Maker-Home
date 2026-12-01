@@ -24,7 +24,8 @@ use Tests\Support\PricingLevelAnswers;
  * sending nothing, an address the reader mends answered with a redirect, a row's link
  * carrying the list's address, the person's page asking the neighbors with the same filters and order and
  * drawing Back first in the group beside Previous and Next, and a page opened another way, or with a
- * carried address that fails a check, drawing Back alone. Registered for course, Completed course, Did not
+ * carried address that fails a check, drawing Back alone, to the other page of the admin screens the
+ * address names where it names one. Registered for course, Completed course, Did not
  * complete course and Registered for a coming class each stand alone and send their field, the courses
  * read once for the three, the server's
  * refusal of a course is drawn in place of the list, and the neighbors are asked with them.
@@ -458,8 +459,6 @@ final class PeopleListBarTest extends AdminTestCase
             'with a host and no scheme' => ['//elsewhere.example/admin/people'],
             'with a scheme and no host' => ['javascript:alert(1)'],
             'not a path' => ['admin/people'],
-            'a path that is no registered list' => ['/admin/invoices?state=open'],
-            'a page of a person, not the list' => ['/admin/people/'.self::THIRD],
             'longer than 1,000 characters' => ['/admin/people?search='.str_repeat('a', 990)],
             'with a backslash' => ['/\\elsewhere.example/admin/people'],
         ];
@@ -484,22 +483,46 @@ final class PeopleListBarTest extends AdminTestCase
         $plain = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
         $refused = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople')->assertOk()->getContent();
 
-        foreach ([$plain, $refused] as $html) {
-            self::assertBackAlone($html);
+        foreach ([[$plain, self::LIST], [$refused, '/admin/people']] as [$html, $list]) {
+            self::assertBackAlone($html, $list);
             $this->assertStringNotContainsString('mh-page-header__back', $html, 'Back is the page\'s one way back.');
         }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function otherAdminPages(): array
+    {
+        return [
+            'a path that is no registered list' => ['/admin/invoices?state=open'],
+            'a page of a person, not the list' => ['/admin/people/'.self::THIRD],
+        ];
+    }
+
+    #[DataProvider('otherAdminPages')]
+    public function test_a_carried_address_of_another_admin_page_draws_back_alone_there_and_calls_nothing(string $address): void
+    {
+        $this->openablePerson();
+
+        $steps = self::part((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($address))->assertOk()->getContent(), 'stepping');
+
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.e($address).'" title="Back to the page you came from" data-testid="back">', $steps);
+        $this->assertSame(1, substr_count($steps, '<a '), 'Back is the one link.');
+        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors'));
     }
 
     /**
      * The stepping part draws Back alone, to the list of people with nothing set, and no Previous, place or Next.
      *
      * @param  string  $html  The page.
+     * @param  string  $list  The list's address as Back carries it.
      */
-    private static function assertBackAlone(string $html): void
+    private static function assertBackAlone(string $html, string $list = self::LIST): void
     {
         $steps = self::part($html, 'stepping');
         self::assertStringContainsString('aria-label="Back to the list"', $steps);
-        self::assertStringContainsString('<a class="btn btn-outline-primary" href="'.self::LIST.'" title="Back to the list" data-testid="back">', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-primary" href="'.$list.'" title="Back to the list" data-testid="back">', $steps);
         self::assertSame(1, substr_count($steps, '<a '), 'Back is the one link.');
         foreach (['previous', 'next', 'place'] as $part) {
             self::assertStringNotContainsString('data-testid="'.$part.'"', $steps);

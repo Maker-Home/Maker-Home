@@ -26,9 +26,10 @@
     $movesBack = $typed ? (string) old(OrderRefund::MOVES_BACK, 'no') : 'no';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="refund" testid="refundForm" save="Order the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id])"
-                  :action="route('admin.payments.orderRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
+    <x-modal-page :title="$title" id="refund" testid="refundForm" save="Order the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+                  :action="route('admin.payments.orderRefund', ['paymentId' => $payment->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Refunded to {{ $payment->payer->name }}, through the payment company that charged it. Nothing is refunded yet: the next page names the amount and the person, and you confirm it there.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @if ($itemGone)
             <x-alert tone="warning" data-testid="itemGone">{{ RefundOfItem::GONE }}</x-alert>
         @endif

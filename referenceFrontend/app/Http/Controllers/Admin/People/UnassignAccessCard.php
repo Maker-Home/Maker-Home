@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -41,7 +42,7 @@ final readonly class UnassignAccessCard
      */
     public function __invoke(Request $request, string $personId, string $accessCardId): RedirectResponse
     {
-        $backTo = $this->pages->access($personId);
+        $backTo = $this->pages->access($personId, OpenedFrom::keptOrSent($request));
         $unassigned = $this->api->unassignAccessCard($personId, $accessCardId);
         if ($unassigned instanceof Refusal) {
             return $this->outcome->refused($request, $unassigned, 'unassignAccessCard', PersonAccessReader::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);

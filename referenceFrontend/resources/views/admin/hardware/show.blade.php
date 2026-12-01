@@ -147,7 +147,7 @@
                 @endif
                 @if ($piece->cannotUnlockReason !== \App\ApiClient\CannotUnlockReason::NoLatch)
                     <x-permitted-action item operation="unlockHardware" label="Unlock" testid="unlockHardware" :words="ShowHardware::UNLOCK_NOT_HELD">
-                        <x-dropdown.item :href="route('admin.hardware.unlockForm', ['hardwareId' => $piece->id])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="unlockHardware"
+                        <x-dropdown.item :href="route('admin.hardware.unlockForm', ['hardwareId' => $piece->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="unlockHardware"
                                          :when="$piece->cannotUnlockReason === null" :words="$piece->cannotUnlockReason === null ? '' : HardwareWords::cannotUnlock($piece->cannotUnlockReason)">Unlock</x-dropdown.item>
                     </x-permitted-action>
                 @endif
@@ -155,6 +155,7 @@
                     <x-permitted-action item operation="lockHardware" label="Lock" testid="lockHardware">
                         <x-confirm-action item id="lockHardware" testid="lockHardware" label="Lock" :title="'Lock '.$piece->name.'?'" confirm="Lock" method="delete" tone="primary"
                                           :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :action="route('admin.hardware.lock', ['hardwareId' => $piece->id, ...$kept])" :etag="$act">
+                            <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             <p class="mb-0">It locks now. An event that keeps it unlocked still does, until the event's time ends.</p>
                         </x-confirm-action>
                     </x-permitted-action>

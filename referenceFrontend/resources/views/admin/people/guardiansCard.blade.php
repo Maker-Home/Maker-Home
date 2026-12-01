@@ -12,7 +12,7 @@
     <section id="personGuardians" data-mh-part class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
         <div class="card-header">
             <h2 class="card-title" id="guardiansTitle">Guardians</h2>
-            <div class="card-actions"><x-button small :href="route('admin.people.guardians.find', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS" testid="addGuardian" operation="addGuardian" also="listPeople">Add guardian</x-button></div>
+            <div class="card-actions"><x-button small :href="route('admin.people.guardians.find', ['personId' => $person->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS" testid="addGuardian" operation="addGuardian" also="listPeople">Add guardian</x-button></div>
         </div>
         <div class="card-body">
             @include('admin.shared.formRefusal', ['form' => 'guardians'])
@@ -34,6 +34,7 @@
                                                   :title="'Remove '.$guardian->name.' as a guardian?'"
                                                   :action="route('admin.people.guardians.remove', ['personId' => $person->id, 'guardianPersonId' => $guardian->id, ...($fromList ?? [])])"
                                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS">
+                                    <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                     <p class="mb-0">{{ $guardian->name }} is no longer {{ $person->displayName }}'s guardian.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

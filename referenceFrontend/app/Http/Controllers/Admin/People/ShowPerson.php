@@ -20,9 +20,11 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\Relationships;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,6 +87,9 @@ final readonly class ShowPerson
 {
     /** The page's route. */
     public const string ROUTE = 'admin.people.show';
+
+    /** What Back says where the page was not opened from the list. */
+    public const string BACK_TO = 'the list';
 
     /** The query's name of the memberships' cursor. */
     public const string MEMBERSHIPS_CURSOR = 'membershipsCursor';
@@ -196,6 +201,7 @@ final readonly class ShowPerson
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list of people, where Back alone leads by the page's nature.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -214,6 +220,7 @@ final readonly class ShowPerson
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Stepping $stepping,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -225,6 +232,10 @@ final readonly class ShowPerson
      */
     public function __invoke(Request $request, string $personId): Response|RedirectResponse
     {
+        $opened = OpenedFrom::redirect($request);
+        if ($opened !== null) {
+            return $opened;
+        }
         // Who is calling, alone and first: every read after it needs it.
         $this->access->token();
         // Round 1: the person with the includes the cards draw, and the organization.
@@ -314,7 +325,7 @@ final readonly class ShowPerson
             'confirmRefused' => $confirmed,
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
-            'steps' => $this->stepping->drawn($steps),
+            'steps' => $this->stepping->drawn($steps) ?? OpenedFrom::backAlone($request, $this->urls->route(PeopleList::ROUTE), self::BACK_TO),
         ])->render());
     }
 

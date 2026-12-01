@@ -59,6 +59,7 @@
     <form id="{{ ShowPerson::FORM_ID }}" class="mh-record__form" method="post" action="{{ $new ? route('admin.people.store') : route('admin.people.change', ['personId' => $person->id, ...$fromList]) }}"
           @if ($new) data-mh-page @else enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="{{ ShowPerson::DETAILS }}"@endif data-testid="personForm">
         @csrf
+        @foreach ($new ? [] : ($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @if ($new)
             <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @else

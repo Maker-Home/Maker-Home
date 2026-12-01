@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -43,7 +44,7 @@ final readonly class ClearRenewalByInvoice
      */
     public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId]).'#'.PersonSections::BILLING;
+        $backTo = $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::BILLING;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'clearRenewalByInvoice', PayerBillingReader::formFor($membershipId), $backTo);

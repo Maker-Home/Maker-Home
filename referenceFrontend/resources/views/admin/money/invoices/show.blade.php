@@ -57,11 +57,12 @@
                 <x-permitted-action item operation="payInvoiceWithSavedMethod" :relationships="$relationships" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" testid="chargeForm">
                     <x-confirm-action item id="chargeInvoice" testid="chargeForm" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" tone="primary"
                                       :title="$byCredit ? 'Pay this invoice with '.$invoice->payer->name.'\'s credit?' : 'Charge '.MoneyWords::money($due).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="$byCredit ? 'Pay with their credit' : 'Charge '.MoneyWords::money($due)"
-                                      :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :opens="$faults->form === ShowInvoice::CHARGE_FORM"
+                                      :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id, ...$kept])" :opens="$faults->form === ShowInvoice::CHARGE_FORM"
                                       :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::CHARGE"
                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowInvoice::CHARGE_FORM, $invoice->etag)">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}">
+                            @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                             @if ($invoice->amountDue !== null)
                                 <input type="hidden" name="{{ \App\Http\Controllers\Admin\Money\Invoices\ChargeInvoice::SHOWN }}" value="{{ \App\Support\Payments\AmountShown::field($invoice->amountDue) }}">
                             @endif
@@ -77,7 +78,7 @@
                 </x-permitted-action>
             </x-slot:actions>
             <x-slot:act>
-                <x-button small variant="primary" :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordOutsidePayment">Record a payment</x-button>
+                <x-button small variant="primary" :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordOutsidePayment">Record a payment</x-button>
             </x-slot:act>
         @endif
     </x-record-head>
@@ -142,7 +143,7 @@
                                 <td>{{ MoneyWords::lineState($line->state) }}</td>
                                 <td>
                                     <x-permitted-action operation="createInvoiceAdjustment" label="Adjust" testid="adjustLine" small>
-                                        <x-button small :href="route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id])" :of="$line->words" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS" testid="adjustLine">Adjust</x-button>
+                                        <x-button small :href="route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id, ...$kept])" :of="$line->words" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS" testid="adjustLine">Adjust</x-button>
                                     </x-permitted-action>
                                 </td>
                             </tr>

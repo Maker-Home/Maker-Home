@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,8 +57,8 @@ final readonly class AddRecoveryCaseNote
         $logsContact = FormInput::text($request, 'form') === ShowLogContact::FORM;
         $form = $logsContact ? ShowLogContact::FORM : ShowRecoveryCase::NOTE_FORM;
         $backTo = $logsContact
-            ? $this->urls->route('admin.recoveryCases.contact', array_filter(['recoveryCaseId' => $recoveryCaseId, CaseForms::RETURN => CaseForms::fromBoard($request) ? CaseForms::BOARD : null]))
-            : $this->urls->route('admin.recoveryCases.note', ['recoveryCaseId' => $recoveryCaseId]);
+            ? $this->urls->route('admin.recoveryCases.contact', array_filter(['recoveryCaseId' => $recoveryCaseId, CaseForms::RETURN => CaseForms::fromBoard($request) ? CaseForms::BOARD : null, ...OpenedFrom::keptOrSent($request)]))
+            : $this->urls->route('admin.recoveryCases.note', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('addRecoveryCaseNote')) {
             return $this->outcome->notPermitted($request, $form, $backTo);
         }

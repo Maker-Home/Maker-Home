@@ -17,9 +17,10 @@
     $chosen = $faults->form === $form ? (string) old('method', '') : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="recordPayment" testid="recordPaymentForm" save="Record the payment" :back="route('admin.invoices.show', ['invoiceId' => $invoice->id])"
-                  :action="route('admin.invoices.recordPayment', ['invoiceId' => $invoice->id])" :refusal="$faults->refusalFor($form)">
+    <x-modal-page :title="$title" id="recordPayment" testid="recordPaymentForm" save="Record the payment" :back="route('admin.invoices.show', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+                  :action="route('admin.invoices.recordPayment', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Money {{ $invoice->payer->name }} paid outside this system. {{ MoneyWords::money($invoice->owed) }} is owed. Anything paid beyond that is kept as credit.</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $invoice->owed->currency }}">
         <x-choices class="mb-3" name="method" label="Payment method" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'method')"

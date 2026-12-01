@@ -48,17 +48,17 @@
                     <x-permitted-action item operation="confirmRefundOrder" label="Confirm the refund" testid="confirmRefund">
                         <x-confirm-action item id="confirmRefund" testid="confirmRefund" label="Confirm the refund" tone="primary"
                                           :title="'Refund '.$amount.' to '.$order->payer->name.'?'" :confirm="'Refund '.$amount"
-                                          :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id])" :opens="$faults->form === ShowRefundOrder::CONFIRM_FORM"
+                                          :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id, ...$kept])" :opens="$faults->form === ShowRefundOrder::CONFIRM_FORM"
                                           :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::ACTS"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowRefundOrder::CONFIRM_FORM, $order->etag)">
-                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}"></x-slot:fields>
+                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}">@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @include('admin.shared.formRefusal', ['form' => ShowRefundOrder::CONFIRM_FORM])
                             <p class="text-secondary">The payment company sends the money back to the card the payment came from. It cannot be undone here.</p>
                         </x-confirm-action>
                     </x-permitted-action>
                 @endif
                 @if ($needsSettling)
-                    <x-dropdown.item :href="route('admin.refundOrders.settle', ['refundOrderId' => $order->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD" testid="settleRefund" operation="settleRefundByHand">Settle manually</x-dropdown.item>
+                    <x-dropdown.item :href="route('admin.refundOrders.settle', ['refundOrderId' => $order->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD" testid="settleRefund" operation="settleRefundByHand">Settle manually</x-dropdown.item>
                 @endif
             </x-slot:actions>
         @endif

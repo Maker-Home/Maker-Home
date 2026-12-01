@@ -8,8 +8,9 @@
 --}}
 @use('App\Http\Controllers\Admin\Memberships\EndMembership')
 <x-confirm-action item id="endMembership" testid="endForm" label="End membership" title="End this membership?" confirm="End membership"
-                  :action="route('admin.memberships.end', ['membershipId' => $membership->id])" :opens="$faults->refusalFor(EndMembership::FORM) !== null"
+                  :action="route('admin.memberships.end', ['membershipId' => $membership->id, ...$kept])" :opens="$faults->refusalFor(EndMembership::FORM) !== null"
                   :target="\App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), EndMembership::FORM, $membership->etag)">
+    <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
     @include('admin.memberships.endFields')
 </x-confirm-action>

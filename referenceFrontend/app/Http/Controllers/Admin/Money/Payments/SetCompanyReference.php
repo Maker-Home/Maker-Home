@@ -9,8 +9,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetPaymentCompanyReferenceRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +21,8 @@ use Illuminate\Http\Request;
  * on the payment's page, so it can be given back from here. The server reads that charge from the payment
  * company and keeps the id only where it matches the payment; a refusal names what does not match, and
  * the page then offers to refund it at the company and record that here. The API asks a recent
- * reauthentication, so the dialog may be drawn over the payment's page. Back on that page, as it was opened, the Referer's query kept
- * ({@see RefererPage}), so its way back and its stepping stand.
+ * reauthentication, so the dialog may be drawn over the payment's page. Back on that page,
+ * where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
@@ -48,8 +48,7 @@ final readonly class SetCompanyReference
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
         // Back to the page as it was opened, its way back and its stepping kept.
-        $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]);
-        $backTo = RefererPage::at($request, $page) ?? $page;
+        $backTo = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setPaymentCompanyReference', ShowPayment::COMPANY_REFERENCE_FORM, $backTo);

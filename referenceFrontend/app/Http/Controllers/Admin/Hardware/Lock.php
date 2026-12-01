@@ -42,7 +42,7 @@ final readonly class Lock
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $page = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::kept($request)]);
+        $page = $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'lockHardware', ShowHardware::ACT_FORM, $page);

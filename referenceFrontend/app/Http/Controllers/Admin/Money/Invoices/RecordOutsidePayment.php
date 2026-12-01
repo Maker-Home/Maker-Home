@@ -14,7 +14,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\RefererPage;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,8 +26,8 @@ use Illuminate\Http\Request;
  * and nothing is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's
  * page.
  * A person who may not record a payment, whose Record a payment is drawn disabled, is refused here before
- * anything is sent, where the form is posted anyway. Saved, it goes back to the invoice's page as it was
- * opened, the Referer's query kept ({@see RefererPage}), so its way back and stepping stay.
+ * anything is sent, where the form is posted anyway. Saved, it goes back to the invoice's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}),
+ * so its way back and stepping stay.
  */
 final readonly class RecordOutsidePayment
 {
@@ -54,7 +54,7 @@ final readonly class RecordOutsidePayment
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.invoices.payment', ['invoiceId' => $invoiceId]);
+        $backTo = $this->urls->route('admin.invoices.payment', ['invoiceId' => $invoiceId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('recordOutsidePayment')) {
             return $this->outcome->notPermitted($request, ShowRecordPayment::FORM, $backTo);
         }
@@ -80,9 +80,9 @@ final readonly class RecordOutsidePayment
             return $this->outcome->refused($request, $recorded, 'recordOutsidePayment', ShowRecordPayment::FORM, $backTo, ['invoiceId' => $invoiceId]);
         }
 
-        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
+        return $this->outcome->done($request, $page,
             'Payment '.$recorded->reference.' is recorded. '.$recorded->payer->name.' is told of it.');
     }
 }

@@ -36,8 +36,9 @@
                                 <x-permitted-action operation="revokeBadgeEnrollment" :relationships="$relationships" label="Revoke" testid="revokeBadge" small>
                                     <x-confirm-action :id="'revokeBadge-'.$phone->id" testid="revokeBadge" label="Revoke" confirm="Revoke" small level="3"
                                                       :title="'Revoke the badge on '.$phone->name.'?'"
-                                                      :action="route('admin.people.badgeEnrollments.revoke', ['personId' => $person->id, 'badgeEnrollmentId' => $phone->id])"
+                                                      :action="route('admin.people.badgeEnrollments.revoke', ['personId' => $person->id, 'badgeEnrollmentId' => $phone->id, ...($fromList ?? [])])"
                                                       :target="\App\Http\Controllers\Admin\People\PersonAccessReader::BADGE">
+                                        <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                         <p class="mb-0">The badge stops working on that phone now.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

@@ -10,8 +10,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -50,8 +50,7 @@ final readonly class ClearGraceExtension
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
         // Back to the page as it was opened, its way back and its stepping kept.
-        $page = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]);
-        $backTo = RefererPage::at($request, $page) ?? $page;
+        $backTo = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('clearGraceExtension')) {
             return $this->outcome->notPermitted($request, ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
         }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -39,12 +40,12 @@ final readonly class RefreshFromImport
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->pages->person($personId);
+        $backTo = $this->pages->person($personId, OpenedFrom::keptOrSent($request));
         $run = $this->api->refreshPersonFromImport($personId);
         if ($run instanceof Refusal) {
             return $this->outcome->refused($request, $run, 'refreshPersonFromImport', 'refresh', $backTo);
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId, [ShowPerson::REFRESH_RUN => $run->id]), 'This person is being imported again. Reload the page in a moment to see the result.');
+        return $this->outcome->done($request, $this->pages->person($personId, [...OpenedFrom::keptOrSent($request), ShowPerson::REFRESH_RUN => $run->id]), 'This person is being imported again. Reload the page in a moment to see the result.');
     }
 }

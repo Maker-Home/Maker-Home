@@ -9,6 +9,7 @@ use App\ApiClient\ChangeSignInAddressForPersonRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,7 @@ final readonly class ChangeSignInAddress
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.signInAddress.new', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.signInAddress.new', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
         $input = new PersonInput($request);
         $changed = $this->api->changeSignInAddressForPerson(
             $personId,
@@ -58,6 +59,6 @@ final readonly class ChangeSignInAddress
             return $this->outcome->refused($request, $changed, 'changeSignInAddressForPerson', ShowChangeSignInAddress::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId), 'If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
+        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), 'If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
     }
 }

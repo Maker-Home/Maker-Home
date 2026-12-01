@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,8 +45,7 @@ final readonly class ReleaseRecoveryCase
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
         // Back to the page as it was opened, its way back and its stepping kept.
-        $page = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]);
-        $backTo = RefererPage::at($request, $page) ?? $page;
+        $backTo = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('releaseRecoveryCase')) {
             return $this->outcome->notPermitted($request, ShowRecoveryCase::RELEASE_FORM, $backTo);
         }

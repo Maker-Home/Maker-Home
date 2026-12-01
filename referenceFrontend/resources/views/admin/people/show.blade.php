@@ -8,7 +8,8 @@
     sent back with a refusal starts with its changes not saved.
 
     The head: the stepping ($steps, <x-stepping>, the page's one way back: opened from the list of people it
-    draws Back with the way to step through it, otherwise Back alone to People with nothing set); the display
+    draws Back with the way to step through it; opened from another page of the admin screens, Back alone to
+    that page; otherwise Back alone to People with nothing set); the display
     name; and beside it, which a narrow screen keeps behind the mark in the tone of the person's standing, red
     while they are suspended: "Legal name:" and the legal name where the read gave it and the two differ
     (MEM-13), marked "ID checked" where an ID check accepted it; the standing; "Suspended" while they are; the
@@ -66,7 +67,6 @@
     $standing = $person->standing instanceof \BackedEnum ? (\App\ApiClient\Standing::tryFrom((string) $person->standing->value) ?? (string) $person->standing->value) : $person->standing;
     $tone = $person->suspended === true ? \App\Enums\Tone::Danger : ($standing !== null ? \App\Support\Admin\MembershipWords::standingTone($standing) : \App\Enums\Tone::Neutral);
     $pagedParts = ShowPerson::PAGED;
-    $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'), 'the list');
     // The list the page was opened from, which every act that redraws the head carries back, so its stepping stays.
     $fromList = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
     // Resend confirmation email applies where an address on record is not confirmed; it says why where not.
@@ -103,13 +103,14 @@
             @endif
         </x-slot:line>
         <x-slot:actions>
-            <x-dropdown.item :href="route('admin.people.merges.find', ['personId' => $person->id])" modal operation="mergePeople|mergePeopleWithSignIn" also="listPeople" testid="merge" data-mh-page>Merge</x-dropdown.item>
+            <x-dropdown.item :href="route('admin.people.merges.find', ['personId' => $person->id, ...$fromList])" modal operation="mergePeople|mergePeopleWithSignIn" also="listPeople" testid="merge" data-mh-page>Merge</x-dropdown.item>
             @if ($person->secondFactorSetUp === true)
                 <x-permitted-action item operation="resetSecondFactor" label="Reset second factor" testid="resetSecondFactor">
                     <x-confirm-action item id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"
                                       :title="'Reset '.$person->displayName.'\'s second factor?'"
                                       :action="route('admin.sessions.reset', ['personId' => $person->id, ...$fromList])"
                                       :target="\App\Http\Controllers\Admin\People\ShowPerson::SECOND_FACTOR">
+                        <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p>They are signed out everywhere and set up a new one at their next sign-in.</p>
                         <p class="mb-0" data-testid="tokensKeepWorking">Their personal access tokens keep working.@if ($signInsRevocable) Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.@endif</p>
                     </x-confirm-action>
@@ -118,6 +119,7 @@
             <x-permitted-action item operation="sendEmailConfirmationLink" :relationships="$relationships" :when="$emailLinkWhyOff === null" :words="$emailLinkWhyOff ?? ''" label="Resend confirmation email" testid="emailLink">
                 <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id, ...$fromList]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
                     @csrf
+                    @foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
                     <x-dropdown.item>Resend confirmation email</x-dropdown.item>
                 </form>
@@ -132,6 +134,7 @@
                                       :action="route('admin.people.reinstate', ['personId' => $person->id, ...$fromList])"
                                       :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING"
                                       :etag="RecordTags::forForm(request(), ReinstatePerson::FORM, $person->etag)">
+                        <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p class="mb-0">Their standing returns to what their payments give.</p>
                     </x-confirm-action>
                 </x-permitted-action>
@@ -143,6 +146,7 @@
                                       :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING"
                                       :etag="RecordTags::forForm(request(), SuspendPerson::FORM, $person->etag)"
                                       :open="$faults->form === 'suspend'">
+                        <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p>They lose access now and are signed out everywhere.</p>
                         <x-field form="suspend" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
                     </x-confirm-action>

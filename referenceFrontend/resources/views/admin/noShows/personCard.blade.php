@@ -23,7 +23,7 @@
                 <x-empty testid="noNoShows">None</x-empty>
             </div>
         @else
-            @include('admin.noShows.tables', ['noShows' => $history['noShows'], 'blocks' => $history['blocks'], 'tableId' => 'person', 'endOnRows' => true, 'current' => null, 'from' => [NoShowForms::FROM_PERSON => $personId]])
+            @include('admin.noShows.tables', ['noShows' => $history['noShows'], 'blocks' => $history['blocks'], 'tableId' => 'person', 'endOnRows' => true, 'current' => null, 'from' => [NoShowForms::FROM_PERSON => $personId, ...($fromList ?? [])]])
         @endif
     </x-card>
 @else

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
@@ -50,7 +51,7 @@ final readonly class AttachScan
      */
     public function __invoke(Request $request, string $personId, string $agreementSignatureId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $agreementSignatureId]);
+        $backTo = $this->urls->route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $agreementSignatureId, ...OpenedFrom::keptOrSent($request)]);
         $file = $request->files->get(RecordPaperSignature::FILE_FIELD);
         $request->files->remove(RecordPaperSignature::FILE_FIELD);
         $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
@@ -66,6 +67,6 @@ final readonly class AttachScan
             return $this->outcome->refused($request, $kept, 'setSignatureScan', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId]), 'The scan was attached.');
+        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), 'The scan was attached.');
     }
 }

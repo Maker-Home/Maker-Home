@@ -17,11 +17,12 @@
 @endphp
 <x-layouts.admin title="Unlock" width="reading">
     <x-modal-page title="Unlock" id="unlockHardware" testid="unlockForm" save="Unlock" method="post"
-                  :back="$fixed === null ? route('admin.home') : route('admin.hardware.show', ['hardwareId' => $fixed])"
-                  :action="route('admin.hardware.unlock')" :refusal="$refused">
+                  :back="$fixed === null ? route('admin.home') : route('admin.hardware.show', ['hardwareId' => $fixed, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+                  :action="route('admin.hardware.unlock', \App\Support\Admin\Lists\OpenedFrom::kept(request()))" :refusal="$refused">
         <x-slot:line>Up to 8 hours. Anyone can use it until then, and nobody is recorded. You may be asked to confirm it is you.</x-slot:line>
         @if ($fixed !== null)
             <input type="hidden" name="fixed" value="{{ $fixed }}">
+            @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @endif
         @foreach ($choices as $pieceId => $choice)
             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\Unlock::FORM, $choice['etag'], (string) $pieceId)" :of="(string) $pieceId" />

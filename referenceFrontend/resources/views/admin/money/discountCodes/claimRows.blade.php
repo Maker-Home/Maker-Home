@@ -1,6 +1,6 @@
 {{--
     The rows of a discount code's claims, for the list of them on its page: $claims the claims,
-    $discountCodeId the code's id, and a claim that counts offers Release, an "are you sure" box, drawn
+    $discountCodeId the code's id, $fromList where the page was opened from, which Release carries, and a claim that counts offers Release, an "are you sure" box, drawn
     disabled where the person may not release a claim; releasing asks a reauthentication. The order reads its type beside its reference, and links
     nowhere. A purchase's buyer not yet on record has no payer until the purchase is completed.
 
@@ -40,7 +40,8 @@
                 <x-permitted-action operation="releaseDiscountCodeClaim" label="Release" testid="releaseClaim" small>
                     <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
                                       title="Release this use?" confirm="Release"
-                                      :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::CLAIMS">
+                                      :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id, ...$fromList])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::CLAIMS">
+                        <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p class="text-secondary">{{ $releaseWords }}</p>
                     </x-confirm-action>
                 </x-permitted-action>

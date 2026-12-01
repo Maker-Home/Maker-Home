@@ -8,9 +8,10 @@
 --}}
 @use('App\Http\Controllers\Admin\Memberships\ResumeRenewal')
 <x-confirm-action item id="resumeRenewal" testid="resumeRenewalForm" label="Resume renewal" title="Resume renewal?" confirm="Resume renewal" tone="primary"
-                  :action="route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id])" :opens="$faults->refusalFor(ResumeRenewal::FORM) !== null"
+                  :action="route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id, ...$kept])" :opens="$faults->refusalFor(ResumeRenewal::FORM) !== null"
                   :target="\App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_HEAD"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), ResumeRenewal::FORM, $membership->etag)">
+    <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
     @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM])
     <p class="text-secondary">This membership renews again, and the member is charged for the next term at the next billing run. You may be asked to confirm it is you.</p>
 </x-confirm-action>

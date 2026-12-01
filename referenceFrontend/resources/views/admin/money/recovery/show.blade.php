@@ -70,23 +70,24 @@
                     <x-permitted-action item operation="sendRecoveryCaseReminder" label="Send a reminder" testid="sendReminder">
                         <x-confirm-action item id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
                                           :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
-                                          :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])" :opens="$faults->form === ShowRecoveryCase::REMINDER_FORM"
+                                          :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id, ...$kept])" :opens="$faults->form === ShowRecoveryCase::REMINDER_FORM"
                                           :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
-                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}"></x-slot:fields>
+                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}">@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::REMINDER_FORM])
                             <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
                         </x-confirm-action>
                     </x-permitted-action>
                 @endif
                 @if ($case->hold === null)
-                    <x-dropdown.item :href="route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="holdCase" operation="holdRecoveryCase">Hold</x-dropdown.item>
+                    <x-dropdown.item :href="route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="holdCase" operation="holdRecoveryCase">Hold</x-dropdown.item>
                 @else
                     <x-permitted-action item operation="releaseRecoveryCase" label="Release" testid="releaseHold">
                         <x-confirm-action item id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
                                           title="Release the hold?" confirm="Release the hold"
-                                          :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])" :opens="$faults->form === ShowRecoveryCase::RELEASE_FORM"
+                                          :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id, ...$kept])" :opens="$faults->form === ShowRecoveryCase::RELEASE_FORM"
                                           :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
                                           :etag="RecordTags::forForm(request(), ShowRecoveryCase::RELEASE_FORM, $case->etag)">
+                            <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::RELEASE_FORM])
                             <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
                         </x-confirm-action>
@@ -94,14 +95,14 @@
                 @endif
                 @if ($case->type === InvoiceLineType::MembershipTerm)
                     <x-permitted-action item operation="extendGrace" :when="$case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayExtendGrace ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
-                        <x-dropdown.item :href="route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="extendGrace">Extend grace</x-dropdown.item>
+                        <x-dropdown.item :href="route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="extendGrace">Extend grace</x-dropdown.item>
                     </x-permitted-action>
                 @endif
                 <x-dropdown.divider />
-                <x-dropdown.item :href="route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="closeCase" operation="closeRecoveryCase" tone="danger">Close</x-dropdown.item>
+                <x-dropdown.item :href="route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="closeCase" operation="closeRecoveryCase" tone="danger">Close</x-dropdown.item>
             </x-slot:actions>
             <x-slot:act>
-                <x-button small variant="primary" :href="route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="logContact" operation="addRecoveryCaseNote">Log a contact</x-button>
+                <x-button small variant="primary" :href="route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD" testid="logContact" operation="addRecoveryCaseNote">Log a contact</x-button>
             </x-slot:act>
         @endif
     </x-record-head>
@@ -188,8 +189,9 @@
                                     <x-permitted-action operation="clearGraceExtension" label="Remove extension" testid="clearGraceExtension" small>
                                         <x-confirm-action id="clearGraceExtension" testid="clearGraceExtension" label="Remove extension" tone="secondary" method="delete" small
                                                           title="Remove the extension?" confirm="Remove extension"
-                                                          :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
+                                                          :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id, ...$kept])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
                                                           :etag="$membershipTag">
+                                            <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                             <p class="text-secondary">Grace ends when the plan says again.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

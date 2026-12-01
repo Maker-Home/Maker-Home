@@ -21,7 +21,7 @@
             @if (! $accessCards instanceof ShownRefusal)
                 <div class="card-actions">
                     <x-permitted-action operation="assignAccessCard" label="Assign card" testid="assignAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
-                        <x-button small :href="route('admin.people.accessCards.new', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\PersonAccessReader::CARDS" testid="assignAccessCard">Assign card</x-button>
+                        <x-button small :href="route('admin.people.accessCards.new', ['personId' => $person->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\PersonAccessReader::CARDS" testid="assignAccessCard">Assign card</x-button>
                     </x-permitted-action>
                 </div>
             @endif
@@ -53,13 +53,14 @@
                         <td>
                             @if ($card->unassignedAt === null)
                                 <x-permitted-action operation="assignAccessCard" label="Replace" testid="replaceAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
-                                    <x-button small :href="route('admin.people.accessCards.replacement', ['personId' => $person->id, 'accessCardId' => $card->id])" modal :target="\App\Http\Controllers\Admin\People\PersonAccessReader::CARDS" testid="replaceAccessCard">Replace</x-button>
+                                    <x-button small :href="route('admin.people.accessCards.replacement', ['personId' => $person->id, 'accessCardId' => $card->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\PersonAccessReader::CARDS" testid="replaceAccessCard">Replace</x-button>
                                 </x-permitted-action>
                                 <x-permitted-action operation="unassignAccessCard" :relationships="$relationships" label="Unassign" testid="unassignAccessCard" small>
                                     <x-confirm-action :id="'unassign-'.$card->id" testid="unassignAccessCard" label="Unassign" confirm="Unassign" small level="3"
                                                       :title="'Unassign '.$card->name.'?'"
-                                                      :action="route('admin.people.accessCards.unassign', ['personId' => $person->id, 'accessCardId' => $card->id])"
+                                                      :action="route('admin.people.accessCards.unassign', ['personId' => $person->id, 'accessCardId' => $card->id, ...($fromList ?? [])])"
                                                       :target="\App\Http\Controllers\Admin\People\PersonAccessReader::CARDS">
+                                        <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                         <p class="mb-0">It stops opening doors and machines now.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

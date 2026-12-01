@@ -8,6 +8,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -120,7 +121,7 @@ final readonly class NoShowForms
         return match (true) {
             preg_match(self::ID, $appeal) === 1 => self::asOpened($request, $this->urls->route('admin.noShows.appeal', ['noShowAppealId' => $appeal])),
             preg_match(self::ID, $block) === 1 => self::asOpened($request, $this->urls->route('admin.noShows.show', ['registrationBlockId' => $block])),
-            preg_match(self::ID, $person) === 1 => $this->urls->route('admin.people.show', ['personId' => $person]).'#'.PersonSections::REGISTRATIONS,
+            preg_match(self::ID, $person) === 1 => $this->urls->route('admin.people.show', ['personId' => $person, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::REGISTRATIONS,
             $registrationBlockId !== null => self::asOpened($request, $this->urls->route('admin.noShows.show', ['registrationBlockId' => $registrationBlockId])),
             default => $this->urls->route(BlockList::ROUTE),
         };

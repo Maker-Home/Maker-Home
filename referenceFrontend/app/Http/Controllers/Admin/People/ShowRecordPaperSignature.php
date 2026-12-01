@@ -14,6 +14,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\MinorSignatures;
@@ -80,7 +81,7 @@ final readonly class ShowRecordPaperSignature
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
         $agreements = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS);
-        $fromList = ChangeCourse::listOf($request);
+        $fromList = OpenedFrom::keptOrSent($request);
 
         return new Response($this->views->make('admin.people.paperSignature', [
             'person' => $person,

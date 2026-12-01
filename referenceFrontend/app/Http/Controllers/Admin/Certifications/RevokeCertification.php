@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RevokeCertificationHoldingRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -50,7 +51,7 @@ final readonly class RevokeCertification
     public function __invoke(Request $request, string $certificationHoldingId): RedirectResponse
     {
         $fromCertification = FormInput::ticked($request, self::FROM_CERTIFICATION);
-        $backTo = $this->urls->route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $certificationHoldingId] + ($fromCertification ? ShowRevokeCertification::FROM : []));
+        $backTo = $this->urls->route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $certificationHoldingId] + ($fromCertification ? ShowRevokeCertification::FROM : OpenedFrom::keptOrSent($request)));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'revokeCertificationHolding', self::FORM, $backTo);
@@ -61,7 +62,7 @@ final readonly class RevokeCertification
         }
         $to = $fromCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $revoked->certification->id])
-            : $this->urls->route('admin.people.show', ['personId' => $revoked->person->id]).'#'.PersonSections::ACCESS;
+            : $this->urls->route('admin.people.show', ['personId' => $revoked->person->id, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::ACCESS;
 
         return $this->outcome->done($request, $to, $revoked->certification->name.' was revoked from '.$revoked->person->name.'. It no longer opens anything.');
     }

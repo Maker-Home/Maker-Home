@@ -31,8 +31,9 @@
                     <x-permitted-action operation="endAllSignInSessions" :when="$signIns !== null" label="Sign out everywhere" testid="endAllSignIns" small>
                         <x-confirm-action id="endAllSignIns" testid="endAllSignIns" small label="Sign out everywhere" confirm="Sign out everywhere" :level="3"
                                           :title="'Sign '.$person->displayName.' out everywhere?'"
-                                          :action="route('admin.sessions.personEndAll', ['personId' => $person->id])" method="delete"
+                                          :action="route('admin.sessions.personEndAll', ['personId' => $person->id, ...($fromList ?? [])])" method="delete"
                                           :target="\App\Http\Controllers\Admin\People\ShowPerson::SIGN_INS">
+                            <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             <p class="mb-0">They are signed out on every browser and device, and phones set up for their badge stop working. Their personal access tokens keep working: revoke each one below.</p>
                         </x-confirm-action>
                     </x-permitted-action>
@@ -61,8 +62,9 @@
                             <td>{{ $moments->show($signInSession->lastUsedAt) }}</td>
                             <td>
                                 <x-confirm-action :id="'endSignIn-'.$signInSession->id" small label="End" title="End this sign-in?" confirm="End" :level="3"
-                                                  :action="route('admin.sessions.personEnd', ['personId' => $person->id, 'signInSessionId' => $signInSession->id])" method="delete"
+                                                  :action="route('admin.sessions.personEnd', ['personId' => $person->id, 'signInSessionId' => $signInSession->id, ...($fromList ?? [])])" method="delete"
                                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::SIGN_INS">
+                                    <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                     <p class="mb-0">{{ $signInSession->device }} is signed out at once.</p>
                                 </x-confirm-action>
                             </td>
@@ -86,8 +88,9 @@
                             <x-admin.personal-token-cells :token="$personalToken" :words="$signIns['choices']" />
                             <td>
                                 <x-confirm-action :id="'revokeToken-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke" :level="3"
-                                                  :action="route('admin.sessions.personRevokeToken', ['personId' => $person->id, 'personalTokenId' => $personalToken->id])" method="delete"
+                                                  :action="route('admin.sessions.personRevokeToken', ['personId' => $person->id, 'personalTokenId' => $personalToken->id, ...($fromList ?? [])])" method="delete"
                                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::SIGN_INS">
+                                    <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                     <p class="mb-0">Scripts that use it stop working at once. {{ $person->displayName }} is told.</p>
                                 </x-confirm-action>
                             </td>

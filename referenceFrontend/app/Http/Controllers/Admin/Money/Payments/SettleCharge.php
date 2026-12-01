@@ -12,8 +12,8 @@ use App\ApiClient\SettleChargeByHandRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * settleChargeByHand), from its form. Taken sends the company's id for the charge and the day; not taken
  * sends neither, whatever was typed. A choice not made, or a day that is not one, is marked and nothing
  * is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's page.
- * Back on the charge's page, as it was opened, the Referer's query kept ({@see RefererPage}), so its
+ * Back on the charge's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its
  * way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
@@ -51,7 +51,7 @@ final readonly class SettleCharge
      */
     public function __invoke(Request $request, string $chargeId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.charges.settle', ['chargeId' => $chargeId]);
+        $backTo = $this->urls->route('admin.charges.settle', ['chargeId' => $chargeId, ...OpenedFrom::keptOrSent($request)]);
         $outcome = PaymentsHandSettlement::tryFrom(FormInput::text($request, 'outcome'));
         if ($outcome === null) {
             return $this->forms->notSent($request, ShowSettleCharge::FORM, $backTo, ['outcome' => 'Choose what the payment company\'s records show.']);
@@ -74,9 +74,9 @@ final readonly class SettleCharge
             return $this->outcome->refused($request, $settled, 'settleChargeByHand', ShowSettleCharge::FORM, $backTo, ['chargeId' => $chargeId]);
         }
 
-        $page = $this->urls->route('admin.charges.show', ['chargeId' => $chargeId]);
+        $page = $this->urls->route('admin.charges.show', ['chargeId' => $chargeId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
+        return $this->outcome->done($request, $page,
             $taken ? 'The charge is recorded as paid, and its payment is on the ledger.' : 'The charge is recorded as not charged. What it was paying can be paid again.');
     }
 }

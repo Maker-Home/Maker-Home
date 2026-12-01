@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -38,7 +38,7 @@ final readonly class RemoveGuardian
     public function __invoke(Request $request, string $personId, string $guardianPersonId): RedirectResponse
     {
         // Back to the page with the list it was opened from, so its head keeps its stepping.
-        $backTo = $this->pages->person($personId, ChangeCourse::listOf($request));
+        $backTo = $this->pages->person($personId, OpenedFrom::keptOrSent($request));
         $removed = $this->api->removeGuardian($personId, $guardianPersonId);
         if ($removed instanceof Refusal) {
             return $this->outcome->refused($request, $removed, 'removeGuardian', 'guardians', $backTo);

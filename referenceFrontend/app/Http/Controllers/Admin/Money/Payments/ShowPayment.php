@@ -111,6 +111,7 @@ final readonly class ShowPayment
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
             'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
             'steps' => $steps ?? OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), self::BACK_TO),
+            'kept' => OpenedFrom::kept($request),
         ])->render());
     }
 

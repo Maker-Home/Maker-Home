@@ -14,10 +14,11 @@
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="signInAddress" testid="signInAddressForm" save="Send"
-                  :back="route('admin.people.show', ['personId' => $person->id])"
-                  :action="route('admin.people.signInAddress', ['personId' => $person->id])"
+                  :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
+                  :action="route('admin.people.signInAddress', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <x-field :form="$form" :faults="$faults" field="newAddress" label="New sign-in email" type="email" value="" required autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="idTypeSeen" label="Photo ID type" value="" required hint="Such as a driver license or a passport." autocomplete="off" />

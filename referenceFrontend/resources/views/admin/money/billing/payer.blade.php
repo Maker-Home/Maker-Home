@@ -68,15 +68,17 @@
                                     <x-permitted-action operation="clearRenewalByInvoice" label="Charge the saved method" testid="chargeSavedMethod" small>
                                         <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
                                                           :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
-                                                          :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED"
+                                                          :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId, ...($fromList ?? [])])" :target="\App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED"
                                                           :etag="$rowTag">
+                                            <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                             <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->displayName }}'s saved payment method. Nothing is charged now.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
                                 @else
                                     <x-permitted-action operation="setRenewalByInvoice" label="Bill by invoice" testid="billByInvoice" small>
-                                        <form method="post" action="{{ route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED }}">
+                                        <form method="post" action="{{ route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId, ...($fromList ?? [])]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED }}">
                                             @csrf
+                                            @foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                                             <x-record-tag :etag="$rowTag" />
                                             <x-button small testid="billByInvoice">Bill by invoice</x-button>
                                         </form>
@@ -86,8 +88,9 @@
                                     <x-permitted-action operation="resumeRenewal" label="Resume renewal" testid="resumeRenewal" small>
                                         <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
                                                           :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
-                                                          :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED"
+                                                          :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId, ...($fromList ?? [])])" :target="\App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED"
                                                           :etag="$rowTag">
+                                            <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                             <p class="text-secondary">The next term is invoiced at the next billing run. You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

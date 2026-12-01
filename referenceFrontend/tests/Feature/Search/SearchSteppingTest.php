@@ -16,7 +16,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * the place counts the pages before; a line of another group carries neither. A person's page opened from
  * a search draws Back to the search's page and Previous and Next to the neighbors the server answers, with
  * no place, and draws Back alone, calling nothing, for an address or a place it cannot check, and where
- * the read fails.
+ * the read fails: to the page the address names where it is a page of the admin screens, and to the list
+ * of people otherwise.
  */
 final class SearchSteppingTest extends AdminTestCase
 {
@@ -96,26 +97,26 @@ final class SearchSteppingTest extends AdminTestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{string, ?string}>
      */
     public static function queriesNotChecked(): array
     {
         return [
-            'a search of another site' => ['?from='.rawurlencode('https://elsewhere.example'.self::FROM).'&at=2'],
-            'another group\'s page' => ['?from='.rawurlencode('/admin/search/events?search=ada').'&at=2'],
-            'the member\'s page of the group' => ['?from='.rawurlencode('/portal/search/people?search=ada').'&at=2'],
-            'a place of 0' => ['?from='.rawurlencode(self::FROM).'&at=0'],
-            'a place of 251' => ['?from='.rawurlencode(self::FROM).'&at=251'],
-            'no place' => ['?from='.rawurlencode(self::FROM)],
+            'a search of another site' => ['?from='.rawurlencode('https://elsewhere.example'.self::FROM).'&at=2', null],
+            'another group\'s page' => ['?from='.rawurlencode('/admin/search/events?search=ada').'&at=2', '/admin/search/events?search=ada'],
+            'the member\'s page of the group' => ['?from='.rawurlencode('/portal/search/people?search=ada').'&at=2', null],
+            'a place of 0' => ['?from='.rawurlencode(self::FROM).'&at=0', self::FROM],
+            'a place of 251' => ['?from='.rawurlencode(self::FROM).'&at=251', self::FROM],
+            'no place' => ['?from='.rawurlencode(self::FROM), self::FROM],
         ];
     }
 
     #[DataProvider('queriesNotChecked')]
-    public function test_an_address_or_a_place_that_fails_a_check_draws_back_alone_and_calls_nothing(string $query): void
+    public function test_an_address_or_a_place_that_fails_a_check_draws_back_alone_and_calls_nothing(string $query, ?string $back): void
     {
         $this->openablePerson();
 
-        self::assertBackAlone((string) $this->get('/admin/people/'.self::OTHER.$query)->assertOk()->getContent());
+        self::assertBackAlone((string) $this->get('/admin/people/'.self::OTHER.$query)->assertOk()->getContent(), $back);
         $this->assertSame([], $this->api->callsTo('GET', self::NEIGHBORS));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/searchGroups/events/results/'.self::OTHER.'/neighbors'));
     }
@@ -125,20 +126,23 @@ final class SearchSteppingTest extends AdminTestCase
         $this->openablePerson();
         $this->api->answer('GET', self::NEIGHBORS, 503, self::refusal('unavailable', 'Search is not working right now. Every list still has its own filter.'));
 
-        self::assertBackAlone((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=2')->assertOk()->getContent());
+        self::assertBackAlone((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=2')->assertOk()->getContent(), self::FROM);
         $this->assertCount(1, $this->api->callsTo('GET', self::NEIGHBORS));
     }
 
     /**
-     * The stepping part draws Back alone, to the list of people with nothing set.
+     * The stepping part draws Back alone: to the page of the admin screens given, or else to the list of
+     * people with nothing set.
      *
      * @param  string  $html  The page.
+     * @param  ?string  $back  The page of the admin screens it leads to; null for the list of people.
      */
-    private static function assertBackAlone(string $html): void
+    private static function assertBackAlone(string $html, ?string $back = null): void
     {
         $steps = self::stepping($html);
-        self::assertStringContainsString('aria-label="Back to the list"', $steps);
-        self::assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/people" title="Back to the list" data-testid="back">', $steps);
+        $words = $back === null ? 'Back to the list' : 'Back to the page you came from';
+        self::assertStringContainsString('aria-label="'.$words.'"', $steps);
+        self::assertStringContainsString('<a class="btn btn-outline-primary" href="'.e($back ?? 'http://localhost/admin/people').'" title="'.$words.'" data-testid="back">', $steps);
         self::assertStringNotContainsString('data-testid="previous"', $steps);
         self::assertStringNotContainsString('data-testid="next"', $steps);
     }

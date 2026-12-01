@@ -41,8 +41,8 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="ShowGrantCertification::TITLE" id="grantCertification" testid="grantCertificationForm" :save="$anyway ? 'Grant anyway' : 'Grant it'"
-                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.show', ['personId' => $personId]).'#'.\App\Support\Admin\PersonSections::ACCESS"
-                  :action="route('admin.people.certifications.store', ['personId' => $personId])"
+                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.show', ['personId' => $personId, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
+                  :action="route('admin.people.certifications.store', ['personId' => $personId, ...($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()))])"
                   :refusal="$refusalReplaced ? null : $faults->refusalFor($form)" :save-disabled="$overrideRefused ? ShowGrantCertification::NO_OVERRIDE : null"
                   :save-shown-when="$anyway ? 'certificationId:'.$anywayFor : null">
         <x-slot:line>For {{ $named }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
@@ -76,6 +76,7 @@
             @endif
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @foreach ($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @if ($fromCertification)
             <input type="hidden" name="{{ GrantCertification::FROM_CERTIFICATION }}" value="1">
         @endif

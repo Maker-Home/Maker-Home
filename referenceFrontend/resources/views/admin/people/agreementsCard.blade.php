@@ -84,7 +84,7 @@
                                 @if ($signature->hasScan)
                                     <a href="{{ route('admin.people.signatureScan', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-testid="downloadScan">Download</a>
                                 @elseif ($signature->place === AgreementSigningPlace::Paper)
-                                    <x-permitted-action operation="setSignatureScan" label="Attach the scan" testid="attachScan" small><a href="{{ route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="attachScan">Attach the scan</a></x-permitted-action>
+                                    <x-permitted-action operation="setSignatureScan" label="Attach the scan" testid="attachScan" small><a href="{{ route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $signature->id, ...$fromList]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="attachScan">Attach the scan</a></x-permitted-action>
                                 @else
                                     —
                                 @endif

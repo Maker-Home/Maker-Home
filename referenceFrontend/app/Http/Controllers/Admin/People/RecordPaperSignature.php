@@ -14,6 +14,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -76,7 +77,7 @@ final readonly class RecordPaperSignature
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $fromList = ChangeCourse::listOf($request);
+        $fromList = OpenedFrom::keptOrSent($request);
         $backTo = $this->urls->route('admin.people.paperSignatures.create', ['personId' => $personId, ...$fromList]);
         $file = $request->files->get(self::FILE_FIELD);
         $request->files->remove(self::FILE_FIELD);

@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Services\Admin\AdminFeedback;
+use App\Support\Admin\Lists\ListAddress;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -18,8 +19,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * piece's name beside it where a place has more than one, and one that cannot be unlocked drawn disabled
  * with the server's few words; the form sends the hours and minutes as seconds with the piece's tag, through
  * the confirm-it-is-you dialog; a piece's page offers Unlock in More and Lock while an admin's unlock holds,
- * and says until when and by whom or for which event, and its hooks; each control is drawn disabled for a
- * person without the permission.
+ * and says until when and by whom or for which event, and its hooks; both keep where the piece's page was
+ * opened from; each control is drawn disabled for a person without the permission.
  */
 final class HardwareUnlockScreensTest extends AdminScreenTestCase
 {
@@ -90,6 +91,30 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'name' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));
         $this->from('/admin/hardware/'.A::id('front'))->delete('/admin/hardware/'.A::id('front').'/unlock', ['etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"'])
             ->assertRedirect('/admin/hardware/'.A::id('front'))->assertSessionHas(AdminFeedback::DONE, 'Front reader is locked. Laser basics still keeps it unlocked.');
+    }
+
+    public function test_unlock_and_lock_keep_where_the_pieces_page_was_opened_from(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('front');
+        $kept = '?'.ListAddress::FIELD.'='.rawurlencode('/admin/places/'.A::id('door'));
+        $piece = ['unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => null, 'startedByIntegrationKey' => null], 'unlockedUntil' => $this->at('+1 hour'), 'settings' => new \stdClass]
+            + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
+        $this->api->fallback('GET', '/api/v1/hardware/'.$id, 200, $piece);
+        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $piece);
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/lock', 200, ['unlockedFor' => null, 'unlockedUntil' => null] + $this->piece('front', 'Front reader'));
+
+        $page = (string) $this->get('/admin/hardware/'.$id.$kept)->assertOk()->getContent();
+        $dialog = '/admin/hardware/unlock?'.http_build_query(['hardwareId' => $id, ListAddress::FIELD => '/admin/places/'.A::id('door')]);
+        $this->assertStringContainsString('href="http://localhost'.e($dialog).'"', $page, 'Unlock opens its form carrying where the page was opened from.');
+        $this->assertStringContainsString('action="http://localhost/admin/hardware/'.$id.'/unlock'.e($kept).'"', $page, 'Lock carries it.');
+        $this->assertStringContainsString('action="http://localhost/admin/hardware/unlock'.e($kept).'"', (string) $this->get($dialog)->assertOk()->getContent(), 'The form passes it on.');
+
+        $this->post('/admin/hardware/unlock'.$kept, ['hardwareId' => $id, 'fixed' => $id, 'hours' => '1', 'minutes' => '0', 'etag' => [$id => $piece['etag']]])->assertRedirect('/admin/hardware/'.$id.$kept);
+        $this->delete('/admin/hardware/'.$id.'/unlock'.$kept, ['etag' => $piece['etag']])->assertRedirect('/admin/hardware/'.$id.$kept);
     }
 
     public function test_without_the_permissions_unlock_and_lock_are_drawn_disabled(): void

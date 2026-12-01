@@ -26,7 +26,7 @@
     <section id="personChannels" data-mh-part class="card" aria-labelledby="channelsTitle" data-testid="channels">
         <div class="card-header">
             <h2 class="card-title" id="channelsTitle">Channels</h2>
-            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS" testid="linkChatAccount" operation="tieChatAccount">Link chat account</x-button></div>
+            <div class="card-actions"><x-button small :href="route('admin.people.chatAccounts.create', ['personId' => $person->id, ...($fromList ?? [])])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS" testid="linkChatAccount" operation="tieChatAccount">Link chat account</x-button></div>
         </div>
         @if ($faults->refusalFor('chatAccount') !== null)
             <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'chatAccount'])</div>
@@ -50,8 +50,9 @@
                             <x-permitted-action operation="untieChatAccount" label="Unlink" testid="untieChat" small>
                                 <x-confirm-action :id="'untieChat-'.$point->plugin->id" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
                                                   :title="'Unlink '.$point->address.'?'"
-                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->plugin->id])"
+                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->plugin->id, ...($fromList ?? [])])"
                                                   :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::CHANNELS">
+                                    <x-slot:fields>@foreach (($fromList ?? []) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                                     <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

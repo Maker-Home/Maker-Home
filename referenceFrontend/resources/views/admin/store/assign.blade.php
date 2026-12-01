@@ -38,11 +38,12 @@
 <x-layouts.admin :title="ShowAssignItem::TITLE" width="reading">
     @if ($preview !== null)
     <x-modal-page :title="ShowAssignItem::TITLE" id="assignItem" testid="assignItemConfirm" save="Confirm"
-                  :back="route('admin.people.show', ['personId' => $person->id])"
-                  :action="route('admin.people.items.store', ['personId' => $person->id])"
+                  :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
+                  :action="route('admin.people.items.store', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :refusal="$refusal" :save-disabled="$noneFree ? StoreWords::NONE_FREE : null">
         <x-slot:line>For {{ $person->displayName }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ ShowAssignItem::KEY_FOR }}" value="{{ $keyFor }}">
         <input type="hidden" name="itemPriceId" value="{{ $chosen }}">
         @if ($free)
@@ -83,14 +84,15 @@
     </x-modal-page>
     @else
     <x-modal-page :title="ShowAssignItem::TITLE" id="assignItem" testid="assignItemForm" save="Assign it"
-                  :back="route('admin.people.show', ['personId' => $person->id])"
-                  :action="route('admin.people.items.store', ['personId' => $person->id])"
+                  :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
+                  :action="route('admin.people.items.store', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :refusal="$refusal">
         <x-slot:line>For {{ $person->displayName }}</x-slot:line>
         @if ($itemsRefusal !== null)
             <x-refusal :refusal="$itemsRefusal" />
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ ShowAssignItem::KEY_FOR }}" value="{{ $keyFor }}">
         <fieldset class="mb-3">
             <legend class="form-label required">Item</legend>

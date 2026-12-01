@@ -32,8 +32,9 @@
                         @include('admin.shared.formRefusal', ['form' => TakeBackFreeMonths::form($grant->id)])
                         @if ($grant->takenBackAt === null && $grant->monthsUsed === 0)
                             <x-permitted-action operation="revokeFreeMonthGrant" label="Take back" testid="takeBackForm" small>
-                                <form method="post" action="{{ route('admin.memberships.takeBackFreeMonths', ['membershipId' => $membership->id, 'freeMonthGrantId' => $grant->id]) }}" data-testid="takeBackForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_FREE_MONTHS }}">
+                                <form method="post" action="{{ route('admin.memberships.takeBackFreeMonths', ['membershipId' => $membership->id, 'freeMonthGrantId' => $grant->id, ...$kept]) }}" data-testid="takeBackForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_FREE_MONTHS }}">
                                     @csrf
+                                    @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                                     <x-record-tag :etag="RecordTags::forForm(request(), TakeBackFreeMonths::form($grant->id), $grant->etag)" />
                                     <x-button small>Take back</x-button>
                                 </form>

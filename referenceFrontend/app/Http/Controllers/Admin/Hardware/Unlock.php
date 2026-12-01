@@ -10,6 +10,7 @@ use App\ApiClient\UnlockHardwareRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * (`unlockHardware`, docs/design.md HW-16), with the version tag the form carried for the piece chosen,
  * so the unlock is sent against the piece as the form showed it. The server asks the person to confirm it is them, and the dialog
  * follows. A refusal goes back to the form, the piece kept; an unlock made goes on to the piece's page,
- * which says until when.
+ * which says until when. Opened from a piece's page, the form carries where that page was opened from,
+ * and both keep it.
  */
 final readonly class Unlock
 {
@@ -50,7 +52,7 @@ final readonly class Unlock
     {
         $hardwareId = FormInput::text($request, 'hardwareId');
         $fixed = FormInput::text($request, 'fixed');
-        $backTo = $this->urls->route('admin.hardware.unlockForm', $fixed === '' ? [] : ['hardwareId' => $fixed]);
+        $backTo = $this->urls->route('admin.hardware.unlockForm', $fixed === '' ? [] : ['hardwareId' => $fixed, ...OpenedFrom::keptOrSent($request)]);
         $hours = FormInput::text($request, 'hours');
         $minutes = FormInput::text($request, 'minutes');
         if ($hardwareId === '' || preg_match('/\A\d{1,2}\z/', $hours === '' ? '0' : $hours) !== 1 || preg_match('/\A\d{1,2}\z/', $minutes === '' ? '0' : $minutes) !== 1) {
@@ -67,6 +69,6 @@ final readonly class Unlock
         }
         $until = $unlocked->unlock === null ? '' : ' until '.\DateTimeImmutable::createFromInterface($unlocked->unlock->endsAt)->setTimezone($this->time->zone())->format('g:i A');
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId]), $unlocked->name.' is unlocked'.$until.'. Anyone can use it, and nobody is recorded.');
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $unlocked->name.' is unlocked'.$until.'. Anyone can use it, and nobody is recorded.');
     }
 }

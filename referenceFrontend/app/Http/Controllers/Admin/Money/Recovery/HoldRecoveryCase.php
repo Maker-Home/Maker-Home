@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -52,7 +53,7 @@ final readonly class HoldRecoveryCase
      */
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.recoveryCases.hold', ['recoveryCaseId' => $recoveryCaseId]);
+        $backTo = $this->urls->route('admin.recoveryCases.hold', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('holdRecoveryCase')) {
             return $this->outcome->notPermitted($request, ShowHoldRecoveryCase::FORM, $backTo);
         }

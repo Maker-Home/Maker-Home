@@ -50,18 +50,18 @@
         @if ($left->amount > 0 || $payment->awaitingDecision)
             <x-slot:actions>
                 @if ($refundable)
-                    <x-dropdown.item :href="route('admin.payments.refund', ['paymentId' => $payment->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="refund" operation="orderRefund">Refund</x-dropdown.item>
+                    <x-dropdown.item :href="route('admin.payments.refund', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="refund" operation="orderRefund">Refund</x-dropdown.item>
                 @endif
                 @if (! $payment->awaitingDecision)
-                    <x-dropdown.item :href="route('admin.payments.outsideRefund', ['paymentId' => $payment->id])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="recordOutsideRefund" operation="recordOutsideRefund">Record a refund made outside</x-dropdown.item>
+                    <x-dropdown.item :href="route('admin.payments.outsideRefund', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="recordOutsideRefund" operation="recordOutsideRefund">Record a refund made outside</x-dropdown.item>
                 @else
                     <x-permitted-action item operation="releasePaymentCredit" label="Keep it as credit" testid="releaseForm">
                         <x-confirm-action item id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
                                           :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
-                                          :action="route('admin.payments.release', ['paymentId' => $payment->id])" :opens="$faults->form === ShowPayment::RELEASE_FORM"
+                                          :action="route('admin.payments.release', ['paymentId' => $payment->id, ...$kept])" :opens="$faults->form === ShowPayment::RELEASE_FORM"
                                           :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::RELEASE_FORM, $payment->etag)">
-                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}"></x-slot:fields>
+                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}">@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @include('admin.shared.formRefusal', ['form' => ShowPayment::RELEASE_FORM])
                             <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing is refunded to the card. You may be asked to confirm it is you.</p>
                             <x-field :form="ShowPayment::RELEASE_FORM" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
@@ -172,15 +172,16 @@
                         @endif
                         @include('admin.shared.formRefusal', ['form' => ShowPayment::COMPANY_REFERENCE_FORM])
                         @if ($refusedId !== null)
-                            <p data-testid="companyReferenceOutside">You can also refund it on the payment company's dashboard and <a href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">record it here</a>.</p>
+                            <p data-testid="companyReferenceOutside">You can also refund it on the payment company's dashboard and <a href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id, ...$kept]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">record it here</a>.</p>
                         @endif
                         @if ($payment->companyReference === null || $payment->refunds === [])
                             <details @if ($payment->companyReference === null || $refusedId !== null) open @endif>
                                 @if ($payment->companyReference !== null)
                                     <summary data-testid="companyReferenceChange">Check another charge</summary>
                                 @endif
-                                <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id]) }}" data-testid="companyReferenceForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">
+                                <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id, ...$kept]) }}" data-testid="companyReferenceForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">
                                     @csrf
+                                    @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::COMPANY_REFERENCE_FORM, $payment->etag)" />
                                     <x-field :form="ShowPayment::COMPANY_REFERENCE_FORM" :faults="$faults" field="companyReference" label="Charge ID" value="" required :no-permission="! $maySetCompanyReference" />
                                     <p class="text-secondary">You may be asked to confirm it is you.</p>

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -38,7 +39,7 @@ final readonly class UntieChatAccount
      */
     public function __invoke(Request $request, string $personId, string $pluginId): RedirectResponse
     {
-        $backTo = $this->pages->messages($personId);
+        $backTo = $this->pages->messages($personId, OpenedFrom::keptOrSent($request));
         $untied = $this->api->untieChatAccount($personId, $pluginId);
         if ($untied instanceof Refusal) {
             return $this->outcome->refused($request, $untied, 'untieChatAccount', 'chatAccount', $backTo);

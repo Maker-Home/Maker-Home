@@ -65,7 +65,8 @@ final class MembershipPageTest extends AdminTestCase
             ->assertRedirect('http://localhost'.self::PAGE.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER);
         $fromPerson = InPlace::part((string) $this->get(self::PAGE.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->getContent(), 'membershipHead');
         $fromElsewhere = InPlace::part((string) $this->get(self::PAGE.'?from=%2Fadmin%2Fbilling')->getContent(), 'membershipHead');
-        $this->from(url(self::PAGE).'?from=%2Fadmin%2Fbilling')->post(self::PAGE.'/cancel', ['etag' => '"rTestTag"'])
+        $this->assertStringContainsString('action="http://localhost'.self::PAGE.'/cancel?from=%2Fadmin%2Fbilling"', $fromElsewhere, 'The press carries where the page was opened from.');
+        $this->post(self::PAGE.'/cancel?from=%2Fadmin%2Fbilling', ['etag' => '"rTestTag"'])
             ->assertRedirect('http://localhost'.self::PAGE.'?from=%2Fadmin%2Fbilling');
 
         $this->assertStringContainsString('title="Back to Sample Person"', $fromPerson);

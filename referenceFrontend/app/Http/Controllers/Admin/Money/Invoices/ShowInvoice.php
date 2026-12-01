@@ -95,6 +95,7 @@ final readonly class ShowInvoice
         return new Response($this->views->make('admin.money.invoices.show', [
             'invoice' => $invoice,
             'steps' => $steps,
+            'kept' => OpenedFrom::kept($request),
             'owes' => $owes,
             'chargeKey' => $this->keys->forForm($request, self::CHARGE_FORM),
             'relationships' => $relationships,

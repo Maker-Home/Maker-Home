@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
@@ -58,7 +59,7 @@ final readonly class ExtendGrace
      */
     public function __invoke(Request $request, string $recoveryCaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $recoveryCaseId]);
+        $backTo = $this->urls->route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('extendGrace')) {
             return $this->outcome->notPermitted($request, ShowExtendGrace::FORM, $backTo);
         }
@@ -80,7 +81,7 @@ final readonly class ExtendGrace
         }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
             // The form's page is not drawn for such a case, so the refusal stands on the case's own page.
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), null, $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]), []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, 'Only a case of a membership has grace to extend.'), null, $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]), []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

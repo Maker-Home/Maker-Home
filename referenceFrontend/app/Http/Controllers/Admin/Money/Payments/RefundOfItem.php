@@ -201,7 +201,7 @@ final class RefundOfItem
 
     /**
      * The form's address again, from the item, after a save that was not sent or was refused, so it is
-     * drawn again holding the item's lines.
+     * drawn again holding the item's lines, and keeping where the payment's page was opened from.
      *
      * @param  Request  $request  The form.
      * @param  UrlGenerator  $urls  The form's page.
@@ -212,7 +212,9 @@ final class RefundOfItem
     {
         $lines = self::sent($request);
 
-        return $lines === [] ? $urls->route($route, ['paymentId' => $paymentId]) : $urls->route($route, ['paymentId' => $paymentId, self::LINES => $lines]);
+        $kept = OpenedFrom::keptOrSent($request);
+
+        return $lines === [] ? $urls->route($route, ['paymentId' => $paymentId, ...$kept]) : $urls->route($route, ['paymentId' => $paymentId, self::LINES => $lines, ...$kept]);
     }
 
     /**

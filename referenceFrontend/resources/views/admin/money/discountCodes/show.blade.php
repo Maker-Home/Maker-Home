@@ -65,6 +65,7 @@
                     <x-confirm-action item id="endCode" testid="endCode" label="End now" :title="'End '.$code->code.' now?'" confirm="End now"
                                       :action="route('admin.discountCodes.end', ['discountCodeId' => $code->id, ...$fromList])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::DETAILS"
                                       :etag="RecordTags::forForm(request(), ShowDiscountCode::END_FORM, $code->etag)">
+                        <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p class="text-secondary">Nobody can use it from now on, whatever its days say, and it cannot be started again. The uses claimed stand.</p>
                     </x-confirm-action>
                 </x-permitted-action>
@@ -78,6 +79,7 @@
                   data-mh-target="{{ \App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::DETAILS }}" data-testid="codeForm">
                 @csrf
                 @method('PATCH')
+                @foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                 <x-record-tag :etag="$etag" />
                 @if ($refusal !== null)
                     <div class="mh-record__refusal" data-testid="codeRefused"><x-refusal :refusal="$refusal" /></div>
@@ -118,7 +120,7 @@
                         <x-empty testid="noClaims">No claim is in this list.</x-empty>
                     @else
                         <x-table label="Claims" :headings="['Claimed', 'Payer', 'Order', 'Status', '']" actions>
-                            @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items, 'discountCodeId' => $code->id])
+                            @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items, 'discountCodeId' => $code->id, 'fromList' => $fromList])
                         </x-table>
                     @endif
                     @if (! $claims instanceof ShownRefusal)

@@ -65,7 +65,7 @@ final readonly class ChangeMembershipPlan
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $planId = FormInput::text($request, 'planId');
-        $backTo = $planId === '' ? $this->urls->route('admin.memberships.plan', ['membershipId' => $membershipId]) : $this->urls->route('admin.memberships.review', ['membershipId' => $membershipId, 'planId' => $planId]);
+        $backTo = $planId === '' ? $this->urls->route('admin.memberships.plan', ['membershipId' => $membershipId, ...OpenedFrom::keptOrSent($request)]) : $this->urls->route('admin.memberships.review', ['membershipId' => $membershipId, 'planId' => $planId, ...OpenedFrom::keptOrSent($request)]);
         $way = PlanChangeTimeframe::tryFrom(FormInput::text($request, 'takesEffect'));
         $effectiveOn = FormInput::text($request, $way === PlanChangeTimeframe::TermEnd ? 'atTermEnd' : 'effectiveOn');
         $refund = $way === PlanChangeTimeframe::Now ? self::refundShown($request) : Omitted::Field;
@@ -93,7 +93,7 @@ final readonly class ChangeMembershipPlan
             ? 'The payer\'s card is being charged. The plan changes to '.$changed->toPlan->name.' as soon as the payment goes through.'
             : PlanChangeWords::done($changed, false);
 
-        return $this->outcome->done($request, $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]), $done);
+        return $this->outcome->done($request, $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId, ...OpenedFrom::keptOrSent($request)]), $done);
     }
 
     /**

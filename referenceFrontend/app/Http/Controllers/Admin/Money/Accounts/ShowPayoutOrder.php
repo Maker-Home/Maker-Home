@@ -88,6 +88,7 @@ final readonly class ShowPayoutOrder
             // The neighbors are read once the order is given, and only where the person's account opened it.
             'steps' => self::toTheAccount($this->stepping->steps($request, PayoutOrderList::ROUTE, PayoutOrderList::OPERATION, $creditPayoutOrderId, 'admin.creditPayouts.show', 'creditPayoutOrderId'))
                 ?? OpenedFrom::backAlone($request, $this->urls->route(PayoutOrderList::ROUTE, ['personId' => $order->payer->id]), self::BACK_TO),
+            'kept' => OpenedFrom::kept($request),
         ])->render());
     }
 

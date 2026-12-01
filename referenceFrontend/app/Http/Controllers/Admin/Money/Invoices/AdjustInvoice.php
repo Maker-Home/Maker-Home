@@ -13,7 +13,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\RefererPage;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,8 +25,8 @@ use Illuminate\Http\Request;
  * reauthentication, so the dialog may be drawn over the form's page; a refusal, as for more than is owed
  * or a refund of the line still under way, goes back to the form in the API's words.
  * A person who may not adjust an invoice, whose Adjust is drawn disabled, is refused here before anything
- * is sent, where the form is posted anyway. Saved, it goes back to the invoice's page as it was opened, the
- * Referer's query kept ({@see RefererPage}), so its way back and stepping stay.
+ * is sent, where the form is posted anyway. Saved, it goes back to the invoice's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}),
+ * so its way back and stepping stay.
  */
 final readonly class AdjustInvoice
 {
@@ -54,7 +54,7 @@ final readonly class AdjustInvoice
      */
     public function __invoke(Request $request, string $invoiceId, string $lineId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.invoices.adjust', ['invoiceId' => $invoiceId, 'lineId' => $lineId]);
+        $backTo = $this->urls->route('admin.invoices.adjust', ['invoiceId' => $invoiceId, 'lineId' => $lineId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('createInvoiceAdjustment')) {
             return $this->outcome->notPermitted($request, ShowAdjustInvoice::FORM, $backTo);
         }
@@ -73,9 +73,9 @@ final readonly class AdjustInvoice
             return $this->outcome->refused($request, $adjusted, 'createInvoiceAdjustment', ShowAdjustInvoice::FORM, $backTo, ['invoiceId' => $invoiceId]);
         }
 
-        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
+        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, RefererPage::at($request, $page) ?? $page,
+        return $this->outcome->done($request, $page,
             $type === LedgerAdjustmentType::Waive ? 'The amount is waived.' : 'The amount is voided.');
     }
 }

@@ -12,6 +12,7 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ItemWords;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -58,7 +59,7 @@ final readonly class AssignItem
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.people.items.create', ['personId' => $personId]);
+        $backTo = $this->urls->route('admin.people.items.create', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
         $shown = AmountShown::sent(FormInput::filled($request, ShowAssignItem::SHOWN));
         if ($shown === null) {
             // A key last sent for another assignment is not sent for this one.
@@ -85,6 +86,6 @@ final readonly class AssignItem
             .($holding->unit !== null ? ' Their unit is '.ItemWords::unit($holding->unit).'.' : '')
             .($assigned->charge !== null ? ' The saved card of the person who pays for them is being charged.' : '');
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId]), $done);
+        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), $done);
     }
 }

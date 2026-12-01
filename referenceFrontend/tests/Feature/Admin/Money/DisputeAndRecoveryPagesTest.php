@@ -212,7 +212,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $page = '/admin/recoveryCases/'.A::id('case');
-        $opened = 'http://localhost'.$page.'?'.ListAddress::FIELD.'='.rawurlencode(self::BOARD);
+        $kept = '?'.ListAddress::FIELD.'='.rawurlencode(self::BOARD);
+        $opened = 'http://localhost'.$page.$kept;
         $held = self::openCase(['hold' => ['reason' => 'Payday.', 'heldAt' => A::MOMENT, 'heldBy' => null, 'expectedPaymentOn' => null], 'graceEndsOn' => '2030-02-01', 'graceExtension' => ['until' => '2030-02-01', 'reason' => 'Asked.', 'extendedAt' => A::MOMENT, 'extendedBy' => null]]);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, $held);
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::openCase());
@@ -233,7 +234,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
             ['POST', $page.'/notes', ['form' => ShowRecoveryCase::NOTE_FORM, 'words' => 'Called.', 'idempotencyKey' => str_repeat('n', 32)]],
         ];
         foreach ($presses as [$method, $path, $body]) {
-            $answer = $this->from($opened)->{strtolower($method)}($path, $body);
+            // Each press is sent to its address as the page draws it, carrying where the page was opened from.
+            $answer = $this->{strtolower($method)}($path.$kept, $body);
             $this->assertSame($opened, $answer->headers->get('Location'), "{$method} {$path} comes back to the page as it was opened.");
         }
 

@@ -23,8 +23,9 @@ use Tests\Support\InPlace;
  * open under the head, and Save sends only what was typed otherwise than the code stands, in one call with
  * the tag the form was drawn with; a refusal stands at its field with what was typed and that tag kept; a
  * save over a code changed since is refused; a person who may not change codes is drawn every field, Save
- * and End now disabled, and a form posted anyway reads and sends nothing; End now is an act in More; and a
- * new code is made on a page of its own.
+ * and End now disabled, and a form posted anyway reads and sends nothing; End now is an act in More; opened
+ * from another page of the admin screens, Back alone leads there and a release keeps it; and a new code is
+ * made on a page of its own.
  */
 final class DiscountCodePageTest extends AdminScreenTestCase
 {
@@ -293,6 +294,24 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->assertArrayNotHasKey(ShowDiscountCode::FORM_PART, InPlace::parts($read, ShowDiscountCode::CLAIMS));
         $script = (string) file_get_contents(public_path('assets/recordHead.js'));
         $this->assertLessThan(strpos($script, "if (!head.hasAttribute('data-mh-record-renews'))"), strpos($script, "there.setAttribute('data-mh-record-changed', '')"), 'The mark is carried before, and whether or not, the head renews the tag.');
+    }
+
+    public function test_a_code_opened_from_another_admin_page_goes_back_there_and_a_release_keeps_it(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', self::path(), 200, self::code());
+        $this->api->fallback('GET', self::path().'/claims', 200, A::list([B::claim('claim')]));
+        $this->api->answer('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
+        $from = '/admin/people/'.A::id('payer');
+        $kept = '?'.ListAddress::FIELD.'='.rawurlencode($from);
+
+        $this->get(self::page(), ['Referer' => 'http://localhost'.$from])->assertRedirect('http://localhost'.self::page().$kept);
+        $html = (string) $this->get(self::page().$kept)->assertOk()->getContent();
+        $release = url(self::page().'/claims/'.A::id('claim').'/release').$kept;
+
+        $this->assertStringContainsString('href="'.e($from).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'codeHead'));
+        $this->assertStringContainsString('action="'.e($release).'"', $html, 'Release carries where the page was opened from.');
+        $this->post($release, ['etag' => self::TAG])->assertRedirect('http://localhost'.self::page().$kept);
     }
 
     public function test_release_names_the_claims_the_head_and_the_uses_and_never_the_form(): void

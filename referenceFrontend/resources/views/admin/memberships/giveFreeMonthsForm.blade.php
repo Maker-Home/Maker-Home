@@ -9,9 +9,10 @@
 @use('App\Http\Controllers\Admin\Memberships\GiveFreeMonths')
 @use('App\Support\Admin\IdempotencyKeys')
 <x-confirm-action item id="giveFreeMonths" testid="giveFreeMonthsForm" label="Give free months" title="Give free months" confirm="Give free months" tone="primary"
-                  :action="route('admin.memberships.giveFreeMonths', ['membershipId' => $membership->id])" :opens="$faults->refusalFor(GiveFreeMonths::FORM) !== null"
+                  :action="route('admin.memberships.giveFreeMonths', ['membershipId' => $membership->id, ...$kept])" :opens="$faults->refusalFor(GiveFreeMonths::FORM) !== null"
                   :target="\App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_GIVE">
     <x-slot:fields>
+        @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $giveKey }}">
     </x-slot:fields>
     @include('admin.shared.formRefusal', ['form' => GiveFreeMonths::FORM])

@@ -8,7 +8,6 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -76,18 +75,15 @@ final readonly class CaseForms
     }
 
     /**
-     * The case's page a press made on it comes back to: as the press's Referer gives it, its query and so the
-     * page it was opened from kept, where the press was made on it; the page's own address otherwise, as for a
-     * form drawn as a page of its own.
+     * The case's page a press made on it comes back to, keeping where it was opened from, as the press carries
+     * it ({@see OpenedFrom::keptOrSent()}).
      *
      * @param  Request  $request  The press.
      * @param  string  $recoveryCaseId  The case's id.
      */
     public function casePage(Request $request, string $recoveryCaseId): string
     {
-        $page = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]);
-
-        return RefererPage::at($request, $page) ?? $page;
+        return $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId, ...OpenedFrom::keptOrSent($request)]);
     }
 
     /**

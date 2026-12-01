@@ -21,7 +21,7 @@
         <div class="card-header">
             <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
             <div class="card-actions">
-                <x-button :href="route('admin.people.certifications.create', ['personId' => $personId])" modal target="personCertifications" testid="grantCertification" operation="grantCertification">Grant</x-button>
+                <x-button :href="route('admin.people.certifications.create', ['personId' => $personId, ...($fromList ?? [])])" modal target="personCertifications" testid="grantCertification" operation="grantCertification">Grant</x-button>
             </div>
         </div>
         @if ($holdings instanceof ShownRefusal)
@@ -42,7 +42,7 @@
                         @if (CertificationWords::revocable($holding))
                             <x-slot:actions>
                                 <x-permitted-action operation="revokeCertificationHolding" label="Revoke" testid="revokeCertification" small>
-                                    <x-button variant="danger" small :href="route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id])" :of="$holding->certification->name" modal target="personCertifications" testid="revokeCertification">Revoke</x-button>
+                                    <x-button variant="danger" small :href="route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id, ...($fromList ?? [])])" :of="$holding->certification->name" modal target="personCertifications" testid="revokeCertification">Revoke</x-button>
                                 </x-permitted-action>
                             </x-slot:actions>
                         @endif

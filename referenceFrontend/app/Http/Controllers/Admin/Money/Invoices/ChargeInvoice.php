@@ -16,7 +16,6 @@ use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\RefererPage;
 use App\Support\Admin\Relationships;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -38,7 +37,7 @@ use Illuminate\Http\Request;
  * change made since is refused in the server's words. A person known not to be allowed to charge the invoice, whose box is
  * drawn disabled, is refused here before anything is sent, where the press is posted anyway; the invoice is
  * read for its payer only where the person holds no permission to charge every invoice. Back on the
- * invoice's page, as it was opened, the Referer's query kept ({@see RefererPage}), so its way back and
+ * invoice's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and
  * stepping stay.
  */
 #[AnswersWith(PageReason::Payment)]
@@ -71,8 +70,7 @@ final readonly class ChargeInvoice
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
-        $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
-        $backTo = RefererPage::at($request, $page) ?? $page;
+        $backTo = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->knownNotToCharge($invoiceId)) {
             return $this->outcome->notPermitted($request, ShowInvoice::CHARGE_FORM, $backTo);
         }

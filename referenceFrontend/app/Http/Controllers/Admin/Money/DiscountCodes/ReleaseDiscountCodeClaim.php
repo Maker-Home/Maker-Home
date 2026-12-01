@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,8 +44,9 @@ final readonly class ReleaseDiscountCodeClaim
      */
     public function __invoke(Request $request, string $discountCodeId, string $discountCodeClaimId): RedirectResponse
     {
-        $page = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]);
-        $backTo = MoneyForms::backToList($request, $page) ?? $page;
+        // Back to the page as it was sent from, its claims' filters and page kept, or else as it was opened.
+        $backTo = MoneyForms::backToList($request, $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]))
+            ?? $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
         $released = $this->api->releaseDiscountCodeClaim($discountCodeClaimId);
         if ($released instanceof Refusal) {
             return $this->outcome->refused($request, $released, 'releaseDiscountCodeClaim', ShowDiscountCode::RELEASE_FORM, $backTo, ['discountCodeClaimId' => $discountCodeClaimId]);

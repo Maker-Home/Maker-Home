@@ -12,6 +12,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\RequirementWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -79,7 +80,7 @@ final readonly class GrantCertification
     {
         $certificationId = FormInput::text($request, 'certificationId');
         $fromCertification = FormInput::ticked($request, self::FROM_CERTIFICATION) && $certificationId !== '';
-        $backTo = $this->urls->route('admin.people.certifications.create', ['personId' => $personId] + ($fromCertification ? [ShowGrantCertification::CHOSEN => $certificationId] : []));
+        $backTo = $this->urls->route('admin.people.certifications.create', ['personId' => $personId] + ($fromCertification ? [ShowGrantCertification::CHOSEN => $certificationId] : OpenedFrom::keptOrSent($request)));
         $offers = self::offers($request->session());
         $override = $certificationId !== '' && FormInput::text($request, self::OVERRIDE) === $certificationId && ($offers[$personId] ?? null) === $certificationId;
         if (! $override) {
@@ -96,7 +97,7 @@ final readonly class GrantCertification
         }
         $to = $fromCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $granted->certification->id])
-            : $this->urls->route('admin.people.show', ['personId' => $personId]).'#'.PersonSections::ACCESS;
+            : $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::ACCESS;
 
         $without = RequirementWords::grantedWithout($granted->lastGrant->unmetRequirements);
 
