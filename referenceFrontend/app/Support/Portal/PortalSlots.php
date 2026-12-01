@@ -123,6 +123,25 @@ final class PortalSlots
     }
 
     /**
+     * The readers the banners draw from, in the order the banners are drawn, each once: what every page of
+     * the portal asks for its shell once it knows who is calling (App\Http\Middleware\AskShellReads).
+     *
+     * @return list<class-string<PooledReader>>
+     */
+    public function bannerReaders(): array
+    {
+        $readers = [];
+        foreach ($this->banners() as $view) {
+            $reader = $this->readers[$view] ?? null;
+            if ($reader !== null && ! in_array($reader, $readers, true)) {
+                $readers[] = $reader;
+            }
+        }
+
+        return $readers;
+    }
+
+    /**
      * The readers the banners, the first cards and the cards draw from, in that order and each in the order
      * its views are drawn, each once: what the home asks before it draws anything.
      *

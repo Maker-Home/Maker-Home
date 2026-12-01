@@ -11,6 +11,7 @@ use App\ApiClient\RetirementItem;
 use App\ApiClient\RetirementPart;
 use App\Http\Controllers\Admin\Courses\CourseWords;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
@@ -38,12 +39,14 @@ final readonly class ShowRetireArea
     private const string DAY = 'l, F j';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Places  $places  The area, what deleting it moves and the areas to choose from.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  OrganizationTime  $time  The organization's time zone, for a meeting's day.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Places $places,
         private AdminAnswers $pages,
         private OrganizationTime $time,
@@ -57,6 +60,7 @@ final readonly class ShowRetireArea
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $placeId = PlaceType::requiredId($request);
         $title = 'Delete an area';
         $place = $this->places->read(HardwareLocationType::Area, $placeId);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\MembershipBiller;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\RecurringItemState;
@@ -42,10 +42,10 @@ final readonly class StorageAtTheStoreList
     public const string BILLED_BY = 'billedBy';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -94,7 +94,7 @@ final readonly class StorageAtTheStoreList
      */
     public function page(ListQuery $query): RecurringItemList|Refusal
     {
-        return $this->api->listRecurringItems(
+        return $this->pool->listRecurringItems(
             itemId: $query->get('itemId'),
             state: RecurringItemState::tryFrom($query->get('state') ?? ''),
             expiringBefore: $query->get('expiringBefore'),
@@ -102,6 +102,6 @@ final readonly class StorageAtTheStoreList
             billedBy: MembershipBiller::tryFrom($query->get(self::BILLED_BY) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

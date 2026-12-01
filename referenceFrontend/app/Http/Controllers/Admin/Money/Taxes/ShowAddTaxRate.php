@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Response;
@@ -22,11 +23,13 @@ final readonly class ShowAddTaxRate
     public const string FORM = 'addTaxRate';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  TaxForms  $forms  The table and the page.
      * @param  OrganizationDays  $days  Today, the first day offered.
      * @param  AdminAnswers  $pages  The page for a class that is not in the table.
      */
     public function __construct(
+        private CurrentPerson $access,
         private TaxForms $forms,
         private OrganizationDays $days,
         private AdminAnswers $pages,
@@ -39,6 +42,7 @@ final readonly class ShowAddTaxRate
      */
     public function __invoke(string $taxClassKey): Response
     {
+        $this->access->token();
         $table = $this->forms->table('Add a rate');
         if ($table instanceof Response) {
             return $table;

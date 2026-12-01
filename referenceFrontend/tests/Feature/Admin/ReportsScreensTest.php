@@ -562,7 +562,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/reportSchedules');
 
         self::assertAdminPage($page);
-        $this->assertSame(['GET /api/v1/reportSchedules', 'GET /api/v1/reports', 'GET /api/v1/savedViews', 'GET /api/v1/roles', 'GET /api/v1/plugins'], $this->called());
+        $this->assertSame(['GET /api/v1/reportSchedules', 'GET /api/v1/reports', 'GET /api/v1/roles', 'GET /api/v1/plugins', 'GET /api/v1/savedViews'], $this->called(), 'What the schedules name is read together once they are given.');
         $this->assertSame(['reportKey' => 'peopleList', 'mine' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query'], 'Only the reports of schedules that name a view are asked for views.');
         $page->assertSeeInOrder(['Income by type', 'None', 'Monthly', 'Role: Treasurer', 'You', 'Active'], false);
         $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);

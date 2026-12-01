@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\EventCategories;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\Refusal;
 
@@ -22,9 +22,9 @@ final readonly class EventCategoryOnList
     private const int PAGES = 50;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiPool $pool) {}
 
     /**
      * The category.
@@ -36,7 +36,7 @@ final readonly class EventCategoryOnList
     {
         $cursor = null;
         for ($read = 0; $read < self::PAGES; $read++) {
-            $categories = $this->api->listEventCategories($cursor, self::PAGE);
+            $categories = $this->pool->listEventCategories($cursor, self::PAGE)->answer();
             if ($categories instanceof Refusal) {
                 return $categories;
             }

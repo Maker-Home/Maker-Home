@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reports;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Area;
 use App\ApiClient\Refusal;
 use App\ApiClient\Report;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -24,12 +25,14 @@ final readonly class ListReports
     public const string TITLE = 'Reports';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $pages,
     ) {}
@@ -39,7 +42,8 @@ final readonly class ListReports
      */
     public function __invoke(): Response
     {
-        $reports = $this->api->listReports();
+        $this->access->token();
+        $reports = $this->pool->listReports()->answer();
         if ($reports instanceof Refusal) {
             return $this->answers->refusedPage($reports, 'listReports', self::TITLE);
         }

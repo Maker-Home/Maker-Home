@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -31,14 +32,16 @@ final readonly class ShowEmailLink
     public const string TITLE = 'Email the link';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
@@ -53,7 +56,8 @@ final readonly class ShowEmailLink
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId, PersonInclude::Agreements->value)->answer();
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }

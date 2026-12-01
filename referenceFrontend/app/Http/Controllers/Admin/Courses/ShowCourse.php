@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
 use App\Http\Controllers\Admin\ClassDemand\ExpiringDemand;
@@ -80,7 +80,7 @@ final readonly class ShowCourse
     public const string FORM_ID = 'courseForm';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
@@ -102,7 +102,7 @@ final readonly class ShowCourse
      * @param  ListedItemsChoice  $items  The Store items it may list.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
@@ -136,16 +136,30 @@ final readonly class ShowCourse
         if ($unopened !== null) {
             return $unopened;
         }
-        $course = $this->api->readCourse($courseId);
+        $this->access->token();
+        $course = $this->pool->readCourse($courseId)->answer();
         if ($course instanceof Refusal) {
             return $this->pages->refusedPage($course, 'readCourse', 'Course');
         }
 
+        // Once the course is given, its cards and everything its form offers, together.
+        $instructorsCursor = FormInput::query($request, CourseInstructorCard::CURSOR);
+        $askedInstructors = $this->instructors->ask($courseId, $instructorsCursor);
+        $askedChannel = $this->channel->ask($courseId);
+        $askedCategories = $this->pool->listEventCategories(limit: EventChoices::MOST);
+        $askedCertifications = $this->access->mayCall('listCertifications') ? $this->pool->listCertifications(limit: EventChoices::MOST) : null;
+        $askedRosterTypes = $this->pool->listRosterTypes();
+        $askedFields = $this->editableFields->ask();
+        $askedAreas = $this->accessChoices->askAreas($this->pool);
+        $askedTools = $this->accessChoices->askTools($this->pool);
+        $askedTaxTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+        $askedDocuments = $this->documents->askFirstPage();
+        $askedItems = $this->items->askFirstPage($this->pool);
         $classes = null;
         if ($this->access->mayCall('readEventNeighbors')) {
             $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone())->format('Y-m-d');
             $unlisted = $this->pages->unlessRoleRefusal('readEventNeighbors');
-            $listed = $unlisted ?? $this->api->listEvents(from: $today, state: EventStates::every(), courseId: $courseId, limit: self::MOST_CLASSES);
+            $listed = $unlisted ?? $this->pool->listEvents(from: $today, state: EventStates::every(), courseId: $courseId, limit: self::MOST_CLASSES)->answer();
             $classes = match (true) {
                 $listed instanceof ShownRefusal => $listed,
                 $listed instanceof Refusal => $this->refusals->forPerson($listed, 'listEvents'),
@@ -161,25 +175,25 @@ final readonly class ShowCourse
             'pictureNotSaved' => CoursePictureInput::notSaved($this->feedback),
             'taxClassesNotSaved' => CourseTaxClasses::notSaved($this->feedback),
             'classes' => $classes,
-            'instructors' => $this->instructors->of($courseId, FormInput::query($request, CourseInstructorCard::CURSOR)),
+            'instructors' => $this->instructors->of($courseId, $instructorsCursor, $askedInstructors),
             'viewerId' => $this->access->id(),
-            'channel' => $this->channel->of($courseId),
+            'channel' => $this->channel->of($courseId, $askedChannel),
             'requestsLink' => $this->access->mayCall('listClassRequests') ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id, ...ClassDemandTabs::openQuery()]) : null,
             'offersLink' => $this->access->mayCall('listTeachingOffers') ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id, ...ClassDemandTabs::openQuery()]) : null,
             'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
             'currency' => $this->organization->organization()->currency ?? '',
-            'categories' => $this->choices->categories(),
-            'certifications' => $this->access->mayCall('listCertifications') ? $this->choices->certifications() : null,
+            'categories' => $this->choices->categoriesOf($askedCategories->answer()),
+            'certifications' => $askedCertifications === null ? null : $this->choices->certifications($askedCertifications),
             'mayGrant' => $this->access->mayCall('changeCertification'),
-            'rosterTypes' => $this->choices->rosterTypes(),
+            'rosterTypes' => $this->choices->rosterTypes($askedRosterTypes),
             'mayManage' => $this->access->mayCall('changeCourse'),
-            'editableFields' => $this->editableFields->offered(),
-            'accessChoices' => $this->accessChoices->around($course->access, $course->lengthSeconds),
+            'editableFields' => $this->editableFields->offered($askedFields),
+            'accessChoices' => $this->accessChoices->aroundAnswered($course->access, $course->lengthSeconds, $askedAreas?->answer(), $askedTools?->answer()),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
-            'taxChoices' => $this->taxClasses->choices(),
-            'documentRows' => $this->documents->rows($course->documents, $request),
+            'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
+            'documentRows' => $this->documents->rows($course->documents, $request, $askedDocuments),
             'documentsCarried' => CarriedDocuments::carried($course->documents),
-            'itemRows' => $this->items->rows($course->itemIds, $request),
+            'itemRows' => $this->items->rowsAnswered($course->itemIds, $request, $askedItems?->answer()),
             'itemsListed' => ListedItemsChoice::listed($course->itemIds),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
             'pay' => $pay,

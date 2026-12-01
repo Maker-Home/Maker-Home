@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\WebhookSubscription;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -52,7 +52,7 @@ final readonly class ShowWebhookSubscription
     public const string BACK_TO = 'Outgoing webhooks';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
@@ -61,7 +61,7 @@ final readonly class ShowWebhookSubscription
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
@@ -82,7 +82,8 @@ final readonly class ShowWebhookSubscription
         if ($opened !== null) {
             return $opened;
         }
-        $subscription = $this->api->readWebhookSubscription($webhookSubscriptionId);
+        $this->person->token();
+        $subscription = $this->pool->readWebhookSubscription($webhookSubscriptionId)->answer();
         if (! $subscription instanceof WebhookSubscription) {
             return $this->answers->unreadable($subscription, 'readWebhookSubscription', 'Outgoing webhook');
         }

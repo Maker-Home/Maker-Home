@@ -97,7 +97,7 @@ final class ContractAnswers
      * @param  string  $path  The path.
      * @return ?array<string, mixed>
      */
-    private static function operation(string $method, string $path): ?array
+    public static function operation(string $method, string $path): ?array
     {
         $paths = is_array(self::contract()['paths'] ?? null) ? self::contract()['paths'] : [];
         $found = null;
@@ -225,7 +225,7 @@ final class ContractAnswers
      *
      * @throws \LogicException When it names nothing.
      */
-    private static function resolve(string $reference): array
+    public static function resolve(string $reference): array
     {
         $node = self::contract();
         foreach (explode('/', substr($reference, 2)) as $step) {

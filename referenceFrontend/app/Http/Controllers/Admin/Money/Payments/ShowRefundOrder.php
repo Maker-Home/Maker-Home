@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -49,7 +50,8 @@ final readonly class ShowRefundOrder
     public const string HEAD = 'refundHead refundActs refundFacts';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the confirmation carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
@@ -57,7 +59,8 @@ final readonly class ShowRefundOrder
      * @param  UrlGenerator  $urls  The queue and the payment, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -77,11 +80,12 @@ final readonly class ShowRefundOrder
         if ($opened !== null) {
             return $opened;
         }
-        $order = $this->api->readRefundOrder($refundOrderId);
+        $this->access->token();
+        $order = $this->pool->readRefundOrder($refundOrderId)->answer();
         if ($order instanceof Refusal) {
             return $this->pages->refusedPage($order, 'readRefundOrder', 'Refund');
         }
-        $payment = $this->api->readPayment($order->paymentId);
+        $payment = $this->pool->readPayment($order->paymentId)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }

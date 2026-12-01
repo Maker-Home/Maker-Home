@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ItemUnitHolding;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ItemWords;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -48,7 +49,8 @@ final readonly class ShowRecurringItem
     public const string WHOLE = self::HEAD.' recurringFacts';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form that frees the unit sends.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -56,7 +58,8 @@ final readonly class ShowRecurringItem
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
         private Stepping $stepping,
@@ -76,14 +79,15 @@ final readonly class ShowRecurringItem
         if ($opened !== null) {
             return $opened;
         }
-        $holding = $this->api->readRecurringItem($recurringItemId);
+        $this->access->token();
+        $holding = $this->pool->readRecurringItem($recurringItemId)->answer();
         if ($holding instanceof Refusal) {
             return $this->pages->refusedPage($holding, 'readRecurringItem', self::TITLE);
         }
         // The neighbors are read once the recurring item is given, and only where its item's list opened it.
         $steps = $this->stepping->steps($request, ItemRecurringList::ROUTE, ItemRecurringList::OPERATION, $recurringItemId, 'admin.store.recurring', 'recurringItemId')
             ?? OpenedFrom::backAlone($request, $this->urls->route('admin.store.show', ['itemId' => $holding->item->id]), $holding->item->name);
-        $unit = $holding->unit !== null && ItemWords::waitsToBeEmptied($holding) ? $this->api->readItemUnit($holding->unit->id) : null;
+        $unit = $holding->unit !== null && ItemWords::waitsToBeEmptied($holding) ? $this->pool->readItemUnit($holding->unit->id)->answer() : null;
 
         return new Response($this->views->make('admin.store.recurringItem', [
             'holding' => $holding,

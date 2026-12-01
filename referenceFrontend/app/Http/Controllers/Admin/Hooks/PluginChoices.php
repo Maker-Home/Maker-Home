@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PluginList;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
 use App\Support\Admin\PluginPage;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The plugins the log of incoming webhooks is filtered by (docs/design.md ADM-1, OPS-13, listPlugins):
@@ -17,6 +19,7 @@ use App\Support\Admin\PluginPage;
  * plugins are read once for the page: the bar's Plugin and the names in the table both come from that
  * one read.
  */
+#[Scoped]
 final class PluginChoices implements RecordChoices
 {
     /** The most plugins read: the largest page the API gives, more than any installation has. */
@@ -25,17 +28,35 @@ final class PluginChoices implements RecordChoices
     /** The plugins as the API answered them for this request; null where they cannot be read. */
     private ?PluginList $plugins = null;
 
+    /** Whether the plugins were read in this request. */
+    private bool $read = false;
+
     /** Whether the plugins were asked for in this request. */
     private bool $asked = false;
 
+    /** @var ?PendingCall<PluginList> The plugins asked; null until they are, or where the person may not list them. */
+    private ?PendingCall $pending = null;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
-        private readonly ApiClient $api,
+        private readonly ApiPool $pool,
         private readonly CurrentPerson $access,
     ) {}
+
+    /**
+     * Ask for the plugins in the request's pool, once, where the person may list them.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if (! $this->asked) {
+            $this->asked = true;
+            $this->pending = $this->access->mayCall('listPlugins') ? $this->pool->listPlugins(limit: self::PLUGINS) : null;
+        }
+    }
 
     /**
      * The plugins that receive incoming webhooks, each name by its id.
@@ -79,9 +100,10 @@ final class PluginChoices implements RecordChoices
      */
     private function plugins(): ?PluginList
     {
-        if (! $this->asked) {
-            $this->asked = true;
-            $read = $this->access->mayCall('listPlugins') ? $this->api->listPlugins(limit: self::PLUGINS) : null;
+        if (! $this->read) {
+            $this->read = true;
+            $this->ask();
+            $read = $this->pending?->answer();
             $this->plugins = $read instanceof PluginList ? $read : null;
         }
 

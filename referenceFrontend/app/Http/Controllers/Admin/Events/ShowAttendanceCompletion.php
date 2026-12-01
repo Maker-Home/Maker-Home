@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Events\RosterCompletion;
@@ -23,13 +23,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class ShowAttendanceCompletion
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterCompletion  $completion  The form.
      * @param  AdminAnswers  $answers  The page when the event cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RosterCompletion $completion,
         private AdminAnswers $answers,
         private UrlGenerator $urls,
@@ -51,7 +51,7 @@ final readonly class ShowAttendanceCompletion
         if ($unopened !== null) {
             return $unopened;
         }
-        $managed = $this->api->readEvent($eventId);
+        $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
             return $this->answers->refusedPage($managed, 'readEvent', RosterCompletion::TITLE);
         }

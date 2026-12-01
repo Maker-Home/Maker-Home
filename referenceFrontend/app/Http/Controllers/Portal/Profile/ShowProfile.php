@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\AgreementSignature;
 use App\ApiClient\AgreementSigner;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\IdentityCheckList;
@@ -121,7 +121,7 @@ final readonly class ShowProfile
     public const int FIELDS_READ = 100;
 
     /**
-     * @param  ApiClient  $api  The API, for the two photos, the certifications, the organization's fields and the person's own ID checks.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose profile it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -132,7 +132,7 @@ final readonly class ShowProfile
      * @param  AdminFeedback  $feedback  Whether a later call of the last Save was refused after an earlier one saved.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -158,10 +158,10 @@ final readonly class ShowProfile
         }
 
         $agreements = $this->person->agreements();
-        $photo = $record->hasPhoto === true ? $this->api->readPersonPhoto($record->id) : null;
-        $privatePhoto = $record->privatePhoto !== null ? $this->api->readPersonPrivatePhoto($record->id) : null;
-        $certifications = $this->api->listPersonCertificationHoldings($record->id);
-        $fields = $this->api->listProfileFields(null, self::FIELDS_READ);
+        $photo = $record->hasPhoto === true ? $this->pool->readPersonPhoto($record->id)->answer() : null;
+        $privatePhoto = $record->privatePhoto !== null ? $this->pool->readPersonPrivatePhoto($record->id)->answer() : null;
+        $certifications = $this->pool->listPersonCertificationHoldings($record->id)->answer();
+        $fields = $this->pool->listProfileFields(null, self::FIELDS_READ)->answer();
         $signsIn = $record->signInAddress !== null;
 
         return new Response($this->views->make('portal.profile.show', [
@@ -248,7 +248,7 @@ final readonly class ShowProfile
         if ($record->legalNameLocked !== true) {
             return null;
         }
-        $checks = $this->api->listIdentityChecks($record->id);
+        $checks = $this->pool->listIdentityChecks($record->id)->answer();
 
         return $checks instanceof IdentityCheckList
             ? IdentityDocuments::accepting($record, $checks->items)?->checkedAt->setTimezone($this->time->zone())->format('j M Y')

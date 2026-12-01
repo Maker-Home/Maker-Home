@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Settings;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 use App\ApiClient\SettingType;
@@ -70,7 +70,7 @@ final readonly class ShowSetting
     public const string BACK_TO = 'Settings';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  What the person may do.
@@ -79,7 +79,7 @@ final readonly class ShowSetting
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
@@ -100,7 +100,8 @@ final readonly class ShowSetting
         if ($opened !== null) {
             return $opened;
         }
-        $setting = $this->api->readSetting($settingKey);
+        $this->access->token();
+        $setting = $this->pool->readSetting($settingKey)->answer();
         if ($setting instanceof Refusal) {
             return $this->answers->refusedPage($setting, 'readSetting', self::BACK_TO);
         }

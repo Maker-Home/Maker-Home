@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Http\Response;
 
 /**
@@ -21,12 +22,14 @@ final readonly class ShowSetItemClass
     public const string FORM = 'setItemTaxClass';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  TaxForms  $forms  The table and the page.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private TaxForms $forms,
         private AdminAnswers $pages,
     ) {}
@@ -38,7 +41,8 @@ final readonly class ShowSetItemClass
      */
     public function __invoke(string $itemId): Response
     {
-        $item = $this->api->readItem($itemId);
+        $this->access->token();
+        $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
             return $this->pages->refusedPage($item, 'readItem', 'Tax class');
         }

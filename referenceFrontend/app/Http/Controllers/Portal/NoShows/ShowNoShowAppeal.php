@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\NoShows;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\NoShowAppealSubjects;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
@@ -27,6 +28,7 @@ use Illuminate\Http\Response;
 final readonly class ShowNoShowAppeal
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  NoShowAppealSubjects  $subjects  The registration and its class's day.
      * @param  PortalAnswers  $answers  The page when the registration cannot be read.
@@ -36,6 +38,7 @@ final readonly class ShowNoShowAppeal
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ApiClient $api,
         private NoShowAppealSubjects $subjects,
         private PortalAnswers $answers,
@@ -53,6 +56,7 @@ final readonly class ShowNoShowAppeal
      */
     public function __invoke(Request $request, string $eventRegistrationId): Response
     {
+        $this->access->token();
         $subject = $this->subjects->read($this->api, $this->api, $eventRegistrationId);
         if ($subject instanceof Refusal) {
             return $this->answers->refusedPage($subject, 'readEventRegistration', NoShowAppealForm::TITLE);

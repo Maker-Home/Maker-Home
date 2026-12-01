@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\PersonRequirement;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
@@ -59,7 +60,8 @@ final readonly class ShowGrantCertification
     private const int CERTIFICATIONS_READ = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The certifications' refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
@@ -67,7 +69,8 @@ final readonly class ShowGrantCertification
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
@@ -83,11 +86,14 @@ final readonly class ShowGrantCertification
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $askedPerson = $this->pool->readPerson($personId);
+        $askedCertifications = $this->pool->listCertifications(limit: self::CERTIFICATIONS_READ);
+        $person = $askedPerson->answer();
         if ($person instanceof Refusal && $person->error->code !== RefusalCode::PermissionMissing->value) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $certifications = $this->api->listCertifications(limit: self::CERTIFICATIONS_READ);
+        $certifications = $askedCertifications->answer();
         $warning = $this->warning($request, $personId);
         if ($warning['anywayFor'] !== null && ! $warning['overrideRefused']) {
             GrantCertification::offer($this->session, $personId, $warning['anywayFor']);
@@ -129,7 +135,7 @@ final readonly class ShowGrantCertification
         if ($code !== RefusalCode::RequirementsNotMet && ! $overrideRefused && ! $unsure) {
             return $none;
         }
-        $requirements = $this->api->listPersonRequirements($personId, $certificationId);
+        $requirements = $this->pool->listPersonRequirements($personId, $certificationId)->answer();
         $missing = null;
         if ($requirements instanceof Refusal) {
             $this->refusals->forPerson($requirements, 'listPersonRequirements');

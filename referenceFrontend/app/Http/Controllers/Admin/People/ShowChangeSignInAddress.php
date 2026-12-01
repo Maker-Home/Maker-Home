@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -28,14 +28,14 @@ final readonly class ShowChangeSignInAddress
     public const string FORM = 'signInAddress';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  CurrentPerson  $access  What the admin may do, which says whether the form points to the Sign-ins and tokens card.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
         private CurrentPerson $access,
@@ -50,7 +50,8 @@ final readonly class ShowChangeSignInAddress
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Change email');
         }

@@ -78,6 +78,7 @@ final readonly class ShowProfileField
         if ($opened !== null) {
             return $opened;
         }
+        $this->person->token();
         $field = $this->fields->find($profileFieldKey);
         if ($field instanceof Refusal) {
             return $this->pages->refusedPage($field, 'listProfileFields', ListProfileFields::TITLE);

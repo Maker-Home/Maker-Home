@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PaymentsChargeList;
@@ -30,11 +29,9 @@ final readonly class StuckChargeList implements NeighborsRead
     public const string OPERATION = 'listCharges';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a charge's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -57,7 +54,7 @@ final readonly class StuckChargeList implements NeighborsRead
      */
     public function page(ListQuery $query): PaymentsChargeList|Refusal
     {
-        return $this->api->listCharges(stuck: true, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listCharges(stuck: true, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

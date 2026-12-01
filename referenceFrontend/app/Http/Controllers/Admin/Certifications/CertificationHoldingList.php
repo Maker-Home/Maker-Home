@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHoldingList as Holdings;
 use App\ApiClient\CertificationState;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Support\Admin\CertificationWords;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -38,10 +39,10 @@ final readonly class CertificationHoldingList
     public const string REPORT = 'certificationHoldingList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -73,7 +74,18 @@ final readonly class CertificationHoldingList
      */
     public function page(ListQuery $query): Holdings|Refusal
     {
-        return $this->api->listCertificationHoldings(
+        return $this->ask($query)->answer();
+    }
+
+    /**
+     * A page of the list, added to the request's pool, as {@see page()} reads it.
+     *
+     * @param  ListQuery  $query  The list's query, the certification and its page included.
+     * @return PendingCall<Holdings>
+     */
+    public function ask(ListQuery $query): PendingCall
+    {
+        return $this->pool->listCertificationHoldings(
             certificationId: $query->get(self::PARAMETER),
             state: CertificationState::tryFrom($query->get('state') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),

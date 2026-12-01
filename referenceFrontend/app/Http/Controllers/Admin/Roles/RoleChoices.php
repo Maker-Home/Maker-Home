@@ -4,28 +4,52 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\RoleList;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The roles the list of who has which role is filtered by (docs/design.md ADM-1, listRoles): the API's,
  * asked only of a person who may list roles, up to the largest page it gives.
  */
-final readonly class RoleChoices implements RecordChoices
+#[Scoped]
+final class RoleChoices implements RecordChoices
 {
     /** The most roles offered: the largest page the API gives. */
     private const int ROLES = 200;
 
+    /** Whether the read has been asked in this request. */
+    private bool $askedOnce = false;
+
+    /** @var ?PendingCall<RoleList> The read asked; null until it is, or where the person may not make it. */
+    private ?PendingCall $asked = null;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
-        private ApiClient $api,
-        private CurrentPerson $access,
+        private readonly ApiPool $pool,
+        private readonly CurrentPerson $access,
     ) {}
+
+    /**
+     * Ask for the read the choices are made of, in the request's pool, once, where the person may make it.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if ($this->askedOnce) {
+            return;
+        }
+        $this->askedOnce = true;
+        if ($this->access->mayCall('listRoles')) {
+            $this->asked = $this->pool->listRoles(limit: self::ROLES);
+        }
+    }
 
     /**
      * The roles, each name by its id.
@@ -35,10 +59,8 @@ final readonly class RoleChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        if (! $this->access->mayCall('listRoles')) {
-            return null;
-        }
-        $roles = $this->api->listRoles(limit: self::ROLES);
+        $this->ask();
+        $roles = $this->asked?->answer();
         if (! $roles instanceof RoleList) {
             return null;
         }

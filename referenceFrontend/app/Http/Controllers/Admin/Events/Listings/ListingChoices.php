@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events\Listings;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ChangeEventRequestListingChoices;
@@ -51,12 +50,12 @@ final readonly class ListingChoices
     private const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the person may read the places.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the places fit to show.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
     ) {}
@@ -66,10 +65,11 @@ final readonly class ListingChoices
      *
      * @param  ?CalendarEvent  $from  The event it starts from, as readEvent answered it; null for none.
      * @param  bool  $classOnly  Whether the form makes a class alone, its course known as it is drawn.
+     * @param  ?PendingCall<EventPublisherList>  $asked  The places, asked ({@see askForNew()}); null to read them here.
      */
-    public function forNew(?CalendarEvent $from, bool $classOnly): ListingFieldset
+    public function forNew(?CalendarEvent $from, bool $classOnly, ?PendingCall $asked = null): ListingFieldset
     {
-        $places = $this->places();
+        $places = $this->places($asked);
         if (! $places instanceof ListingFieldset) {
             $types = $classOnly ? [self::CLASS_TYPE] : [self::GENERAL_TYPE, self::CLASS_TYPE];
             $fromType = $from === null ? null : self::typeOf($from);
@@ -96,7 +96,7 @@ final readonly class ListingChoices
      */
     public function forChange(CalendarEvent $event): ListingFieldset
     {
-        return $this->forChangeAnswered($event, $this->readsForChange($event) ? $this->api->listEventPublishers(limit: self::MOST) : null);
+        return $this->forChangeAnswered($event, $this->readsForChange($event) ? $this->pool->listEventPublishers(limit: self::MOST)->answer() : null);
     }
 
     /**
@@ -126,7 +126,7 @@ final readonly class ListingChoices
         if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->id) {
             return new ListingFieldset(true, firstOfRunId: $event->firstOfRunId);
         }
-        $places = $this->placesOf($answered ?? $this->api->listEventPublishers(limit: self::MOST));
+        $places = $this->placesOf($answered ?? $this->pool->listEventPublishers(limit: self::MOST)->answer());
         if ($places instanceof ListingFieldset) {
             return $places;
         }
@@ -188,15 +188,27 @@ final readonly class ListingChoices
     /**
      * The places, by name, or what the fieldset says in their place.
      *
+     * @param  ?PendingCall<EventPublisherList>  $asked  The places, asked ({@see askForNew()}); null to read them here.
      * @return list<EventPublisher>|ListingFieldset
      */
-    private function places(): array|ListingFieldset
+    private function places(?PendingCall $asked = null): array|ListingFieldset
     {
         if (! $this->person->mayCall('listEventPublishers')) {
             return new ListingFieldset(false);
         }
 
-        return $this->placesOf($this->api->listEventPublishers(limit: self::MOST));
+        return $this->placesOf(($asked ?? $this->pool->listEventPublishers(limit: self::MOST))->answer());
+    }
+
+    /**
+     * The places a new event may be listed at, added to the request's pool, as {@see forNew()} reads them;
+     * null where the person may not list them.
+     *
+     * @return ?PendingCall<EventPublisherList>
+     */
+    public function askForNew(): ?PendingCall
+    {
+        return $this->person->mayCall('listEventPublishers') ? $this->pool->listEventPublishers(limit: self::MOST) : null;
     }
 
     /**

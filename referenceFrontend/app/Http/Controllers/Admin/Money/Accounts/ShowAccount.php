@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase;
@@ -45,7 +45,7 @@ final readonly class ShowAccount
     public const string HEAD = 'accountHead accountSummary';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A refused list of orders, as the page shows it.
      * @param  AdminAnswers  $pages  The page when the API refuses.
@@ -53,7 +53,7 @@ final readonly class ShowAccount
      * @param  UrlGenerator  $urls  The person's page, for Back, and the account's own address, for the rows.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private AdminAnswers $pages,
@@ -69,25 +69,32 @@ final readonly class ShowAccount
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Account');
         }
-        $account = $this->api->readAccount($personId);
+        // The person's account is read once the person is given.
+        $account = $this->pool->readAccount($personId)->answer();
         if ($account instanceof Refusal) {
             return $this->pages->refusedPage($account, 'readAccount', 'Account');
         }
         $relationships = Relationships::toPerson($person, $this->access);
         $cursor = FormInput::query($request, 'cursor');
+        $casesCursor = FormInput::query($request, 'casesCursor');
+        // Once the person is given, the lists their relationship to the caller opens, together.
+        $askedOrders = $this->access->mayCallAs('listPersonCreditPayoutOrders', $relationships)
+            ? $this->pool->listPersonCreditPayoutOrders($personId, $cursor, returnTotalSize: true) : null;
+        $askedCases = $this->access->mayCallAs('listPersonRecoveryCases', $relationships)
+            ? $this->pool->listPersonRecoveryCases($personId, $casesCursor, returnTotalSize: true) : null;
         $orders = null;
-        if ($this->access->mayCallAs('listPersonCreditPayoutOrders', $relationships)) {
-            $read = $this->api->listPersonCreditPayoutOrders($personId, $cursor, returnTotalSize: true);
+        if ($askedOrders !== null) {
+            $read = $askedOrders->answer();
             $orders = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonCreditPayoutOrders') : $read;
         }
-        $casesCursor = FormInput::query($request, 'casesCursor');
         $cases = null;
-        if ($this->access->mayCallAs('listPersonRecoveryCases', $relationships)) {
-            $read = $this->api->listPersonRecoveryCases($personId, $casesCursor, returnTotalSize: true);
+        if ($askedCases !== null) {
+            $read = $askedCases->answer();
             $cases = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonRecoveryCases') : $read;
         }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BillerSwitchList as BillerSwitches;
 use App\ApiClient\BillerSwitchSort;
 use App\ApiClient\MembershipBiller;
@@ -34,10 +34,10 @@ final readonly class BillerSwitchList
     public const array READY = ['yes' => 'Ready', 'no' => 'Not ready'];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -73,13 +73,13 @@ final readonly class BillerSwitchList
      */
     public function page(ListQuery $query): BillerSwitches|Refusal
     {
-        return $this->api->listBillerSwitches(
+        return $this->pool->listBillerSwitches(
             billedBy: MembershipBiller::tryFrom($query->get('billedBy') ?? ''),
             ready: $query->bool('ready'),
             sourceRenewal: SourceRenewal::tryFrom($query->get('sourceRenewal') ?? ''),
             sort: BillerSwitchSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

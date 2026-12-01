@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\AccessRecordList;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\CurrentPerson;
@@ -43,33 +44,47 @@ final readonly class EventAccessLog
     public const string OPERATION = 'listEventAccessRecords';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the admin may read the log.
      * @param  RefusalsForPeople  $refusals  A refused log as the card shows it.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private Reauthentications $reauthentications,
     ) {}
 
     /**
+     * The page of the log, added to the request's pool, as {@see of()} reads it; null where the admin may
+     * not read it.
+     *
+     * @param  string  $eventId  The event.
+     * @param  Request  $request  The page's request, with the log's cursor.
+     * @return ?PendingCall<AccessRecordList>
+     */
+    public function ask(string $eventId, Request $request): ?PendingCall
+    {
+        return $this->person->mayCall(self::OPERATION) ? $this->pool->listEventAccessRecords($eventId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true) : null;
+    }
+
+    /**
      * The log for the card, or the way to the dialog where the page asked for it.
      *
      * @param  string  $eventId  The event.
      * @param  Request  $request  The page's request, with the log's cursor and {@see SHOW}.
+     * @param  ?PendingCall<AccessRecordList>  $asked  The page, asked ({@see ask()}); null to read it here.
      * @return RedirectResponse|array{shown: bool, list: ?AccessRecordList, refused: ?ShownRefusal, confirmFirst: bool} `shown` is false
      *                                                                                                                  where the card is drawn disabled; `confirmFirst` where the server asks a reauthentication
      *                                                                                                                  before it gives the log.
      */
-    public function of(string $eventId, Request $request): RedirectResponse|array
+    public function of(string $eventId, Request $request, ?PendingCall $asked = null): RedirectResponse|array
     {
         if (! $this->person->mayCall(self::OPERATION)) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
-        $list = $this->api->listEventAccessRecords($eventId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true);
+        $list = $asked !== null ? $asked->answer() : $this->pool->listEventAccessRecords($eventId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true)->answer();
         if (! $list instanceof Refusal) {
             return ['shown' => true, 'list' => $list, 'refused' => null, 'confirmFirst' => false];
         }

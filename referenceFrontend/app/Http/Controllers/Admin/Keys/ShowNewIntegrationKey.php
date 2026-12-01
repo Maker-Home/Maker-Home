@@ -68,6 +68,13 @@ final readonly class ShowNewIntegrationKey
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
+        // The catalogue and what the person's roles give, together with the organization.
+        $this->catalogue->askAll();
+        $me = $this->access->id();
+        if ($me !== null) {
+            $this->catalogue->askHeld($me);
+        }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
             return $this->answers->refusedPage($grid, 'listPermissions', 'New API key');
@@ -75,7 +82,6 @@ final readonly class ShowNewIntegrationKey
 
         $mark = $grid->permission(PermissionKey::SystemSignInPass->value);
         $clients = $mark === null ? [] : $this->clients->all();
-        $me = $this->access->id();
         $given = $me === null ? [] : $this->catalogue->givenByRoles($me);
         $closed = [];
         if ($mark !== null && ($clients instanceof Refusal || $clients === [])) {

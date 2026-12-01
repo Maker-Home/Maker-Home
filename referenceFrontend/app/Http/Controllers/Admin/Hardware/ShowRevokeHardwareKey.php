@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hardware;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -21,12 +22,14 @@ use Illuminate\Http\Response;
 final readonly class ShowRevokeHardwareKey
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $views,
     ) {}
@@ -40,7 +43,8 @@ final readonly class ShowRevokeHardwareKey
      */
     public function __invoke(Request $request, string $hardwareId, string $integrationKeyId): Response
     {
-        $key = $this->api->readIntegrationKey($integrationKeyId);
+        $this->access->token();
+        $key = $this->pool->readIntegrationKey($integrationKeyId)->answer();
         if ($key instanceof Refusal) {
             return $this->answers->refusedPage($key, 'readIntegrationKey', 'Revoke the key');
         }

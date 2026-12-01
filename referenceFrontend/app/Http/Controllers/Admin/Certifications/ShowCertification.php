@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Refusal;
@@ -76,7 +75,6 @@ final readonly class ShowCertification
     private const int MOST_COURSE_SYNCS = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the certification's neighbors.
      * @param  CertificationScreen  $screen  What the form opens and offers.
      * @param  CurrentPerson  $access  What the person may do.
@@ -93,7 +91,6 @@ final readonly class ShowCertification
      * @param  IdempotencyKeys  $keys  The key the save of what it carries sends.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
         private CertificationScreen $screen,
         private CurrentPerson $access,
@@ -123,6 +120,9 @@ final readonly class ShowCertification
         $list = $this->lists->named(CertificationHoldingList::ROUTE, CertificationHoldingList::OPERATION);
         $query = null;
         $bar = null;
+        // Who is calling, alone; then the certification, its holders and what their bar reads, together with the organization.
+        $this->access->token();
+        $askedCertification = $this->pool->readCertification($certificationId);
         if ($this->access->mayCall('listCertificationHoldings')) {
             $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, [CertificationHoldingList::PARAMETER => $certificationId]));
             $view = FormInput::query($request, ListDeclaration::VIEW);
@@ -131,31 +131,27 @@ final readonly class ShowCertification
             if ($mended !== null) {
                 return new RedirectResponse(self::withList($mended, $fromList), 303);
             }
+            $this->bars->ask($list, $query);
             $bar = $this->bars->bar($list, $query, $view, $fromList);
             if ($bar->openView !== $view) {
                 return new RedirectResponse(self::withList($this->bars->address($list, $query, null), $fromList), 303);
             }
         }
-        $certification = $this->api->readCertification($certificationId);
+        $certification = $askedCertification->answer();
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', 'Certification');
         }
-        // The neighbors are read once the certification is given.
+        // Once the certification is given, together: its holders, the neighbors, its course's channels and what its fields offer.
+        $askedHolders = $query === null ? null : $this->holdings->ask($query);
         $steps = $this->stepping->ask($request, CertificationList::ROUTE, CertificationList::OPERATION, $certificationId, 'admin.certifications.show', 'certificationId');
-        if ($steps !== null) {
-            $this->pool->send();
-        }
-        $holders = null;
-        if ($query !== null) {
-            $listed = $this->holdings->page($query);
-            $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
-        }
-        $courseChannels = [];
-        if ($certification->course !== null && $this->access->mayCall('listDirectorySyncs')) {
-            $syncs = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_SYNCS);
-            $courseChannels = $syncs instanceof Refusal ? [] : array_map(DirectorySyncWords::channel(...), $syncs->items);
-        }
+        $askedSyncs = $certification->course !== null && $this->access->mayCall('listDirectorySyncs')
+            ? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_SYNCS) : null;
         $drawn = $this->screen->drawn($certification, $request);
+        $this->pool->send();
+        $listed = $askedHolders?->answer();
+        $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
+        $syncs = $askedSyncs?->answer();
+        $courseChannels = $syncs === null || $syncs instanceof Refusal ? [] : array_map(DirectorySyncWords::channel(...), $syncs->items);
         $deleted = $certification->retiredAt !== null;
 
         return new Response($this->views->make('admin.certifications.show', [

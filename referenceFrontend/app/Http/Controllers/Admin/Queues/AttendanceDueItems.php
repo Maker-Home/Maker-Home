@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\CalendarMeeting;
@@ -26,12 +26,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 final readonly class AttendanceDueItems
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the admin may open the attendance page.
      * @param  UrlGenerator  $urls  The attendance page.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private UrlGenerator $urls,
     ) {}
@@ -49,7 +49,7 @@ final readonly class AttendanceDueItems
             if ($item->record->type !== QueueRecordType::Event || $item->queueKey !== QueueKey::AttendanceDue) {
                 continue;
             }
-            $event = $this->api->readEvent($item->record->id);
+            $event = $this->pool->readEvent($item->record->id)->answer();
             $shown[$item->id] = [
                 'line' => $event instanceof CalendarEvent ? self::line($event) : null,
                 'link' => $this->access->mayCall('readEventNeighbors')

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PaymentFailureReason;
 use App\ApiClient\PaymentsCharge;
 use App\ApiClient\PaymentsChargeState;
@@ -33,12 +33,12 @@ final readonly class ChargeWait
     public const string SESSION = 'events.charges';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Pause  $pause  The pause between two reads.
      * @param  Session  $session  The browser's session, for the charge still being settled.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Pause $pause,
         private Session $session,
     ) {}
@@ -66,7 +66,7 @@ final readonly class ChargeWait
      */
     public function check(string $chargeId): ChargeOutcome
     {
-        $read = $this->api->readCharge($chargeId);
+        $read = $this->pool->readCharge($chargeId)->answer();
         if ($read instanceof Refusal) {
             return in_array($read->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true) ? ChargeOutcome::gone() : ChargeOutcome::waitingOn($chargeId);
         }

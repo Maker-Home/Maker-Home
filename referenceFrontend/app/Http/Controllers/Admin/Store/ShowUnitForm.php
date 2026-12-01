@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -19,14 +20,16 @@ use Illuminate\Http\Response;
 final readonly class ShowUnitForm
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $access  Who is calling, read first.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -36,7 +39,8 @@ final readonly class ShowUnitForm
      */
     public function add(string $itemId): Response
     {
-        $item = $this->api->readItem($itemId);
+        $this->access->token();
+        $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
             return $this->pages->refusedPage($item, 'readItem', 'Add a unit');
         }

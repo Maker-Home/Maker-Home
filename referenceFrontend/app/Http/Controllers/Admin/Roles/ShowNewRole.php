@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleNeedChoices;
 use App\Support\Admin\Roles\RoleForm;
@@ -20,12 +21,14 @@ use Illuminate\Http\Response;
 final readonly class ShowNewRole
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the roles that hold each.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  RoleNeedChoices  $needs  The certifications it may need.
      */
     public function __construct(
+        private CurrentPerson $access,
         private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
         private Factory $views,
@@ -37,6 +40,9 @@ final readonly class ShowNewRole
      */
     public function __invoke(): Response
     {
+        $this->access->token();
+        $this->catalogue->askAll();
+        $this->catalogue->askRoles();
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
             return $this->answers->refusedPage($grid, 'listPermissions', 'New role');

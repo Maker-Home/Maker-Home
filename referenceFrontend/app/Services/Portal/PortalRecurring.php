@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Portal;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PendingCall;
 use App\ApiClient\RecurringItem;
+use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
+use App\Contracts\PooledReader;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
@@ -20,7 +23,7 @@ use App\Support\Portal\StoreWords;
  * controller asks for it as its page opens. One instance serves one request, so the list is asked for once
  * in a request and never kept past it.
  */
-final class PortalRecurring
+final class PortalRecurring implements PooledReader
 {
     /** How many of the person's recurring items are read: one page, more than are kept. */
     public const int LIST_LIMIT = 50;
@@ -34,16 +37,32 @@ final class PortalRecurring
     /** The refusal, once read, where the API refused the list or who is calling. */
     private ?ShownRefusal $refused = null;
 
+    /** @var ?PendingCall<RecurringItemList> The list, asked in the request's pool; null until it is, or for nobody signed in. */
+    private ?PendingCall $asked = null;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose recurring items these are.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      */
     public function __construct(
-        private readonly ApiClient $api,
+        private readonly ApiPool $pool,
         private readonly PortalPerson $person,
         private readonly RefusalsForPeople $refusals,
     ) {}
+
+    /**
+     * Ask for the list in the request's pool, once, for a person signed in, so the page sends it with its
+     * other reads.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        $token = $this->person->token();
+        if ($this->asked === null && $token instanceof CurrentToken) {
+            $this->asked = $this->pool->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT);
+        }
+    }
 
     /**
      * The person's recurring items not ended, in the order the API lists them.
@@ -82,7 +101,8 @@ final class PortalRecurring
 
             return;
         }
-        $listed = $this->api->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT);
+        $this->ask();
+        $listed = $this->asked?->answer() ?? $this->pool->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT)->answer();
         if ($listed instanceof Refusal) {
             $this->refused = $this->refusals->forPerson($listed, 'listPersonRecurringItems');
 

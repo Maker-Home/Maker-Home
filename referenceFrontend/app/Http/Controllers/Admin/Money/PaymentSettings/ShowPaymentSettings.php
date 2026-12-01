@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\PaymentSettings;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -36,13 +36,13 @@ final readonly class ShowPaymentSettings
     public const string NO_PERMISSION = 'You need the permission to change settings.';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
@@ -53,7 +53,8 @@ final readonly class ShowPaymentSettings
      */
     public function __invoke(): Response
     {
-        $settings = $this->api->readPaymentSettings();
+        $this->access->token();
+        $settings = $this->pool->readPaymentSettings()->answer();
         if ($settings instanceof Refusal) {
             return $this->pages->refusedPage($settings, 'readPaymentSettings', self::TITLE);
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarMissing;
@@ -146,6 +147,7 @@ final readonly class MemberSides
     private const string PAID = 'paid';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in: their id and record.
      * @param  RefusalsForPeople  $refusals  A refusal as the side shows it.
@@ -162,6 +164,7 @@ final readonly class MemberSides
      * @param  CheckoutStarts  $starts  The ways to pay another card or a seat offered is paid through.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
@@ -480,7 +483,7 @@ final readonly class MemberSides
         if ($kept === null) {
             return null;
         }
-        $purchase = $this->api->readPurchase($kept['purchaseId'], $kept['secret']);
+        $purchase = $this->pool->readPurchase($kept['purchaseId'], $kept['secret'])->answer();
         if ($purchase instanceof Refusal) {
             $this->held->forget($eventId);
 
@@ -649,7 +652,7 @@ final readonly class MemberSides
         if (! $token instanceof CurrentToken) {
             return new ShownRefusal(RefusalCode::Unexpected->value, MemberSide::UNKNOWN_WORDS);
         }
-        $methods = $this->api->listPersonPaymentMethods($token->person->id);
+        $methods = $this->pool->listPersonPaymentMethods($token->person->id)->answer();
         if ($methods instanceof Refusal) {
             return $this->refusals->forPerson($methods, 'listPersonPaymentMethods');
         }

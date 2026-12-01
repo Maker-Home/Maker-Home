@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PersonPermission;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleLimitChoices;
 use App\Support\Admin\Roles\HoldingLimitWords;
@@ -42,14 +43,16 @@ final readonly class ShowPersonRoles
     public const string HELD = 'rolesHeld mayList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  What the person holds, and the grid it is drawn in.
      * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $views,
         private PermissionCatalogue $catalogue,
@@ -64,14 +67,18 @@ final readonly class ShowPersonRoles
      */
     public function __invoke(Request $request, string $personId): Response
     {
+        $this->access->token();
         try {
-            $person = $this->api->readPerson($personId);
+            $person = $this->pool->readPerson($personId)->answer();
         } catch (UnexpectedAnswer $failure) {
             $person = UnreadableAnswer::of($failure);
         }
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', 'A person\'s roles');
         }
+        // Once the person is given: what they hold and the catalogue, together.
+        $this->catalogue->askHeld($personId);
+        $this->catalogue->askAll();
         $permissions = $this->catalogue->held($personId);
         if ($permissions instanceof Refusal) {
             return $this->answers->refusedPage($permissions, 'listPersonPermissions', 'A person\'s roles');

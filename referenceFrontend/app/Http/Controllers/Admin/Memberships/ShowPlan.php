@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
@@ -54,7 +54,7 @@ final readonly class ShowPlan
     public const string BACK_TO = 'Plans';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together, for the plan's neighbors.
      * @param  PlanScreen  $screen  Which groups of the form are open to the person.
      * @param  AdminAnswers  $pages  The page for a refusal.
@@ -63,7 +63,7 @@ final readonly class ShowPlan
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
         private ApiPool $pool,
         private PlanScreen $screen,
         private AdminAnswers $pages,
@@ -80,7 +80,8 @@ final readonly class ShowPlan
      */
     public function __invoke(Request $request, string $planId): Response
     {
-        $plan = $this->api->readPlan($planId);
+        $this->access->token();
+        $plan = $this->pool->readPlan($planId)->answer();
         if ($plan instanceof Refusal) {
             return $this->pages->refusedPage($plan, 'readPlan', 'Plan');
         }

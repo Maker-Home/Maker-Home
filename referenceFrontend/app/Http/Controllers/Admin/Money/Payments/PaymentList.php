@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerPaymentList;
 use App\ApiClient\ListNeighbors;
@@ -39,11 +38,9 @@ final readonly class PaymentList implements NeighborsRead
     public const string PAYER = 'personId';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a payment's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -70,11 +67,11 @@ final readonly class PaymentList implements NeighborsRead
      */
     public function page(ListQuery $query): LedgerPaymentList|Refusal
     {
-        return $this->api->listPayments(
+        return $this->pool->listPayments(
             personId: $query->get(self::PAYER),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

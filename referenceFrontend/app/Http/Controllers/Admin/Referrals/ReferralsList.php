@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Referrals;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ReferralList;
 use App\ApiClient\ReferralStatus;
 use App\ApiClient\Refusal;
@@ -38,10 +38,10 @@ final readonly class ReferralsList
     public const string REFERRED = 'referredId';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -72,12 +72,12 @@ final readonly class ReferralsList
      */
     public function page(ListQuery $query): ReferralList|Refusal
     {
-        return $this->api->listReferrals(
+        return $this->pool->listReferrals(
             referrerId: $query->get(self::REFERRER),
             referredId: $query->get(self::REFERRED),
             status: $query->get(self::STATUS),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

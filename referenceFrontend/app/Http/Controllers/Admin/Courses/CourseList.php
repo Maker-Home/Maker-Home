@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CourseList as Courses;
 use App\ApiClient\CourseSort;
@@ -44,11 +43,9 @@ final readonly class CourseList implements NeighborsRead
     public const string REPORT = 'courseList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -88,7 +85,7 @@ final readonly class CourseList implements NeighborsRead
      */
     public function page(ListQuery $query): Courses|Refusal
     {
-        return $this->api->listCourses(
+        return $this->pool->listCourses(
             search: $query->get('search'),
             scheduled: $query->bool('scheduled'),
             needsTeacher: $query->bool('needsTeacher'),
@@ -98,7 +95,7 @@ final readonly class CourseList implements NeighborsRead
             sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

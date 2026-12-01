@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\GivenRoleList;
 use App\ApiClient\GivenRoleStatus;
 use App\ApiClient\IntegrationKeyList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -98,7 +100,7 @@ final readonly class ListGivenRoles
     private const array CARD_CURSORS = [self::READING_KEYS_CURSOR, self::OUTLIVING_KEYS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the signed-in person may do, which offers the shell card.
      * @param  RefusalsForPeople  $refusals  A refusal in one card, as the card shows it.
@@ -109,7 +111,7 @@ final readonly class ListGivenRoles
      * @param  ListBars  $bars  The list's bar.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
@@ -137,7 +139,9 @@ final readonly class ListGivenRoles
 
             return new RedirectResponse($cards === [] ? $mended : $mended.(str_contains($mended, '?') ? '&' : '?').http_build_query($cards), 303);
         }
-        $bar = $this->bars->bar($list, $query);
+        // Who is calling, alone; then the holdings and what their bar reads, together with the organization.
+        $this->person->token();
+        $this->bars->ask($list, $query);
         try {
             $holdings = $this->list->page($query);
         } catch (UnexpectedAnswer $failure) {
@@ -147,9 +151,17 @@ final readonly class ListGivenRoles
             return $this->answers->refusedPage($holdings, 'listGivenRoles', 'Who has which role');
         }
 
-        $stopped = $this->stopped(FormInput::query($request, self::STOPPED_CURSOR));
-        $shell = $this->person->mayCall('readSetting') ? $this->shellAccess() : null;
+        // Once the holdings are given, every card's read, together.
+        $askedStopped = $this->pool->listGivenRoles(status: GivenRoleStatus::Stopped, cursor: FormInput::query($request, self::STOPPED_CURSOR), limit: self::STOPPED_PAGE, returnTotalSize: true);
+        $askedShell = $this->person->mayCall('readSetting') ? $this->pool->readSetting(ShellAccess::SETTING) : null;
         $mayReadKeys = $this->person->mayCall('listIntegrationKeys');
+        $askedReadingKeys = $mayReadKeys ? $this->askKeys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null;
+        $askedOutlivingKeys = $mayReadKeys ? $this->askKeys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null;
+        $askedCertificationHoldings = $this->person->mayCall('listCertificationHoldings')
+            ? $this->pool->listCertificationHoldings(carriesPermissions: true, cursor: FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR), limit: self::CERTIFICATION_HOLDINGS_PAGE, returnTotalSize: true) : null;
+        $bar = $this->bars->bar($list, $query);
+        $stopped = $this->stopped($askedStopped);
+        $shell = $askedShell === null ? null : $this->shellAccess($askedShell);
 
         return new Response($this->views->make('admin.roles.holdings', [
             'holdings' => $holdings,
@@ -158,11 +170,10 @@ final readonly class ListGivenRoles
             'stopped' => $stopped,
             'limits' => $this->limits->forHoldings([...$holdings->items, ...($stopped instanceof GivenRoleList ? $stopped->items : [])]),
             'shell' => $shell,
-            'readingKeys' => $mayReadKeys ? $this->keys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null,
-            'outlivingKeys' => $mayReadKeys ? $this->keys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null,
+            'readingKeys' => $askedReadingKeys === null ? null : $this->keys($askedReadingKeys),
+            'outlivingKeys' => $askedOutlivingKeys === null ? null : $this->keys($askedOutlivingKeys),
             'mayChangeShell' => $this->person->mayCall('changeSetting'),
-            'certificationHoldings' => $this->person->mayCall('listCertificationHoldings')
-                ? $this->certificationHoldings(FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR)) : null,
+            'certificationHoldings' => $askedCertificationHoldings === null ? null : $this->certificationHoldings($askedCertificationHoldings),
         ])->render());
     }
 
@@ -170,12 +181,12 @@ final readonly class ListGivenRoles
      * One page of the holdings the API answers as stopped, since a certification their role needs does
      * not count for their holder, or the refusal of the read.
      *
-     * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     * @param  PendingCall<GivenRoleList>  $asked  The page, asked with the list's own cursor, from the page's query.
      */
-    private function stopped(?string $cursor): GivenRoleList|ShownRefusal
+    private function stopped(PendingCall $asked): GivenRoleList|ShownRefusal
     {
         try {
-            $stopped = $this->api->listGivenRoles(status: GivenRoleStatus::Stopped, cursor: $cursor, limit: self::STOPPED_PAGE, returnTotalSize: true);
+            $stopped = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
             $stopped = UnreadableAnswer::of($failure);
         }
@@ -185,11 +196,13 @@ final readonly class ListGivenRoles
 
     /**
      * Who has a shell, or the refusal of either read it is made from.
+     *
+     * @param  PendingCall<Setting>  $asked  The setting of who has a shell, asked.
      */
-    private function shellAccess(): ShellAccess|ShownRefusal
+    private function shellAccess(PendingCall $asked): ShellAccess|ShownRefusal
     {
         try {
-            $listed = $this->api->readSetting(ShellAccess::SETTING);
+            $listed = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
             $listed = UnreadableAnswer::of($failure);
         }
@@ -200,7 +213,7 @@ final readonly class ListGivenRoles
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
             try {
-                $read = $this->api->listPermissionHolders(PermissionKey::SystemGlobalAdmin->value, $cursor, self::PAGE);
+                $read = $this->pool->listPermissionHolders(PermissionKey::SystemGlobalAdmin->value, $cursor, self::PAGE)->answer();
             } catch (UnexpectedAnswer $failure) {
                 $read = UnreadableAnswer::of($failure);
             }
@@ -235,7 +248,7 @@ final readonly class ListGivenRoles
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
             try {
-                $read = $this->api->listPersonPermissions($personId, $cursor, self::PAGE);
+                $read = $this->pool->listPersonPermissions($personId, $cursor, self::PAGE)->answer();
             } catch (UnexpectedAnswer) {
                 return false;
             }
@@ -263,11 +276,22 @@ final readonly class ListGivenRoles
      * @param  ?bool  $readsPersonalData  True for the keys that read personal data; null for either.
      * @param  ?bool  $outlivesMaker  True for the keys that have outlived their maker; null for either.
      * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     * @return PendingCall<IntegrationKeyList>
      */
-    private function keys(?bool $readsPersonalData, ?bool $outlivesMaker, ?string $cursor): IntegrationKeyList|ShownRefusal
+    private function askKeys(?bool $readsPersonalData, ?bool $outlivesMaker, ?string $cursor): PendingCall
+    {
+        return $this->pool->listIntegrationKeys(revoked: false, readsPersonalData: $readsPersonalData, outlivesMaker: $outlivesMaker, cursor: $cursor, returnTotalSize: true);
+    }
+
+    /**
+     * The page of keys asked, or the refusal of the read.
+     *
+     * @param  PendingCall<IntegrationKeyList>  $asked  The page, asked ({@see askKeys()}).
+     */
+    private function keys(PendingCall $asked): IntegrationKeyList|ShownRefusal
     {
         try {
-            $keys = $this->api->listIntegrationKeys(revoked: false, readsPersonalData: $readsPersonalData, outlivesMaker: $outlivesMaker, cursor: $cursor, returnTotalSize: true);
+            $keys = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
             $keys = UnreadableAnswer::of($failure);
         }
@@ -278,12 +302,12 @@ final readonly class ListGivenRoles
     /**
      * One page of the holdings of certifications that carry permissions, or the refusal of the read.
      *
-     * @param  ?string  $cursor  The list's own cursor, from the page's query.
+     * @param  PendingCall<CertificationHoldingList>  $asked  The page, asked with the list's own cursor, from the page's query.
      */
-    private function certificationHoldings(?string $cursor): CertificationHoldingList|ShownRefusal
+    private function certificationHoldings(PendingCall $asked): CertificationHoldingList|ShownRefusal
     {
         try {
-            $holdings = $this->api->listCertificationHoldings(carriesPermissions: true, cursor: $cursor, limit: self::CERTIFICATION_HOLDINGS_PAGE, returnTotalSize: true);
+            $holdings = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
             $holdings = UnreadableAnswer::of($failure);
         }

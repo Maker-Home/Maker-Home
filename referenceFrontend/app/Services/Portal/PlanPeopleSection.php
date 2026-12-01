@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Portal;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Membership;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Plan;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -22,15 +23,27 @@ use Illuminate\Http\Request;
 final readonly class PlanPeopleSection
 {
     /**
-     * @param  ApiClient  $api  The plan.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The age groups.
      * @param  IdempotencyKeys  $keys  The key of each form.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
     ) {}
+
+    /**
+     * The membership's plan, added to the request's pool, as {@see values()} reads it; null where the
+     * section is not drawn.
+     *
+     * @param  ?Membership  $membership  The membership, as read.
+     * @return ?PendingCall<Plan>
+     */
+    public function ask(?Membership $membership): ?PendingCall
+    {
+        return $membership === null || $membership->people === null ? null : $this->pool->readPlan($membership->plan->id);
+    }
 
     /**
      * The section's values, or null where it is not drawn.
@@ -38,14 +51,15 @@ final readonly class PlanPeopleSection
      * @param  Request  $request  The page's request, for the keys of a form refused.
      * @param  ?Membership  $membership  The membership as read.
      * @param  bool  $own  Whether the payer reads it, or an admin.
+     * @param  ?PendingCall<Plan>  $asked  The membership's plan, asked ({@see ask()}); null to read it here.
      * @return ?array{own: bool, routes: string, covers: int, bands: list<int>, keys: array<string, string>}
      */
-    public function values(Request $request, ?Membership $membership, bool $own): ?array
+    public function values(Request $request, ?Membership $membership, bool $own, ?PendingCall $asked = null): ?array
     {
         if ($membership === null || $membership->people === null) {
             return null;
         }
-        $plan = $this->api->readPlan($membership->plan->id);
+        $plan = ($asked ?? $this->pool->readPlan($membership->plan->id))->answer();
         $keys = ['add' => $this->keys->forForm($request, PlanPeoplePages::FORM)];
         foreach ($membership->people as $person) {
             $keys['person.'.$person->person->id] = $this->keys->forForm($request, PlanPeoplePages::personForm($person->person->id));

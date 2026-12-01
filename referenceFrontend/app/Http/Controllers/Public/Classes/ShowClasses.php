@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Classes;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent as Answer;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventType;
@@ -47,20 +47,20 @@ final readonly class ShowClasses
     public const string LIST = 'publicClasses';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  UrlGenerator  $urls  The frontend's addresses.
-     * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $organization  The organization's name, time zone and whether a check is asked.
      * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      */
     public function __construct(
+        private ApiPool $pool,
         private Factory $views,
         private SignedInSession $session,
         private UrlGenerator $urls,
-        private ApiClient $api,
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
@@ -78,7 +78,7 @@ final readonly class ShowClasses
             return new RedirectResponse($this->urls->route('portal.classes'), 303);
         }
         if (ChallengePages::asked($this->organization->organization())) {
-            ChallengePages::allowFor($request, $this->api->readCheckoutState());
+            ChallengePages::allowFor($request, $this->pool->readCheckoutState()->answer());
         }
         $answers = $this->classes();
 
@@ -127,14 +127,14 @@ final readonly class ShowClasses
         $cursor = null;
         for ($page = 0; $page < CalendarFeed::MOST_PAGES; $page++) {
             try {
-                $answer = $this->api->listEvents(
+                $answer = $this->pool->listEvents(
                     state: 'published',
                     audience: EventAudience::Everyone,
                     type: EventType::ClassValue,
                     coming: true,
                     cursor: $cursor,
                     limit: CalendarFeed::PAGE,
-                );
+                )->answer();
             } catch (UnexpectedAnswer $failure) {
                 $this->log->warning('The classes could not be read', ['reason' => $failure->getMessage()]);
 

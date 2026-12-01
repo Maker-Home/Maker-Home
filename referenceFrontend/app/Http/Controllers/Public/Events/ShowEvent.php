@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EventWalkInCode;
 use App\ApiClient\EventWalkInCodeStatus;
 use App\ApiClient\Person;
@@ -135,7 +135,7 @@ final readonly class ShowEvent
     private const string WALK_IN_TIME = 'g:i A';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
@@ -150,7 +150,7 @@ final readonly class ShowEvent
      * @param  HeldPurchases  $held  The seats this browser holds, a visitor's made with the code among them.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Factory $views,
         private SignedInSession $session,
         private OrganizationTime $organization,
@@ -187,7 +187,7 @@ final readonly class ShowEvent
         if ($code instanceof ShownRefusal) {
             return new Response($this->views->make('public.events.refused', [...$page, 'refusal' => new ShownRefusal($code->code, self::NOT_LOADED)])->render(), AdminAnswers::statusOf($code));
         }
-        $answer = $code->event ?? $this->api->readEvent($eventId);
+        $answer = $code->event ?? $this->pool->readEvent($eventId)->answer();
         if ($answer instanceof Refusal) {
             $shown = $this->refusals->forPerson($answer, 'readEvent');
 
@@ -198,12 +198,17 @@ final readonly class ShowEvent
         }
         $faults = FormFaults::fromSession($this->flashed);
         if (! $answer->whole && $code === null) {
+            if ($signedIn) {
+                // Who is calling, which the members' page draws, before the plans it offers.
+                $this->person->token();
+            }
+
             return new Response($this->views->make('public.events.members', [
                 ...$page,
                 'event' => $answer,
                 'panel' => EventPanel::forMembers($answer, $this->organization->zone()),
                 'forWhom' => $answer->forWhom ?? EventPanel::MEMBERS_ONLY,
-                'join' => JoinSide::of($this->api->listPlans(), $signedIn ? null : $this->organization->organization()?->reasonsToJoin),
+                'join' => JoinSide::of($this->pool->listPlans()->answer(), $signedIn ? null : $this->organization->organization()?->reasonsToJoin),
                 'refusal' => $faults->refusal,
             ])->render());
         }
@@ -218,7 +223,7 @@ final readonly class ShowEvent
         $onRoster = $code !== null && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
         if (! $signedIn && ! $request->headers->has(AnswerModal::HEADER) && $request->attributes->get(ChallengePages::ATTRIBUTE) === null && ChallengePages::asked($this->organization->organization())) {
             // The calendar under the panel opens other events' panels in the dialog, whose check this page draws.
-            ChallengePages::allowFor($request, $this->api->readCheckoutState());
+            ChallengePages::allowFor($request, $this->pool->readCheckoutState()->answer());
         }
         $drawn = new Response($this->views->make('public.events.show', [
             ...$page,
@@ -264,7 +269,7 @@ final readonly class ShowEvent
         if ($kept === null) {
             return null;
         }
-        $code = $this->api->readEventWalkInCode($kept->id, $kept->secret);
+        $code = $this->pool->readEventWalkInCode($kept->id, $kept->secret)->answer();
         if ($code instanceof Refusal) {
             $shown = $this->refusals->forPerson($code, 'readEventWalkInCode');
             if ($shown->knownCode() !== RefusalCode::NotFound) {
@@ -276,7 +281,7 @@ final readonly class ShowEvent
         }
         $level = $code->event !== null ? (PricingLevelChoices::chosenFor($code->event, $request->old(PricingLevelChoices::OF_FIELD), [PricingLevelChoices::SELF])[0] ?? null) : null;
         if ($level !== null) {
-            $atLevel = $this->api->readEventWalkInCode($kept->id, $kept->secret, $level);
+            $atLevel = $this->pool->readEventWalkInCode($kept->id, $kept->secret, $level)->answer();
             $code = $atLevel instanceof Refusal ? $code : $atLevel;
         }
         $visitors = ! $signedIn && in_array($code->status, [EventWalkInCodeStatus::Paying, EventWalkInCodeStatus::Used], true) && $this->held->find($eventId) !== null;

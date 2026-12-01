@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorPaymentList;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -36,10 +36,10 @@ final readonly class PaidList
     public const string PAID_UNTIL = 'paidUntil';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -64,12 +64,12 @@ final readonly class PaidList
      */
     public function page(ListQuery $query): InstructorPaymentList|Refusal
     {
-        return $this->api->listInstructorPayments(
+        return $this->pool->listInstructorPayments(
             personId: $query->get(self::INSTRUCTOR),
             paidFrom: $query->get(self::PAID_FROM),
             paidUntil: $query->get(self::PAID_UNTIL),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

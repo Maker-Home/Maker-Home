@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Profile;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
@@ -66,7 +66,7 @@ final readonly class ShowChild
     public const string CERTIFICATIONS = 'childCertifications';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalAnswers  $answers  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
@@ -76,7 +76,7 @@ final readonly class ShowChild
      * @param  OrganizationTime  $time  The day a certification was revoked, in the organization's time.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -97,13 +97,13 @@ final readonly class ShowChild
         if (! $this->person->isGuardianOf($personId)) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'readPerson', 'Your child');
         }
-        $child = $this->api->readPerson($personId);
+        $child = $this->pool->readPerson($personId)->answer();
         if ($child instanceof Refusal) {
             return $this->answers->refusedPage($child, 'readPerson', 'Your child');
         }
 
-        $agreements = $this->api->listPersonAgreements($personId);
-        $certifications = $this->api->listPersonCertificationHoldings($personId);
+        $agreements = $this->pool->listPersonAgreements($personId)->answer();
+        $certifications = $this->pool->listPersonCertificationHoldings($personId)->answer();
 
         $certified = $certifications instanceof CertificationHoldingList;
         $hasAgreements = ! $agreements instanceof PersonAgreementList || $agreements->items !== [];

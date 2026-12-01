@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Kit\InPlaceSamples;
 use Illuminate\Contracts\Session\Session;
@@ -20,11 +21,13 @@ use Illuminate\Contracts\View\View;
 final readonly class ShowInPlaceGuests
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  InPlaceSamples  $samples  How many guests come.
      * @param  Session  $session  The refusal the last step kept.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private InPlaceSamples $samples,
         private Session $session,
@@ -35,6 +38,8 @@ final readonly class ShowInPlaceGuests
      */
     public function __invoke(): View
     {
+        $this->access->token();
+
         return $this->views->make('kit.inPlaceGuests', [
             'guests' => $this->samples->guests(),
             'most' => InPlaceSamples::MOST_GUESTS,

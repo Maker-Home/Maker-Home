@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ClassSchedulingOptions;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -46,7 +47,8 @@ final readonly class ShowAskToMove
     public const string TITLE_AT_ONCE = 'Move this class';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and whether they may schedule a class.
      * @param  PortalAnswers  $answers  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -56,7 +58,8 @@ final readonly class ShowAskToMove
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private OrganizationTime $organization,
@@ -74,7 +77,8 @@ final readonly class ShowAskToMove
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $event = $this->api->readEvent($eventId);
+        $this->access->token();
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
         }
@@ -124,7 +128,7 @@ final readonly class ShowAskToMove
         if (! $token instanceof CurrentToken || ! $token->schedulesClasses) {
             return null;
         }
-        $options = $this->api->readClassScheduling($token->person->id);
+        $options = $this->pool->readClassScheduling($token->person->id)->answer();
 
         return $options instanceof ClassSchedulingOptions ? $options : null;
     }

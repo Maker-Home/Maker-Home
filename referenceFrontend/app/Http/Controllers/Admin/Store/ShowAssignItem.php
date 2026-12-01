@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Item;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\PreviewItemAssignmentRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -58,6 +60,8 @@ final readonly class ShowAssignItem
     private const int ITEMS_READ = 200;
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The items' refusal, and the preview's, as a person reads it.
@@ -66,6 +70,8 @@ final readonly class ShowAssignItem
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private ApiClient $api,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
@@ -82,11 +88,14 @@ final readonly class ShowAssignItem
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $askedPerson = $this->pool->readPerson($personId);
+        $askedItems = $this->pool->listItems(donation: false, limit: self::ITEMS_READ);
+        $person = $askedPerson->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $items = $this->api->listItems(donation: false, limit: self::ITEMS_READ);
+        $items = $askedItems->answer();
         $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => $item->offered));
         $faults = FormFaults::fromSession($this->session);
         $refusal = $faults->refusalFor(AssignItem::FORM);

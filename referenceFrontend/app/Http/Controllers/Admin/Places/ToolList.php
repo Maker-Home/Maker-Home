@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Places;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -39,11 +38,9 @@ final readonly class ToolList implements NeighborsRead
     public const string REPORT = 'toolList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a tool's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -71,12 +68,12 @@ final readonly class ToolList implements NeighborsRead
      */
     public function page(ListQuery $query): Tools|Refusal
     {
-        return $this->api->listTools(
+        return $this->pool->listTools(
             areaId: $query->get('areaId'),
             inService: $query->bool('inService'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

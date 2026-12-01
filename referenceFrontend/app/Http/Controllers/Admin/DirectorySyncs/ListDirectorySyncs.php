@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\DirectorySyncs;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\MailingLists\MailingListChoices;
 use App\Services\Admin\CurrentPerson;
@@ -31,7 +31,7 @@ final readonly class ListDirectorySyncs
     public const string PART = 'directorySyncsList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  MailingListChoices  $choices  The sets of people, in their words.
      * @param  DirectorySyncTransports  $services  The chat services that sync channels.
      * @param  CurrentPerson  $access  What the person may do.
@@ -39,7 +39,7 @@ final readonly class ListDirectorySyncs
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private MailingListChoices $choices,
         private DirectorySyncTransports $services,
         private CurrentPerson $access,
@@ -54,13 +54,17 @@ final readonly class ListDirectorySyncs
      */
     public function __invoke(Request $request): Response
     {
-        $syncs = $this->api->listDirectorySyncs(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
-        $sets = $this->choices->sets();
+        $this->access->token();
+        $askedSyncs = $this->pool->listDirectorySyncs(cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $askedSets = $this->choices->askSets();
+        $askedServices = $this->services->ask();
+        $syncs = $askedSyncs->answer();
+        $sets = $this->choices->sets($askedSets);
 
         return new Response($this->views->make('admin.directorySyncs.index', [
             'syncs' => $syncs instanceof Refusal ? $this->refusals->forPerson($syncs, 'listDirectorySyncs') : $syncs,
             'sets' => $sets instanceof ShownRefusal ? [] : $sets,
-            'services' => $this->services->orNone(),
+            'services' => $this->services->orNone($askedServices),
             'mayAdd' => $this->access->mayCall('createDirectorySync'),
         ])->render());
     }

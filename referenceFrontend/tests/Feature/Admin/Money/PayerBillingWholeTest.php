@@ -275,8 +275,8 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $payer = '/api/v1/people/'.A::id('payer');
         $this->assertSame([
             'GET /api/v1/tokens/current',
-            'GET '.$payer,
             'GET /api/v1/organization',
+            'GET '.$payer,
             'GET '.$payer.'/recurringItems',
             'GET '.$payer.'/account',
             'GET '.$payer.'/paymentMethods',
@@ -287,7 +287,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
             'GET /api/v1/plans/'.A::id('plan'),
         ], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
         $this->assertSame([
-            ['readPerson', 'readOrganization'],
+            ['readOrganization', 'readPerson'],
             ['listPersonRecurringItems', 'readAccount'],
             ['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments', 'listPersonRecoveryCases', 'readMembership'],
             ['readPlan'],

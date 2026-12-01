@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Membership;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Plan;
 use App\ApiClient\PlanTerm;
@@ -35,7 +35,7 @@ final readonly class ShowChangePlan
     public const string TITLE = 'Change plan';
 
     /**
-     * @param  ApiClient  $api  The API, for the plans.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
      * @param  PortalAnswers  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -43,7 +43,7 @@ final readonly class ShowChangePlan
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -90,7 +90,7 @@ final readonly class ShowChangePlan
         if ($told === null || ! MembershipChoices::mayChangePlan($told)) {
             return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }
-        $plans = $this->api->listPlans();
+        $plans = $this->pool->listPlans()->answer();
         $all = $plans instanceof Refusal ? [] : $plans->items;
         $upgrades = self::upgrades($all, $told->plan->id);
         $offered = array_values(array_filter($all, static fn (Plan $plan): bool => $upgrades[$plan->id]));

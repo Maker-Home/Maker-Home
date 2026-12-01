@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Places\PlaceType;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
 use App\Services\Api\RefusalsForPeople;
@@ -30,14 +31,16 @@ final readonly class ShowAddRequirement
     private const int CERTIFICATIONS_READ = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The certifications' refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private Places $places,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
@@ -51,13 +54,16 @@ final readonly class ShowAddRequirement
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $type = PlaceType::of($request);
+        // The place and the certifications, together with the organization.
+        $askedCertifications = $this->pool->listCertifications(limit: self::CERTIFICATIONS_READ);
         $place = $this->places->read($type, PlaceType::requiredId($request));
         if ($place instanceof Refusal) {
             return $this->pages->refusedPage($place, Places::operation('read', $type), 'Add certification');
         }
         $own = PlaceRequirements::own($place);
-        $certifications = $this->api->listCertifications(limit: self::CERTIFICATIONS_READ);
+        $certifications = $askedCertifications->answer();
 
         return new Response($this->views->make('admin.certifications.requirementForm', [
             'place' => $place,

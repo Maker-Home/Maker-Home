@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Notifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\NotificationList as Notifications;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -27,7 +28,8 @@ use Illuminate\Http\Response;
 final readonly class ShowNotifications
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -35,7 +37,8 @@ final readonly class ShowNotifications
      * @param  ListBars  $bars  The list's address, which each row's link carries.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private UrlGenerator $urls,
@@ -50,9 +53,10 @@ final readonly class ShowNotifications
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(NotificationList::ROUTE, NotificationList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
-        $answer = $this->api->listNotifications($query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        $answer = $this->pool->listNotifications($query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
         if (! $answer instanceof Notifications) {
             return $this->answers->unreadable($answer, 'listNotifications', 'Notifications');
         }

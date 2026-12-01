@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\HookName;
 use App\ApiClient\ListNeighbors;
@@ -42,11 +41,9 @@ final readonly class WebhookDeliveryList implements NeighborsRead
     public const string WEBHOOK = 'webhookSubscriptionId';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a delivery's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -86,13 +83,13 @@ final readonly class WebhookDeliveryList implements NeighborsRead
      */
     public function page(ListQuery $query): Deliveries|Refusal
     {
-        return $this->api->listWebhookDeliveries(
+        return $this->pool->listWebhookDeliveries(
             webhookSubscriptionId: $query->get(self::WEBHOOK),
             state: WebhookDeliveryState::tryFrom($query->get('state') ?? ''),
             hookName: HookName::tryFrom($query->get('hookName') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

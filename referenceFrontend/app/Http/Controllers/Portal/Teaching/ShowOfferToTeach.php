@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
@@ -31,7 +31,7 @@ final readonly class ShowOfferToTeach
     public const string TITLE = 'Offer to teach';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the course or the class cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -39,7 +39,7 @@ final readonly class ShowOfferToTeach
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
@@ -60,13 +60,13 @@ final readonly class ShowOfferToTeach
             throw new NotFoundHttpException;
         }
         if ($courseId !== null) {
-            $course = $this->api->readCourse($courseId);
+            $course = $this->pool->readCourse($courseId)->answer();
             if ($course instanceof Refusal) {
                 return $this->answers->refusedPage($course, 'readCourse', self::TITLE);
             }
             $line = $course->name;
         } else {
-            $event = $this->api->readEvent((string) $eventId);
+            $event = $this->pool->readEvent((string) $eventId)->answer();
             if ($event instanceof Refusal) {
                 return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
             }

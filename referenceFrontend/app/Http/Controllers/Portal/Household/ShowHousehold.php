@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Household;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\Household;
 use App\ApiClient\Membership;
@@ -36,14 +36,14 @@ final readonly class ShowHousehold
     public const string TITLE = 'Family account';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and their own record.
      * @param  PortalAnswers  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -60,7 +60,7 @@ final readonly class ShowHousehold
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $household = $record->household;
-        $account = $household === null ? null : $this->api->readAccount($household->payer->id);
+        $account = $household === null ? null : $this->pool->readAccount($household->payer->id)->answer();
         $adult = $household !== null && $account instanceof BillingAccountSummary;
 
         return new Response($this->views->make('portal.household.show', [

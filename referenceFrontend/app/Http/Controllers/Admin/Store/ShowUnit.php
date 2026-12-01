@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Item;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -60,7 +60,7 @@ final readonly class ShowUnit
     private const string ITEM = 'the item';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form that frees the unit sends.
      * @param  CurrentPerson  $access  Whether the person may change units.
@@ -69,7 +69,7 @@ final readonly class ShowUnit
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
         private CurrentPerson $access,
@@ -90,7 +90,8 @@ final readonly class ShowUnit
         if ($opened !== null) {
             return $opened;
         }
-        $read = $this->api->readItemUnit($itemUnitId);
+        $this->access->token();
+        $read = $this->pool->readItemUnit($itemUnitId)->answer();
         if ($read instanceof Refusal) {
             return $this->pages->refusedPage($read, 'readItemUnit', self::TITLE);
         }
@@ -99,7 +100,7 @@ final readonly class ShowUnit
         // The neighbors are read once the unit is given, and only where its item's units opened it.
         $steps = $this->stepping->steps($request, UnitList::ROUTE, UnitList::OPERATION, $itemUnitId, 'admin.store.unit', 'itemUnitId');
         if ($steps === null) {
-            $item = $read->holding === null ? $this->api->readItem($read->unit->itemId) : null;
+            $item = $read->holding === null ? $this->pool->readItem($read->unit->itemId)->answer() : null;
             $name = $read->holding?->item->name ?? ($item instanceof Item ? $item->name : self::ITEM);
             $steps = OpenedFrom::backAlone($request, $this->urls->route('admin.store.show', ['itemId' => $read->unit->itemId]), $name);
         }

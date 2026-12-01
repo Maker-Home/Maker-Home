@@ -39,7 +39,7 @@ final class ClassFormsTest extends EventsScreenTestCase
             array_column($this->api->callsBesideTheOrganization(), 'path'),
             'The class\'s page reads its course once, and nothing about the event before the event.',
         );
-        $this->assertSame([['readCourse', 'listEventCategories', 'listCourses', 'listEventAreas', 'listEventPublishers', 'readOrganization']], $this->api->sentTogether, 'Once the event is read, what its fields need goes together, in one round.');
+        $this->assertSame([['readOrganization', 'readEvent'], ['readCourse', 'listEventCategories', 'listCourses', 'listEventAreas', 'listEventPublishers', 'listEventCheckInTablets']], $this->api->sentTogether, 'The event with the organization; once the event is read, what its fields and its cards need goes together, in one round.');
     }
 
     public function test_a_class_draws_what_it_runs_at_from_its_own_read_with_which_level_is_sold_out(): void

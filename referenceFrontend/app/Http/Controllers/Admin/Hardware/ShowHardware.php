@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hardware;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\HardwareReleaseList;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\ApiClient\Setting;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -108,7 +111,7 @@ final readonly class ShowHardware
     public const string BUILDING_NETWORK = 'buildingNetworkRanges';
 
     /**
-     * @param  ApiClient  $api  The piece, and the building network's setting.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas to choose from.
      * @param  HardwareReads  $reads  The releases of the piece's type.
      * @param  HardwareActivity  $activity  The card Recent activity, of a piece whose type asks the access check.
@@ -121,7 +124,7 @@ final readonly class ShowHardware
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Places $places,
         private HardwareReads $reads,
         private HardwareActivity $activity,
@@ -146,16 +149,29 @@ final readonly class ShowHardware
         if ($opened !== null) {
             return $opened;
         }
-        $piece = $this->api->readHardware($hardwareId);
+        $this->access->token();
+        $piece = $this->pool->readHardware($hardwareId)->answer();
         if ($piece instanceof Refusal) {
             return $this->pages->refusedPage($piece, 'readHardware', self::BACK_TO);
         }
         $retired = $piece->state === HardwareState::Retired;
+        // Once the piece is given, what it decides is read, together: the places it may be put, the
+        // settings and releases its presses need, and its activity.
+        $placing = ! $retired && $this->access->mayCall('setHardwareLocation') && ChangeHardware::mayPlace($this->access);
+        $askedTools = $placing ? Places::askAll($this->pool, HardwareLocationType::Tool) : null;
+        $askedAreas = $placing ? Places::askAll($this->pool, HardwareLocationType::Area) : null;
+        $askedNetwork = ! $retired && HardwareWords::mayBeSetUp($piece) && $this->access->mayCall('readSetting') ? $this->pool->readSetting(self::BUILDING_NETWORK) : null;
+        $askedPlainHttp = HardwareWords::plainHttp($piece) && $this->access->mayCall('readSetting') ? $this->pool->readSetting(HardwareWords::PLAIN_HTTP_SETTING) : null;
+        $askedReleases = HardwareWords::mayBeUpdated($piece) && $piece->type instanceof HardwareType && $this->access->mayCall('listHardwareReleases') ? $this->reads->askReleases($piece->type) : null;
+        $activity = $this->activity->of($piece, $request);
+        if ($activity instanceof RedirectResponse) {
+            return $activity;
+        }
         $places = null;
-        if (! $retired && $this->access->mayCall('setHardwareLocation') && ChangeHardware::mayPlace($this->access)) {
+        if ($askedTools !== null && $askedAreas !== null) {
             $choices = [];
             foreach ([HardwareLocationType::Tool, HardwareLocationType::Area] as $type) {
-                $read = $this->places->all($type);
+                $read = $this->places->allFrom($type, ($type === HardwareLocationType::Tool ? $askedTools : $askedAreas)->answer());
                 if ($read instanceof Refusal) {
                     return $this->pages->refusedPage($read, Places::operation('list', $type), self::BACK_TO);
                 }
@@ -166,10 +182,6 @@ final readonly class ShowHardware
         }
         $location = $piece->location === null ? '' : ($piece->location->type instanceof HardwareLocationType ? LocationChoice::value($piece->location->type, $piece->location->id) : $piece->location->type.':'.$piece->location->id);
         $fieldsOpen = ! $retired && $this->access->mayCall('changeHardware');
-        $activity = $this->activity->of($piece, $request);
-        if ($activity instanceof RedirectResponse) {
-            return $activity;
-        }
 
         return new Response($this->views->make('admin.hardware.show', [
             'piece' => $piece,
@@ -188,60 +200,52 @@ final readonly class ShowHardware
             'fieldsOpen' => $fieldsOpen,
             'settingsOpen' => ! $retired && $this->access->mayCall('setHardwareSettings'),
             'saveWhyOff' => $fieldsOpen || $retired ? null : NoPermission::WORDS,
-            'buildingNetworkEmpty' => ! $retired && $this->buildingNetworkEmpty($piece),
-            'releaseOnFile' => $retired ? true : $this->releaseOnFile($piece),
-            'plainHttpOn' => $this->plainHttpOn($piece),
+            'buildingNetworkEmpty' => self::buildingNetworkEmpty($askedNetwork),
+            'releaseOnFile' => $retired || $askedReleases === null || $this->releaseOnFile($piece, $askedReleases),
+            'plainHttpOn' => self::plainHttpOn($askedPlainHttp),
             'activity' => $activity,
             'now' => $this->clock->now(),
         ])->render());
     }
 
     /**
-     * Whether the building network's setting reads empty, read only where the piece is offered Set up and
-     * the person may read settings.
+     * Whether the building network's setting reads empty, asked only where the piece, not retired, is
+     * offered Set up and the person may read settings.
      *
-     * @param  Hardware  $piece  The piece.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
      * @return bool False where it is not read, or its read is refused.
      */
-    private function buildingNetworkEmpty(Hardware $piece): bool
+    private static function buildingNetworkEmpty(?PendingCall $asked): bool
     {
-        if (! HardwareWords::mayBeSetUp($piece) || ! $this->access->mayCall('readSetting')) {
-            return false;
-        }
-        $setting = $this->api->readSetting(self::BUILDING_NETWORK);
+        $setting = $asked?->answer();
 
-        return ! $setting instanceof Refusal && ($setting->value === null || $setting->value === []);
+        return $setting !== null && ! $setting instanceof Refusal && ($setting->value === null || $setting->value === []);
     }
 
     /**
-     * Whether plain HTTP for legacy hardware is on (SEC-68), read only for a legacy piece and a person who
+     * Whether plain HTTP for legacy hardware is on (SEC-68), asked only for a legacy piece and a person who
      * may read settings.
      *
-     * @param  Hardware  $piece  The piece.
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
      * @return ?bool Null where it is not read, or its read is refused.
      */
-    private function plainHttpOn(Hardware $piece): ?bool
+    private static function plainHttpOn(?PendingCall $asked): ?bool
     {
-        if (! HardwareWords::plainHttp($piece) || ! $this->access->mayCall('readSetting')) {
-            return null;
-        }
-        $setting = $this->api->readSetting(HardwareWords::PLAIN_HTTP_SETTING);
+        $setting = $asked?->answer();
 
-        return $setting instanceof Refusal ? null : $setting->value === true;
+        return $setting === null || $setting instanceof Refusal ? null : $setting->value === true;
     }
 
     /**
      * Whether a release of the piece's type is on file, read only where the piece is offered Install update.
      *
-     * @param  Hardware  $piece  The piece.
-     * @return bool True where it is not read, or its read is refused, so Install update is drawn and the server decides.
+     * @param  Hardware  $piece  The piece, of a known type.
+     * @param  PendingCall<HardwareReleaseList>  $asked  The first page of its type's releases, asked.
+     * @return bool True where its read is refused, so Install update is drawn and the server decides.
      */
-    private function releaseOnFile(Hardware $piece): bool
+    private function releaseOnFile(Hardware $piece, PendingCall $asked): bool
     {
-        if (! HardwareWords::mayBeUpdated($piece) || ! $piece->type instanceof HardwareType || ! $this->access->mayCall('listHardwareReleases')) {
-            return true;
-        }
-        $releases = $this->reads->releases($piece->type);
+        $releases = $piece->type instanceof HardwareType ? $this->reads->releases($piece->type, $asked) : [];
 
         return $releases instanceof Refusal || $releases !== [];
     }

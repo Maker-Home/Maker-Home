@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Admin\Closures;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventState;
@@ -31,11 +31,11 @@ final readonly class PeriodEvents
     private const int MOST_PAGES = 5;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's zone, in which the span's days are given.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $time,
     ) {}
 
@@ -60,7 +60,7 @@ final readonly class PeriodEvents
         $every = EventStates::every();
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $events = $this->api->listEvents(from: $from, until: $until, state: $every, cursor: $cursor, limit: self::PAGE);
+            $events = $this->pool->listEvents(from: $from, until: $until, state: $every, cursor: $cursor, limit: self::PAGE)->answer();
             if ($events instanceof Refusal) {
                 return $events;
             }

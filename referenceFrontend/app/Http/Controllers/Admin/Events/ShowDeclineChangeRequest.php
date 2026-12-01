@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -25,13 +26,15 @@ final readonly class ShowDeclineChangeRequest
     public const string TITLE = 'Decline the request';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
@@ -48,7 +51,8 @@ final readonly class ShowDeclineChangeRequest
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): Response
     {
-        $asked = $this->api->readEventChangeRequest($eventChangeRequestId);
+        $this->access->token();
+        $asked = $this->pool->readEventChangeRequest($eventChangeRequestId)->answer();
         if ($asked instanceof Refusal) {
             return $this->answers->refusedPage($asked, 'readEventChangeRequest', self::TITLE);
         }

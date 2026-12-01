@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\DiscountCodeList as DiscountCodePage;
 use App\ApiClient\ListNeighbors;
@@ -29,11 +28,9 @@ final readonly class DiscountCodeList implements NeighborsRead
     public const string OPERATION = 'listDiscountCodes';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a code's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -56,7 +53,7 @@ final readonly class DiscountCodeList implements NeighborsRead
      */
     public function page(ListQuery $query): DiscountCodePage|Refusal
     {
-        return $this->api->listDiscountCodes($query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listDiscountCodes($query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

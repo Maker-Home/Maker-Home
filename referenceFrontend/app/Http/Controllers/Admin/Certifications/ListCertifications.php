@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -33,6 +34,7 @@ final readonly class ListCertifications
     public const string TITLE = 'Certifications';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  CertificationList  $certifications  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
@@ -40,6 +42,7 @@ final readonly class ListCertifications
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private CertificationList $certifications,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -54,6 +57,7 @@ final readonly class ListCertifications
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(CertificationList::ROUTE, CertificationList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
@@ -62,6 +66,8 @@ final readonly class ListCertifications
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
+        // What the bar reads goes in the first round; the list itself once the address stands.
+        $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);

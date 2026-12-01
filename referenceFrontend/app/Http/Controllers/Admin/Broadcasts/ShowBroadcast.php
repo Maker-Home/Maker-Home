@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Broadcasts;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BroadcastStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\WordingVersion;
@@ -78,7 +78,7 @@ final readonly class ShowBroadcast
     public const string PREVIEW_KEPT = 'broadcastPreview';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
@@ -89,7 +89,7 @@ final readonly class ShowBroadcast
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private AdminFeedback $feedback,
         private IdempotencyKeys $keys,
@@ -112,7 +112,8 @@ final readonly class ShowBroadcast
         if ($opened !== null) {
             return $opened;
         }
-        $broadcast = $this->api->readBroadcast($broadcastId);
+        $this->person->token();
+        $broadcast = $this->pool->readBroadcast($broadcastId)->answer();
         if ($broadcast instanceof Refusal) {
             return $this->pages->refusedPage($broadcast, 'readBroadcast', self::TITLE);
         }

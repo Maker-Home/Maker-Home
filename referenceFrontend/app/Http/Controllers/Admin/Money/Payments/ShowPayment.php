@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\Money;
@@ -63,7 +63,7 @@ final readonly class ShowPayment
     public const string BACK_TO = 'Payments';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  IdempotencyKeys  $keys  The key the release carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
@@ -72,7 +72,7 @@ final readonly class ShowPayment
      * @param  UrlGenerator  $urls  The list, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
@@ -93,7 +93,8 @@ final readonly class ShowPayment
         if ($opened !== null) {
             return $opened;
         }
-        $payment = $this->api->readPayment($paymentId);
+        $this->access->token();
+        $payment = $this->pool->readPayment($paymentId)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }

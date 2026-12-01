@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
@@ -23,12 +23,12 @@ use Illuminate\Http\Request;
 final readonly class MembershipPresses
 {
     /**
-     * @param  ApiClient  $api  The API, for the membership's person where a relationship may give the press.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  UrlGenerator  $urls  The membership's page.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private UrlGenerator $urls,
     ) {}
@@ -69,7 +69,7 @@ final readonly class MembershipPresses
                 return false;
             }
         }
-        $membership = $this->api->readMembership($membershipId);
+        $membership = $this->pool->readMembership($membershipId)->answer();
 
         return ! $membership instanceof Refusal && $this->access->knownNotPermitted($operation, Relationships::named($this->access->id(), [Relationship::Own->value => [$membership->person->id]]));
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Sessions;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\PersonalToken;
 use App\ApiClient\Refusal;
@@ -27,14 +27,14 @@ use Illuminate\Http\Response;
 final readonly class ShowSessions
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whose sessions these are.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  TokenChoices  $choices  What each token can do, in words.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private AdminAnswers $answers,
         private Factory $views,
@@ -52,11 +52,11 @@ final readonly class ShowSessions
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? SessionRefusals::unreadable(), 'readCurrentToken', 'Your sign-ins');
         }
-        $sessions = $this->api->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $sessions = $this->pool->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         if ($sessions instanceof Refusal) {
             return $this->answers->refusedPage($sessions, 'listSignInSessions', 'Your sign-ins');
         }
-        $tokens = $this->api->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
+        $tokens = $this->pool->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true)->answer();
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', 'Your sign-ins');
         }

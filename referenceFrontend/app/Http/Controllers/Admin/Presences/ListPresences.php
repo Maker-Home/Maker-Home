@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Presences;
 
 use App\ApiClient\AccessArea;
 use App\ApiClient\AccessAreaList;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -45,14 +45,14 @@ final readonly class ListPresences
     private const string OPERATION = 'listPresences';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the person may see areas.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The addresses of the filters.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -73,7 +73,8 @@ final readonly class ListPresences
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listPresences(areaId: $areaId, cursor: $cursor, limit: self::PAGE_SIZE);
+            $this->access->token();
+            $page = $this->pool->listPresences(areaId: $areaId, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 $refused = $this->refusals->forPerson($page, self::OPERATION);
                 break;
@@ -103,7 +104,7 @@ final readonly class ListPresences
         if (! $this->access->mayCall('listAreas')) {
             return [];
         }
-        $areas = $this->api->listAreas(limit: self::AREAS);
+        $areas = $this->pool->listAreas(limit: self::AREAS)->answer();
         if (! $areas instanceof AccessAreaList) {
             return [];
         }

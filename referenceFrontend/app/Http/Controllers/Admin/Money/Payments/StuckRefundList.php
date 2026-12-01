@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PaymentReportsRefundOrderList;
@@ -30,11 +29,9 @@ final readonly class StuckRefundList implements NeighborsRead
     public const string OPERATION = 'listRefundOrders';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a refund's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -57,7 +54,7 @@ final readonly class StuckRefundList implements NeighborsRead
      */
     public function page(ListQuery $query): PaymentReportsRefundOrderList|Refusal
     {
-        return $this->api->listRefundOrders(stuck: true, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listRefundOrders(stuck: true, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

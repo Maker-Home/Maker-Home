@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -25,14 +25,14 @@ use Illuminate\Http\Response;
 final readonly class ShowAddRecoveryCaseNote
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Whether the person may add a note, so Save is drawn disabled where they may not.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -47,7 +47,8 @@ final readonly class ShowAddRecoveryCaseNote
      */
     public function __invoke(Request $request, string $recoveryCaseId): Response
     {
-        $case = $this->api->readRecoveryCase($recoveryCaseId);
+        $this->access->token();
+        $case = $this->pool->readRecoveryCase($recoveryCaseId)->answer();
         if ($case instanceof Refusal) {
             return $this->pages->refusedPage($case, 'readRecoveryCase', 'Add a note');
         }

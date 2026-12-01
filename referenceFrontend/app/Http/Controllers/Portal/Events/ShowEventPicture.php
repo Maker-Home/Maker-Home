@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\Http\Controllers\Public\Events\ShowEventPicture as ShowPublicEventPicture;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Events\EventPictureFile;
@@ -22,12 +22,12 @@ use Illuminate\Http\Response;
 final readonly class ShowEventPicture
 {
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  SignedInSession  $session  Whether a person is signed in here.
-     * @param  ApiClient  $api  The API, as the signed-in person.
      */
     public function __construct(
+        private ApiPool $pool,
         private SignedInSession $session,
-        private ApiClient $api,
     ) {}
 
     /**
@@ -53,6 +53,6 @@ final readonly class ShowEventPicture
             return new Response('', 404, ['Cache-Control' => EventPictureFile::NOT_KEPT, 'X-Content-Type-Options' => 'nosniff']);
         }
 
-        return EventPictureFile::answer($this->api->readEventPicture($eventId, $eventPictureId));
+        return EventPictureFile::answer($this->pool->readEventPicture($eventId, $eventPictureId)->answer());
     }
 }

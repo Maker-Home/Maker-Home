@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -25,13 +26,15 @@ use Illuminate\Http\Response;
 final readonly class ShowSecurityEvent
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The queue's page, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
         private UrlGenerator $urls,
@@ -49,7 +52,8 @@ final readonly class ShowSecurityEvent
         if ($opened !== null) {
             return $opened;
         }
-        $event = $this->api->readSecurityEvent($securityEventId);
+        $this->access->token();
+        $event = $this->pool->readSecurityEvent($securityEventId)->answer();
         if ($event instanceof Refusal) {
             return $this->pages->refusedPage($event, 'readSecurityEvent', 'Security event');
         }

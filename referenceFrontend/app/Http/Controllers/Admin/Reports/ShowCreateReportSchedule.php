@@ -43,6 +43,7 @@ final readonly class ShowCreateReportSchedule
      */
     public function __invoke(Request $request): Response
     {
+        $this->choices->ask();
         $reports = $this->choices->reports();
 
         return new Response($this->pages->make('admin.reports.newSchedule', [

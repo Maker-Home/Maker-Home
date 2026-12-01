@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\RecoveryCaseDetail;
 use App\ApiClient\RecoveryCaseInclude;
@@ -73,7 +73,7 @@ final readonly class ShowRecoveryCase
     public const string NOTES = 'notesList caseHead caseActs caseSummary messagesList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today.
      * @param  IdempotencyKeys  $keys  The keys the note and the reminder carry.
@@ -83,7 +83,7 @@ final readonly class ShowRecoveryCase
      * @param  UrlGenerator  $urls  The payer's account, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private OrganizationDays $days,
         private IdempotencyKeys $keys,
@@ -105,7 +105,8 @@ final readonly class ShowRecoveryCase
         if ($opened !== null) {
             return $opened;
         }
-        $case = $this->api->readRecoveryCase($recoveryCaseId, RecoveryCaseInclude::Messages->value.','.RecoveryCaseInclude::Notes->value);
+        $this->access->token();
+        $case = $this->pool->readRecoveryCase($recoveryCaseId, RecoveryCaseInclude::Messages->value.','.RecoveryCaseInclude::Notes->value)->answer();
         if ($case instanceof Refusal) {
             return $this->pages->refusedPage($case, 'readRecoveryCase', 'Recovery case');
         }
@@ -115,19 +116,19 @@ final readonly class ShowRecoveryCase
         }
         $messages = $case->included?->messages;
         if ($messages !== null && $cursors['messages'] !== null) {
-            $page = $this->api->listRecoveryCaseMessages($recoveryCaseId, $cursors['messages'], returnTotalSize: true);
+            $page = $this->pool->listRecoveryCaseMessages($recoveryCaseId, $cursors['messages'], returnTotalSize: true)->answer();
             $messages = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
         $notes = $case->included?->notes;
         if ($notes !== null && $cursors['notes'] !== null) {
-            $page = $this->api->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes'], returnTotalSize: true);
+            $page = $this->pool->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes'], returnTotalSize: true)->answer();
             $notes = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
         $open = BillingWords::caseIsOpen($case->standing);
         // The membership is read for its version tag, which Remove extension carries, only where that press is
         // drawn and the person may read it; otherwise the press carries none, and the server asks none.
         $membership = $case->type === InvoiceLineType::MembershipTerm && $case->graceExtension !== null && $this->access->mayCall('readMembership')
-            ? $this->api->readMembership($case->forId) : null;
+            ? $this->pool->readMembership($case->forId)->answer() : null;
 
         $reminderKey = $open && $case->hold === null ? $this->keys->forForm($request, self::REMINDER_FORM) : null;
 

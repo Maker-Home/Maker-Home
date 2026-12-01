@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ApiTags;
 use App\ApiClient\Area;
 use App\ApiClient\BuiltInHolder;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Permission;
+use App\ApiClient\PermissionList;
 use App\ApiClient\PermissionRows;
 use App\ApiClient\PersonPermission;
+use App\ApiClient\PersonPermissionList;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\Role;
+use App\ApiClient\RoleList;
 use App\Support\Admin\Permissions\PermissionGrid;
+use Illuminate\Container\Attributes\Scoped;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -22,9 +28,12 @@ use Psr\Log\LoggerInterface;
  * the grid every screen that shows or sets permissions draws it in: the permissions read from the API, and
  * the rows, the tags, the areas and the holders of built-in permissions as the generated client carries
  * them. No call reads the contract. The catalogue is a few hundred rows, so it is read in pages of the
- * largest size until the API says there are no more.
+ * largest size until the API says there are no more. A page that reads it with other things asks for the
+ * first page of each list it draws ({@see askAll()}, {@see askRoles()}, {@see askHeld()}), which is then
+ * sent with the page's other reads and read from that call; one instance serves the request.
  */
-final readonly class PermissionCatalogue
+#[Scoped]
+final class PermissionCatalogue
 {
     /** The page asked for, as large as a list gives (SEC-48). */
     private const int PAGE_SIZE = 200;
@@ -32,11 +41,51 @@ final readonly class PermissionCatalogue
     /** The most pages read. */
     private const int MOST_PAGES = 10;
 
+    /** @var ?PendingCall<PermissionList> The catalogue's first page, asked in the request's pool; null where it was not. */
+    private ?PendingCall $askedPermissions = null;
+
+    /** @var ?PendingCall<RoleList> The roles' first page, asked in the request's pool; null where it was not. */
+    private ?PendingCall $askedRoles = null;
+
+    /** @var array<string, PendingCall<PersonPermissionList>> The first page of what a person holds, asked in the request's pool, by the person's id. */
+    private array $askedHeld = [];
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  LoggerInterface  $log  Where the grid logs what it leaves out.
+     * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand over a client
+     *                          of its own, which reads each page alone.
      */
-    public function __construct(private ApiClient $api, private LoggerInterface $log) {}
+    public function __construct(private readonly ApiClient $api, private readonly LoggerInterface $log, private readonly ?ApiPool $pool = null) {}
+
+    /**
+     * Ask for the first page of the catalogue in the request's pool, so {@see all()} reads it from that call.
+     */
+    public function askAll(): void
+    {
+        $this->askedPermissions ??= $this->pool?->listPermissions(null, self::PAGE_SIZE);
+    }
+
+    /**
+     * Ask for the first page of the roles in the request's pool, so {@see roles()} reads it from that call.
+     */
+    public function askRoles(): void
+    {
+        $this->askedRoles ??= $this->pool?->listRoles(null, self::PAGE_SIZE);
+    }
+
+    /**
+     * Ask for the first page of the permissions a person holds in the request's pool, so {@see held()}
+     * reads it from that call.
+     *
+     * @param  string  $personId  The person.
+     */
+    public function askHeld(string $personId): void
+    {
+        if ($this->pool !== null && ! isset($this->askedHeld[$personId])) {
+            $this->askedHeld[$personId] = $this->pool->listPersonPermissions($personId, null, self::PAGE_SIZE);
+        }
+    }
 
     /**
      * Every permission of the catalogue.
@@ -48,7 +97,7 @@ final readonly class PermissionCatalogue
         $permissions = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listPermissions($cursor, self::PAGE_SIZE);
+            $list = $page === 0 && $this->askedPermissions !== null ? $this->askedPermissions->answer() : $this->api->listPermissions($cursor, self::PAGE_SIZE);
             if ($list instanceof Refusal) {
                 return $list;
             }
@@ -109,7 +158,7 @@ final readonly class PermissionCatalogue
         $roles = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listRoles($cursor, self::PAGE_SIZE);
+            $list = $page === 0 && $this->askedRoles !== null ? $this->askedRoles->answer() : $this->api->listRoles($cursor, self::PAGE_SIZE);
             if ($list instanceof Refusal) {
                 return $list;
             }
@@ -135,7 +184,7 @@ final readonly class PermissionCatalogue
         $held = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listPersonPermissions($personId, $cursor, self::PAGE_SIZE);
+            $list = $page === 0 && isset($this->askedHeld[$personId]) ? $this->askedHeld[$personId]->answer() : $this->api->listPersonPermissions($personId, $cursor, self::PAGE_SIZE);
             if ($list instanceof Refusal) {
                 return $list;
             }

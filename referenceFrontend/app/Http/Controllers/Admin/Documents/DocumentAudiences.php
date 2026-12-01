@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\DocumentAudience;
@@ -31,12 +30,10 @@ final readonly class DocumentAudiences
     public const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads, which send the three lists of the forms together.
      * @param  RefusalsForPeople  $refusals  A list's refusal, as the form shows it.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
@@ -79,19 +76,19 @@ final readonly class DocumentAudiences
         $sets = array_map(static fn (?DocumentAudience $audience): PeopleSetKey|string|null => $audience?->set, $audiences);
         $names = [];
         if (in_array(PeopleSetKey::OnPlan, $sets, true)) {
-            $plans = $this->api->listPlans(null, self::MOST);
+            $plans = $this->pool->listPlans(null, self::MOST)->answer();
             foreach ($plans instanceof Refusal ? [] : $plans->items as $plan) {
                 $names[$plan->id] = $plan->name;
             }
         }
         if (in_array(PeopleSetKey::RoleHolders, $sets, true)) {
-            $roles = $this->api->listRoles(null, self::MOST);
+            $roles = $this->pool->listRoles(null, self::MOST)->answer();
             foreach ($roles instanceof Refusal ? [] : $roles->items as $role) {
                 $names[$role->id] = $role->name;
             }
         }
         if (in_array(PeopleSetKey::CertificationHolders, $sets, true)) {
-            $certifications = $this->api->listCertifications(limit: self::MOST);
+            $certifications = $this->pool->listCertifications(limit: self::MOST)->answer();
             foreach ($certifications instanceof Refusal ? [] : $certifications->items as $certification) {
                 $names[$certification->id] = $certification->name;
             }

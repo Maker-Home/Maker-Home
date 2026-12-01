@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -31,6 +32,7 @@ final readonly class ListDiscountCodes
     public const string TITLE = 'Discount codes';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  DiscountCodeList  $codes  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
@@ -39,6 +41,7 @@ final readonly class ListDiscountCodes
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private DiscountCodeList $codes,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -54,6 +57,7 @@ final readonly class ListDiscountCodes
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(DiscountCodeList::ROUTE, DiscountCodeList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -27,11 +28,13 @@ final readonly class ShowTabParts
     public const string READING = 'kit.tabs.reading';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  ComponentSamples  $clock  The kit's clock, for the time the Reading tab's page was read.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private UrlGenerator $urls,
         private ComponentSamples $clock,
@@ -44,6 +47,8 @@ final readonly class ShowTabParts
      */
     public function __invoke(Request $request): View
     {
+        $this->access->token();
+
         return $this->views->make('kit.tabs', [
             'reading' => $request->routeIs(self::READING),
             'readAt' => $this->clock->today()->format('g:i:s a'),

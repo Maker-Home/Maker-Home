@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Home;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Metric;
 use App\ApiClient\MetricList;
 use App\ApiClient\OrganizationDetail;
+use App\ApiClient\PendingCall;
 use App\ApiClient\QueueKey;
+use App\ApiClient\QueueList;
 use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -63,7 +65,7 @@ final readonly class ShowHome
     public const int ONE_PAGE = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the person may do.
      * @param  OrganizationTime  $organization  The organization's details and its time zone.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
@@ -74,7 +76,7 @@ final readonly class ShowHome
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private OrganizationTime $organization,
         private RefusalsForPeople $refusals,
@@ -91,12 +93,16 @@ final readonly class ShowHome
     public function __invoke(): Response
     {
         $mayCall = fn (string $operationId): bool => $this->person->mayCall($operationId);
+        // Who is calling first, alone; then the queues and the metrics with the organization, together.
+        $this->person->token();
+        $queues = $this->pool->listQueues(null, self::ONE_PAGE);
+        [$numbers, $metrics] = $this->askTiles($mayCall);
         $now = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
         $today = $now->format('Y-m-d');
 
         $setUp = $this->setUpCard();
-        [$queueCards, $queuesRefusal] = $this->queueCards($now);
-        [$tiles, $definitions, $numbersRefusal] = $this->tiles($mayCall);
+        [$queueCards, $queuesRefusal] = $this->queueCards($now, $queues);
+        [$tiles, $definitions, $numbersRefusal] = $this->tiles($numbers, $metrics);
 
         return new Response($this->views->make('admin.home.index', [
             'weekday' => $now->format('l'),
@@ -143,12 +149,13 @@ final readonly class ShowHome
      * A card for each queue of the person's that holds something, in the list's order.
      *
      * @param  \DateTimeImmutable  $now  The time now.
+     * @param  PendingCall<QueueList>  $asked  The queues, asked.
      * @return array{0: list<HomeCard>, 1: ?ShownRefusal} The cards, and the refusal to show in the band;
      *                                                    none where the person works no queue.
      */
-    private function queueCards(\DateTimeImmutable $now): array
+    private function queueCards(\DateTimeImmutable $now, PendingCall $asked): array
     {
-        $queues = $this->api->listQueues(null, self::ONE_PAGE);
+        $queues = $asked->answer();
         if ($queues instanceof Refusal) {
             $shown = $this->refusals->forPerson($queues, 'listQueues');
 
@@ -190,22 +197,20 @@ final readonly class ShowHome
     }
 
     /**
-     * The tiles of the numbers to watch: those of the tiles whose operations the person may call, of the
-     * metrics listMetrics gives, asked once, and only where the person may call listMetrics and some tile.
+     * The tiles of the numbers to watch the person may be shown, those whose operations they may call, with
+     * the metrics they draw asked once, and only where the person may call listMetrics and some tile.
      *
      * @param  \Closure(string): bool  $mayCall  Whether the person may call an operation, by its id.
-     * @return array{0: list<HomeTile>, 1: list<Metric>, 2: ?ShownRefusal} The tiles, the metrics given
-     *                                                                     with what each means, and the
-     *                                                                     refusal to show in the band.
+     * @return array{0: list<HomeNumber>, 1: ?PendingCall<MetricList>} The tiles, and their metrics asked; none asked where no tile is shown.
      */
-    private function tiles(\Closure $mayCall): array
+    private function askTiles(\Closure $mayCall): array
     {
         if (! $mayCall('listMetrics')) {
-            return [[], [], null];
+            return [[], null];
         }
         $numbers = $this->numbers->for($mayCall);
         if ($numbers === []) {
-            return [[], [], null];
+            return [[], null];
         }
         $keys = [];
         foreach ($numbers as $number) {
@@ -213,7 +218,25 @@ final readonly class ShowHome
                 $keys[$key] = $key;
             }
         }
-        $metrics = $this->api->listMetrics(implode(',', array_values($keys)), null, self::ONE_PAGE);
+
+        return [$numbers, $this->pool->listMetrics(implode(',', array_values($keys)), null, self::ONE_PAGE)];
+    }
+
+    /**
+     * The tiles of the numbers to watch, of the metrics listMetrics gives.
+     *
+     * @param  list<HomeNumber>  $numbers  The tiles the person may be shown.
+     * @param  ?PendingCall<MetricList>  $asked  Their metrics, asked; null where none was.
+     * @return array{0: list<HomeTile>, 1: list<Metric>, 2: ?ShownRefusal} The tiles, the metrics given
+     *                                                                     with what each means, and the
+     *                                                                     refusal to show in the band.
+     */
+    private function tiles(array $numbers, ?PendingCall $asked): array
+    {
+        if ($asked === null) {
+            return [[], [], null];
+        }
+        $metrics = $asked->answer();
         if ($metrics instanceof Refusal) {
             $shown = $this->refusals->forPerson($metrics, 'listMetrics');
 

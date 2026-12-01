@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EditableField;
+use App\ApiClient\PendingCall;
+use App\ApiClient\ProfileFieldList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -25,12 +27,12 @@ final readonly class EditableFieldChoices
     private const int MOST = 100;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  CurrentPerson  $access  Whether the person may make each field's call.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private CurrentPerson $access,
     ) {}
@@ -39,11 +41,12 @@ final readonly class EditableFieldChoices
      * What the form offers: every field by token with its name, whether the person may add each, and the
      * refusal of the organization's fields, whose choices are then left out.
      *
+     * @param  ?PendingCall<ProfileFieldList>  $asked  The fields, asked ({@see ask()}); null to read them here.
      * @return array{choices: array<string, string>, allowed: array<string, bool>, refusal: ?ShownRefusal}
      */
-    public function offered(): array
+    public function offered(?PendingCall $asked = null): array
     {
-        $fields = $this->api->listProfileFields(null, self::MOST);
+        $fields = ($asked ?? $this->ask())->answer();
         $refusal = $fields instanceof Refusal ? $this->refusals->forPerson($fields, 'listProfileFields') : null;
         $choices = EditableFieldWords::choices($fields instanceof Refusal ? [] : $fields->items);
         $allowed = [];
@@ -52,6 +55,16 @@ final readonly class EditableFieldChoices
         }
 
         return ['choices' => $choices, 'allowed' => $allowed, 'refusal' => $refusal];
+    }
+
+    /**
+     * The organization's fields, added to the request's pool, as {@see offered()} reads them.
+     *
+     * @return PendingCall<ProfileFieldList>
+     */
+    public function ask(): PendingCall
+    {
+        return $this->pool->listProfileFields(null, self::MOST);
     }
 
     /**
@@ -65,7 +78,7 @@ final readonly class EditableFieldChoices
         if (! EditableFieldWords::namesProfileField($items)) {
             return EditableFieldWords::listed($items, EditableFieldWords::choices([]));
         }
-        $fields = $this->api->listProfileFields(null, self::MOST);
+        $fields = $this->pool->listProfileFields(null, self::MOST)->answer();
 
         return EditableFieldWords::listed($items, EditableFieldWords::choices($fields instanceof Refusal ? [] : $fields->items));
     }

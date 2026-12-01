@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Clients;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ClientList;
 use App\ApiClient\ListNeighbors;
@@ -29,11 +28,9 @@ final readonly class AppList implements NeighborsRead
     public const string OPERATION = 'listClients';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of an app's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -56,7 +53,7 @@ final readonly class AppList implements NeighborsRead
      */
     public function page(ListQuery $query): ClientList|Refusal
     {
-        return $this->api->listClients($query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listClients($query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

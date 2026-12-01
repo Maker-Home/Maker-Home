@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -26,13 +27,15 @@ final readonly class ShowOrderPayout
     public const string FORM = 'payout';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the order carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -46,11 +49,13 @@ final readonly class ShowOrderPayout
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Pay out credit');
         }
-        $account = $this->api->readAccount($personId);
+        // The person's account is read once the person is given.
+        $account = $this->pool->readAccount($personId)->answer();
         if ($account instanceof Refusal) {
             return $this->pages->refusedPage($account, 'readAccount', 'Pay out credit');
         }

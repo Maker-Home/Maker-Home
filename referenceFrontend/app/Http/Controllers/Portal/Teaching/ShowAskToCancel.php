@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -32,7 +33,8 @@ final readonly class ShowAskToCancel
     public const string TITLE_AT_ONCE = 'Cancel this class';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the class cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -40,7 +42,8 @@ final readonly class ShowAskToCancel
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
@@ -56,7 +59,8 @@ final readonly class ShowAskToCancel
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $event = $this->api->readEvent($eventId);
+        $this->access->token();
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
         }

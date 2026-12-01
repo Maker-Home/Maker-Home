@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Notifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
@@ -36,7 +36,7 @@ final readonly class ShowTextConsentForm
     public const string TITLE = 'Agree to texts';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose consent it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -46,7 +46,7 @@ final readonly class ShowTextConsentForm
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -81,7 +81,7 @@ final readonly class ShowTextConsentForm
                 'faults' => FormFaults::fromSession($this->session),
             ])->render());
         }
-        $consent = $this->api->readPersonTextConsent($record->id);
+        $consent = $this->pool->readPersonTextConsent($record->id)->answer();
         if ($consent instanceof Refusal) {
             return $this->answers->refusedPage($consent, 'readPersonTextConsent', self::TITLE);
         }

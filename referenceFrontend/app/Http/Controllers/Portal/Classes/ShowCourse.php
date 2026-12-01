@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Classes;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\Courses\CourseWords;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
@@ -58,7 +59,8 @@ final readonly class ShowCourse
     public const string SIDE = 'courseAskSide';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The time zone a day is shown in.
      * @param  PortalAnswers  $answers  The page when the course cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
@@ -67,7 +69,8 @@ final readonly class ShowCourse
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private OrganizationTime $organization,
         private PortalAnswers $answers,
         private IdempotencyKeys $keys,
@@ -86,7 +89,8 @@ final readonly class ShowCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $course = $this->api->readCourse($courseId);
+        $this->access->token();
+        $course = $this->pool->readCourse($courseId)->answer();
         if ($course instanceof Refusal) {
             if ($course->error->code === RefusalCode::NotFound->value) {
                 throw new NotFoundHttpException;

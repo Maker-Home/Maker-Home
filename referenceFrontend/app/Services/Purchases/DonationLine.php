@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Purchases;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Item;
 use App\ApiClient\ItemPrice;
@@ -48,11 +48,11 @@ final readonly class DonationLine
     public const string LINE_WORDS = 'Donation: ';
 
     /**
-     * @param  ApiClient  $api  The API, with no person's token for a visitor.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The currency an amount is typed in.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $organization,
     ) {}
 
@@ -65,7 +65,7 @@ final readonly class DonationLine
      */
     public function choices(): array
     {
-        $items = $this->api->listItems(donation: true, limit: ShowDonate::LIST_LIMIT);
+        $items = $this->pool->listItems(donation: true, limit: ShowDonate::LIST_LIMIT)->answer();
         if ($items instanceof Refusal) {
             return [];
         }

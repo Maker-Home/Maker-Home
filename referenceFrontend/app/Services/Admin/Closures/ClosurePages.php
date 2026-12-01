@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Admin\Closures;
 
 use App\ApiClient\AnnouncementWebsiteVisibility;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ClosureEventAction;
 use App\ApiClient\EventState;
@@ -48,7 +48,7 @@ final readonly class ClosurePages
     public const array ANNOUNCEMENT_FIELDS = [self::ANNOUNCEMENT.'title', self::ANNOUNCEMENT.'body', self::ANNOUNCEMENT.AnnouncementInput::WEBSITE];
 
     /**
-     * @param  ApiClient  $api  The API, to name an event the period no longer lists.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PeriodEvents  $periodEvents  The events of the period.
      * @param  OrganizationTime  $time  Reads the period as typed.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
@@ -58,7 +58,7 @@ final readonly class ClosurePages
      * @param  ClosurePermission  $permission  Whether the person may declare it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PeriodEvents $periodEvents,
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
@@ -255,7 +255,7 @@ final readonly class ClosurePages
      */
     private function titleOf(string $eventId): string
     {
-        $event = $this->api->readEvent($eventId);
+        $event = $this->pool->readEvent($eventId)->answer();
 
         return $event instanceof CalendarEvent ? $event->title : 'An event';
     }

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\Refusal;
 use App\Enums\ScanTone;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\ChangeRequestReader;
 use App\Services\Events\CheckInTabletsCard;
@@ -151,7 +152,8 @@ final readonly class ShowTeachingCard
     public const string ASK_TO_CANCEL = 'Ask to cancel';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster at the meeting.
      * @param  PortalAnswers  $answers  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -170,7 +172,8 @@ final readonly class ShowTeachingCard
      * @param  CourseTextEntry  $courseText  Edit the course, among the rare acts of a class.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private RosterReader $roster,
         private PortalAnswers $answers,
         private OrganizationTime $organization,
@@ -200,12 +203,16 @@ final readonly class ShowTeachingCard
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
+        $this->access->token();
         $this->walkIns->dropRunOut();
         $this->signing->dropRunOut();
-        $event = $this->api->readEvent($eventId);
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
         }
+        // The tablets and the course are read with the card's first reads once the class is given.
+        $askedTablets = $this->tablets->ask($eventId);
+        $askedCourse = $this->courseText->ask($event);
         $screen = $this->screens->for($event->rosterType);
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -251,10 +258,10 @@ final readonly class ShowTeachingCard
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
             'tour' => $screen->offersTour(),
-            'tablets' => $this->tablets->of($eventId, 'portal.teaching'),
+            'tablets' => $this->tablets->of($eventId, 'portal.teaching', $askedTablets),
             'message' => $this->message($event),
             'linksAct' => $this->links($event),
-            'editCourse' => $this->courseText->of($event),
+            'editCourse' => $this->courseText->of($event, $askedCourse),
         ])->render());
     }
 

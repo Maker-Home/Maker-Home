@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -26,6 +27,7 @@ use Illuminate\Http\Response;
 final readonly class ListStuckCharges
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  StuckChargeList  $charges  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
@@ -33,6 +35,7 @@ final readonly class ListStuckCharges
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private StuckChargeList $charges,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -47,6 +50,7 @@ final readonly class ListStuckCharges
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(StuckChargeList::ROUTE, StuckChargeList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);

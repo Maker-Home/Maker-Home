@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ShadowChargeDifference;
 use App\ApiClient\ShadowChargeList as ShadowCharges;
@@ -31,10 +31,10 @@ final readonly class ShadowChargeList
     public const string OPERATION = 'listShadowCharges';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -66,13 +66,13 @@ final readonly class ShadowChargeList
     {
         $unset = $query->get('from') === null && $query->get('until') === null;
 
-        return $this->api->listShadowCharges(
+        return $this->pool->listShadowCharges(
             from: $query->get('from'),
             until: $query->get('until'),
             datePreset: ($query->preset('datePreset') ?? ($unset ? DatePreset::of('thisMonth') : null))?->value,
             differences: $query->get('differences'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

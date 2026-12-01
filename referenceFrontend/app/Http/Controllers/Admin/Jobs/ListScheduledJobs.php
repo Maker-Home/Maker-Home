@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ScheduledJob;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\QueryText;
@@ -37,7 +38,8 @@ final readonly class ListScheduledJobs
     public const string JOB = 'scheduledJobId';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
@@ -45,7 +47,8 @@ final readonly class ListScheduledJobs
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private OrganizationTime $time,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
@@ -60,8 +63,9 @@ final readonly class ListScheduledJobs
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $cursor = QueryText::of($request, self::CURSOR);
-        $list = $this->api->listScheduledJobs($cursor, returnTotalSize: true);
+        $list = $this->pool->listScheduledJobs($cursor, returnTotalSize: true)->answer();
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listScheduledJobs') : null;
         $refusal = $this->feedback->refusal();
         $refusedFor = $request->old(self::JOB);

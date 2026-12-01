@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -23,12 +24,14 @@ final readonly class ShowHoldRecoveryCase
     public const string FORM = 'holdCase';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -40,7 +43,8 @@ final readonly class ShowHoldRecoveryCase
      */
     public function __invoke(string $recoveryCaseId): Response
     {
-        $case = $this->api->readRecoveryCase($recoveryCaseId);
+        $this->access->token();
+        $case = $this->pool->readRecoveryCase($recoveryCaseId)->answer();
         if ($case instanceof Refusal) {
             return $this->pages->refusedPage($case, 'readRecoveryCase', 'Hold the case');
         }

@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
+use App\ApiClient\CertificationList;
 use App\ApiClient\Course;
 use App\ApiClient\CourseList;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\EventCategoryHeadingList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Reference;
 use App\ApiClient\ReferenceList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RosterType;
+use App\ApiClient\RosterTypeList;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
@@ -31,11 +34,11 @@ final readonly class EventChoices
     public const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -46,7 +49,7 @@ final readonly class EventChoices
      */
     public function areas(): array|ShownRefusal
     {
-        return $this->areasOf($this->api->listEventAreas(limit: self::MOST));
+        return $this->areasOf($this->pool->listEventAreas(limit: self::MOST)->answer());
     }
 
     /**
@@ -67,7 +70,7 @@ final readonly class EventChoices
      */
     public function categories(): array|ShownRefusal
     {
-        return $this->categoriesOf($this->api->listEventCategories(limit: self::MOST));
+        return $this->categoriesOf($this->pool->listEventCategories(limit: self::MOST)->answer());
     }
 
     /**
@@ -88,7 +91,7 @@ final readonly class EventChoices
      */
     public function courses(): array|ShownRefusal
     {
-        return $this->coursesOf($this->api->listCourses(limit: self::MOST));
+        return $this->coursesOf($this->pool->listCourses(limit: self::MOST)->answer());
     }
 
     /**
@@ -106,11 +109,12 @@ final readonly class EventChoices
      * The certifications the person may see that are not deleted, by name, which a course can grant or
      * require.
      *
+     * @param  ?PendingCall<CertificationList>  $asked  The list, asked; null to read it here.
      * @return list<Certification>|ShownRefusal
      */
-    public function certifications(): array|ShownRefusal
+    public function certifications(?PendingCall $asked = null): array|ShownRefusal
     {
-        $certifications = $this->api->listCertifications(limit: self::MOST);
+        $certifications = ($asked ?? $this->pool->listCertifications(limit: self::MOST))->answer();
 
         return $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listCertifications') : array_values(array_filter($certifications->items, static fn (Certification $certification): bool => $certification->retiredAt === null));
     }
@@ -118,11 +122,12 @@ final readonly class EventChoices
     /**
      * The roster types a course can choose, in the order the server declares them.
      *
+     * @param  ?PendingCall<RosterTypeList>  $asked  The list, asked; null to read it here.
      * @return list<RosterType>|ShownRefusal
      */
-    public function rosterTypes(): array|ShownRefusal
+    public function rosterTypes(?PendingCall $asked = null): array|ShownRefusal
     {
-        $types = $this->api->listRosterTypes();
+        $types = ($asked ?? $this->pool->listRosterTypes())->answer();
 
         return $types instanceof Refusal ? $this->refusals->forPerson($types, 'listRosterTypes') : $types->items;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Notifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
@@ -49,7 +49,7 @@ final readonly class ShowNotifications
     public const string CURSOR_FIELD = 'cursor';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose choices they are.
      * @param  PortalAnswers  $answers  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -57,7 +57,7 @@ final readonly class ShowNotifications
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -77,8 +77,8 @@ final readonly class ShowNotifications
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $cursor = FormInput::query($request, self::CURSOR_FIELD);
-        $preferences = $this->api->listPersonNotificationPreferences($token->person->id, $cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE, returnTotalSize: true);
-        $consent = $this->api->readPersonTextConsent($token->person->id);
+        $preferences = $this->pool->listPersonNotificationPreferences($token->person->id, $cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE, returnTotalSize: true)->answer();
+        $consent = $this->pool->readPersonTextConsent($token->person->id)->answer();
 
         return new Response($this->views->make('portal.notifications.show', [
             'preferences' => $preferences instanceof Refusal ? [] : $preferences->items,

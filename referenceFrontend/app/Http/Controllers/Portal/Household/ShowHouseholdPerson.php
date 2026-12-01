@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Household;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
@@ -61,7 +61,7 @@ final readonly class ShowHouseholdPerson
     public const int MOST_PAGES = 5;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and the household their record names.
      * @param  PortalAnswers  $answers  The page when the person is not on the account or the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -72,7 +72,7 @@ final readonly class ShowHouseholdPerson
      * @param  OrganizationTime  $organization  The time zone the day a materials fee is kept from is said in.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -98,11 +98,11 @@ final readonly class ShowHouseholdPerson
         if (! self::onTheAccount($record, $personId)) {
             return $this->answers->refusedPage(PortalRefusals::notOnTheAccount(), 'readPerson', self::TITLE);
         }
-        $shown = $this->api->readPerson($personId);
+        $shown = $this->pool->readPerson($personId)->answer();
         if ($shown instanceof Refusal) {
             return $this->answers->refusedPage($shown, 'readPerson', self::TITLE);
         }
-        $holdings = $this->api->listPersonRecurringItems($personId, null, self::HOLDINGS_READ);
+        $holdings = $this->pool->listPersonRecurringItems($personId, null, self::HOLDINGS_READ)->answer();
         $registrations = $this->coming($personId);
         $cancels = is_array($registrations) ? $this->cancels($request, $registrations, $record->id, $personId === $record->id ? null : $shown->displayName) : [];
 
@@ -137,7 +137,7 @@ final readonly class ShowHouseholdPerson
             if (! $registration->mayCancel || $registration->state === RegistrationState::AwaitingPayment || ($registration->registeredBy->id ?? null) !== $ownId) {
                 continue;
             }
-            $event = $events[$registration->event->id] ??= $this->api->readEvent($registration->event->id);
+            $event = $events[$registration->event->id] ??= $this->pool->readEvent($registration->event->id)->answer();
             if ($event instanceof Refusal || $event->terms === null) {
                 continue;
             }
@@ -179,7 +179,7 @@ final readonly class ShowHouseholdPerson
         $coming = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE);
+            $list = $this->pool->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE)->answer();
             if ($list instanceof Refusal) {
                 return $this->refusals->forPerson($list, 'listPersonEventRegistrations');
             }

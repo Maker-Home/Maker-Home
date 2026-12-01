@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\GivenRoleList;
 use App\ApiClient\GivenRoleStatus;
 use App\ApiClient\Refusal;
@@ -36,10 +36,10 @@ final readonly class GivenRolesList
     public const array STATUSES = ['counting' => 'Active', 'stopped' => 'Stopped'];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -64,11 +64,11 @@ final readonly class GivenRolesList
      */
     public function page(ListQuery $query): GivenRoleList|Refusal
     {
-        return $this->api->listGivenRoles(
+        return $this->pool->listGivenRoles(
             roleId: $query->get(self::ROLE),
             status: GivenRoleStatus::tryFrom($query->get(self::STATUS) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ProfileFields;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ProfileField;
 use App\ApiClient\Refusal;
 
@@ -22,9 +22,9 @@ final readonly class ProfileFieldOnList
     private const int PAGES = 50;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiPool $pool) {}
 
     /**
      * The field.
@@ -36,7 +36,7 @@ final readonly class ProfileFieldOnList
     {
         $cursor = null;
         for ($read = 0; $read < self::PAGES; $read++) {
-            $fields = $this->api->listProfileFields($cursor, self::PAGE);
+            $fields = $this->pool->listProfileFields($cursor, self::PAGE)->answer();
             if ($fields instanceof Refusal) {
                 return $fields;
             }

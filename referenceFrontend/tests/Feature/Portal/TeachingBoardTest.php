@@ -63,6 +63,7 @@ final class TeachingBoardTest extends PortalTestCase
     private function drawAgain(): void
     {
         $this->api->forgetAnswers();
+        $this->asANewRequest();
         $this->signInTeaching();
     }
 

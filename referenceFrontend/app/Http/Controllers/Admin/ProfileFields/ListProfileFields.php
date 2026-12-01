@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\ProfileFields;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -28,6 +29,7 @@ final readonly class ListProfileFields
     public const string TITLE = 'Profile fields';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ProfileFieldList  $fields  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
@@ -35,6 +37,7 @@ final readonly class ListProfileFields
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ProfileFieldList $fields,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -49,6 +52,7 @@ final readonly class ListProfileFields
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $list = $this->lists->named(ProfileFieldList::ROUTE, ProfileFieldList::OPERATION);
         // A field the list does not read is left in the address and read as nothing, as the list always read it.
         $query = ListReader::read($list, $request->query->all());

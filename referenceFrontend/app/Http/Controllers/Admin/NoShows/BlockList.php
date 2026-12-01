@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\NoShows;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -38,11 +37,9 @@ final readonly class BlockList implements NeighborsRead
     public const string STATUS = 'status';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a block's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -72,7 +69,7 @@ final readonly class BlockList implements NeighborsRead
      */
     public function page(ListQuery $query): RegistrationBlockList|Refusal
     {
-        return $this->api->listRegistrationBlocks(...self::filters($query), cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listRegistrationBlocks(...self::filters($query), cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

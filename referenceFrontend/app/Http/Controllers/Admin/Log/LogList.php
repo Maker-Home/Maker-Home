@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Log;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\LogEntryList;
 use App\ApiClient\LogLevel;
 use App\ApiClient\Refusal;
@@ -33,11 +33,11 @@ final readonly class LogList
     public const string OPERATION = 'listLogEntries';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the filters is in.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $time,
     ) {}
 
@@ -73,7 +73,7 @@ final readonly class LogList
     {
         $zone = $this->time->zone();
 
-        return $this->api->listLogEntries(
+        return $this->pool->listLogEntries(
             from: $query->moment('from', $zone),
             to: $query->moment('to', $zone),
             datePreset: $query->preset('datePreset')?->value,
@@ -83,6 +83,6 @@ final readonly class LogList
             level: LogLevel::tryFrom($query->get('level') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

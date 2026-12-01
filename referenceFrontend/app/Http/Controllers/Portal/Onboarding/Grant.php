@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\GrantCertificationRequest;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
@@ -46,12 +47,14 @@ final readonly class Grant implements ProvenAction
     public const string NOTE = 'note';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The person's page and the confirm's.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private SystemScreenAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -118,7 +121,7 @@ final readonly class Grant implements ProvenAction
         $note = is_string($data['note'] ?? null) ? $data['note'] : '';
         $key = is_string($data['key'] ?? null) ? $data['key'] : '';
         $courseId = is_string($data['course'] ?? null) ? $data['course'] : null;
-        $person = $this->api->readPerson($personId, PersonInclude::CertificationHoldings->value);
+        $person = $this->pool->readPerson($personId, PersonInclude::CertificationHoldings->value)->answer();
         if ($person instanceof Refusal) {
             return $this->refusals->forPerson($person, 'readPerson');
         }

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Keys;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\IntegrationKey;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PersonalToken;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\Refusal;
@@ -56,7 +57,7 @@ final readonly class ListIntegrationKeys
     public const string TOKENS_PARTS = 'personalTokensList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IntegrationKeyList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
@@ -68,7 +69,7 @@ final readonly class ListIntegrationKeys
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the tokens' read fit to show.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IntegrationKeyList $list,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -87,6 +88,7 @@ final readonly class ListIntegrationKeys
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(IntegrationKeyList::ROUTE, IntegrationKeyList::OPERATION);
         $given = array_diff_key($request->query->all(), [self::TOKENS_CURSOR => true]);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $given));
@@ -96,10 +98,14 @@ final readonly class ListIntegrationKeys
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
+        // What the bar reads goes in the first round; the list itself once the address stands.
+        $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
+        // The keys and the people's personal tokens under them, together.
+        $askedTokens = $this->access->mayCall('listAllPersonalTokens') ? $this->pool->listAllPersonalTokens(null, FormInput::query($request, self::TOKENS_CURSOR), returnTotalSize: true) : null;
         $keys = $this->list->page($query);
         if ($keys instanceof Refusal) {
             return $this->answers->refusedPage($keys, 'listIntegrationKeys', 'API keys');
@@ -114,23 +120,22 @@ final readonly class ListIntegrationKeys
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
             'from' => $this->bars->from($list, $query),
-            ...$this->tokens($this->access->mayCall('listAllPersonalTokens'), FormInput::query($request, self::TOKENS_CURSOR)),
+            ...$this->tokens($askedTokens),
         ])->render());
     }
 
     /**
      * The page of personal tokens the section draws, and the words of what each may do.
      *
-     * @param  bool  $mayRevoke  Whether the caller holds the permission; nothing is read where not.
-     * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
+     * @param  ?PendingCall<PersonalTokenList>  $asked  The page asked; null where the caller does not hold the permission, and nothing is read.
      * @return array{tokens: PersonalTokenList|ShownRefusal|null, tokenWords: TokenChoiceWords} The tokens null where nothing was read.
      */
-    private function tokens(bool $mayRevoke, ?string $cursor): array
+    private function tokens(?PendingCall $asked): array
     {
-        if (! $mayRevoke) {
+        if ($asked === null) {
             return ['tokens' => null, 'tokenWords' => new TokenChoiceWords([])];
         }
-        $tokens = $this->api->listAllPersonalTokens(null, $cursor, returnTotalSize: true);
+        $tokens = $asked->answer();
         if ($tokens instanceof Refusal) {
             return ['tokens' => $this->refusals->forPerson($tokens, 'listAllPersonalTokens'), 'tokenWords' => new TokenChoiceWords([])];
         }

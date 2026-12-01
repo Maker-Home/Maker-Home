@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -25,14 +25,14 @@ final readonly class ShowApprovedEarnings
     public const string PARTS = 'approvedList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private InstructorPayTabs $tabs,
@@ -48,7 +48,7 @@ final readonly class ShowApprovedEarnings
         if ($unopened !== null) {
             return $unopened;
         }
-        $due = $this->api->listInstructorPaymentsDue();
+        $due = $this->pool->listInstructorPaymentsDue()->answer();
         if ($due instanceof Refusal) {
             return $this->pages->refusedPage($due, 'listInstructorPaymentsDue', InstructorPayTabs::TITLE);
         }

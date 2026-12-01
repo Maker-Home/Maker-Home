@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Kit;
 
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -101,6 +102,7 @@ final readonly class ShowInPlaceParts
     private const array ORDERS = ['' => 'Name, first to last', self::BACKWARDS => 'Name, last to first'];
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The kit's addresses.
      * @param  InPlaceSamples  $samples  What the samples hold.
@@ -110,6 +112,7 @@ final readonly class ShowInPlaceParts
      * @param  AdminFeedback  $feedback  Whether the last press asked for the part with what would run a script.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private UrlGenerator $urls,
         private InPlaceSamples $samples,
@@ -126,6 +129,7 @@ final readonly class ShowInPlaceParts
      */
     public function __invoke(Request $request): View
     {
+        $this->access->token();
         $here = $this->samples->here();
         $people = [];
         foreach (range(1, InPlaceSamples::PEOPLE) as $number) {

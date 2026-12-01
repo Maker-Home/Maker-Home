@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PaymentsChargeState;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutWait;
 use App\Services\Checkout\CheckoutWords;
@@ -40,6 +41,7 @@ final readonly class ShowStoreCharge
     public const string PAID = 'Paid. Thank you. Your receipt is on your Billing page.';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
      * @param  PortalAnswers  $answers  The page when the API refuses.
@@ -48,6 +50,7 @@ final readonly class ShowStoreCharge
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ApiClient $api,
         private CheckoutWait $wait,
         private PortalAnswers $answers,
@@ -64,6 +67,7 @@ final readonly class ShowStoreCharge
      */
     public function __invoke(Request $request, string $chargeId): Response|RedirectResponse
     {
+        $this->access->token();
         $charge = $this->wait->charge($this->api, $chargeId);
         if ($charge instanceof Refusal) {
             return $this->answers->refusedPage($charge, 'readCharge', self::TITLE);

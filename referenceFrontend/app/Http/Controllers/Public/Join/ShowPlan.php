@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Join;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -47,7 +48,8 @@ final readonly class ShowPlan
     public const string EMAIL_PUT_BACK = 'joinEmailPutBack';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  SignedInSession  $signedIn  Whether a person is signed in here.
      * @param  PortalPerson  $person  The record of the person signed in, for whether it holds a date of birth.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -59,7 +61,8 @@ final readonly class ShowPlan
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private SignedInSession $signedIn,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
@@ -81,7 +84,8 @@ final readonly class ShowPlan
      */
     public function __invoke(Request $request, string $planId): Response
     {
-        $plan = $this->api->readPlan($planId);
+        $this->access->token();
+        $plan = $this->pool->readPlan($planId)->answer();
         $refusal = $plan instanceof Refusal ? $this->refusals->forPerson($plan, 'readPlan') : null;
         if ($refusal?->knownCode() === RefusalCode::NotFound) {
             throw new NotFoundHttpException;

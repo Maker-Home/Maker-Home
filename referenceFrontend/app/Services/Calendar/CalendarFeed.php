@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Calendar;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\AreaBusyTime;
 use App\ApiClient\AreaBusyTimeList;
@@ -99,7 +98,6 @@ final class CalendarFeed
     private ?PendingCall $busyCall = null;
 
     /**
-     * @param  ApiClient  $api  The API, for a page of a list after the first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  ClockInterface  $clock  Today.
@@ -110,7 +108,6 @@ final class CalendarFeed
      * @param  CalendarPageEvents  $read  Where the events read are kept for the rest of the page.
      */
     public function __construct(
-        private readonly ApiClient $api,
         private readonly ApiPool $pool,
         private readonly OrganizationTime $organization,
         private readonly ClockInterface $clock,
@@ -226,7 +223,7 @@ final class CalendarFeed
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
             try {
-                $answer = $page === 0 ? $first->answer() : $this->api->listAreaBusyTimes($span->fromDay(), $span->untilDay(), $cursor, self::PAGE);
+                $answer = $page === 0 ? $first->answer() : $this->pool->listAreaBusyTimes($span->fromDay(), $span->untilDay(), $cursor, self::PAGE)->answer();
             } catch (UnexpectedAnswer $failure) {
                 $this->log->warning('The busy times of areas could not be read', ['reason' => $failure->getMessage()]);
 
@@ -286,7 +283,7 @@ final class CalendarFeed
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
             try {
-                $answer = $page === 0 && $this->eventsCall !== null ? $this->eventsCall->answer() : $this->api->listEvents(...self::eventsAsked($query, $span, $cursor));
+                $answer = $page === 0 && $this->eventsCall !== null ? $this->eventsCall->answer() : $this->pool->listEvents(...self::eventsAsked($query, $span, $cursor))->answer();
             } catch (UnexpectedAnswer $failure) {
                 $this->log->warning('The calendar could not be read', ['reason' => $failure->getMessage()]);
 

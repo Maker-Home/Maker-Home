@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,10 +22,12 @@ use Illuminate\Http\Response;
 final readonly class ShowCreateDocument
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  DocumentForm  $form  The form.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
+        private CurrentPerson $access,
         private DocumentForm $form,
         private IdempotencyKeys $keys,
     ) {}
@@ -36,6 +39,8 @@ final readonly class ShowCreateDocument
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
+
         return $this->form->drawNew(DocumentInput::blank(), false, $this->keys->forForm($request, DocumentForm::FORM));
     }
 }

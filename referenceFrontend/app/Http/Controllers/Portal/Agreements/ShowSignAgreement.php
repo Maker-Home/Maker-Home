@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Agreements;
 
 use App\ApiClient\AgreementSigner;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
@@ -70,7 +70,7 @@ final readonly class ShowSignAgreement
     public const string OWN_SIGNED = 'You have signed your part. A parent or guardian has not signed yet.';
 
     /**
-     * @param  ApiClient  $api  The API: the document, and the version the address names.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The person's agreements, for whether they have signed.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
@@ -82,7 +82,7 @@ final readonly class ShowSignAgreement
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -109,7 +109,7 @@ final readonly class ShowSignAgreement
         if (preg_match(self::DOCUMENT_ID, $documentId) !== 1) {
             return $this->moved($request);
         }
-        $document = $this->api->readDocument($documentId);
+        $document = $this->pool->readDocument($documentId)->answer();
         if ($document instanceof Refusal) {
             if ($this->refusals->forPerson($document, 'readDocument')->knownCode() === RefusalCode::NotFound) {
                 return $this->moved($request);
@@ -123,7 +123,7 @@ final readonly class ShowSignAgreement
         if ((int) $versionNumber < $document->version) {
             return new RedirectResponse($this->urls->route('portal.agreements.sign', ['documentId' => $documentId, 'versionNumber' => $document->version, ...$back->carried()]), 303);
         }
-        $version = $this->api->readDocumentVersion($documentId, $versionNumber);
+        $version = $this->pool->readDocumentVersion($documentId, $versionNumber)->answer();
         if ($version instanceof Refusal) {
             if ($this->refusals->forPerson($version, 'readDocumentVersion')->knownCode() === RefusalCode::NotFound) {
                 throw new NotFoundHttpException;

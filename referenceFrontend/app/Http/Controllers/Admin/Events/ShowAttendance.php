@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
+use App\ApiClient\Course;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\ApiClient\RosterTypeList;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -79,7 +82,7 @@ final readonly class ShowAttendance
     public const string WHOLE = 'cardFacts cardEarly cardCodes cardRoster cardSubmit';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster at the meeting.
      * @param  ClassTimeCard  $classTime  The Class time card.
      * @param  AdminAnswers  $answers  The page when the event cannot be read.
@@ -95,7 +98,7 @@ final readonly class ShowAttendance
      * @param  EventChoices  $choices  The roster types, for the name of the class's.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RosterReader $roster,
         private ClassTimeCard $classTime,
         private AdminAnswers $answers,
@@ -126,7 +129,8 @@ final readonly class ShowAttendance
         if ($unopened !== null) {
             return $unopened;
         }
-        $managed = $this->api->readEvent($eventId);
+        $this->person->token();
+        $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
             return $this->answers->refusedPage($managed, 'readEvent', self::TITLE);
         }
@@ -137,6 +141,8 @@ final readonly class ShowAttendance
         if ($meeting === null && $meetingId !== null) {
             throw new NotFoundHttpException('The event has no such meeting.');
         }
+        // What the roster's line reads is asked with the page's next reads.
+        $rosterAsked = $this->askRosterLine($event);
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
         $mayTake = $managed->mayTakeAttendance === true && is_array($lines);
         $submitted = $event->attendanceSubmittedAt;
@@ -170,7 +176,7 @@ final readonly class ShowAttendance
             'classTime' => $classTime,
             'early' => $early,
             'refused' => ShowTeachingCard::refusals($faults, $early !== null),
-            'rosterLine' => $this->rosterLine($event),
+            'rosterLine' => $this->rosterLine($event, $rosterAsked),
         ])->render());
     }
 
@@ -184,21 +190,40 @@ final readonly class ShowAttendance
      * type in force, no line is drawn: the page is the standard roster whatever the type.
      *
      * @param  CalendarEvent  $event  The event.
+     * @param  PendingCall<RosterTypeList>|PendingCall<Course>|null  $asked  What it reads, asked ({@see askRosterLine()}).
      * @return ?string Null for no line.
      */
-    private function rosterLine(CalendarEvent $event): ?string
+    private function rosterLine(CalendarEvent $event, ?PendingCall $asked): ?string
+    {
+        if ($asked === null || $event->rosterType === null) {
+            return null;
+        }
+        if ($event->rosterType !== RosterTypeWords::STANDARD) {
+            /** @var PendingCall<RosterTypeList> $asked */
+            $name = RosterTypeWords::name($event->rosterType, $this->choices->rosterTypes($asked));
+
+            return $name === null ? null : RosterTypeWords::inForce($name);
+        }
+        /** @var PendingCall<Course> $asked */
+        $course = $asked->answer();
+
+        return $course instanceof Refusal || $course->rosterTypeDeclared ? null : RosterTypeWords::notInstalled($course->rosterType);
+    }
+
+    /**
+     * Ask, in the request's pool, what the line of the event's roster type reads: the roster types where the
+     * event's class keeps another than the standard roster, its course where it keeps the standard one.
+     *
+     * @param  CalendarEvent  $event  The event.
+     * @return PendingCall<RosterTypeList>|PendingCall<Course>|null Null where no line is drawn.
+     */
+    private function askRosterLine(CalendarEvent $event): ?PendingCall
     {
         if ($event->course === null || $event->rosterType === null) {
             return null;
         }
-        if ($event->rosterType !== RosterTypeWords::STANDARD) {
-            $name = RosterTypeWords::name($event->rosterType, $this->choices->rosterTypes());
 
-            return $name === null ? null : RosterTypeWords::inForce($name);
-        }
-        $course = $this->api->readCourse($event->course->id);
-
-        return $course instanceof Refusal || $course->rosterTypeDeclared ? null : RosterTypeWords::notInstalled($course->rosterType);
+        return $event->rosterType !== RosterTypeWords::STANDARD ? $this->pool->listRosterTypes() : $this->pool->readCourse($event->course->id);
     }
 
     /**

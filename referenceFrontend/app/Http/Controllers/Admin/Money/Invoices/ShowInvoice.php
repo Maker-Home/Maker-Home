@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\Services\Admin\AdminAnswers;
@@ -53,7 +53,7 @@ final readonly class ShowInvoice
     public const string BACK_TO = 'Invoices';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  IdempotencyKeys  $keys  The key the charge carries.
@@ -62,7 +62,7 @@ final readonly class ShowInvoice
      * @param  CurrentPerson  $access  Who is signed in, whose own invoice they may pay themselves.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Stepping $stepping,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
@@ -83,7 +83,8 @@ final readonly class ShowInvoice
         if ($opened !== null) {
             return $opened;
         }
-        $invoice = $this->api->readInvoice($invoiceId);
+        $this->access->token();
+        $invoice = $this->pool->readInvoice($invoiceId)->answer();
         if ($invoice instanceof Refusal) {
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Invoice');
         }

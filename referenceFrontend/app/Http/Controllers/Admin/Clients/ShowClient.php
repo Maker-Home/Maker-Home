@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Clients;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -52,7 +52,7 @@ final readonly class ShowClient
     public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  The token in use, which names this site's own client, and whether the person may change apps.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -61,7 +61,7 @@ final readonly class ShowClient
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private Stepping $stepping,
@@ -82,7 +82,8 @@ final readonly class ShowClient
         if ($opened !== null) {
             return $opened;
         }
-        $client = $this->api->readClient($clientId);
+        $this->person->token();
+        $client = $this->pool->readClient($clientId)->answer();
         if ($client instanceof Refusal) {
             return $this->answers->refusedPage($client, 'readClient', 'App');
         }

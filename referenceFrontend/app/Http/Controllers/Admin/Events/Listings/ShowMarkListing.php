@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events\Listings;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EventListing;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -23,12 +23,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class ShowMarkListing
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $views,
     ) {}
@@ -47,7 +47,7 @@ final readonly class ShowMarkListing
         if ($unopened !== null) {
             return $unopened;
         }
-        $event = $this->api->readEvent($eventId);
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', 'Mark as posted');
         }

@@ -52,6 +52,7 @@ final readonly class ShowMailingListForm
      */
     public function __invoke(Request $request): Response
     {
+        $this->person->token();
         $sets = $this->choices->sets();
 
         return new Response($this->views->make('admin.mailingLists.new', [

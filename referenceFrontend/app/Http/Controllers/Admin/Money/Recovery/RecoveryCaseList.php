@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -52,12 +51,10 @@ final readonly class RecoveryCaseList implements NeighborsRead
     private const array STANDINGS = [RecoveryCaseStanding::WithAdmins, RecoveryCaseStanding::WaitingOnMember, RecoveryCaseStanding::Retrying, RecoveryCaseStanding::Recovered, RecoveryCaseStanding::Ended];
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The address of the Open view.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a case's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private UrlGenerator $urls,
         private ApiPool $pool,
     ) {}
@@ -120,7 +117,7 @@ final readonly class RecoveryCaseList implements NeighborsRead
      */
     public function page(ListQuery $query): RecoveryCaseDetailList|Refusal
     {
-        return $this->api->listRecoveryCases(...self::filters($query), cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listRecoveryCases(...self::filters($query), cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

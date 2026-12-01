@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LineTypeTaxClass;
@@ -61,13 +60,13 @@ final readonly class EventTaxClasses
     public const array LINES = [InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  The refusal of the tax table or of a line, as a person reads it.
      * @param  FormOutcome  $outcome  Where the browser goes after a refusal.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private FormOutcome $outcome,
@@ -82,7 +81,7 @@ final readonly class EventTaxClasses
      */
     public function choices(): array
     {
-        return $this->choicesAnswered($this->access->mayCall('readTaxTable') ? $this->api->readTaxTable() : null);
+        return $this->choicesAnswered($this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable()->answer() : null);
     }
 
     /**
@@ -247,7 +246,7 @@ final readonly class EventTaxClasses
         if (! $this->choseApart($request)) {
             return [];
         }
-        $read = $this->api->readEvent($eventId);
+        $read = $this->pool->readEvent($eventId)->answer();
         // Where it was made with several levels, the classes chosen are each level's (EVT-43).
         $levels = $read instanceof Refusal ? [] : LevelTaxClasses::drawnLevels($read->pricingLevels);
         if ($levels !== []) {

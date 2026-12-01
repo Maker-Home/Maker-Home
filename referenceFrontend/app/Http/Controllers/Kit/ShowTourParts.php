@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\CurrentPerson;
 use App\Support\Tours\Tour;
 use App\Support\Tours\TourStep;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -31,10 +32,12 @@ final readonly class ShowTourParts
     public const int VERSION = 2;
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}
@@ -59,6 +62,8 @@ final readonly class ShowTourParts
      */
     public function __invoke(): View
     {
+        $this->access->token();
+
         return $this->views->make('kit.tour', [
             'tour' => self::tour(),
             'action' => $this->urls->route('kit.modal.save', [], false),

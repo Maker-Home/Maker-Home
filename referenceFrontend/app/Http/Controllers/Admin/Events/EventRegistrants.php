@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CheckInToSign;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
@@ -35,15 +36,29 @@ final readonly class EventRegistrants
     public const string CURSOR = 'registrationsCursor';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the admin may do.
      * @param  RefusalsForPeople  $refusals  A refused list as the page shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
     ) {}
+
+    /**
+     * The page of the registrations, added to the request's pool, as {@see of()} reads it; null where the
+     * admin may not list them.
+     *
+     * @param  string  $eventId  The event.
+     * @param  ?string  $cursor  The page's cursor; null for the first.
+     * @param  list<Relationship>  $relationships  What the admin is to the event.
+     * @return ?PendingCall<RegistrantList>
+     */
+    public function ask(string $eventId, ?string $cursor, array $relationships = []): ?PendingCall
+    {
+        return $this->person->mayCallAs('listEventRegistrations', $relationships) ? $this->pool->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true) : null;
+    }
 
     /**
      * The list for the page, where the admin may see it; `shown` is false where the card is not drawn.
@@ -51,14 +66,15 @@ final readonly class EventRegistrants
      * @param  string  $eventId  The event.
      * @param  ?string  $cursor  The page's cursor; null for the first.
      * @param  list<Relationship>  $relationships  What the admin is to the event, as its read names them: its instructor reads its roster.
+     * @param  ?PendingCall<RegistrantList>  $asked  The page, asked with the same arguments ({@see ask()}); null to read it here.
      * @return array{shown: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
      */
-    public function of(string $eventId, ?string $cursor, array $relationships = []): array
+    public function of(string $eventId, ?string $cursor, array $relationships = [], ?PendingCall $asked = null): array
     {
         if (! $this->person->mayCallAs('listEventRegistrations', $relationships)) {
             return ['shown' => false, 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
-        $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true);
+        $list = ($asked ?? $this->pool->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true))->answer();
         $paymentOf = [];
         if (! $list instanceof Refusal && $this->person->mayCall('readPayment')) {
             foreach ($list->items as $registrant) {

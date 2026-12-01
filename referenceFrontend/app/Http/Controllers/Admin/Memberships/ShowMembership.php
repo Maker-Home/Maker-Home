@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\FreeMonthGrantList;
 use App\ApiClient\Membership;
 use App\ApiClient\MembershipPerson;
@@ -83,7 +83,7 @@ final readonly class ShowMembership
     public const string FROM_FREE_MONTHS = 'membershipFreeMonths';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Factory  $views  Blade.
@@ -93,7 +93,7 @@ final readonly class ShowMembership
      * @param  UrlGenerator  $urls  The person's page, which Back leads to.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private CurrentPerson $access,
         private Factory $views,
@@ -115,11 +115,14 @@ final readonly class ShowMembership
         if ($opened !== null) {
             return $opened;
         }
-        $membership = $this->api->readMembership($membershipId);
+        $this->access->token();
+        $membership = $this->pool->readMembership($membershipId)->answer();
         if ($membership instanceof Refusal) {
             return $this->pages->refusedPage($membership, 'readMembership', 'Membership');
         }
-        $grants = $this->api->listFreeMonthGrants($membershipId);
+        // Once the membership is given, its free months and its plan, together.
+        $askedPlan = $this->planPeople->ask($membership);
+        $grants = $this->pool->listFreeMonthGrants($membershipId)->answer();
         $relationships = Relationships::named($this->access->id(), [Relationship::Own->value => [$membership->person->id]]);
         $endable = $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true;
         $cancelable = MembershipChoices::mayCancel($membership);
@@ -143,7 +146,7 @@ final readonly class ShowMembership
                 GiveFreeMonths::FORM => $notGivable === null && $this->access->mayCall('giveFreeMonths'),
                 ResumeRenewal::FORM => $heldFor !== null && $this->access->mayCall('resumeRenewal'),
             ],
-            'planPeople' => $this->planPeople->values($request, $membership, false),
+            'planPeople' => $this->planPeople->values($request, $membership, false, $askedPlan),
             'grants' => $grants instanceof FreeMonthGrantList ? $grants : null,
             'grantsRefused' => $grants instanceof Refusal ? $this->refusals->forPerson($grants, 'listFreeMonthGrants') : null,
             'mayGive' => $this->access->mayCall('giveFreeMonths'),

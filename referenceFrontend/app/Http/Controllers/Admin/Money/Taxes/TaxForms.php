@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaxClass;
 use App\ApiClient\TaxTable;
@@ -22,12 +22,12 @@ use Illuminate\Http\Response;
 final readonly class TaxForms
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -39,7 +39,7 @@ final readonly class TaxForms
      */
     public function table(string $title): TaxTable|Response
     {
-        $table = $this->api->readTaxTable();
+        $table = $this->pool->readTaxTable()->answer();
 
         return $table instanceof Refusal ? $this->pages->refusedPage($table, 'readTaxTable', $title) : $table;
     }

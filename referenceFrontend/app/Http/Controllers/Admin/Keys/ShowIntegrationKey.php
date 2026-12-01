@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Keys;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\IntegrationKey;
 use App\ApiClient\IntegrationKeyState;
 use App\ApiClient\Refusal;
@@ -78,7 +78,7 @@ final readonly class ShowIntegrationKey
     public const string BACK_TO = 'API keys';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  Whether the person may change keys.
@@ -90,7 +90,7 @@ final readonly class ShowIntegrationKey
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
@@ -114,7 +114,8 @@ final readonly class ShowIntegrationKey
         if ($opened !== null) {
             return $opened;
         }
-        $key = $this->api->readIntegrationKey($integrationKeyId);
+        $this->access->token();
+        $key = $this->pool->readIntegrationKey($integrationKeyId)->answer();
         if ($key instanceof Refusal) {
             return $this->answers->refusedPage($key, 'readIntegrationKey', 'API key');
         }

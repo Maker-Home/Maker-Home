@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Item;
 use App\ApiClient\ItemWaitlistEntry;
+use App\ApiClient\ItemWaitlistEntryList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -87,7 +89,7 @@ final readonly class ShowStore
     public const int ENTRIES_LIMIT = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose Store it is.
      * @param  PortalRecurring  $recurring  What of the person's recurs, which the card Recurring draws.
      * @param  PortalAnswers  $answers  The page when the API refuses who is calling.
@@ -97,7 +99,7 @@ final readonly class ShowStore
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalRecurring $recurring,
         private PortalAnswers $answers,
@@ -121,10 +123,13 @@ final readonly class ShowStore
         $eventId = $this->idFrom($request, self::EVENT);
         $courseId = $this->idFrom($request, self::COURSE);
         $kept = $eventId !== null || $courseId !== null;
+        // The items, the person's waitlist entries and their recurring items, together with the organization.
+        $askedItems = $this->pool->listItems(courseId: $courseId, eventId: $eventId, limit: self::LIST_LIMIT);
+        $askedEntries = $kept ? null : $this->pool->listPersonItemWaitlistEntries($token->person->id, limit: self::ENTRIES_LIMIT);
         if (! $kept) {
             $this->recurring->items();
         }
-        $items = $this->api->listItems(courseId: $courseId, eventId: $eventId, limit: self::LIST_LIMIT);
+        $items = $askedItems->answer();
         // The whole Store leaves out what it does not show, which the list still gives an admin who manages items.
         $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => StoreWords::offered($item) && ($kept || $item->shownInStore)));
         $faults = FormFaults::fromSession($this->session);
@@ -134,7 +139,7 @@ final readonly class ShowStore
             'donations' => array_values(array_filter($offered, static fn (Item $item): bool => $item->donation)),
             'itemsRefused' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
             'faults' => $faults,
-            'offers' => $kept ? null : $this->offers($request, $token->person->id, $faults),
+            'offers' => $askedEntries === null ? null : $this->offers($request, $askedEntries, $faults),
             'keptTo' => $kept ? $this->keptTo($eventId, $courseId, $items instanceof Refusal) : null,
             'keptToCourse' => $eventId === null && $courseId !== null,
         ])->render());
@@ -167,11 +172,11 @@ final readonly class ShowStore
             return '';
         }
         if ($eventId !== null) {
-            $event = $this->api->readEvent($eventId);
+            $event = $this->pool->readEvent($eventId)->answer();
 
             return $event instanceof CalendarEvent ? $event->title : '';
         }
-        $course = $courseId === null ? null : $this->api->readCourse($courseId);
+        $course = $courseId === null ? null : $this->pool->readCourse($courseId)->answer();
 
         return $course instanceof Course ? $course->name : '';
     }
@@ -182,13 +187,13 @@ final readonly class ShowStore
      * with the entry it was about.
      *
      * @param  Request  $request  The request, with what the last form left.
-     * @param  string  $personId  The person.
+     * @param  PendingCall<ItemWaitlistEntryList>  $asked  The person's waitlist entries, asked.
      * @param  FormFaults  $faults  What the last form left.
      * @return array{entries: list<ItemWaitlistEntry>, keys: array<string, string>, refused: ?ShownRefusal, refusedFor: ?string}
      */
-    private function offers(Request $request, string $personId, FormFaults $faults): array
+    private function offers(Request $request, PendingCall $asked, FormFaults $faults): array
     {
-        $read = $this->api->listPersonItemWaitlistEntries($personId, limit: self::ENTRIES_LIMIT);
+        $read = $asked->answer();
         $entries = $read instanceof Refusal ? [] : array_values(array_filter($read->items, StoreWords::isOffered(...)));
         $refusedFor = $request->old(LeaveItemWaitlist::ENTRY);
         $refusedFor = is_string($refusedFor) ? $refusedFor : null;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Membership\ShowChangePlan;
@@ -29,14 +29,14 @@ final readonly class ShowChangeMembershipPlan
     public const string TITLE = 'Change plan';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  The membership's page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
@@ -50,14 +50,14 @@ final readonly class ShowChangeMembershipPlan
      */
     public function __invoke(string $membershipId): Response|RedirectResponse
     {
-        $membership = $this->api->readMembership($membershipId);
+        $membership = $this->pool->readMembership($membershipId)->answer();
         if ($membership instanceof Refusal) {
             return $this->pages->refusedPage($membership, 'readMembership', self::TITLE);
         }
         if (! MembershipChoices::mayChangePlan($membership)) {
             return new RedirectResponse($this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]), 303);
         }
-        $plans = $this->api->listPlans();
+        $plans = $this->pool->listPlans()->answer();
         $all = $plans instanceof Refusal ? [] : $plans->items;
 
         return new Response($this->views->make('admin.memberships.changePlan', [

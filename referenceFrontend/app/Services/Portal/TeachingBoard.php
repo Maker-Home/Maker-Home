@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Portal;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
+use App\ApiClient\CourseList;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\InstructorApplication;
+use App\ApiClient\InstructorApplicationList;
 use App\ApiClient\InstructorApplicationStatus;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOffer;
 use App\ApiClient\TeachingOfferStatus;
@@ -23,6 +26,7 @@ use App\Support\Portal\OpenInstructorApplication;
 use App\Support\Portal\TaughtClass;
 use App\Support\Portal\TaughtCourse;
 use App\Support\Portal\TeachingNeed;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
@@ -49,13 +53,23 @@ use Psr\Clock\ClockInterface;
  * and the person's open applications to teach (`listPersonInstructorApplications`). A refused read of
  * the courses or of the applications is the refusal of its card.
  */
-final readonly class TeachingBoard
+#[Scoped]
+final class TeachingBoard
 {
     /** The most courses, and the most open offers, read. */
     public const int MOST = 100;
 
+    /** @var ?PendingCall<CourseList> The courses the person teaches, asked; null until they are. */
+    private ?PendingCall $askedCourses = null;
+
+    /** @var ?PendingCall<CourseList> The courses needing more instructors, asked; null until they are. */
+    private ?PendingCall $askedNeeding = null;
+
+    /** @var ?PendingCall<InstructorApplicationList> The person's open applications, asked; null until they are. */
+    private ?PendingCall $askedApplications = null;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ClockInterface  $clock  Today.
@@ -63,13 +77,28 @@ final readonly class TeachingBoard
      * @param  UrlGenerator  $urls  The rows' forms and presses.
      */
     public function __construct(
-        private ApiClient $api,
-        private PortalPerson $person,
-        private OrganizationTime $organization,
-        private ClockInterface $clock,
-        private RefusalsForPeople $refusals,
-        private UrlGenerator $urls,
+        private readonly ApiPool $pool,
+        private readonly PortalPerson $person,
+        private readonly OrganizationTime $organization,
+        private readonly ClockInterface $clock,
+        private readonly RefusalsForPeople $refusals,
+        private readonly UrlGenerator $urls,
     ) {}
+
+    /**
+     * Ask, in the request's pool and once, for what the board draws: the person's own courses, the courses
+     * needing more instructors and the person's open applications, so a page sends them with its other reads.
+     */
+    public function ask(): void
+    {
+        $token = $this->person->token();
+        if ($this->askedCourses !== null || ! $token instanceof CurrentToken) {
+            return;
+        }
+        $this->askedCourses = $this->pool->listCourses(instructorId: $token->person->id, limit: self::MOST);
+        $this->askedNeeding = $this->pool->listCourses(needsMoreInstructors: true, limit: self::MOST);
+        $this->askedApplications = $this->pool->listPersonInstructorApplications($token->person->id, status: InstructorApplicationStatus::Open, limit: self::MOST);
+    }
 
     /**
      * The two cards: each a list of rows, the refusal of its read, or null where it is not drawn.
@@ -82,7 +111,7 @@ final readonly class TeachingBoard
         if (! $token instanceof CurrentToken) {
             return ['needs' => null, 'courses' => null];
         }
-        $courses = $this->api->listCourses(instructorId: $token->person->id, limit: self::MOST);
+        $courses = ($this->askedCourses ?? $this->pool->listCourses(instructorId: $token->person->id, limit: self::MOST))->answer();
         if ($courses instanceof Refusal) {
             $refused = $this->refusals->forPerson($courses, 'listCourses');
 
@@ -119,7 +148,7 @@ final readonly class TeachingBoard
         if (! $this->person->token() instanceof CurrentToken) {
             return null;
         }
-        $courses = $this->api->listCourses(needsMoreInstructors: true, limit: self::MOST);
+        $courses = ($this->askedNeeding ?? $this->pool->listCourses(needsMoreInstructors: true, limit: self::MOST))->answer();
         if ($courses instanceof Refusal) {
             return $this->refusals->forPerson($courses, 'listCourses');
         }
@@ -149,7 +178,7 @@ final readonly class TeachingBoard
         if (! $token instanceof CurrentToken) {
             return null;
         }
-        $applications = $this->api->listPersonInstructorApplications($token->person->id, status: InstructorApplicationStatus::Open, limit: self::MOST);
+        $applications = ($this->askedApplications ?? $this->pool->listPersonInstructorApplications($token->person->id, status: InstructorApplicationStatus::Open, limit: self::MOST))->answer();
         if ($applications instanceof Refusal) {
             return $this->refusals->forPerson($applications, 'listPersonInstructorApplications');
         }
@@ -174,13 +203,13 @@ final readonly class TeachingBoard
      */
     private function needs(CurrentToken $token, array $courses): array|ShownRefusal
     {
-        $offers = $this->api->listPersonTeachingOffers($token->person->id, status: TeachingOfferStatus::Open, limit: self::MOST);
+        $offers = $this->pool->listPersonTeachingOffers($token->person->id, status: TeachingOfferStatus::Open, limit: self::MOST)->answer();
         if ($offers instanceof Refusal) {
             return $this->refusals->forPerson($offers, 'listPersonTeachingOffers');
         }
         $zone = $this->organization->zone();
         $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($zone);
-        $classes = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.TeachingClasses::DAYS.' days')->format('Y-m-d'), needsTeacher: true, limit: TeachingClasses::MOST);
+        $classes = $this->pool->listEvents($today->format('Y-m-d'), $today->modify('+'.TeachingClasses::DAYS.' days')->format('Y-m-d'), needsTeacher: true, limit: TeachingClasses::MOST)->answer();
         if ($classes instanceof Refusal) {
             return $this->refusals->forPerson($classes, 'listEvents');
         }

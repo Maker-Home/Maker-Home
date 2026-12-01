@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -28,14 +29,16 @@ final readonly class ShowRaiseInvoice
     public const string FORM = 'raiseInvoice';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization, whose currency amounts are typed in.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private OrganizationTime $time,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
@@ -50,7 +53,8 @@ final readonly class ShowRaiseInvoice
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Create an invoice');
         }

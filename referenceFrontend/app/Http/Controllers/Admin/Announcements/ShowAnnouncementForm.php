@@ -68,6 +68,7 @@ final readonly class ShowAnnouncementForm
      */
     public function __invoke(Request $request): Response
     {
+        $this->person->token();
         $old = $request->old();
 
         return $this->page($request, is_array($old) && $old !== [] ? AnnouncementInput::fromFields($old) : null);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Join;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
@@ -36,7 +36,7 @@ final readonly class ShowPlans
     public const string LEAD = 'Choose a plan, give your details and pay. You are a member as soon as you have paid.';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $organization  The organization's name, for the public layout, and its time zone.
      * @param  JoiningAgreements  $agreements  Whether joining asks an agreement.
@@ -44,7 +44,7 @@ final readonly class ShowPlans
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
         private JoiningAgreements $agreements,
@@ -59,7 +59,7 @@ final readonly class ShowPlans
      */
     public function __invoke(Request $request): Response
     {
-        $plans = $this->api->listPlans();
+        $plans = $this->pool->listPlans()->answer();
 
         return new Response($this->views->make('public.join.plans', [
             'organizationName' => $this->organization->name(),

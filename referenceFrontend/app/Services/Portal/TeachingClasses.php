@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Portal;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarEventList;
@@ -55,7 +54,6 @@ final class TeachingClasses implements PooledReader
     private ?PendingCall $todayAsked = null;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -64,7 +62,6 @@ final class TeachingClasses implements PooledReader
      * @param  UrlGenerator  $urls  Each class's roster.
      */
     public function __construct(
-        private readonly ApiClient $api,
         private readonly ApiPool $pool,
         private readonly PortalPerson $person,
         private readonly OrganizationTime $organization,
@@ -136,11 +133,13 @@ final class TeachingClasses implements PooledReader
         }
         $now = $this->now();
         $today = $now->setTimezone($this->organization->zone());
-        $back = $this->api->listEvents($today->modify('-'.self::DAYS.' days')->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
+        $askedBack = $this->pool->listEvents($today->modify('-'.self::DAYS.' days')->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
+        $askedAhead = $this->pool->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
+        $back = $askedBack->answer();
         if ($back instanceof Refusal) {
             return $this->refusals->forPerson($back, 'listEvents');
         }
-        $ahead = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
+        $ahead = $askedAhead->answer();
         if ($ahead instanceof Refusal) {
             return $this->refusals->forPerson($ahead, 'listEvents');
         }

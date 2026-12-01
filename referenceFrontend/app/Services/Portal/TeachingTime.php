@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
@@ -52,6 +53,7 @@ final readonly class TeachingTime
     private const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  Who is signed in, read once a request.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -60,6 +62,7 @@ final readonly class TeachingTime
      * @param  EarlyCheckIns  $early  Whether the class was confirmed early.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private CurrentPerson $person,
         private OrganizationTime $organization,
@@ -143,7 +146,7 @@ final readonly class TeachingTime
         if ($this->person->id() === null) {
             return [];
         }
-        $list = $this->api->listEventTimeEntries($eventId, $meetingId);
+        $list = $this->pool->listEventTimeEntries($eventId, $meetingId)->answer();
 
         return $list instanceof Refusal ? [] : $list->items;
     }

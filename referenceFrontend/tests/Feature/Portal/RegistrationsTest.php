@@ -394,6 +394,7 @@ final class RegistrationsTest extends PortalTestCase
         $before = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 412, A::refusal('changedSinceRead', $changed));
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
+        $this->asANewRequest();
 
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
         $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';

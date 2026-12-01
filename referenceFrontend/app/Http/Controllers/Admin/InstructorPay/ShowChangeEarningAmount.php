@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -32,13 +32,13 @@ final readonly class ShowChangeEarningAmount
     private const int CLASS_LINES = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -59,7 +59,7 @@ final readonly class ShowChangeEarningAmount
         if ($unopened !== null) {
             return $unopened;
         }
-        $ofClass = $this->api->listInstructorEarnings(eventId: $eventId, limit: self::CLASS_LINES);
+        $ofClass = $this->pool->listInstructorEarnings(eventId: $eventId, limit: self::CLASS_LINES)->answer();
         if ($ofClass instanceof Refusal) {
             return $this->pages->refusedPage($ofClass, 'listInstructorEarnings', InstructorPayTabs::TITLE);
         }

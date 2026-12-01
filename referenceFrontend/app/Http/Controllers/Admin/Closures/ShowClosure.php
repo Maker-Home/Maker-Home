@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Closures;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ClosureState;
 use App\ApiClient\EventState;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Closures\ClosurePermission;
 use App\Services\Admin\Closures\PeriodEvents;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -39,7 +40,8 @@ final readonly class ShowClosure
     public const string TITLE = 'Closure';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PeriodEvents  $periodEvents  The events of its period.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
@@ -49,7 +51,8 @@ final readonly class ShowClosure
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PeriodEvents $periodEvents,
         private AdminAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -71,7 +74,8 @@ final readonly class ShowClosure
         if ($opened !== null) {
             return $opened;
         }
-        $closure = $this->api->readClosure($closureId);
+        $this->access->token();
+        $closure = $this->pool->readClosure($closureId)->answer();
         if ($closure instanceof Refusal) {
             return $this->answers->refusedPage($closure, 'readClosure', self::TITLE);
         }

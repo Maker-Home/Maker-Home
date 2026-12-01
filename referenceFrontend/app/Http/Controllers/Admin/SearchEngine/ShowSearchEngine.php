@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\SearchEngine;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\SearchGroup;
 use App\ApiClient\SearchGroupState;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,13 +34,15 @@ final readonly class ShowSearchEngine
     public const string GROUP = 'group';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  What a rebuild left.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
         private AdminFeedback $feedback,
@@ -52,7 +55,8 @@ final readonly class ShowSearchEngine
      */
     public function __invoke(Request $request): Response
     {
-        $state = $this->api->readSearchState();
+        $this->access->token();
+        $state = $this->pool->readSearchState()->answer();
         if ($state instanceof Refusal) {
             return $this->pages->refusedPage($state, 'readSearchState', 'Search');
         }

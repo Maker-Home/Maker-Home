@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -32,7 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class ShowAttendancePerson
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterSheet  $sheet  The sheet.
      * @param  AdminAnswers  $answers  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
@@ -40,7 +40,7 @@ final readonly class ShowAttendancePerson
      * @param  IdempotencyKeys  $keys  The key Send carries.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RosterSheet $sheet,
         private AdminAnswers $answers,
         private CurrentPerson $person,
@@ -64,7 +64,8 @@ final readonly class ShowAttendancePerson
         if ($unopened !== null) {
             return $unopened;
         }
-        $managed = $this->api->readEvent($eventId);
+        $this->person->token();
+        $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
             return $this->answers->refusedPage($managed, 'readEvent', RosterSheet::TITLE);
         }

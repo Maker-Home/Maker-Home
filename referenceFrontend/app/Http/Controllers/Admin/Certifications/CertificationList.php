@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationList as Certifications;
 use App\ApiClient\ListNeighbors;
@@ -39,11 +38,9 @@ final readonly class CertificationList implements NeighborsRead
     public const string REPORT = 'certificationList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a certification's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -72,13 +69,13 @@ final readonly class CertificationList implements NeighborsRead
      */
     public function page(ListQuery $query): Certifications|Refusal
     {
-        return $this->api->listCertifications(
+        return $this->pool->listCertifications(
             search: $query->get('search'),
             requiredToEnter: $query->bool('requiredToEnter'),
             carriesPermissions: $query->bool('carriesPermissions'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

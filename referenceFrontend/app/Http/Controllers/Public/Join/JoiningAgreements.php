@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Join;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 
 /**
@@ -23,9 +23,9 @@ final readonly class JoiningAgreements
     private const int PAGE_SIZE = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiPool $pool) {}
 
     /**
      * Whether a membership that begins on the day is held until an agreement is signed.
@@ -39,7 +39,7 @@ final readonly class JoiningAgreements
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listDocuments(signing: true, cursor: $cursor, limit: self::PAGE_SIZE);
+            $page = $this->pool->listDocuments(signing: true, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return true;
             }

@@ -10,6 +10,7 @@ use App\ApiClient\DocumentVersion;
 use App\ApiClient\DocumentVersionFile;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Portal\VersionBody;
 use App\Support\Portal\VersionPdf;
@@ -38,12 +39,14 @@ use Illuminate\Http\Response;
 final readonly class ShowDocumentVersion
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The version and its document, read together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  UrlGenerator  $urls  The document's page and the versions beside this one.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ApiPool $pool,
         private AdminAnswers $pages,
         private UrlGenerator $urls,
@@ -59,6 +62,7 @@ final readonly class ShowDocumentVersion
      */
     public function __invoke(Request $request, string $documentId, string $versionNumber): Response
     {
+        $this->access->token();
         $versionAsked = $this->pool->readDocumentVersion($documentId, $versionNumber);
         $documentAsked = $this->pool->readDocument($documentId);
         $this->pool->send();

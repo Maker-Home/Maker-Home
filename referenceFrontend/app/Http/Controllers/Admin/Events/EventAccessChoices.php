@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\AccessAreaList;
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\EventAccess;
 use App\ApiClient\PendingCall;
@@ -39,13 +38,13 @@ final readonly class EventAccessChoices
     public const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the admin may see.
      * @param  RefusalsForPeople  $refusals  A refused list as the form shows it.
      * @param  OrganizationTime  $organization  The organization's limit of a door kept unlocked.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
@@ -63,8 +62,8 @@ final readonly class EventAccessChoices
         return $this->aroundAnswered(
             $access,
             $meetingSeconds,
-            $this->mayListAreas() ? $this->api->listAreas(limit: self::MOST) : null,
-            $this->mayListTools() ? $this->api->listTools(limit: self::MOST) : null,
+            $this->mayListAreas() ? $this->pool->listAreas(limit: self::MOST)->answer() : null,
+            $this->mayListTools() ? $this->pool->listTools(limit: self::MOST)->answer() : null,
         );
     }
 

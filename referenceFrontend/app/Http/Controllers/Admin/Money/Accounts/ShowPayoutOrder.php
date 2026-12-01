@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerPayoutOrderState;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -45,7 +45,7 @@ final readonly class ShowPayoutOrder
     public const string BACK_TO = 'their account';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the confirmation carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
@@ -54,7 +54,7 @@ final readonly class ShowPayoutOrder
      * @param  CurrentPerson  $access  Whether the person may confirm, so a refusal is drawn where the box is not.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -75,7 +75,8 @@ final readonly class ShowPayoutOrder
         if ($opened !== null) {
             return $opened;
         }
-        $order = $this->api->readCreditPayoutOrder($creditPayoutOrderId);
+        $this->access->token();
+        $order = $this->pool->readCreditPayoutOrder($creditPayoutOrderId)->answer();
         if ($order instanceof Refusal) {
             return $this->pages->refusedPage($order, 'readCreditPayoutOrder', 'Credit payout');
         }

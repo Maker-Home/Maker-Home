@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEarningList;
 use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\Refusal;
@@ -35,10 +35,10 @@ final readonly class WaitingList
     public const string CLASS_FIELD = 'eventId';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -63,12 +63,12 @@ final readonly class WaitingList
      */
     public function page(ListQuery $query): InstructorEarningList|Refusal
     {
-        return $this->api->listInstructorEarnings(
+        return $this->pool->listInstructorEarnings(
             personId: $query->get(self::INSTRUCTOR),
             eventId: $query->get(self::CLASS_FIELD),
             status: InstructorEarningStatus::Waiting,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

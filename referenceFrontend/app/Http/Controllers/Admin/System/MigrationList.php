@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\System;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\MigrationList as Migrations;
 use App\ApiClient\MigrationState;
 use App\ApiClient\MigrationStepsState;
@@ -39,10 +39,10 @@ final readonly class MigrationList
     public const string STEPS_STATE = 'stepsState';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -80,11 +80,11 @@ final readonly class MigrationList
      */
     public function page(ListQuery $query): Migrations|Refusal
     {
-        return $this->api->listMigrations(
+        return $this->pool->listMigrations(
             state: MigrationState::tryFrom($query->get(self::STATE) ?? ''),
             stepsState: MigrationStepsState::tryFrom($query->get(self::STEPS_STATE) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

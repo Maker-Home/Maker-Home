@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Membership;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PaymentsChargeState;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Checkout\CheckoutWait;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
@@ -31,6 +32,7 @@ final readonly class ShowPlanChangeCharge
     public const int CHECK_AGAIN_SECONDS = 3;
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
      * @param  PortalPerson  $person  Who is signed in, and their plan now.
@@ -38,6 +40,7 @@ final readonly class ShowPlanChangeCharge
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ApiClient $api,
         private CheckoutWait $wait,
         private PortalPerson $person,
@@ -52,6 +55,7 @@ final readonly class ShowPlanChangeCharge
      */
     public function __invoke(string $chargeId): Response
     {
+        $this->access->token();
         $charge = $this->wait->charge($this->api, $chargeId);
         if ($charge instanceof Refusal) {
             return $this->answers->refusedPage($charge, 'readCharge', self::TITLE);

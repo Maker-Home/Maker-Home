@@ -150,6 +150,8 @@ final class SecurityTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 429, A::refusal('overLimit', 'Too many requests just now.'));
+        // The page's lists are read together, so the others are answered too.
+        $this->scriptLists();
 
         self::assertPortalPage($this->get('/portal/security')->assertSee('Too many requests just now.'), 429);
     }

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SchedulableJob;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -31,14 +32,16 @@ final readonly class ShowScheduleForm
     private const int PAGE_SIZE = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, in which a time to run is typed.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private OrganizationTime $time,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
@@ -52,6 +55,7 @@ final readonly class ShowScheduleForm
      */
     public function __invoke(string $job): Response
     {
+        $this->access->token();
         $found = $this->find($job);
 
         return new Response($this->views->make('admin.jobs.schedule', [
@@ -74,7 +78,7 @@ final readonly class ShowScheduleForm
     {
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listSchedulableJobs($cursor, self::PAGE_SIZE);
+            $list = $this->pool->listSchedulableJobs($cursor, self::PAGE_SIZE)->answer();
             if ($list instanceof Refusal) {
                 return $this->refusals->forPerson($list, 'listSchedulableJobs');
             }

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\DirectorySyncList;
 use App\ApiClient\DirectorySyncTransport;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\DirectorySyncs\DirectorySyncTransports;
@@ -32,30 +33,43 @@ final readonly class CourseDirectorySyncCard
     private const int MOST = 50;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  DirectorySyncTransports  $services  The chat services that sync channels.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private DirectorySyncTransports $services,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
     ) {}
 
     /**
+     * The course's syncs, added to the request's pool, as {@see of()} reads them; null where the person may
+     * not list syncs.
+     *
+     * @param  string  $courseId  The course's id.
+     * @return ?PendingCall<DirectorySyncList>
+     */
+    public function ask(string $courseId): ?PendingCall
+    {
+        return $this->access->mayCall('listDirectorySyncs') ? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedCourse, $courseId, limit: self::MOST) : null;
+    }
+
+    /**
      * The card's facts.
      *
      * @param  string  $courseId  The course's id.
+     * @param  ?PendingCall<DirectorySyncList>  $asked  The course's syncs, asked ({@see ask()}); null to read them here.
      * @return array{list: DirectorySyncList|ShownRefusal|null, services: list<DirectorySyncTransport>}
      */
-    public function of(string $courseId): array
+    public function of(string $courseId, ?PendingCall $asked = null): array
     {
         $list = null;
         $services = [];
         if ($this->access->mayCall('listDirectorySyncs')) {
-            $listed = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $courseId, limit: self::MOST);
+            $listed = ($asked ?? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedCourse, $courseId, limit: self::MOST))->answer();
             $list = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listDirectorySyncs') : $listed;
             $services = $list instanceof DirectorySyncList && $list->items === [] ? $this->services->orNone() : [];
         }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\SavedView;
@@ -73,23 +73,50 @@ final readonly class ListBars
     private const string ID = '/^[A-Za-z0-9]{22,64}$/';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person is shown.
      * @param  UrlGenerator  $urls  The list's address.
      * @param  Container  $container  Makes the readers of a record's choices.
      * @param  ReportViews  $savedViews  The saved views of the list's report.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of a range taken as moments is in.
      * @param  OrganizationDays  $days  Today, from which a preset's days are counted for the person's eye.
-     * @param  ApiClient  $api  The name of a person a person's pill is set to.
      */
     public function __construct(
+        private ApiPool $pool,
         private CurrentPerson $access,
         private UrlGenerator $urls,
         private Container $container,
         private ReportViews $savedViews,
         private OrganizationTime $time,
         private OrganizationDays $days,
-        private ApiClient $api,
     ) {}
+
+    /**
+     * Ask, in the request's pool, for what the bar reads, so the page sends it with the list's own read
+     * and the organization in one round: the saved views of the list's report, and the choices of each
+     * filter of a record whose pill is drawn. It sends nothing; {@see bar()} then reads each from its call.
+     *
+     * @param  ListDeclaration  $list  The list.
+     * @param  ListQuery  $query  Its query, as its reader kept it.
+     */
+    public function ask(ListDeclaration $list, ListQuery $query): void
+    {
+        if ($list->report !== null) {
+            $this->savedViews->ask($list->report, mine: false);
+        }
+        foreach ($list->filters as $filter) {
+            if (in_array($filter->field, $list->routeParameters, true) || $filter->elsewhere || ! $this->shown($filter->shownWith)
+                || ($filter->onlyWith !== null && $query->get($filter->onlyWith) === null)) {
+                continue;
+            }
+            if ($filter->type === ListFilterType::Record && $filter->records !== null) {
+                $reader = $this->container->make($filter->records);
+                if ($reader instanceof RecordChoices) {
+                    $reader->ask();
+                }
+            }
+        }
+    }
 
     /**
      * The bar over the list as its address stands.
@@ -106,7 +133,6 @@ final readonly class ListBars
      */
     public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null, array $alongside = []): ListBar
     {
-        $zone = $this->time->zone();
         $fixed = self::fixed($list, $query);
         $route = fn (array $fields, bool $absolute = true, bool $withPage = true): string => $this->urls->route($list->routeName, [...$fixed, ...$fields, ...($withPage ? $alongside : [])], $absolute);
         $saved = $this->saved($list, $fixed);
@@ -191,7 +217,7 @@ final readonly class ListBars
         }
         $queries = [];
         foreach ($saved as $one) {
-            $queries[$one->id] = ListReader::read($list, $list->viewQuery($one->parameters, $one->sort, $zone), $fixed)->withoutPage();
+            $queries[$one->id] = ListReader::read($list, $list->viewQuery($one->parameters, $one->sort, $this->time->zone()), $fixed)->withoutPage();
         }
         foreach ([true, false] as $mine) {
             foreach ($saved as $one) {
@@ -505,7 +531,7 @@ final readonly class ListBars
         if (! $this->access->mayOpenPerson($personId)) {
             return self::UNKNOWN_PERSON;
         }
-        $person = $this->api->readPerson($personId);
+        $person = $this->pool->readPerson($personId)->answer();
 
         return $person instanceof Person ? $person->displayName : self::UNKNOWN_PERSON;
     }

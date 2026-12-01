@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\EventCategories;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,11 +19,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class ShowRenameEventCategory
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  EventCategoryOnList  $categories  Finds the category.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private EventCategoryOnList $categories,
         private AdminAnswers $pages,
         private Factory $views,
@@ -37,6 +40,7 @@ final readonly class ShowRenameEventCategory
      */
     public function __invoke(string $eventCategoryId): Response
     {
+        $this->access->token();
         $category = $this->categories->find($eventCategoryId);
         if ($category instanceof Refusal) {
             return $this->pages->refusedPage($category, 'listEventCategories', 'Rename the category');

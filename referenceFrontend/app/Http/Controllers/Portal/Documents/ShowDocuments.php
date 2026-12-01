@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Documents;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Document;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationSort;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
@@ -63,14 +64,16 @@ final readonly class ShowDocuments
     public const string LIST = 'documentsList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  DocumentsForYou  $forYou  The course cards and the general events, from the registrations.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private Factory $views,
         private PortalPerson $person,
@@ -84,13 +87,14 @@ final readonly class ShowDocuments
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $term = trim(FormInput::query($request, self::SEARCH_FIELD) ?? '');
         $cursor = FormInput::query($request, self::CURSOR_FIELD);
         $classesCursor = FormInput::query($request, self::CLASSES_FIELD);
-        $documents = $this->api->listDocuments(inMenu: true, cursor: $cursor, limit: self::PAGE_SIZE, returnTotalSize: true);
+        $documents = $this->pool->listDocuments(inMenu: true, cursor: $cursor, limit: self::PAGE_SIZE, returnTotalSize: true)->answer();
         $token = $this->person->token();
         $registrations = $token instanceof CurrentToken
-            ? $this->api->listPersonEventRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)
+            ? $this->pool->listPersonEventRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)->answer()
             : $token ?? PortalRefusals::unreadable();
         $general = $documents instanceof Refusal ? [] : $documents->items;
         $taken = $registrations instanceof Refusal ? [] : $registrations->items;

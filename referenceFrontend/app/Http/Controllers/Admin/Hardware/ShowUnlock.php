@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hardware;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Hardware;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HardwareWords;
 use Illuminate\Contracts\View\Factory;
@@ -28,12 +29,14 @@ final readonly class ShowUnlock
     private const int MOST_PIECES = 400;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $views,
     ) {}
@@ -45,9 +48,10 @@ final readonly class ShowUnlock
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $fixed = FormInput::query($request, 'hardwareId');
         if ($fixed !== null) {
-            $piece = $this->api->readHardware($fixed);
+            $piece = $this->pool->readHardware($fixed)->answer();
             if ($piece instanceof Refusal) {
                 return $this->answers->refusedPage($piece, 'readHardware', 'Unlock');
             }
@@ -56,7 +60,7 @@ final readonly class ShowUnlock
             $pieces = [];
             $cursor = null;
             do {
-                $page = $this->api->listHardware(cursor: $cursor, limit: 100);
+                $page = $this->pool->listHardware(cursor: $cursor, limit: 100)->answer();
                 if ($page instanceof Refusal) {
                     return $this->answers->refusedPage($page, 'listHardware', 'Unlock');
                 }

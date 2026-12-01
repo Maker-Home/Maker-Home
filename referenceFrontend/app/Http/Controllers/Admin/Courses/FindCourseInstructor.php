@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -36,13 +36,13 @@ final readonly class FindCourseInstructor
     private const int FEW = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal of the course.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -60,12 +60,12 @@ final readonly class FindCourseInstructor
         if ($unopened !== null) {
             return $unopened;
         }
-        $course = $this->api->readCourse($courseId);
+        $course = $this->pool->readCourse($courseId)->answer();
         if ($course instanceof Refusal) {
             return $this->pages->refusedPage($course, 'readCourse', self::TITLE);
         }
         $find = FormInput::query($request, self::FIND);
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true);
+        $found = $find === null ? null : $this->pool->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true)->answer();
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.courses.findInstructor', [

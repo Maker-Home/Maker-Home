@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Donations;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Item;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\ItemPriceTerm;
@@ -70,6 +71,7 @@ final readonly class ShowDonate
     public const string RECURRING_LEGEND = 'Pay for a recurring gift with';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  SignedInSession  $signedIn  Whether a person is signed in here.
      * @param  OrganizationTime  $organization  The organization's name, for the public layout.
@@ -80,6 +82,7 @@ final readonly class ShowDonate
      * @param  CheckoutStarts  $starts  The ways to pay the form offers.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private SignedInSession $signedIn,
         private OrganizationTime $organization,
@@ -97,11 +100,11 @@ final readonly class ShowDonate
      */
     public function __invoke(Request $request): Response
     {
-        $items = $this->api->listItems(donation: true, limit: self::LIST_LIMIT);
+        $items = $this->pool->listItems(donation: true, limit: self::LIST_LIMIT)->answer();
         $donations = $items instanceof Refusal ? [] : array_values(array_filter($items->items, self::given(...)));
         $signedIn = $this->signedIn->isSignedIn();
         // A person signed in gives as themselves and is never asked the check; a visitor's gift may be.
-        $challenge = $donations !== [] && ! $signedIn && ChallengePages::asked($this->organization->organization()) ? ChallengePages::shown($request, $this->api->readCheckoutState()) : null;
+        $challenge = $donations !== [] && ! $signedIn && ChallengePages::asked($this->organization->organization()) ? ChallengePages::shown($request, $this->pool->readCheckoutState()->answer()) : null;
 
         return new Response($this->views->make('public.donate.show', [
             'organizationName' => $this->organization->name(),

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Queue;
 use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -27,12 +29,14 @@ final readonly class ListQueueSettings
     public const string LIST = 'queuesList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a queue's refusal fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -42,9 +46,13 @@ final readonly class ListQueueSettings
      */
     public function __invoke(): Response
     {
+        $this->access->token();
+        // Every queue is read in one round, with the organization.
+        $asked = array_map(fn (QueueKey $key): PendingCall => $this->pool->readQueue($key), QueueKey::cases());
+        $this->pool->send();
         $queues = [];
-        foreach (QueueKey::cases() as $key) {
-            $queue = $this->api->readQueue($key);
+        foreach (QueueKey::cases() as $index => $key) {
+            $queue = $asked[$index]->answer();
             if ($queue instanceof Refusal && in_array($queue->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true)) {
                 continue;
             }

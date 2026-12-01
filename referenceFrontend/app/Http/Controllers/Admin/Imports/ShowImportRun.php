@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Imports;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ImportRun;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\Plugin;
@@ -12,6 +12,7 @@ use App\ApiClient\UnplacedRecord;
 use App\ApiClient\UnplacedRecordList;
 use App\Http\Controllers\Admin\Plugins\PluginImportRunList;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -74,7 +75,8 @@ final readonly class ShowImportRun
     public const string RECORD = 'sourceReference';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
@@ -84,7 +86,8 @@ final readonly class ShowImportRun
      * @param  IdempotencyKeys  $keys  The real run's idempotency key.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
@@ -109,7 +112,8 @@ final readonly class ShowImportRun
         if ($opened !== null) {
             return $opened;
         }
-        $run = $this->api->readImportRun($importRunId);
+        $this->access->token();
+        $run = $this->pool->readImportRun($importRunId)->answer();
         if (! $run instanceof ImportRun) {
             return $this->answers->unreadable($run, 'readImportRun', 'Import run');
         }
@@ -117,9 +121,12 @@ final readonly class ShowImportRun
             throw new NotFoundHttpException;
         }
         $cursor = FormInput::query($request, self::CURSOR);
-        $unplaced = $this->api->listUnplacedRecords($importRunId, $cursor, returnTotalSize: true);
+        // Once the run is given and is the plugin's, what is still to place and the plugin, together.
+        $askedUnplaced = $this->pool->listUnplacedRecords($importRunId, $cursor, returnTotalSize: true);
+        $askedSource = $this->pool->readPlugin($pluginId);
+        $unplaced = $askedUnplaced->answer();
         $page = $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId]);
-        $source = $this->api->readPlugin($pluginId);
+        $source = $askedSource->answer();
         $sourceName = $source instanceof Plugin ? $source->name : null;
         // The neighbors are read once the run is given, and only where its plugin's runs opened it.
         $steps = $this->stepping->steps($request, PluginImportRunList::ROUTE, PluginImportRunList::OPERATION, $importRunId, 'admin.plugins.runs.show', 'importRunId', ['pluginId' => $pluginId])

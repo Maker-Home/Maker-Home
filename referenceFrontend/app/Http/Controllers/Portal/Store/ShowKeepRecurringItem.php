@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Store;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\PaymentsSavedMethodList;
@@ -52,6 +53,7 @@ final readonly class ShowKeepRecurringItem
     public const string NOT_NOW = 'You can\'t keep this now. Try again later.';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is asking.
      * @param  RefusalsForPeople  $refusals  A refusal of the saved cards as a person reads it.
@@ -63,6 +65,7 @@ final readonly class ShowKeepRecurringItem
      * @param  CheckoutStarts  $starts  The ways to pay Save a card offers.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
@@ -86,14 +89,14 @@ final readonly class ShowKeepRecurringItem
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $holding = $this->api->readRecurringItem($recurringItemId);
+        $holding = $this->pool->readRecurringItem($recurringItemId)->answer();
         if ($holding instanceof Refusal) {
             return $this->answers->refusedPage($holding, 'readRecurringItem', self::TITLE);
         }
         $from = RecurringPage::tryFrom(FormInput::query($request, RecurringPage::FIELD) ?? '') ?? RecurringPage::Store;
         $renewal = $holding->yours?->renewal;
         // A card is asked only where the card is charged: the renewal charges, and the credit leaves something to pay.
-        $methods = $renewal !== null && $renewal->charges && $renewal->amountDue->amount > 0 ? $this->api->listPersonPaymentMethods($token->person->id) : null;
+        $methods = $renewal !== null && $renewal->charges && $renewal->amountDue->amount > 0 ? $this->pool->listPersonPaymentMethods($token->person->id)->answer() : null;
 
         return new Response($this->views->make('portal.store.keep', [
             'holding' => $holding,

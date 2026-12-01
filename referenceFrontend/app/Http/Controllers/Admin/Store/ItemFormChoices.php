@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
+use App\ApiClient\CertificationList;
 use App\ApiClient\IncludedUnitType;
 use App\ApiClient\Item;
 use App\ApiClient\Plan;
+use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
+use App\ApiClient\RoleList;
 use App\ApiClient\TaxClass;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -33,12 +36,12 @@ final readonly class ItemFormChoices
     private const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A list's refusal as a person reads it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
     ) {}
@@ -54,8 +57,14 @@ final readonly class ItemFormChoices
     {
         $classes = null;
         $classesRefusal = null;
-        if ($this->access->mayCall('readTaxTable')) {
-            $table = $this->api->readTaxTable();
+        // The tax table and the lists the included units choose from, asked together.
+        $askedTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+        $choosesIncluded = ($item === null || $item->numbered) && $open;
+        $askedPlans = $choosesIncluded ? $this->pool->listPlans(null, self::MOST) : null;
+        $askedRoles = $choosesIncluded && $this->access->mayCall('listRoles') ? $this->pool->listRoles(null, self::MOST) : null;
+        $askedCertifications = $choosesIncluded && $this->access->mayCall('listCertifications') ? $this->pool->listCertifications(limit: self::MOST) : null;
+        if ($askedTable !== null) {
+            $table = $askedTable->answer();
             if ($table instanceof Refusal) {
                 $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
             } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
@@ -64,7 +73,7 @@ final readonly class ItemFormChoices
         } else {
             $classes = [];
         }
-        $included = $item === null || $item->numbered ? ($open ? $this->includedChoices() : self::shut()) : null;
+        $included = $item === null || $item->numbered ? ($askedPlans !== null ? $this->includedChoices($askedPlans->answer(), $askedRoles?->answer(), $askedCertifications?->answer()) : self::shut()) : null;
 
         return [
             'classes' => $classes,
@@ -94,13 +103,13 @@ final readonly class ItemFormChoices
      * What the rows of included units choose from, by type: each list by id with its names, or null with
      * its refusal where the API refused it, or with `denied` where the person may not read it.
      *
+     * @param  PlanList|Refusal  $plans  The plans.
+     * @param  RoleList|Refusal|null  $roles  The roles; null where the person may not list them.
+     * @param  CertificationList|Refusal|null  $certifications  The certifications; null where the person may not list them.
      * @return array<string, array{choices: ?array<string, string>, refusal: ?ShownRefusal, denied: bool}> By the type's value.
      */
-    private function includedChoices(): array
+    private function includedChoices(PlanList|Refusal $plans, RoleList|Refusal|null $roles, CertificationList|Refusal|null $certifications): array
     {
-        $plans = $this->api->listPlans(null, self::MOST);
-        $roles = $this->access->mayCall('listRoles') ? $this->api->listRoles(null, self::MOST) : null;
-        $certifications = $this->access->mayCall('listCertifications') ? $this->api->listCertifications(limit: self::MOST) : null;
 
         return [
             IncludedUnitType::Plan->value => $plans instanceof Refusal ? $this->refused($plans, 'listPlans')

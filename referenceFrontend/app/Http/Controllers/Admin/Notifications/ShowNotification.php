@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Notifications;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Audience;
 use App\ApiClient\Capability;
 use App\ApiClient\Notification;
@@ -78,6 +79,7 @@ final readonly class ShowNotification
     private const int MOST_TRANSPORTS = 200;
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
@@ -88,6 +90,7 @@ final readonly class ShowNotification
      * @param  UrlGenerator  $urls  The catalogue, which Back leads to.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
@@ -110,7 +113,8 @@ final readonly class ShowNotification
         if ($opened !== null) {
             return $opened;
         }
-        $notification = $this->api->readNotification($notificationKey);
+        $this->permissions->token();
+        $notification = $this->pool->readNotification($notificationKey)->answer();
         if (! $notification instanceof Notification) {
             return $this->answers->unreadable($notification, 'readNotification', self::BACK_TO);
         }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Badge;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -30,12 +30,12 @@ final readonly class ShowEnrollment
     private const int MOST_PAGES = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose phones these are.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
     ) {}
@@ -54,7 +54,7 @@ final readonly class ShowEnrollment
         $cursor = null;
         $pages = 0;
         do {
-            $list = $this->api->listBadgeEnrollments($token->person->id, $cursor);
+            $list = $this->pool->listBadgeEnrollments($token->person->id, $cursor)->answer();
             if ($list instanceof Refusal) {
                 return $this->refused($list, 'listBadgeEnrollments');
             }

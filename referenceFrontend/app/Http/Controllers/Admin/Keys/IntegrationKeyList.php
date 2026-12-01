@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Keys;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\IntegrationKeyList as Keys;
 use App\ApiClient\ListNeighbors;
@@ -37,11 +36,9 @@ final readonly class IntegrationKeyList implements NeighborsRead
     public const string REPORT = 'integrationKeyList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a key's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -71,14 +68,14 @@ final readonly class IntegrationKeyList implements NeighborsRead
      */
     public function page(ListQuery $query): Keys|Refusal
     {
-        return $this->api->listIntegrationKeys(
+        return $this->pool->listIntegrationKeys(
             quiet: $query->bool('quiet'),
             revoked: $query->bool('revoked'),
             readsPersonalData: $query->bool('readsPersonalData'),
             outlivesMaker: $query->bool('outlivesMaker'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

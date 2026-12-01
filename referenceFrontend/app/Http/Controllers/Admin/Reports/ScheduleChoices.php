@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reports;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Capability;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
@@ -14,19 +15,23 @@ use App\ApiClient\ReportList;
 use App\ApiClient\Role;
 use App\ApiClient\RoleList;
 use App\ApiClient\SavedView;
+use App\Contracts\PooledReader;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\PluginPage;
 use App\Support\Api\ShownRefusal;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * What the list of schedules names and the new schedule's form offers (docs/design.md REP-5): the
  * reports the caller may run (`listReports`), their own saved views, the roles (`listRoles`) and the
  * message transports in use that post to a shared place (`listPlugins`). Roles and transports are asked
  * only of a person who may see them; where they may not, or the API refuses, a schedule is still shown
- * and the form says what it cannot offer.
+ * and the form says what it cannot offer. A page asks for the three first ({@see ask()}), so they are sent
+ * together with its other reads.
  */
-final readonly class ScheduleChoices
+#[Scoped]
+final class ScheduleChoices implements PooledReader
 {
     /** The largest page the API gives. */
     private const int MOST = 200;
@@ -34,18 +39,59 @@ final readonly class ScheduleChoices
     /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
     private const array POSTS_TO_A_PLACE = ['carriesChat', 'toSharedPlace'];
 
+    /** @var ?PendingCall<ReportList> The reports, asked; null until they are. */
+    private ?PendingCall $askedReports = null;
+
+    /** @var ?PendingCall<RoleList> The roles, asked; null until they are, or where the person may not list them. */
+    private ?PendingCall $askedRoles = null;
+
+    /** @var ?PendingCall<PluginList> The message transports, asked; null until they are, or where the person may not list plugins. */
+    private ?PendingCall $askedTransports = null;
+
+    /** Whether the three were asked in this request. */
+    private bool $asked = false;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ReportViews  $views  The caller's saved views.
      * @param  CurrentPerson  $access  What the person may see.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      */
     public function __construct(
-        private ApiClient $api,
-        private ReportViews $views,
-        private CurrentPerson $access,
-        private RefusalsForPeople $refusals,
+        private readonly ApiPool $pool,
+        private readonly ReportViews $views,
+        private readonly CurrentPerson $access,
+        private readonly RefusalsForPeople $refusals,
     ) {}
+
+    /**
+     * Ask, in the request's pool and once, for the reports, and for the roles and the message transports
+     * where the person may list them.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if ($this->asked) {
+            return;
+        }
+        $this->asked = true;
+        $this->askedReports = $this->pool->listReports();
+        $this->askedRoles = $this->access->mayCall('listRoles') ? $this->pool->listRoles(null, self::MOST) : null;
+        $this->askedTransports = $this->access->mayCall('listPlugins') ? $this->pool->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST) : null;
+    }
+
+    /**
+     * Ask, in the request's pool, for the first page of the caller's own saved views of each of some
+     * reports, as {@see views()} reads them.
+     *
+     * @param  list<string>  $reportKeys  The reports whose views are named or offered.
+     */
+    public function askViews(array $reportKeys): void
+    {
+        foreach (array_unique($reportKeys) as $reportKey) {
+            $this->views->ask($reportKey);
+        }
+    }
 
     /**
      * The reports the caller may run, by key.
@@ -54,7 +100,8 @@ final readonly class ScheduleChoices
      */
     public function reports(): array|ShownRefusal
     {
-        $reports = $this->api->listReports();
+        $this->ask();
+        $reports = $this->askedReports?->answer() ?? $this->pool->listReports()->answer();
         if (! $reports instanceof ReportList) {
             return $this->refusals->forPerson($reports, 'listReports');
         }
@@ -93,10 +140,11 @@ final readonly class ScheduleChoices
      */
     public function roles(): array|ShownRefusal|null
     {
-        if (! $this->access->mayCall('listRoles')) {
+        $this->ask();
+        if ($this->askedRoles === null) {
             return null;
         }
-        $roles = $this->api->listRoles(null, self::MOST);
+        $roles = $this->askedRoles->answer();
         if (! $roles instanceof RoleList) {
             return $this->refusals->forPerson($roles, 'listRoles');
         }
@@ -115,10 +163,11 @@ final readonly class ScheduleChoices
      */
     public function transports(): array|ShownRefusal|null
     {
-        if (! $this->access->mayCall('listPlugins')) {
+        $this->ask();
+        if ($this->askedTransports === null) {
             return null;
         }
-        $plugins = $this->api->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST);
+        $plugins = $this->askedTransports->answer();
         if (! $plugins instanceof PluginList) {
             return $this->refusals->forPerson($plugins, 'listPlugins');
         }

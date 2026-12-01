@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\FileAnswer;
 use App\Http\Controllers\Portal\Documents\ShowDocumentFile;
 use App\Support\Portal\PictureData;
@@ -25,9 +25,9 @@ final readonly class ShowInstructorPhoto
     public const string KEPT = 'no-store, private';
 
     /**
-     * @param  ApiClient  $api  The API, as the signed-in person or as a visitor.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiPool $pool) {}
 
     /**
      * The photo.
@@ -37,7 +37,7 @@ final readonly class ShowInstructorPhoto
      */
     public function __invoke(string $eventId, string $personId): Response
     {
-        $file = $this->api->readEventInstructorPhoto($eventId, $personId);
+        $file = $this->pool->readEventInstructorPhoto($eventId, $personId)->answer();
         $type = $file instanceof FileAnswer ? PictureData::typeOf($file) : null;
         if (! $file instanceof FileAnswer || $type === null) {
             return new Response('', 404, ['Cache-Control' => self::KEPT]);

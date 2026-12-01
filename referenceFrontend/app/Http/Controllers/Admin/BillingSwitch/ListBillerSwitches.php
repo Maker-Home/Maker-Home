@@ -79,6 +79,7 @@ final readonly class ListBillerSwitches
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->person->token();
         $list = $this->lists->named(BillerSwitchList::ROUTE, BillerSwitchList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
@@ -87,6 +88,8 @@ final readonly class ListBillerSwitches
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
+        // What the bar reads goes in the first round; the list itself once the address stands.
+        $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\ItemWaitlistEntry;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -52,7 +53,8 @@ final readonly class ShowStoreItem
     public const int ENTRIES_LIMIT = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  PortalPerson  $person  Whose entries the waitlist reads.
      * @param  IdempotencyKeys  $keys  The key of each form of the waitlist.
@@ -60,7 +62,8 @@ final readonly class ShowStoreItem
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
@@ -78,7 +81,8 @@ final readonly class ShowStoreItem
      */
     public function __invoke(Request $request, string $itemId): Response
     {
-        $item = $this->api->readItem($itemId);
+        $this->access->token();
+        $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
             return $this->answers->refusedPage($item, 'readItem', ShowStore::TITLE);
         }
@@ -114,7 +118,7 @@ final readonly class ShowStoreItem
         if (! $token instanceof CurrentToken) {
             return null;
         }
-        $entries = $this->api->listPersonItemWaitlistEntries($token->person->id, limit: self::ENTRIES_LIMIT);
+        $entries = $this->pool->listPersonItemWaitlistEntries($token->person->id, limit: self::ENTRIES_LIMIT)->answer();
         if ($entries instanceof Refusal) {
             return null;
         }

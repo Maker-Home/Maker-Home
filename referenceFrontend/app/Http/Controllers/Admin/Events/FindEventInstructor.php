@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\PersonList;
 use App\ApiClient\Refusal;
@@ -41,12 +41,12 @@ final readonly class FindEventInstructor
     private const int FEW = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -60,9 +60,9 @@ final readonly class FindEventInstructor
     public function __invoke(Request $request, string $eventId): Response
     {
         $find = FormInput::query($request, self::FIND);
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true);
+        $found = $find === null ? null : $this->pool->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true)->answer();
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
-        $event = $found instanceof PersonList && $found->items !== [] ? $this->api->readEvent($eventId) : null;
+        $event = $found instanceof PersonList && $found->items !== [] ? $this->pool->readEvent($eventId)->answer() : null;
 
         return new Response($this->views->make('admin.events.findInstructor', [
             'eventId' => $eventId,

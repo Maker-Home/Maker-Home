@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentList;
 use App\ApiClient\PersonInclude;
@@ -50,7 +50,7 @@ final readonly class ShowRecordPaperSignature
     private const int AGREEMENTS = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the agreements' refusal fit to show.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
@@ -59,7 +59,7 @@ final readonly class ShowRecordPaperSignature
      * @param  UrlGenerator  $urls  The person's page, which Back leads to.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
@@ -76,11 +76,12 @@ final readonly class ShowRecordPaperSignature
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId, PersonInclude::Agreements->value)->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $agreements = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS);
+        $agreements = $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS)->answer();
         $fromList = OpenedFrom::keptOrSent($request);
 
         return new Response($this->views->make('admin.people.paperSignature', [

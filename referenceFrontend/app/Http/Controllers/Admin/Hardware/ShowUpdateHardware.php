@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hardware;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\ReleaseVersions;
@@ -25,14 +26,16 @@ use Illuminate\Http\Response;
 final readonly class ShowUpdateHardware
 {
     /**
-     * @param  ApiClient  $api  The piece.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  HardwareReads  $reads  The releases of its type.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the form says it.
      * @param  AdminAnswers  $answers  The page when the read of the piece is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private HardwareReads $reads,
         private RefusalsForPeople $refusals,
         private AdminAnswers $answers,
@@ -46,7 +49,8 @@ final readonly class ShowUpdateHardware
      */
     public function __invoke(string $hardwareId): Response
     {
-        $piece = $this->api->readHardware($hardwareId);
+        $this->access->token();
+        $piece = $this->pool->readHardware($hardwareId)->answer();
         if ($piece instanceof Refusal) {
             return $this->answers->refusedPage($piece, 'readHardware', 'Update hardware');
         }

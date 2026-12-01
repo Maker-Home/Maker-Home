@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\NoShows;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -47,6 +48,7 @@ final readonly class ShowBlock
     public const string WHOLE = 'blockHead blockActs blockFacts '.NoShowHistory::PART;
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
@@ -57,6 +59,7 @@ final readonly class ShowBlock
      * @param  UrlGenerator  $urls  The list of blocks, for Back alone.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ApiClient $api,
         private AdminAnswers $pages,
         private NoShowHistory $history,
@@ -80,6 +83,7 @@ final readonly class ShowBlock
         if ($opened !== null) {
             return $opened;
         }
+        $this->access->token();
         $block = $this->api->readRegistrationBlock($registrationBlockId);
         if ($block instanceof Refusal) {
             return $this->pages->refusedPage($block, 'readRegistrationBlock', self::TITLE);

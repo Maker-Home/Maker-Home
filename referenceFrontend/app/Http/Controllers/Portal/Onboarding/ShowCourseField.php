@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEditableField;
 use App\ApiClient\ProfileField;
 use App\ApiClient\ProfileFieldValue;
@@ -39,13 +39,13 @@ final readonly class ShowCourseField
     private const int PROFILE_FIELDS = 100;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the person cannot be read.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private UrlGenerator $urls,
         private Factory $views,
@@ -66,7 +66,7 @@ final readonly class ShowCourseField
         if ($named === null || $named[0] === InstructorEditableField::PrivatePhoto) {
             throw new NotFoundHttpException('No such field.');
         }
-        $person = $this->api->readPerson($personId);
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', EditableFieldWords::name($field, []));
         }
@@ -79,7 +79,7 @@ final readonly class ShowCourseField
                     $value = $given;
                 }
             }
-            $fields = $this->api->listProfileFields(null, self::PROFILE_FIELDS);
+            $fields = $this->pool->listProfileFields(null, self::PROFILE_FIELDS)->answer();
             if ($fields instanceof Refusal) {
                 return $this->answers->refusedPage($fields, 'listProfileFields', $value->name ?? $title);
             }

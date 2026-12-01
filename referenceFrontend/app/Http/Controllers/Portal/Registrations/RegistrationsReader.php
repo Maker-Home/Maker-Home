@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Registrations;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Attendance;
 use App\ApiClient\CalendarEvent;
@@ -77,7 +76,6 @@ final class RegistrationsReader implements PooledReader
     private ?PendingCall $coming = null;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -88,7 +86,6 @@ final class RegistrationsReader implements PooledReader
      * @param  CalendarPageEvents  $calendar  The events the calendar of the same page read.
      */
     public function __construct(
-        private readonly ApiClient $api,
         private readonly ApiPool $pool,
         private readonly PortalPerson $person,
         private readonly OrganizationTime $organization,
@@ -160,7 +157,7 @@ final class RegistrationsReader implements PooledReader
      */
     private function comingRead(\DateTimeImmutable $now): array|ShownRefusal
     {
-        $answer = $this->coming !== null ? $this->coming->answer() : $this->api->listEvents(...self::comingAsked($now->setTimezone($this->organization->zone())));
+        $answer = $this->coming !== null ? $this->coming->answer() : $this->pool->listEvents(...self::comingAsked($now->setTimezone($this->organization->zone())))->answer();
 
         return $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listEvents') : $answer->items;
     }
@@ -220,19 +217,36 @@ final class RegistrationsReader implements PooledReader
     }
 
     /**
+     * A page of every registration the person holds, added to the request's pool, as {@see all()} reads it;
+     * null for nobody signed in.
+     *
+     * @param  ?string  $cursor  The page's cursor; null for the first.
+     * @param  ?Attendance  $attendance  The attendance the list is kept to; null for every registration.
+     * @param  ?RegistrationSort  $sort  The order asked; null for the server's own.
+     * @return ?PendingCall<RegistrationList>
+     */
+    public function askAll(?string $cursor, ?Attendance $attendance = null, ?RegistrationSort $sort = null): ?PendingCall
+    {
+        $token = $this->person->token();
+
+        return $token instanceof CurrentToken ? $this->pool->listPersonEventRegistrations($token->person->id, attendance: $attendance, sort: $sort, cursor: $cursor, limit: self::PAGE, returnTotalSize: true) : null;
+    }
+
+    /**
      * A page of every registration the person holds, canceled ones included, as the server lists them.
      *
      * @param  ?string  $cursor  The page's cursor; null for the first.
      * @param  ?Attendance  $attendance  The attendance the list is kept to; null for every registration.
      * @param  ?RegistrationSort  $sort  The order asked; null for the server's own.
+     * @param  ?PendingCall<RegistrationList>  $asked  The page, asked with the same arguments ({@see askAll()}); null to read it here.
      */
-    public function all(?string $cursor, ?Attendance $attendance = null, ?RegistrationSort $sort = null): RegistrationList|ShownRefusal
+    public function all(?string $cursor, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?PendingCall $asked = null): RegistrationList|ShownRefusal
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->of($token->person->id, $cursor, $attendance, $sort);
+        $list = $asked !== null ? $asked->answer() : $this->of($token->person->id, $cursor, $attendance, $sort);
 
         return $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : $list;
     }
@@ -249,7 +263,7 @@ final class RegistrationsReader implements PooledReader
      */
     public function of(string $personId, ?string $cursor, ?Attendance $attendance = null, ?RegistrationSort $sort = null): RegistrationList|Refusal
     {
-        return $this->api->listPersonEventRegistrations($personId, attendance: $attendance, sort: $sort, cursor: $cursor, limit: self::PAGE, returnTotalSize: true);
+        return $this->pool->listPersonEventRegistrations($personId, attendance: $attendance, sort: $sort, cursor: $cursor, limit: self::PAGE, returnTotalSize: true)->answer();
     }
 
     /**

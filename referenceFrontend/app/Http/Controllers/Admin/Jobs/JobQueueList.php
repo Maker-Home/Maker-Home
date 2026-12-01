@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\JobQueueItemList;
 use App\ApiClient\JobQueueItemState;
 use App\ApiClient\Refusal;
@@ -31,10 +31,10 @@ final readonly class JobQueueList
     public const string OPERATION = 'listJobQueueItems';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -67,11 +67,11 @@ final readonly class JobQueueList
      */
     public function page(ListQuery $query): JobQueueItemList|Refusal
     {
-        return $this->api->listJobQueueItems(
+        return $this->pool->listJobQueueItems(
             state: JobQueueItemState::tryFrom($query->get('state') ?? ''),
             type: $query->get('type'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

@@ -36,6 +36,9 @@ final class CurrentPerson
     /** The token in use as the API answered it, once read; null for nobody signed in or an answer that cannot be read. */
     private CurrentToken|Refusal|null $token = null;
 
+    /** @var list<\Closure(): void> What waits to be asked once the token has been read, in the order given. */
+    private array $whenRead = [];
+
     /** Whether a refusal of the token has been told in the log in this request. */
     private bool $refusalTold = false;
 
@@ -75,8 +78,31 @@ final class CurrentPerson
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The token in use could not be read', ['reason' => $failure->getMessage()]);
         }
+        $waiting = $this->whenRead;
+        $this->whenRead = [];
+        foreach ($waiting as $ask) {
+            $ask();
+        }
 
         return $this->token;
+    }
+
+    /**
+     * Ask for something that needs who is calling as soon as the token has been read, and at once where it
+     * has been (App\Http\Middleware\AskShellReads: the reads of the shell that need the person's id, which
+     * then go in the page's first round). It is asked only where something reads the token, so a request
+     * that never asks who is calling asks nothing for it.
+     *
+     * @param  \Closure(): void  $ask  What to ask; it adds reads to the request's pool and sends nothing.
+     */
+    public function whenRead(\Closure $ask): void
+    {
+        if ($this->tokenRead) {
+            $ask();
+
+            return;
+        }
+        $this->whenRead[] = $ask;
     }
 
     /**

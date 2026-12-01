@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Roles\AgeBands;
@@ -26,14 +27,16 @@ use Illuminate\Http\Response;
 final readonly class ShowAgeBands
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The catalogue of permissions.
      * @param  AdminAnswers  $answers  The page when the API refuses the catalogue.
      * @param  RefusalsForPeople  $refusals  A refused read of the setting, as its card shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -45,17 +48,21 @@ final readonly class ShowAgeBands
      */
     public function __invoke(): Response
     {
+        $this->access->token();
         $permissions = $this->catalogue->all();
         if ($permissions instanceof Refusal) {
             return $this->answers->refusedPage($permissions, 'listPermissions', 'Age groups');
         }
+        // Once the catalogue is given, the two settings, together.
+        $askedSetting = $this->pool->readSetting(AgeBands::SETTING);
+        $askedDefaults = $this->pool->readSetting(AgeBands::DEFAULT_LINES_SETTING);
         try {
-            $setting = $this->api->readSetting(AgeBands::SETTING);
+            $setting = $askedSetting->answer();
         } catch (UnexpectedAnswer $failure) {
             $setting = UnreadableAnswer::of($failure);
         }
         try {
-            $defaults = $this->api->readSetting(AgeBands::DEFAULT_LINES_SETTING);
+            $defaults = $askedDefaults->answer();
         } catch (UnexpectedAnswer $failure) {
             $defaults = UnreadableAnswer::of($failure);
         }

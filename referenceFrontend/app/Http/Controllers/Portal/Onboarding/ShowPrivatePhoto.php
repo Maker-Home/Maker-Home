@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\OnboardingFrom;
@@ -27,13 +28,15 @@ final readonly class ShowPrivatePhoto
     public const string TITLE = 'Private photo';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the person cannot be read.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private UrlGenerator $urls,
         private Factory $views,
@@ -47,7 +50,8 @@ final readonly class ShowPrivatePhoto
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }

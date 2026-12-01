@@ -31,8 +31,10 @@ use App\Support\Api\ShownRefusal;
  * is read as the first; a form that shows a stored moment and is sent back unchanged keeps that moment
  * ({@see fromFieldKeeping()}), so saving it does not move it an hour.
  *
- * A page that reads several things at once asks for the organization with them ({@see ask()}); it is
- * then read from that call, and the header draws its logo as for one read alone.
+ * Every page asks for the organization in the request's pool before its controller runs
+ * ({@see askForTheShell()}, App\Http\Middleware\AskShellReads), so it goes in the page's first round; a
+ * page that reads several things at once may ask for it with them too ({@see ask()}). It is then read
+ * from that call, and the header draws its logo as for one read alone.
  */
 final class OrganizationTime implements PooledReader
 {
@@ -60,6 +62,12 @@ final class OrganizationTime implements PooledReader
     /** @var ?PendingCall<Organization> readOrganization added to the request's pool; null where it was not. */
     private ?PendingCall $pending = null;
 
+    /** Whether the page asked for the organization ({@see ask()}), beside the shell's asking for every page. */
+    private bool $askedByPage = false;
+
+    /** @var ?\Closure(): mixed What is read before the organization is first answered; null for nothing ({@see readsAfter()}). */
+    private ?\Closure $first = null;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand over a client of
@@ -74,9 +82,33 @@ final class OrganizationTime implements PooledReader
     #[\Override]
     public function ask(): void
     {
+        $this->askedByPage = true;
+        $this->askForTheShell();
+    }
+
+    /**
+     * Ask for the organization in the request's pool, once, where it has not been read and there is a pool,
+     * for the shell of whatever page the request draws: it goes in the page's first round, or is sent when
+     * first needed. Unlike {@see ask()}, it does not count as having read it, so a page that names the
+     * system or a sample in place of the organization still draws no logo.
+     */
+    public function askForTheShell(): void
+    {
         if (! $this->asked && $this->pending === null) {
             $this->pending = $this->pool?->readOrganization();
         }
+    }
+
+    /**
+     * Read something first, alone, before the organization is first answered in this request: on a page
+     * whose shell reads who is calling, that read (App\Http\Middleware\AskShellReads), so it goes first
+     * and the organization goes after it, with the page's own reads where the page sends them together.
+     *
+     * @param  \Closure(): mixed  $first  What to read first.
+     */
+    public function readsAfter(\Closure $first): void
+    {
+        $this->first = $first;
     }
 
     /**
@@ -88,8 +120,11 @@ final class OrganizationTime implements PooledReader
     {
         if (! $this->asked) {
             $this->asked = true;
+            if ($this->first !== null) {
+                ($this->first)();
+            }
             try {
-                $answer = $this->pending !== null ? $this->pending->answer() : $this->api->readOrganization();
+                $answer = $this->pending !== null ? $this->answered($this->pending) : $this->api->readOrganization();
                 $this->organization = $answer instanceof Refusal ? null : $answer;
             } catch (UnexpectedAnswer) {
                 $this->organization = null;
@@ -97,6 +132,21 @@ final class OrganizationTime implements PooledReader
         }
 
         return $this->organization;
+    }
+
+    /**
+     * What the call asked in the pool answered, or, where the round it went in failed before it was answered
+     * (a page that then draws its error page still draws the organization's name), what it answers read alone.
+     *
+     * @param  PendingCall<Organization>  $pending  The call asked.
+     */
+    private function answered(PendingCall $pending): Organization|Refusal
+    {
+        try {
+            return $pending->answer();
+        } catch (\LogicException) {
+            return $this->api->readOrganization();
+        }
     }
 
     /**
@@ -123,7 +173,7 @@ final class OrganizationTime implements PooledReader
      */
     public function logo(string $shownName): ?OrganizationLogo
     {
-        if (! $this->asked && $this->pending === null) {
+        if (! $this->asked && ! $this->askedByPage) {
             return null;
         }
         $organization = $this->organization();

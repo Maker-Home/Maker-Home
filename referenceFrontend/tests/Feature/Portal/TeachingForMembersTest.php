@@ -216,6 +216,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/classes'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine')));
         $this->api->forgetAnswers();
+        $this->asANewRequest();
         $this->signIn();
         $this->scriptPage([]);
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Application withdrawn</div>', false)->assertDontSee('data-testid="instructorApplications"', false);

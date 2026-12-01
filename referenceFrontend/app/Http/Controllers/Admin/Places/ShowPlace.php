@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Places;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Certifications\RequirementRows;
@@ -83,7 +83,7 @@ final readonly class ShowPlace
     private const int AGREEMENTS_READ = 200;
 
     /**
-     * @param  ApiClient  $api  The agreements a requirement may name.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
@@ -97,7 +97,7 @@ final readonly class ShowPlace
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Places $places,
         private CurrentPerson $access,
         private AdminAnswers $pages,
@@ -118,6 +118,7 @@ final readonly class ShowPlace
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $type = PlaceType::of($request);
         $placeId = PlaceType::id($request);
         $routes = PlaceWords::routes($type);
@@ -129,13 +130,21 @@ final readonly class ShowPlace
         if ($opened !== null) {
             return $opened;
         }
+        $this->access->token();
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
             return $this->pages->refusedPage($place, Places::operation('read', $type), PlaceWords::noun($type));
         }
         $area = $type === HardwareLocationType::Area;
-        // A tool's page for a person who may not see areas draws its area in words, so it reads no list.
-        $areas = ! $area && ! $this->access->mayCall('listAreas') ? null : $this->places->all(HardwareLocationType::Area);
+        $fieldsOpen = ! $place->retired && $this->access->mayCall(Places::operation('change', $type));
+        // Once the place is given, what its page draws is asked together: the areas (a tool's page for a
+        // person who may not see areas draws its area in words, so it reads no list), the stewards and
+        // the agreements an area's requirements may name.
+        $askedAreas = ! $area && ! $this->access->mayCall('listAreas') ? null : Places::askAreas($this->pool);
+        $askedSessions = $area ? null : $this->sessions->ask($place->id, $request);
+        $askedStewards = $area && $this->access->mayCall('listPermissionHolders') ? $this->places->askStewards() : null;
+        $askedAgreements = $area && $fieldsOpen && $place->areaRequirements !== null ? $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS_READ) : null;
+        $areas = $askedAreas === null ? null : $this->places->allFrom(HardwareLocationType::Area, $askedAreas->answer());
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, 'listAreas', $place->name);
         }
@@ -147,22 +156,21 @@ final readonly class ShowPlace
             if ($tools instanceof Refusal) {
                 return $this->pages->refusedPage($tools, 'listTools', $place->name);
             }
-            if ($this->access->mayCall('listPermissionHolders')) {
-                $stewards = $this->places->stewards();
+            if ($askedStewards !== null) {
+                $stewards = $this->places->stewards($askedStewards);
                 if ($stewards instanceof Refusal) {
                     return $this->pages->refusedPage($stewards, 'listPermissionHolders', $place->name);
                 }
             }
         }
-        $sessions = $area ? null : $this->sessions->of($place->id, $request);
+        $sessions = $area ? null : $this->sessions->of($place->id, $request, $askedSessions);
         if ($sessions instanceof RedirectResponse) {
             return $sessions;
         }
-        $fieldsOpen = ! $place->retired && $this->access->mayCall(Places::operation('change', $type));
         $agreements = [];
         $agreementsRefused = null;
-        if ($area && $fieldsOpen && $place->areaRequirements !== null) {
-            $read = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS_READ);
+        if ($askedAgreements !== null) {
+            $read = $askedAgreements->answer();
             if ($read instanceof Refusal) {
                 $agreementsRefused = $this->refusals->forPerson($read, 'listDocuments');
             } else {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Course;
@@ -28,11 +28,11 @@ final readonly class ClassDemandItems
     private const array QUEUES = [QueueKey::ClassDemand, QueueKey::NeedsTeacher, QueueKey::TeachingOffers, QueueKey::InstructorApplications];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RecordLinks  $links  Where each item leads.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RecordLinks $links,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class ClassDemandItems
                 $event = $eventId === null ? null : ($events[$eventId] ??= $this->event($eventId));
                 $line = 'Offer to teach: '.($event instanceof CalendarEvent ? self::classLine($event) : $item->teachingOffer->courseName);
             } elseif ($type === 'course') {
-                $course = $this->api->readCourse($item->record->id);
+                $course = $this->pool->readCourse($item->record->id)->answer();
                 $line = $course instanceof Course ? $course->name : null;
             } elseif ($type === 'event') {
                 $event = $events[$item->record->id] ??= $this->event($item->record->id);
@@ -78,7 +78,7 @@ final readonly class ClassDemandItems
      */
     private function event(string $eventId): CalendarEvent|false
     {
-        $read = $this->api->readEvent($eventId);
+        $read = $this->pool->readEvent($eventId)->answer();
 
         return $read instanceof CalendarEvent ? $read : false;
     }

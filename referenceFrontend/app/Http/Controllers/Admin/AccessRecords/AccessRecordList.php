@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\AccessRecords;
 
 use App\ApiClient\AccessAction;
 use App\ApiClient\AccessRecordList as Records;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ListAccessRecordsReason;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
@@ -41,11 +41,11 @@ final readonly class AccessRecordList
     public const string REPORT = 'accessRecordList';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the filters is in.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $time,
     ) {}
 
@@ -90,7 +90,7 @@ final readonly class AccessRecordList
     {
         $zone = $this->time->zone();
 
-        return $this->api->listAccessRecords(
+        return $this->pool->listAccessRecords(
             personId: $query->get('personId'),
             toolId: $query->get('toolId'),
             areaId: $query->get('areaId'),
@@ -104,6 +104,6 @@ final readonly class AccessRecordList
             checkedAtPreset: $query->preset('checkedAtPreset')?->value,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

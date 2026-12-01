@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\AnnouncementStatus;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Broadcast;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -54,7 +54,7 @@ final readonly class ShowAnnouncement
     public const string WHOLE = 'announcementHead announcementDetails announcementWhere';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  The broadcast's refusal, as the card shows it.
      * @param  CurrentPerson  $person  Whether the person may read the broadcast and change the announcement.
@@ -64,7 +64,7 @@ final readonly class ShowAnnouncement
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private CurrentPerson $person,
@@ -86,11 +86,12 @@ final readonly class ShowAnnouncement
         if ($opened !== null) {
             return $opened;
         }
-        $announcement = $this->api->readAnnouncement($announcementId);
+        $this->person->token();
+        $announcement = $this->pool->readAnnouncement($announcementId)->answer();
         if ($announcement instanceof Refusal) {
             return $this->pages->refusedPage($announcement, 'readAnnouncement', self::TITLE);
         }
-        $broadcast = $announcement->broadcastId === null || ! $this->person->mayCall('readBroadcast') ? null : $this->api->readBroadcast($announcement->broadcastId);
+        $broadcast = $announcement->broadcastId === null || ! $this->person->mayCall('readBroadcast') ? null : $this->pool->readBroadcast($announcement->broadcastId)->answer();
         $ended = $announcement->status === AnnouncementStatus::Ended;
         $mayChange = $this->person->mayCall('changeAnnouncement');
         $startEditable = $announcement->status === AnnouncementStatus::Scheduled;

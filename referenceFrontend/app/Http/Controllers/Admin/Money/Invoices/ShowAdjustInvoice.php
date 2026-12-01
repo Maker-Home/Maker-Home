@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerInvoiceLine;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -28,13 +29,15 @@ final readonly class ShowAdjustInvoice
     public const string FORM = 'adjust';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -51,7 +54,8 @@ final readonly class ShowAdjustInvoice
      */
     public function __invoke(Request $request, string $invoiceId, string $lineId): Response
     {
-        $invoice = $this->api->readInvoice($invoiceId);
+        $this->access->token();
+        $invoice = $this->pool->readInvoice($invoiceId)->answer();
         if ($invoice instanceof Refusal) {
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Adjust a line');
         }

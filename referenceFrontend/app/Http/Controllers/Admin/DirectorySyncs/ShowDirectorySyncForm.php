@@ -80,6 +80,7 @@ final readonly class ShowDirectorySyncForm
         if ($opened !== null) {
             return $opened;
         }
+        $this->person->token();
         $steps = OpenedFrom::backAlone($request, $this->urls->route('admin.directorySyncs.index'), DirectorySyncWords::TITLE);
         $services = $this->services->all();
         if ($services instanceof ShownRefusal || $services === []) {

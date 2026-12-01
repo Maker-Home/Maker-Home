@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -33,14 +34,16 @@ final readonly class ListItems
     public const int FIRST_ROWS = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private ListRegistry $lists,
         private ListBars $bars,
         private AdminAnswers $pages,
@@ -54,6 +57,7 @@ final readonly class ListItems
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(StoreList::ROUTE, StoreList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);
@@ -61,7 +65,7 @@ final readonly class ListItems
             return new RedirectResponse($mended, 303);
         }
         $cursor = $query->get(ListDeclaration::CURSOR);
-        $items = $this->api->listItems(cursor: $cursor, returnTotalSize: true);
+        $items = $this->pool->listItems(cursor: $cursor, returnTotalSize: true)->answer();
         if ($items instanceof Refusal) {
             return $this->pages->refusedPage($items, 'listItems', self::TITLE);
         }

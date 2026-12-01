@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PreviewMembershipPlanChangeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -38,6 +39,7 @@ final readonly class ShowReviewMembershipPlanChange
     public const string FORM = 'planChange';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -47,6 +49,7 @@ final readonly class ShowReviewMembershipPlanChange
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
@@ -65,7 +68,8 @@ final readonly class ShowReviewMembershipPlanChange
      */
     public function __invoke(Request $request, string $membershipId, string $planId): Response
     {
-        $membership = $this->api->readMembership($membershipId);
+        $this->access->token();
+        $membership = $this->pool->readMembership($membershipId)->answer();
         if ($membership instanceof Refusal) {
             return $this->pages->refusedPage($membership, 'readMembership', self::TITLE);
         }

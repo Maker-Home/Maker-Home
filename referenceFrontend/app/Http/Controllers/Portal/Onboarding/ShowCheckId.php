@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Onboarding;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -33,7 +34,8 @@ final readonly class ShowCheckId
     public const string TITLE = 'Check ID';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The time zone a day is written in.
@@ -41,7 +43,8 @@ final readonly class ShowCheckId
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
@@ -57,7 +60,8 @@ final readonly class ShowCheckId
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId, PersonInclude::IdentityChecks->value);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId, PersonInclude::IdentityChecks->value)->answer();
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }

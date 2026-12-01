@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerInvoiceList;
 use App\ApiClient\LedgerInvoiceState;
@@ -44,12 +43,10 @@ final readonly class InvoiceList implements NeighborsRead
     public const string PAYER = 'personId';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of the filters is in.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
         private OrganizationTime $time,
     ) {}
@@ -98,7 +95,7 @@ final readonly class InvoiceList implements NeighborsRead
     {
         $zone = $this->time->zone();
 
-        return $this->api->listInvoices(
+        return $this->pool->listInvoices(
             personId: $query->get(self::PAYER),
             type: LedgerInvoiceType::tryFrom($query->get('type') ?? ''),
             state: LedgerInvoiceState::tryFrom($query->get('state') ?? ''),
@@ -108,7 +105,7 @@ final readonly class InvoiceList implements NeighborsRead
             overdue: $query->bool('overdue'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

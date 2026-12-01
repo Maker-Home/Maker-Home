@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Membership;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
@@ -37,7 +37,7 @@ final readonly class ShowCancelMembership
     public const int HOLDINGS_READ = 50;
 
     /**
-     * @param  ApiClient  $api  The API, for the extra services.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
      * @param  PortalAnswers  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -45,7 +45,7 @@ final readonly class ShowCancelMembership
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -67,7 +67,7 @@ final readonly class ShowCancelMembership
         if ($told === null || ! MembershipChoices::mayCancel($told)) {
             return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }
-        $holdings = $this->api->listPersonRecurringItems($record->id, null, self::HOLDINGS_READ);
+        $holdings = $this->pool->listPersonRecurringItems($record->id, null, self::HOLDINGS_READ)->answer();
 
         return new Response($this->views->make('portal.membership.cancel', [
             'membership' => $told,

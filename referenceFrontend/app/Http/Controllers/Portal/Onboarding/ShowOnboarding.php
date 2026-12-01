@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationList;
 use App\ApiClient\Course;
 use App\ApiClient\CourseList;
@@ -104,6 +105,7 @@ final readonly class ShowOnboarding
     public const int MOST_MORE = 40;
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $caller  What the person may do.
      * @param  AdminFeedback  $feedback  The answer to the last scan.
@@ -113,6 +115,7 @@ final readonly class ShowOnboarding
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private CurrentPerson $caller,
         private AdminFeedback $feedback,
@@ -219,7 +222,7 @@ final readonly class ShowOnboarding
      */
     private function courseResults(string $courseId, string $name): array
     {
-        $found = $this->api->listPeople(search: $name, notCompletedCourseId: $courseId, limit: self::PAGE);
+        $found = $this->pool->listPeople(search: $name, notCompletedCourseId: $courseId, limit: self::PAGE)->answer();
 
         return $found instanceof PersonList
             ? ['rows' => $this->rows($found->items, false, $courseId), 'refusal' => null]
@@ -242,7 +245,7 @@ final readonly class ShowOnboarding
         $read = [];
         $next = null;
         foreach ([null, ...$after] as $cursor) {
-            $page = $this->api->listPeople(sort: PersonSort::MinusCreatedAt, notCompletedCourseId: $courseId, cursor: $cursor, limit: self::PAGE);
+            $page = $this->pool->listPeople(sort: PersonSort::MinusCreatedAt, notCompletedCourseId: $courseId, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople'), 'empty' => self::NOBODY_WAITING];
             }
@@ -276,7 +279,7 @@ final readonly class ShowOnboarding
     private function results(string $name, bool $seesHoldings): array
     {
         if (! $seesHoldings) {
-            $found = $this->api->listPeople(search: $name, limit: self::PAGE);
+            $found = $this->pool->listPeople(search: $name, limit: self::PAGE)->answer();
 
             return $found instanceof PersonList
                 ? ['rows' => $this->rows($found->items, false), 'refusal' => null]
@@ -284,7 +287,7 @@ final readonly class ShowOnboarding
         }
         $rows = [];
         foreach ([false, true] as $holds) {
-            $found = $this->api->listPeople(search: $name, holdsCertificationsToEnter: $holds, limit: self::PAGE);
+            $found = $this->pool->listPeople(search: $name, holdsCertificationsToEnter: $holds, limit: self::PAGE)->answer();
             if ($found instanceof Refusal) {
                 return ['rows' => $rows, 'refusal' => $this->refusals->forPerson($found, 'listPeople')];
             }
@@ -308,7 +311,7 @@ final readonly class ShowOnboarding
         $read = [];
         $next = null;
         foreach ([null, ...$after] as $cursor) {
-            $page = $this->api->listPeople(standing: Standing::Good, holdsCertificationsToEnter: false, sort: PersonSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE);
+            $page = $this->pool->listPeople(standing: Standing::Good, holdsCertificationsToEnter: false, sort: PersonSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople'), 'empty' => self::NOBODY_WAITING];
             }
@@ -339,7 +342,7 @@ final readonly class ShowOnboarding
         if (! $this->caller->mayCall('listCertifications')) {
             return false;
         }
-        $required = $this->api->listCertifications(requiredToEnter: true, limit: 1);
+        $required = $this->pool->listCertifications(requiredToEnter: true, limit: 1)->answer();
 
         return $required instanceof CertificationList && $required->items === [];
     }

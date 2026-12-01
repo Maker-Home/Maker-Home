@@ -120,16 +120,21 @@ final readonly class ShowRegistrations
      */
     public function page(Request $request, ?CalendarFeedAddress $madeAddress, int $status): Response
     {
-        $coming = $this->reader->coming();
         $list = $this->lists->named(RegistrationsList::ROUTE, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
-        $all = $this->reader->all($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
+        // Every registration, the waiting lists and the person's record (its children), asked with the coming ones, which need today's day.
+        $askedAll = $this->reader->askAll($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
+        $askedWaitlists = $this->waitlists->askStanding();
+        $this->person->ask();
+        $this->reader->ask();
+        $coming = $this->reader->coming();
+        $all = $this->reader->all($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query), $askedAll);
         $comingIds = is_array($coming) ? array_column($coming, 'registrationId') : [];
         $later = [];
         foreach (is_array($coming) ? $coming : [] as $row) {
             $later[$row['registrationId']] = $this->later->of($row['registrationId'], $row['heldUp']);
         }
-        $waitlists = $this->waitlists->standing();
+        $waitlists = $this->waitlists->standing($askedWaitlists);
         $waitlistKeys = [];
         foreach (is_array($waitlists) ? $waitlists : [] as $row) {
             $waitlistKeys[$row['entryId']] = $this->keys->forForm($request, MemberSide::WAITLIST_FORM.' '.$row['entryId']);

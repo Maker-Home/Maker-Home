@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CourseInstructorList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -47,28 +48,41 @@ final readonly class CourseInstructorCard
     private const int PAGE = 50;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  UrlGenerator  $urls  Each instructor's page.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
 
     /**
+     * The page of the course's instructors, added to the request's pool, as {@see of()} reads it.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
+     * @return PendingCall<CourseInstructorList>
+     */
+    public function ask(string $courseId, ?string $cursor): PendingCall
+    {
+        return $this->pool->listCourseInstructors($courseId, $cursor, self::PAGE, returnTotalSize: true);
+    }
+
+    /**
      * The card's facts.
      *
      * @param  string  $courseId  The course's id.
      * @param  ?string  $cursor  The cursor of the page asked for; null for the first.
+     * @param  ?PendingCall<CourseInstructorList>  $asked  The page, asked with the same arguments ({@see ask()}); null to read it here.
      * @return array{list: CourseInstructorList|ShownRefusal, links: array<string, string>}
      */
-    public function of(string $courseId, ?string $cursor): array
+    public function of(string $courseId, ?string $cursor, ?PendingCall $asked = null): array
     {
-        $listed = $this->api->listCourseInstructors($courseId, $cursor, self::PAGE, returnTotalSize: true);
+        $listed = ($asked ?? $this->ask($courseId, $cursor))->answer();
         $links = [];
         foreach ($listed instanceof Refusal ? [] : $listed->items as $row) {
             if ($this->access->mayOpenPerson($row->person->id)) {

@@ -281,7 +281,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $this->assertSame(
-            [['readCourse', 'listEventCategories', 'listCourses', 'listEventAreas', 'listEventPublishers', 'readOrganization'], ['readTaxTable']],
+            [['readOrganization', 'readEvent'], ['readCourse', 'listEventCategories', 'listCourses', 'listEventAreas', 'listEventPublishers', 'listEventCheckInTablets'], ['readTaxTable']],
             $this->api->sentTogether,
             'Once the event is read, what needs only the event goes together, and the table its course names a class from after the course.',
         );

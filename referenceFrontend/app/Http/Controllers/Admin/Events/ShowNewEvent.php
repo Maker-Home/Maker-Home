@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
@@ -57,7 +57,7 @@ use Illuminate\Http\Response;
 final readonly class ShowNewEvent
 {
     /**
-     * @param  ApiClient  $api  The API, which names the event it starts from.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventChoices  $choices  The areas, categories and courses to choose from.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
@@ -70,7 +70,7 @@ final readonly class ShowNewEvent
      * @param  UrlGenerator  $urls  Where Back leads.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private EventChoices $choices,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
@@ -97,12 +97,21 @@ final readonly class ShowNewEvent
             if ($unopened !== null) {
                 return $unopened;
             }
-            $from = $this->api->readEvent($fromId);
+        }
+        // Who is calling, alone; then the event it starts from and what the form offers, together with the organization.
+        $this->access->token();
+        $askedFrom = $fromId === null ? null : $this->pool->readEvent($fromId);
+        $hold = $fromId === null && FormInput::query($request, 'hold') === '1';
+        $askedListings = $hold ? null : $this->listings->askForNew();
+        $areas = $this->pool->listEventAreas(limit: EventChoices::MOST);
+        $categories = $this->pool->listEventCategories(limit: EventChoices::MOST);
+        $courses = $this->pool->listCourses(limit: EventChoices::MOST);
+        if ($askedFrom !== null) {
+            $from = $askedFrom->answer();
             if ($from instanceof Refusal) {
                 return $this->answers->refusedPage($from, 'readEvent', 'New event');
             }
         }
-        $hold = $from === null && FormInput::query($request, 'hold') === '1';
         $course = $from === null ? FormInput::query($request, 'course') : null;
         $classCourse = $this->classCourse($from?->course->id ?? $course);
 
@@ -117,11 +126,11 @@ final readonly class ShowNewEvent
             'classCourse' => $classCourse,
             'classTaxClasses' => $this->courseTaxClasses->forClass($classCourse),
             'taxChoices' => $classCourse === null ? $this->taxClasses->choices() : null,
-            'listingChoices' => $hold ? null : $this->listings->forNew($from, $classCourse !== null),
+            'listingChoices' => $hold ? null : $this->listings->forNew($from, $classCourse !== null, $askedListings),
             'hold' => $hold,
-            'areas' => $this->choices->areas(),
-            'categories' => $this->choices->categories(),
-            'courses' => $this->choices->courses(),
+            'areas' => $this->choices->areasOf($areas->answer()),
+            'categories' => $this->choices->categoriesOf($categories->answer()),
+            'courses' => $this->choices->coursesOf($courses->answer()),
             'idempotencyKey' => $this->keys->forForm($request, CreateEvent::FORM),
             'repeatKey' => $this->keys->forForm($request, CreateEvent::REPEAT_KEY),
         ])->render());
@@ -154,7 +163,7 @@ final readonly class ShowNewEvent
         if ($courseId === null || $courseId === '') {
             return null;
         }
-        $course = $this->api->readCourse($courseId);
+        $course = $this->pool->readCourse($courseId)->answer();
 
         return $course instanceof Refusal ? $this->refusals->forPerson($course, 'readCourse') : $course;
     }

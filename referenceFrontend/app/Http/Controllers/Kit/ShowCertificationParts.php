@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -22,11 +23,13 @@ use Illuminate\Contracts\View\View;
 final readonly class ShowCertificationParts
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  ComponentSamples  $samples  Now, in the organization's time zone.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private ComponentSamples $samples,
         private UrlGenerator $urls,
@@ -37,6 +40,7 @@ final readonly class ShowCertificationParts
      */
     public function __invoke(): View
     {
+        $this->access->token();
         $today = $this->samples->today()->setTime(0, 0);
         $day = static fn (int $days): string => $today->modify(($days < 0 ? '' : '+').$days.' days')->format('Y-m-d');
         $components = $this->urls->route('kit.components', ['face' => 'portal'], false);

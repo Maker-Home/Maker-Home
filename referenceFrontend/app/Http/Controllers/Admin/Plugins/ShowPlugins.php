@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Plugins;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Capability;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
 final readonly class ShowPlugins
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -41,7 +41,7 @@ final readonly class ShowPlugins
      * @param  ListBars  $bars  The list's address, which each plugin's link carries.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private UrlGenerator $urls,
@@ -59,7 +59,8 @@ final readonly class ShowPlugins
     {
         $capability = Capability::tryFrom(FormInput::query($request, 'capability') ?? '');
         $state = PluginState::tryFrom(FormInput::query($request, 'state') ?? '');
-        $answer = $this->api->listPlugins($capability, $state, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $this->permissions->token();
+        $answer = $this->pool->listPlugins($capability, $state, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         if (! $answer instanceof PluginList) {
             return $this->answers->unreadable($answer, 'listPlugins', 'Plugins');
         }

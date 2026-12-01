@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CertificationHoldingList;
@@ -36,12 +36,12 @@ final readonly class NotEarnedItems
     private const array HELD = [CertificationState::Current, CertificationState::DueForRenewal];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the admin may open the event's registrations.
      * @param  UrlGenerator  $urls  The event's page.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private UrlGenerator $urls,
     ) {}
@@ -59,8 +59,8 @@ final readonly class NotEarnedItems
             if ($item->record->type !== QueueRecordType::Registration) {
                 continue;
             }
-            $registration = $this->api->readEventRegistration($item->record->id);
-            $event = $registration instanceof Registration ? $this->api->readEvent($registration->event->id) : null;
+            $registration = $this->pool->readEventRegistration($item->record->id)->answer();
+            $event = $registration instanceof Registration ? $this->pool->readEvent($registration->event->id)->answer() : null;
             if (! $registration instanceof Registration || ! $event instanceof CalendarEvent) {
                 $shown[$item->id] = ['line' => null, 'link' => null];
 
@@ -106,7 +106,7 @@ final readonly class NotEarnedItems
         if ($required === [] || $personId === null) {
             return $required;
         }
-        $holdings = $this->api->listPersonCertificationHoldings($personId, null, self::HOLDINGS);
+        $holdings = $this->pool->listPersonCertificationHoldings($personId, null, self::HOLDINGS)->answer();
         if (! $holdings instanceof CertificationHoldingList) {
             return $required;
         }

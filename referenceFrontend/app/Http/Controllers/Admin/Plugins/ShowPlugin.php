@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Plugins;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\Plugin;
@@ -86,7 +86,7 @@ final readonly class ShowPlugin
     public const string BACK_TO = 'Plugins';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
@@ -99,7 +99,7 @@ final readonly class ShowPlugin
      * @param  ListBars  $bars  That list's address.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
@@ -125,7 +125,8 @@ final readonly class ShowPlugin
         if ($opened !== null) {
             return $opened;
         }
-        $plugin = $this->api->readPlugin($pluginId);
+        $this->permissions->token();
+        $plugin = $this->pool->readPlugin($pluginId)->answer();
         if (! $plugin instanceof Plugin) {
             return $this->answers->unreadable($plugin, 'readPlugin', 'Plugin');
         }
@@ -134,10 +135,10 @@ final readonly class ShowPlugin
             ?? OpenedFrom::backAlone($request, $this->urls->route(InstalledPluginList::ROUTE), self::BACK_TO);
         $kept = OpenedFrom::kept($request);
         $settings = PluginPage::settings($plugin);
-        $faults = $settings === null ? null : $this->api->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $faults = $settings === null ? null : $this->pool->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         $importRuns = PluginPage::importRuns($plugin);
         $runState = ImportRunState::tryFrom(FormInput::query($request, PluginImportRunList::STATE) ?? '');
-        $runs = $importRuns === null ? null : $this->api->listImportRuns($pluginId, $runState, FormInput::query($request, 'runsCursor'), returnTotalSize: true);
+        $runs = $importRuns === null ? null : $this->pool->listImportRuns($pluginId, $runState, FormInput::query($request, 'runsCursor'), returnTotalSize: true)->answer();
         $runFilter = ['pluginId' => $pluginId, ...array_filter([PluginImportRunList::STATE => $runState?->value]), ...$kept];
         $faultsAt = fn (?string $cursor): string => $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...array_filter(['cursor' => $cursor]), ...$kept]);
         $changeable = $settings === null ? [] : array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));

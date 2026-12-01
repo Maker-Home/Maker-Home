@@ -49,8 +49,8 @@ final class PersonPageTest extends AdminTestCase
         $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
         $this->assertSame([
             'GET /api/v1/tokens/current',
-            'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/organization',
+            'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/people/'.self::OTHER.'/signInSessions',
             'GET /api/v1/people/'.self::OTHER.'/account',
@@ -123,7 +123,7 @@ final class PersonPageTest extends AdminTestCase
         self::assertControlDisabled($page, 'untieChat');
         $page->assertDontSee('Reset second factor');
         $page->assertSee('data-testid="details"', false)->assertSee('data-testid="signIn"', false)->assertSee('Not set up');
-        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'));
     }
 
     public function test_each_section_draws_every_act_disabled_for_a_caller_who_may_only_view_the_person(): void
@@ -362,7 +362,7 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
-        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"'], false);
         $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
         $page->assertSee('messagesCursor=pageTwo', false)->assertDontSee('Sent by');

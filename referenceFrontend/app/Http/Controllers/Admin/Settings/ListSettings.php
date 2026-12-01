@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Settings;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
@@ -33,7 +33,7 @@ use Illuminate\Http\Response;
 final readonly class ListSettings
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization, and its time zone.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
@@ -45,7 +45,7 @@ final readonly class ListSettings
      * @param  ListBars  $bars  The list's address, which each row's link carries.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $time,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
@@ -67,7 +67,8 @@ final readonly class ListSettings
         $declared = $this->lists->named(SettingList::ROUTE, SettingList::OPERATION);
         $query = ListReader::read($declared, $request->query->all());
         $cursor = $query->get(ListDeclaration::CURSOR);
-        $list = $this->api->listSettings($cursor, returnTotalSize: true);
+        $this->access->token();
+        $list = $this->pool->listSettings($cursor, returnTotalSize: true)->answer();
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSettings') : null;
         $faults = FormFaults::fromSession($this->session);
 

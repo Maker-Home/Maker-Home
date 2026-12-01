@@ -24,7 +24,8 @@
  * from a modal (App\Http\Middleware\AnswerModal), which turns a redirect into the modal's `204` from
  * what the controller left, so no controller knows a modal exists; inside it, on a development site, the
  * list of the request's calls to the API for the development bar, which a redirect keeps for the next
- * page (App\Http\Middleware\CarryApiCalls). A request that waits too long for the lock on its
+ * page (App\Http\Middleware\CarryApiCalls); and, innermost, the organization's read asked for the shell of a
+page, which goes in the page's first round of reads (App\Http\Middleware\AskShellReads). A request that waits too long for the lock on its
  * session is answered with the page that says to try again, never an error page. Laravel's
  * middleware that trusts proxies, trims strings and turns empty strings into nulls is left out: input is
  * read as it was sent, and only the caller-address function reads an address. Errors are Laravel's
@@ -40,6 +41,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Public\ShowNotFound;
 use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\AskShellReads;
 use App\Http\Middleware\CarryApiCalls;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\CheckHost;
@@ -95,7 +97,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class],
+            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class, AskShellReads::class],
             prepend: [MarkCacheControl::class],
             replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
         );

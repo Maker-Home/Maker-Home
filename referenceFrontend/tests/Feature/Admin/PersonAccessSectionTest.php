@@ -65,7 +65,7 @@ final class PersonAccessSectionTest extends AdminTestCase
             $this->assertStringContainsString(NoPermission::WORDS, $section);
         }
         $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::OVERVIEW));
-        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization'], array_column($this->api->calls, 'path'), 'No section the caller may not open is read.');
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'No section the caller may not open is read.');
     }
 
     public function test_any_one_of_its_permissions_opens_the_access_section(): void
@@ -95,7 +95,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
 
-        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization', self::PERSON.'/certificationHoldings', self::PERSON.'/accessCards', self::PERSON.'/badgeEnrollments'],
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON, self::PERSON.'/certificationHoldings', self::PERSON.'/accessCards', self::PERSON.'/badgeEnrollments'],
             array_column($this->api->calls, 'path'), 'No entry of the access record is read.');
         $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
         $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
@@ -140,7 +140,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $page->assertSee('data-testid="badge"', false);
         self::assertControlDisabled($page, 'scansLink');
         $page->assertDontSee('/admin/accessRecords', false);
-        $this->assertSame(['/api/v1/tokens/current', self::PERSON, '/api/v1/organization', self::PERSON.'/badgeEnrollments'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON, self::PERSON.'/badgeEnrollments'], array_column($this->api->calls, 'path'));
     }
 
     public function test_cancel_on_grant_and_on_revoke_leads_to_the_access_section(): void

@@ -70,8 +70,8 @@ final class PersonPageRoundsTest extends AdminTestCase
 
         $this->assertSame([
             'GET /api/v1/tokens/current',
-            'GET '.self::PERSON.' include',
             'GET /api/v1/organization',
+            'GET '.self::PERSON.' include',
             'GET '.self::PERSON.'/memberships returnTotalSize',
             'GET '.self::PERSON.'/recurringItems limit',
             'GET '.self::PERSON.'/photo',
@@ -100,7 +100,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/permissions limit',
         ], $this->made());
         $this->assertSame([
-            ['readPerson', 'readOrganization'],
+            ['readOrganization', 'readPerson'],
             [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity', 'readPersonNeighbors'],
             [...self::BILLING_LISTS, 'listPersonalTokens'],
             ['readPlan'],
@@ -150,7 +150,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'));
         }
         $all = [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity'];
-        $rounds = [['readPerson', 'readOrganization'], array_values(array_diff($all, $notRead, $messages ? ['readPersonPhoto'] : []))];
+        $rounds = [['readOrganization', 'readPerson'], array_values(array_diff($all, $notRead, $messages ? ['readPersonPhoto'] : []))];
         $rounds[] = $billing ? ['listPersonalTokens'] : [...self::BILLING_LISTS, 'listPersonalTokens'];
         if (! $billing) {
             $rounds[] = ['readPlan'];
@@ -167,7 +167,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $html = (string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent();
 
         $me = '/api/v1/people/'.self::ME;
-        $this->assertSame(['GET /api/v1/tokens/current', 'GET '.$me.' include', 'GET /api/v1/organization', ...self::RELATIONSHIP_READS], $this->made(), 'The person themselves opens what the record is theirs for, and nothing else is read.');
+        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET '.$me.' include', ...self::RELATIONSHIP_READS], $this->made(), 'The person themselves opens what the record is theirs for, and nothing else is read.');
         $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::BILLING), 'Their own billing opens to them by relationship.');
         $this->assertStringContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::ACTIVITY), 'No relationship gives the activity.');
     }
@@ -185,7 +185,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->api->sentTogether = [];
         $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['readPerson', 'readOrganization'], $given[0]);
+        $this->assertSame(['readOrganization', 'readPerson'], $given[0]);
         $this->assertContains('listProfileFields', $given[1], 'The fields are read in the round after the person, with the sections\' reads.');
         $this->assertNotContains('listProfileFields', array_merge(...$this->api->sentTogether), 'A person whose read gives no class of them has none read.');
     }
@@ -197,8 +197,8 @@ final class PersonPageRoundsTest extends AdminTestCase
 
         $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&messagesCursor=pageTwo')->assertNotFound();
 
-        $this->assertSame(['GET /api/v1/tokens/current', 'GET '.self::PERSON.' include', 'GET /api/v1/organization'], $this->made(), 'Nothing about a person is read before the person is given.');
-        $this->assertSame([['readPerson', 'readOrganization']], $this->api->sentTogether);
+        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET '.self::PERSON.' include'], $this->made(), 'Nothing about a person is read before the person is given.');
+        $this->assertSame([['readOrganization', 'readPerson']], $this->api->sentTogether);
     }
 
     public function test_an_account_refused_has_none_of_billings_lists_read_and_the_rest_of_the_page_stands(): void
@@ -213,7 +213,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/'.$list), $list.' is read only once the account is given.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')));
-        $this->assertSame([['readPerson', 'readOrganization'], [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity'], ['listPersonalTokens']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'readPerson'], [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity'], ['listPersonalTokens']], $this->api->sentTogether);
         $this->assertStringContainsString('There is no such account.', $html);
         $this->assertStringContainsString('data-testid="accessCards"', $html, 'The other sections stand.');
     }

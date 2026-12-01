@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Feedback;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\FeedbackReportList;
 use App\ApiClient\FeedbackStatus;
@@ -49,11 +48,10 @@ final readonly class FeedbackList implements NeighborsRead
     public const string SENDER = 'senderId';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a report's neighbors.
      * @param  UrlGenerator  $urls  The list's address.
      */
-    public function __construct(private ApiClient $api, private ApiPool $pool, private UrlGenerator $urls) {}
+    public function __construct(private ApiPool $pool, private UrlGenerator $urls) {}
 
     /**
      * The address of the list's view New, where the menu's way in leads.
@@ -121,14 +119,14 @@ final readonly class FeedbackList implements NeighborsRead
         $type = $query->get(self::TYPE);
         $status = $query->get(self::STATUS);
 
-        return $this->api->listFeedbackReports(
+        return $this->pool->listFeedbackReports(
             type: $type === null ? null : FeedbackType::tryFrom($type),
             status: $status === null ? null : FeedbackStatus::tryFrom($status),
             page: $query->get(self::PAGE),
             senderId: $query->get(self::SENDER),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

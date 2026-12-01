@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ScheduledJobRunList as Runs;
 use App\ApiClient\ScheduledJobRunState;
@@ -36,10 +36,10 @@ final readonly class ScheduledJobRunList
     public const string SCHEDULED_JOB = 'scheduledJobId';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -73,12 +73,12 @@ final readonly class ScheduledJobRunList
      */
     public function page(ListQuery $query): Runs|Refusal
     {
-        return $this->api->listScheduledJobRuns(
+        return $this->pool->listScheduledJobRuns(
             job: $query->get('job'),
             scheduledJobId: $query->get(self::SCHEDULED_JOB),
             state: ScheduledJobRunState::tryFrom($query->get('state') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterCompletion;
 use App\Services\Portal\PortalAnswers;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -23,13 +24,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final readonly class ShowMarkCompleted
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterCompletion  $completion  The form.
      * @param  PortalAnswers  $answers  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private RosterCompletion $completion,
         private PortalAnswers $answers,
         private UrlGenerator $urls,
@@ -47,7 +50,8 @@ final readonly class ShowMarkCompleted
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $event = $this->api->readEvent($eventId);
+        $this->access->token();
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', RosterCompletion::TITLE);
         }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEventList;
 use App\ApiClient\EventAudience;
@@ -54,11 +53,9 @@ final readonly class EventList implements NeighborsRead
     public const string REPORT = 'managedEventList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -108,7 +105,7 @@ final readonly class EventList implements NeighborsRead
      */
     public function page(ListQuery $query): CalendarEventList|Refusal
     {
-        return $this->api->listEvents(
+        return $this->pool->listEvents(
             state: EventState::tryFrom($query->get('state') ?? '')->value ?? EventStates::every(),
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
@@ -122,7 +119,7 @@ final readonly class EventList implements NeighborsRead
             search: $query->get('search'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

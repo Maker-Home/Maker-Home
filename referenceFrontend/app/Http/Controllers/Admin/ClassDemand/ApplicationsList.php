@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorApplicationList;
 use App\ApiClient\InstructorApplicationStatus;
 use App\ApiClient\Refusal;
@@ -29,10 +29,10 @@ final readonly class ApplicationsList
     public const string OPERATION = 'listInstructorApplications';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -58,11 +58,11 @@ final readonly class ApplicationsList
      */
     public function page(ListQuery $query): InstructorApplicationList|Refusal
     {
-        return $this->api->listInstructorApplications(
+        return $this->pool->listInstructorApplications(
             courseId: $query->get(ClassDemandTabs::COURSE),
             status: InstructorApplicationStatus::tryFrom($query->get(ClassDemandTabs::STATUS) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Support\SignIn\TokenChoiceWords;
 
@@ -15,9 +15,9 @@ use App\Support\SignIn\TokenChoiceWords;
 final readonly class TokenChoices
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiPool $pool) {}
 
     /**
      * The choices of a person, which the form draws, whether each can be used now.
@@ -26,7 +26,7 @@ final readonly class TokenChoices
      */
     public function of(string $personId): TokenChoiceWords|Refusal
     {
-        $list = $this->api->listPersonalTokenScopes($personId);
+        $list = $this->pool->listPersonalTokenScopes($personId)->answer();
 
         return $list instanceof Refusal ? $list : new TokenChoiceWords($list->items);
     }

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CheckInTablet;
+use App\ApiClient\CheckInTabletList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PointCheckInTabletRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -53,6 +56,7 @@ final readonly class CheckInTabletsCard
     private const string FORM = 'checkInTablet.';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API, as the person signed in.
      * @param  FormOutcome  $outcome  Back to the page, with the sentence or the refusal.
      * @param  RefusalsForPeople  $refusals  A refusal of the list as a person reads it.
@@ -60,6 +64,7 @@ final readonly class CheckInTabletsCard
      * @param  UrlGenerator  $urls  The presses' addresses and the page's.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
@@ -78,16 +83,28 @@ final readonly class CheckInTabletsCard
     }
 
     /**
+     * The tablets, added to the request's pool, as {@see of()} reads them.
+     *
+     * @param  string  $eventId  The class.
+     * @return PendingCall<CheckInTabletList>
+     */
+    public function ask(string $eventId): PendingCall
+    {
+        return $this->pool->listEventCheckInTablets($eventId);
+    }
+
+    /**
      * What the card draws.
      *
      * @param  string  $eventId  The class.
      * @param  string  $routes  The prefix of the page's routes, a key of {@see PAGES}.
+     * @param  ?PendingCall<CheckInTabletList>  $asked  The tablets, asked ({@see ask()}); null to read them here.
      * @return array{pointRefused: bool, refused: ?ShownRefusal, pressRefused: ?ShownRefusal, tablets: list<array{id: string, name: string, location: ?string, status: ?string, pointedHere: bool, available: bool, point: ?string, release: ?string, refusal: ?ShownRefusal}>}
      */
-    public function of(string $eventId, string $routes): array
+    public function of(string $eventId, string $routes, ?PendingCall $asked = null): array
     {
         $faults = FormFaults::fromSession($this->session);
-        $read = $this->api->listEventCheckInTablets($eventId);
+        $read = ($asked ?? $this->ask($eventId))->answer();
         if ($read instanceof Refusal) {
             $shown = $this->refusals->forPerson($read, 'listEventCheckInTablets');
             $refusedPointing = in_array($shown->knownCode(), self::REFUSED_POINTING, true);

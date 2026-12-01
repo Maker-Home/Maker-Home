@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Onboarding;
 use App\ApiClient\AccessCard;
 use App\ApiClient\AgreementSignature;
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\Course;
 use App\ApiClient\CredentialAccepts;
@@ -162,6 +163,7 @@ final readonly class ShowOnboardingPerson
     private const int PROFILE_FIELDS = 100;
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $caller  What the person may do.
      * @param  PortalAnswers  $answers  The page when the person cannot be read.
@@ -175,6 +177,7 @@ final readonly class ShowOnboardingPerson
      * @param  AdminFeedback  $feedback  The courses a scan kept for the page, and the answer to the last Scan badge.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private CurrentPerson $caller,
         private PortalAnswers $answers,
@@ -203,7 +206,8 @@ final readonly class ShowOnboardingPerson
         $course = $course instanceof Course ? $course : null;
         $fromClass = is_array($fromClass) ? $fromClass : null;
         // Read with the course, so the server says which of its fields the caller may set for the person.
-        $person = $this->api->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::AccessCards->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]), $course?->id);
+        $this->caller->token();
+        $person = $this->pool->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::AccessCards->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]), $course?->id)->answer();
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
@@ -306,7 +310,7 @@ final readonly class ShowOnboardingPerson
         if ($eventId === null) {
             return null;
         }
-        $event = $this->api->readEvent($eventId);
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->refusals->forPerson($event, 'readEvent');
         }
@@ -333,7 +337,7 @@ final readonly class ShowOnboardingPerson
         if ($courseId === null) {
             return null;
         }
-        $course = $this->api->readCourse($courseId);
+        $course = $this->pool->readCourse($courseId)->answer();
 
         return $course instanceof Refusal ? $this->refusals->forPerson($course, 'readCourse') : $course;
     }
@@ -680,7 +684,7 @@ final readonly class ShowOnboardingPerson
                 return null;
             }
             if ($definitions === null) {
-                $listed = $this->api->listProfileFields(null, self::PROFILE_FIELDS);
+                $listed = $this->pool->listProfileFields(null, self::PROFILE_FIELDS)->answer();
                 if ($listed instanceof Refusal) {
                     $definitions = $this->refusals->forPerson($listed, 'listProfileFields');
                 } else {
@@ -838,8 +842,8 @@ final readonly class ShowOnboardingPerson
     private function picture(Person $person): ?string
     {
         $file = match (true) {
-            $person->privatePhoto !== null => $this->api->readPersonPrivatePhoto($person->id),
-            $person->hasPhoto === true => $this->api->readPersonPhoto($person->id),
+            $person->privatePhoto !== null => $this->pool->readPersonPrivatePhoto($person->id)->answer(),
+            $person->hasPhoto === true => $this->pool->readPersonPhoto($person->id)->answer(),
             default => null,
         };
 

@@ -19,6 +19,7 @@ use App\ApiClient\HardwareState;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
 use App\ApiClient\PendingCall;
+use App\ApiClient\PermissionHolderList;
 use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetAreaAgeLinesRequest;
@@ -50,8 +51,9 @@ final readonly class Places
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiClient $api, private ApiPool $pool) {}
 
     /**
      * Every tool or area the person may see, up to {@see MOST_PAGES} pages, for a form's choices.
@@ -61,7 +63,20 @@ final readonly class Places
      */
     public function all(HardwareLocationType $type): array|Refusal
     {
-        return $this->allFrom($type, $type === HardwareLocationType::Tool ? $this->api->listTools(limit: self::PAGE_SIZE) : $this->api->listAreas(limit: self::PAGE_SIZE));
+        return $this->allFrom($type, $type === HardwareLocationType::Tool ? $this->pool->listTools(limit: self::PAGE_SIZE)->answer() : $this->pool->listAreas(limit: self::PAGE_SIZE)->answer());
+    }
+
+    /**
+     * The first page of the tools or the areas the person may see, added to the request's pool, as
+     * {@see all()} reads it; {@see allFrom()} reads on from its answer.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  HardwareLocationType  $type  Tools or areas.
+     * @return PendingCall<ToolList>|PendingCall<AccessAreaList>
+     */
+    public static function askAll(ApiPool $pool, HardwareLocationType $type): PendingCall
+    {
+        return $type === HardwareLocationType::Tool ? $pool->listTools(limit: self::PAGE_SIZE) : self::askAreas($pool);
     }
 
     /**
@@ -98,7 +113,7 @@ final readonly class Places
             if ($cursor === null || $pages >= self::MOST_PAGES) {
                 return $all;
             }
-            $page = $type === HardwareLocationType::Tool ? $this->api->listTools(cursor: $cursor, limit: self::PAGE_SIZE) : $this->api->listAreas(cursor: $cursor, limit: self::PAGE_SIZE);
+            $page = $type === HardwareLocationType::Tool ? $this->pool->listTools(cursor: $cursor, limit: self::PAGE_SIZE)->answer() : $this->pool->listAreas(cursor: $cursor, limit: self::PAGE_SIZE)->answer();
         }
     }
 
@@ -114,7 +129,7 @@ final readonly class Places
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listAreas(manageable: true, cursor: $cursor, limit: self::PAGE_SIZE);
+            $page = $this->pool->listAreas(manageable: true, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -138,7 +153,7 @@ final readonly class Places
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listHardware(cursor: $cursor, limit: self::PAGE_SIZE);
+            $page = $this->pool->listHardware(cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -166,7 +181,7 @@ final readonly class Places
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listTools(areaId: $areaId, cursor: $cursor, limit: self::PAGE_SIZE);
+            $page = $this->pool->listTools(areaId: $areaId, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -179,16 +194,29 @@ final readonly class Places
     }
 
     /**
+     * The first page of the holders of the permission to change an area, added to the request's pool, as
+     * {@see stewards()} reads it.
+     *
+     * @return PendingCall<PermissionHolderList>
+     */
+    public function askStewards(): PendingCall
+    {
+        return $this->pool->listPermissionHolders(OperationPermission::of('changeArea'), null, self::PAGE_SIZE);
+    }
+
+    /**
      * Who looks after each area: each person who holds the permission `changeArea` asks under a limit to
      * an area, by the area's id, up to {@see MOST_PAGES} pages of holders.
+     *
+     * @param  ?PendingCall<PermissionHolderList>  $first  The first page, asked ({@see askStewards()}); null to read it here.
      */
-    public function stewards(): AreaStewards|Refusal
+    public function stewards(?PendingCall $first = null): AreaStewards|Refusal
     {
         $names = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listPermissionHolders(OperationPermission::of('changeArea'), $cursor, self::PAGE_SIZE);
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPermissionHolders(OperationPermission::of('changeArea'), $cursor, self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -214,7 +242,7 @@ final readonly class Places
      */
     public function read(HardwareLocationType $type, string $id): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->readTool($id) : $this->api->readArea($id));
+        return self::answered($type === HardwareLocationType::Tool ? $this->pool->readTool($id)->answer() : $this->pool->readArea($id)->answer());
     }
 
     /**
@@ -305,7 +333,7 @@ final readonly class Places
      */
     public function retirementPreview(string $id): AreaRetirementPreview|Refusal
     {
-        return $this->api->previewAreaRetirement($id);
+        return $this->pool->previewAreaRetirement($id)->answer();
     }
 
     /**

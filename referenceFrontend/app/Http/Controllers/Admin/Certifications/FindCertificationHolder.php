@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -38,14 +38,14 @@ final readonly class FindCertificationHolder
     private const int FEW = 10;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal of the certification.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
@@ -60,12 +60,13 @@ final readonly class FindCertificationHolder
      */
     public function __invoke(Request $request, string $certificationId): Response
     {
-        $certification = $this->api->readCertification($certificationId);
+        $this->access->token();
+        $certification = $this->pool->readCertification($certificationId)->answer();
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
         }
         $find = $this->access->mayCall('listPeople') ? FormInput::query($request, self::FIND) : null;
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true);
+        $found = $find === null ? null : $this->pool->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW, returnTotalSize: true)->answer();
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.certifications.find', [

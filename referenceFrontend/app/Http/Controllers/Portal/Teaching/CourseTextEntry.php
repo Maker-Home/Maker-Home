@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
+use App\ApiClient\PendingCall;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -19,27 +20,39 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 final readonly class CourseTextEntry
 {
     /**
-     * @param  ApiClient  $api  The API, for the class's course.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  UrlGenerator  $urls  The page's address.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private UrlGenerator $urls,
     ) {}
+
+    /**
+     * The class's course, added to the request's pool, as {@see of()} reads it; null for a general event.
+     *
+     * @param  CalendarEvent  $event  The class, as the card read it.
+     * @return ?PendingCall<Course>
+     */
+    public function ask(CalendarEvent $event): ?PendingCall
+    {
+        return $event->course === null ? null : $this->pool->readCourse($event->course->id);
+    }
 
     /**
      * The act for a class; null for a general event.
      *
      * @param  CalendarEvent  $event  The class, as the card read it.
+     * @param  ?PendingCall<Course>  $asked  Its course, asked ({@see ask()}); null to read it here.
      * @return ?array{address: string, allowed: bool} Where the act leads, and whether the person may use it.
      */
-    public function of(CalendarEvent $event): ?array
+    public function of(CalendarEvent $event, ?PendingCall $asked = null): ?array
     {
         $courseId = $event->course?->id;
         if ($courseId === null) {
             return null;
         }
-        $course = $this->api->readCourse($courseId);
+        $course = ($asked ?? $this->pool->readCourse($courseId))->answer();
 
         return [
             'address' => $this->urls->route('portal.teaching.courses.text', ['courseId' => $courseId, ShowCourseText::FROM_EVENT => $event->id]),

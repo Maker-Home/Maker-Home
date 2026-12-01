@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -23,12 +24,14 @@ use Illuminate\Http\Response;
 final readonly class ShowMerge
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -42,11 +45,14 @@ final readonly class ShowMerge
      */
     public function __invoke(Request $request, string $personId, string $mergedPersonId): Response
     {
-        $kept = $this->api->readPerson($personId);
+        $this->access->token();
+        $askedKept = $this->pool->readPerson($personId);
+        $askedMerged = $this->pool->readPerson($mergedPersonId);
+        $kept = $askedKept->answer();
         if ($kept instanceof Refusal) {
             return $this->pages->refusedPage($kept, 'readPerson', 'Merge');
         }
-        $merged = $this->api->readPerson($mergedPersonId);
+        $merged = $askedMerged->answer();
         if ($merged instanceof Refusal) {
             return $this->pages->refusedPage($merged, 'readPerson', 'Merge');
         }

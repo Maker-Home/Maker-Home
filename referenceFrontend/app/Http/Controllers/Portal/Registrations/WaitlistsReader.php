@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\WaitlistEntry;
+use App\ApiClient\WaitlistEntryList;
 use App\Http\Controllers\Public\Events\EventPaymentChoice;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\WaitlistWords;
@@ -43,6 +46,7 @@ final readonly class WaitlistsReader
     public const int MOST = 50;
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -52,6 +56,7 @@ final readonly class WaitlistsReader
      * @param  CheckoutStarts  $starts  The ways to pay a seat offered is paid through.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
         private OrganizationTime $organization,
@@ -62,17 +67,30 @@ final readonly class WaitlistsReader
     ) {}
 
     /**
+     * The person's entries, added to the request's pool, as {@see standing()} reads them; null for nobody signed in.
+     *
+     * @return ?PendingCall<WaitlistEntryList>
+     */
+    public function askStanding(): ?PendingCall
+    {
+        $token = $this->person->token();
+
+        return $token instanceof CurrentToken ? $this->pool->listPersonEventWaitlistEntries($token->person->id, null, null, self::MOST) : null;
+    }
+
+    /**
      * The places the person stands in.
      *
+     * @param  ?PendingCall<WaitlistEntryList>  $asked  The person's entries, asked ({@see askStanding()}); null to read them here.
      * @return list<array{entryId: string, entryTag: string, eventId: string, title: string, href: string, when: string, words: string, offered: bool, payChoice: PaymentChoice}>|ShownRefusal
      */
-    public function standing(): array|ShownRefusal
+    public function standing(?PendingCall $asked = null): array|ShownRefusal
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->api->listPersonEventWaitlistEntries($token->person->id, null, null, self::MOST);
+        $list = ($asked ?? $this->pool->listPersonEventWaitlistEntries($token->person->id, null, null, self::MOST))->answer();
         if ($list instanceof Refusal) {
             return $this->refusals->forPerson($list, 'listPersonEventWaitlistEntries');
         }
@@ -80,8 +98,14 @@ final readonly class WaitlistsReader
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $offers = $this->starts->offered($this->api);
         $rows = [];
-        foreach (array_filter($list->items, static fn (WaitlistEntry $entry): bool => WaitlistWords::standing($entry)) as $entry) {
-            $event = $this->api->readEvent($entry->event->id);
+        $standing = array_filter($list->items, static fn (WaitlistEntry $entry): bool => WaitlistWords::standing($entry));
+        // Each entry's event, asked together.
+        $events = [];
+        foreach ($standing as $entry) {
+            $events[$entry->id] = $this->pool->readEvent($entry->event->id);
+        }
+        foreach ($standing as $entry) {
+            $event = $events[$entry->id]->answer();
             $offered = WaitlistWords::offered($entry);
             $rows[] = [
                 'entryId' => $entry->id,

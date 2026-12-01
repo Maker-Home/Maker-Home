@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reports;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportRun;
 use App\ApiClient\ReportRunState;
 use App\ApiClient\SavedView;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -42,14 +43,16 @@ final readonly class ShowReport
     public const int CHECK_AGAIN_SECONDS = 3;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ReportViews  $views  The caller's saved views.
      * @param  AdminAnswers  $answers  The refused page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private ReportViews $views,
         private AdminAnswers $answers,
         private UrlGenerator $urls,
@@ -65,12 +68,16 @@ final readonly class ShowReport
      */
     public function __invoke(Request $request, string $reportKey): Response|RedirectResponse
     {
+        $this->access->token();
         $savedViewId = self::pathPart($request, 'savedViewId');
         $reportRunId = self::pathPart($request, 'reportRunId');
-        $report = $this->api->readReport($reportKey);
+        $report = $this->pool->readReport($reportKey)->answer();
         if ($report instanceof Refusal) {
             return $this->answers->refusedPage($report, 'readReport', 'Report');
         }
+        // Once the report is given: the caller's views of it and the run the address names, together.
+        $this->views->ask($reportKey);
+        $askedRun = $reportRunId === null ? null : $this->pool->readReportRun($reportRunId);
         $views = $this->views->of($reportKey);
         if ($views instanceof Refusal) {
             return $this->answers->refusedPage($views, 'listSavedViews', $report->name);
@@ -79,7 +86,7 @@ final readonly class ShowReport
         if ($savedViewId !== null && $view === null) {
             return $this->answers->shownRefusedPage(new ShownRefusal('notFound', 'This saved view was not found. It may have been deleted.'), $report->name);
         }
-        $run = $reportRunId === null ? null : $this->api->readReportRun($reportRunId);
+        $run = $askedRun?->answer();
         if ($run instanceof Refusal) {
             return $this->answers->refusedPage($run, 'readReportRun', $report->name);
         }

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEventList;
 use App\ApiClient\EventType;
+use App\ApiClient\PendingCall;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\RecordChoices;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The classes a list of class demand or of instructor pay is filtered by (docs/design.md ADM-1,
@@ -18,7 +20,8 @@ use App\Support\Admin\Lists\RecordChoices;
  * named by its title and the day of its first meeting, asked only of a person who may list events, up to
  * the largest page it gives.
  */
-final readonly class ClassChoices implements RecordChoices
+#[Scoped]
+final class ClassChoices implements RecordChoices
 {
     /** The most classes offered: the largest page the API gives. */
     private const int CLASSES = 200;
@@ -26,18 +29,39 @@ final readonly class ClassChoices implements RecordChoices
     /** How many days back the classes offered start. */
     private const int DAYS_BACK = 90;
 
+    /** Whether the read has been asked in this request. */
+    private bool $askedOnce = false;
+
+    /** @var ?PendingCall<CalendarEventList> The read asked; null until it is, or where the person may not make it. */
+    private ?PendingCall $asked = null;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today, from which the classes offered are counted.
      * @param  OrganizationTime  $time  The organization's time zone, which a class's day is in.
      */
     public function __construct(
-        private ApiClient $api,
-        private CurrentPerson $access,
-        private OrganizationDays $days,
-        private OrganizationTime $time,
+        private readonly ApiPool $pool,
+        private readonly CurrentPerson $access,
+        private readonly OrganizationDays $days,
+        private readonly OrganizationTime $time,
     ) {}
+
+    /**
+     * Ask for the read the choices are made of, in the request's pool, once, where the person may make it.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if ($this->askedOnce) {
+            return;
+        }
+        $this->askedOnce = true;
+        if ($this->access->mayCall('listEvents')) {
+            $this->asked = $this->pool->listEvents(from: $this->days->fromToday(-self::DAYS_BACK), type: EventType::ClassValue, limit: self::CLASSES);
+        }
+    }
 
     /**
      * The classes, each title and first day by its id.
@@ -47,10 +71,8 @@ final readonly class ClassChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        if (! $this->access->mayCall('listEvents')) {
-            return null;
-        }
-        $classes = $this->api->listEvents(from: $this->days->fromToday(-self::DAYS_BACK), type: EventType::ClassValue, limit: self::CLASSES);
+        $this->ask();
+        $classes = $this->asked?->answer();
         if (! $classes instanceof CalendarEventList) {
             return null;
         }

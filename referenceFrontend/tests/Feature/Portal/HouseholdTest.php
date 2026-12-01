@@ -116,7 +116,7 @@ final class HouseholdTest extends PortalTestCase
         foreach (['signedIn' => 'Sample Member', 'payer' => 'Sample Payer', 'adult' => 'Sample Adult', 'child' => 'Sample Child'] as $word => $name) {
             $page->assertSee('<a href="http://localhost/portal/household/people/'.A::id($word).'">'.$name.'</a>', false);
         }
-        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId, '/api/v1/people/'.$this->personId.'/account', '/api/v1/people/'.$this->personId.'/recoveryCases'], array_column($this->api->callsBesideTheOrganization(), 'path'));
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId, '/api/v1/people/'.$this->personId.'/recoveryCases', '/api/v1/people/'.$this->personId.'/account'], array_column($this->api->callsBesideTheOrganization(), 'path'), 'The banner\'s cases are asked once who is calling is read, so they go in the first round.');
     }
 
     public function test_another_adult_on_the_account_sees_the_whole_account_read_from_the_payers_account(): void

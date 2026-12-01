@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\InstructorPaymentDue;
 use App\ApiClient\Refusal;
@@ -37,7 +37,7 @@ final readonly class ShowRecordInstructorPayment
     public const string LINES = 'earnings';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  OrganizationTime  $organization  Today, where the organization is.
@@ -45,7 +45,7 @@ final readonly class ShowRecordInstructorPayment
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private OrganizationTime $organization,
@@ -80,7 +80,7 @@ final readonly class ShowRecordInstructorPayment
         if ($unopened !== null) {
             return $unopened;
         }
-        $due = $this->api->listInstructorPaymentsDue();
+        $due = $this->pool->listInstructorPaymentsDue()->answer();
         if ($due instanceof Refusal) {
             return $this->pages->refusedPage($due, 'listInstructorPaymentsDue', InstructorPayTabs::TITLE);
         }

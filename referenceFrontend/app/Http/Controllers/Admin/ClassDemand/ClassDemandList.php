@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CourseList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
@@ -28,10 +28,10 @@ final readonly class ClassDemandList
     public const string OPERATION = 'listCourses';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -56,11 +56,11 @@ final readonly class ClassDemandList
      */
     public function page(ListQuery $query): CourseList|Refusal
     {
-        return $this->api->listCourses(
+        return $this->pool->listCourses(
             needsTeacher: $query->bool('needsTeacher'),
             notMeetingDemand: $query->bool('notMeetingDemand'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

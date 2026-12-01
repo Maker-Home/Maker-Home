@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\NoShows;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\NoShowAppealStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
@@ -55,7 +55,7 @@ final readonly class ShowAppeal
     public const string WHOLE = 'appealHead appealActs appealFacts '.NoShowHistory::PART;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
@@ -65,7 +65,7 @@ final readonly class ShowAppeal
      * @param  UrlGenerator  $urls  The block's or the person's page, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private NoShowHistory $history,
@@ -88,13 +88,14 @@ final readonly class ShowAppeal
         if ($opened !== null) {
             return $opened;
         }
-        $appeal = $this->api->readNoShowAppeal($noShowAppealId);
+        $this->access->token();
+        $appeal = $this->pool->readNoShowAppeal($noShowAppealId)->answer();
         if ($appeal instanceof Refusal) {
             return $this->pages->refusedPage($appeal, 'readNoShowAppeal', self::TITLE);
         }
         $waits = $appeal->status === NoShowAppealStatus::Pending;
-        $registration = $waits && $this->access->mayCall('excuseNoShow') && $this->access->mayCall('readEventRegistration') ? $this->api->readEventRegistration($appeal->registration->id) : null;
-        $block = $waits && $this->access->mayCall('endRegistrationBlock') && $this->access->mayCall('readRegistrationBlock') && $appeal->block !== null && $appeal->block->status === RegistrationBlockStatus::Active ? $this->api->readRegistrationBlock($appeal->block->id) : null;
+        $registration = $waits && $this->access->mayCall('excuseNoShow') && $this->access->mayCall('readEventRegistration') ? $this->pool->readEventRegistration($appeal->registration->id)->answer() : null;
+        $block = $waits && $this->access->mayCall('endRegistrationBlock') && $this->access->mayCall('readRegistrationBlock') && $appeal->block !== null && $appeal->block->status === RegistrationBlockStatus::Active ? $this->pool->readRegistrationBlock($appeal->block->id)->answer() : null;
 
         return new Response($this->views->make('admin.noShows.appeal', [
             'appeal' => $appeal,

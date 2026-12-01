@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListReader;
@@ -27,6 +28,7 @@ final readonly class ListRoles
     public const string TITLE = 'Roles';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  RoleList  $roles  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
@@ -35,6 +37,7 @@ final readonly class ListRoles
      * @param  PermissionCatalogue  $catalogue  The grid each role's counts are of.
      */
     public function __construct(
+        private CurrentPerson $access,
         private RoleList $roles,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -50,6 +53,7 @@ final readonly class ListRoles
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $list = $this->lists->named(RoleList::ROUTE, RoleList::OPERATION);
         // A field the list does not read is left in the address and read as nothing, as the list always read it.
         $query = ListReader::read($list, $request->query->all());

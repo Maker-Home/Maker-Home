@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\NeededCertification;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
@@ -59,7 +59,7 @@ final readonly class ShowRole
     public const string DETAILS = self::HEAD.' '.self::FORM_PART;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the other roles that hold each.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
@@ -69,7 +69,7 @@ final readonly class ShowRole
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
         private Factory $views,
@@ -91,10 +91,15 @@ final readonly class ShowRole
         if ($opened !== null) {
             return $opened;
         }
-        $role = $this->api->readRole($roleId);
+        $this->person->token();
+        $role = $this->pool->readRole($roleId)->answer();
         if ($role instanceof Refusal) {
             return $this->answers->refusedPage($role, 'readRole', 'Role');
         }
+        // Once the role is given: the catalogue, the roles and the role's holders, together.
+        $this->catalogue->askAll();
+        $this->catalogue->askRoles();
+        $askedHolders = $this->pool->listGivenRoles($roleId, limit: self::HOLDERS, returnTotalSize: true);
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
             return $this->answers->refusedPage($grid, 'listPermissions', $role->name);
@@ -104,7 +109,7 @@ final readonly class ShowRole
             return $this->answers->refusedPage($roles, 'listRoles', $role->name);
         }
         try {
-            $holders = $this->api->listGivenRoles($roleId, limit: self::HOLDERS, returnTotalSize: true);
+            $holders = $askedHolders->answer();
         } catch (UnexpectedAnswer $failure) {
             $holders = UnreadableAnswer::of($failure);
         }

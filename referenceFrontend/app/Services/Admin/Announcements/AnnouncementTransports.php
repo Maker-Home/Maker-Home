@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Admin\Announcements;
 
 use App\ApiClient\AnnouncementChannel;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\MessageTransport;
 use App\ApiClient\Refusal;
@@ -29,11 +29,11 @@ final readonly class AnnouncementTransports
     private const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -45,7 +45,7 @@ final readonly class AnnouncementTransports
      */
     public function read(): array|ShownRefusal
     {
-        $transports = $this->api->listMessageTransports(null, self::MOST);
+        $transports = $this->pool->listMessageTransports(null, self::MOST)->answer();
 
         return $transports instanceof Refusal ? $this->refusals->forPerson($transports, 'listMessageTransports') : $this->transports($transports->items);
     }
@@ -73,7 +73,7 @@ final readonly class AnnouncementTransports
             $refused = null;
             $persistent = [];
             if (in_array(BroadcastChannel::ChatChannel, $transport->channels, true)) {
-                $listedPlaces = $this->api->listSharedPlaces($transport->pluginId);
+                $listedPlaces = $this->pool->listSharedPlaces($transport->pluginId)->answer();
                 if ($listedPlaces instanceof Refusal) {
                     $refused = $this->refusals->forPerson($listedPlaces, 'listSharedPlaces');
                 } else {

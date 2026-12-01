@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events\Listings;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Events\ListingWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -23,12 +24,14 @@ final readonly class ShowListingDefaults
     private const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $views,
     ) {}
@@ -38,7 +41,8 @@ final readonly class ShowListingDefaults
      */
     public function __invoke(): Response
     {
-        $places = $this->api->listEventPublishers(limit: self::MOST);
+        $this->access->token();
+        $places = $this->pool->listEventPublishers(limit: self::MOST)->answer();
         if ($places instanceof Refusal) {
             return $this->answers->refusedPage($places, 'listEventPublishers', ListingWords::DEFAULTS);
         }

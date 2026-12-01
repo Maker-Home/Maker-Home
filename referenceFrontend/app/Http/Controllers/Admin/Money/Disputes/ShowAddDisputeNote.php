@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Disputes;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -24,14 +24,14 @@ use Illuminate\Http\Response;
 final readonly class ShowAddDisputeNote
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Whether the person may add a note, so Save is drawn disabled where they may not.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -46,7 +46,8 @@ final readonly class ShowAddDisputeNote
      */
     public function __invoke(Request $request, string $disputeId): Response
     {
-        $dispute = $this->api->readDispute($disputeId);
+        $this->access->token();
+        $dispute = $this->pool->readDispute($disputeId)->answer();
         if ($dispute instanceof Refusal) {
             return $this->pages->refusedPage($dispute, 'readDispute', 'Add a note');
         }

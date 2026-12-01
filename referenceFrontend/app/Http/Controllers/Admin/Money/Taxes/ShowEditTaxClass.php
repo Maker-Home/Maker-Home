@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Response;
 
@@ -20,10 +21,12 @@ final readonly class ShowEditTaxClass
     public const string FORM = 'editTaxClass';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  TaxForms  $forms  The table and the page.
      * @param  AdminAnswers  $pages  The page for a class that is not in the table.
      */
     public function __construct(
+        private CurrentPerson $access,
         private TaxForms $forms,
         private AdminAnswers $pages,
     ) {}
@@ -35,6 +38,7 @@ final readonly class ShowEditTaxClass
      */
     public function __invoke(string $taxClassKey): Response
     {
+        $this->access->token();
         $table = $this->forms->table('Edit the tax class');
         if ($table instanceof Response) {
             return $table;

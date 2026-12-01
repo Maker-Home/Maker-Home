@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ItemList;
 use App\ApiClient\PendingCall;
@@ -50,12 +49,12 @@ final readonly class ListedItemsChoice
     private const int MOST_PAGES = 5;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the form shows it.
      * @param  CurrentPerson  $person  Whether the person reads every item, as one who manages items does.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private CurrentPerson $person,
     ) {}
@@ -78,7 +77,7 @@ final readonly class ListedItemsChoice
      */
     public function rows(array $listed, Request $request): array|ShownRefusal
     {
-        return $this->rowsAnswered($listed, $request, $this->mayChoose() ? $this->api->listItems(limit: self::PAGE) : null);
+        return $this->rowsAnswered($listed, $request, $this->mayChoose() ? $this->pool->listItems(limit: self::PAGE)->answer() : null);
     }
 
     /**
@@ -111,7 +110,7 @@ final readonly class ListedItemsChoice
         $known = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $read = $page === 0 ? $first : $this->api->listItems(cursor: $cursor, limit: self::PAGE);
+            $read = $page === 0 ? $first : $this->pool->listItems(cursor: $cursor, limit: self::PAGE)->answer();
             if ($read instanceof Refusal) {
                 return $this->refusals->forPerson($read, 'listItems');
             }

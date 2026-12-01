@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -28,6 +29,7 @@ use Illuminate\Http\Response;
 final readonly class ShowWebhookSubscriptions
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  WebhookSubscriptionList  $subscriptions  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
@@ -37,6 +39,7 @@ final readonly class ShowWebhookSubscriptions
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
+        private CurrentPerson $access,
         private WebhookSubscriptionList $subscriptions,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -53,6 +56,7 @@ final readonly class ShowWebhookSubscriptions
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(WebhookSubscriptionList::ROUTE, WebhookSubscriptionList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);

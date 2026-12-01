@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Billing;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BillingRunEntryList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Money\OrganizationDays;
@@ -33,11 +33,11 @@ final readonly class BillingRunList
     public const int DAYS_BACK = 6;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationDays  $days  Today.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationDays $days,
     ) {}
 
@@ -98,10 +98,10 @@ final readonly class BillingRunList
     {
         $preset = $this->preset($query);
         if ($preset !== null) {
-            return $this->api->listBillingRuns(datePreset: $preset->value, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+            return $this->pool->listBillingRuns(datePreset: $preset->value, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
         }
         [$from, $until] = $this->days($query);
 
-        return $this->api->listBillingRuns($from, $until, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listBillingRuns($from, $until, cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 }

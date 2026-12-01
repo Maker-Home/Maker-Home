@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Closures;
 
 use App\ApiClient\AnnouncementWebsiteVisibility;
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ClosureState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
@@ -13,6 +13,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Announcements\AnnouncementTransports;
 use App\Services\Admin\Closures\ClosurePermission;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Closures\ClosureWords;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -48,7 +49,8 @@ final readonly class ShowLiftClosure
     private const string BACK_TO = 'the closure';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  AnnouncementTransports  $transports  The transports, with their ticks.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
@@ -57,7 +59,8 @@ final readonly class ShowLiftClosure
      * @param  UrlGenerator  $urls  The closure's page.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private AnnouncementTransports $transports,
         private IdempotencyKeys $keys,
@@ -75,6 +78,7 @@ final readonly class ShowLiftClosure
      */
     public function __invoke(Request $request, string $closureId): Response|RedirectResponse
     {
+        $this->access->token();
         $old = $request->old();
 
         return $this->page($request, $closureId, is_array($old) && $old !== [] ? AnnouncementInput::fromFields($old) : null, null);
@@ -93,7 +97,7 @@ final readonly class ShowLiftClosure
      */
     public function page(Request $request, string $closureId, ?AnnouncementInput $typed, ?string $etag): Response|RedirectResponse
     {
-        $closure = $this->api->readClosure($closureId);
+        $closure = $this->pool->readClosure($closureId)->answer();
         if ($closure instanceof Refusal) {
             return $this->answers->refusedPage($closure, 'readClosure', self::TITLE);
         }

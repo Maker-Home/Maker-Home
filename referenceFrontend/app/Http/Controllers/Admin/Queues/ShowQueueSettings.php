@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Capability;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginList;
@@ -38,7 +38,7 @@ final readonly class ShowQueueSettings
     private const array POSTS_TO_A_PLACE = ['carriesChat', 'toSharedPlace'];
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may see.
      * @param  QueueItemForm  $forms  The queue the path names.
      * @param  AdminAnswers  $pages  The page for a refusal.
@@ -46,7 +46,7 @@ final readonly class ShowQueueSettings
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private QueueItemForm $forms,
         private AdminAnswers $pages,
@@ -61,7 +61,8 @@ final readonly class ShowQueueSettings
      */
     public function __invoke(string $queueKey): Response
     {
-        $queue = $this->api->readQueue($this->forms->queue($queueKey));
+        $this->access->token();
+        $queue = $this->pool->readQueue($this->forms->queue($queueKey))->answer();
         if ($queue instanceof Refusal) {
             return $this->pages->refusedPage($queue, 'readQueue', 'List settings');
         }
@@ -83,7 +84,7 @@ final readonly class ShowQueueSettings
         if (! $this->access->mayCall('listRoles')) {
             return null;
         }
-        $roles = $this->api->listRoles(null, self::MOST);
+        $roles = $this->pool->listRoles(null, self::MOST)->answer();
 
         return $roles instanceof RoleList ? $roles->items : $this->refusals->forPerson($roles, 'listRoles');
     }
@@ -99,7 +100,7 @@ final readonly class ShowQueueSettings
         if (! $this->access->mayCall('listPlugins')) {
             return null;
         }
-        $plugins = $this->api->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST);
+        $plugins = $this->pool->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST)->answer();
         if (! $plugins instanceof PluginList) {
             return $this->refusals->forPerson($plugins, 'listPlugins');
         }

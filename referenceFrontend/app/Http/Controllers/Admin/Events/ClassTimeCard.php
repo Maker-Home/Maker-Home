@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\TimeEntry;
@@ -41,14 +41,14 @@ final readonly class ClassTimeCard
     public const string NOT_RECORDED = 'Not recorded';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the admin may do.
      * @param  OrganizationTime  $organization  The zone every time is shown in.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the list fit to show.
      * @param  UrlGenerator  $urls  Each row's form.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private OrganizationTime $organization,
         private RefusalsForPeople $refusals,
@@ -96,7 +96,7 @@ final readonly class ClassTimeCard
         $entries = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listEventTimeEntries($eventId, $meetingId, $cursor, self::PAGE);
+            $list = $this->pool->listEventTimeEntries($eventId, $meetingId, $cursor, self::PAGE)->answer();
             if ($list instanceof Refusal) {
                 return $list;
             }

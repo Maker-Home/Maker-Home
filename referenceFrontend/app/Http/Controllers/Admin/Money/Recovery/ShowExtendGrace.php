@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -28,13 +28,13 @@ final readonly class ShowExtendGrace
     public const string FORM = 'extendGrace';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Whether the person may read the membership.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
         private CurrentPerson $access,
@@ -50,7 +50,8 @@ final readonly class ShowExtendGrace
      */
     public function __invoke(Request $request, string $recoveryCaseId): Response
     {
-        $case = $this->api->readRecoveryCase($recoveryCaseId);
+        $this->access->token();
+        $case = $this->pool->readRecoveryCase($recoveryCaseId)->answer();
         if ($case instanceof Refusal) {
             return $this->pages->refusedPage($case, 'readRecoveryCase', 'Extend grace');
         }
@@ -58,7 +59,7 @@ final readonly class ShowExtendGrace
             throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
         }
 
-        $membership = $this->access->mayCall('readMembership') ? $this->api->readMembership($case->forId) : null;
+        $membership = $this->access->mayCall('readMembership') ? $this->pool->readMembership($case->forId)->answer() : null;
 
         return new Response($this->views->make('admin.money.recovery.extendGrace', [
             'case' => $case,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOfferList;
 use App\ApiClient\TeachingOfferStatus;
@@ -33,10 +33,10 @@ final readonly class OffersList
     public const string CLASS_FIELD = 'eventId';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
     ) {}
 
     /**
@@ -63,12 +63,12 @@ final readonly class OffersList
      */
     public function page(ListQuery $query): TeachingOfferList|Refusal
     {
-        return $this->api->listTeachingOffers(
+        return $this->pool->listTeachingOffers(
             courseId: $query->get(ClassDemandTabs::COURSE),
             eventId: $query->get(self::CLASS_FIELD),
             status: TeachingOfferStatus::tryFrom($query->get(ClassDemandTabs::STATUS) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 }

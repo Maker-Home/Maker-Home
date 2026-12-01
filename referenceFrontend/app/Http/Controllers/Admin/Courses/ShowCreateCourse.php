@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
+use App\ApiClient\ApiPool;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
@@ -35,6 +36,7 @@ use Illuminate\Http\Request;
 final readonly class ShowCreateCourse
 {
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency.
@@ -46,6 +48,7 @@ final readonly class ShowCreateCourse
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      */
     public function __construct(
+        private ApiPool $pool,
         private Factory $views,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
@@ -64,6 +67,16 @@ final readonly class ShowCreateCourse
      */
     public function __invoke(Request $request): View
     {
+        // Who is calling, alone; then everything the form offers, together with the organization.
+        $this->access->token();
+        $categories = $this->pool->listEventCategories(limit: EventChoices::MOST);
+        $certifications = $this->access->mayCall('listCertifications') ? $this->pool->listCertifications(limit: EventChoices::MOST) : null;
+        $rosterTypes = $this->pool->listRosterTypes();
+        $fields = $this->editableFields->ask();
+        $areas = $this->accessChoices->askAreas($this->pool);
+        $tools = $this->accessChoices->askTools($this->pool);
+        $taxTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+
         return $this->views->make('admin.courses.show', [
             'course' => null,
             'steps' => Steps::backAlone($this->urls->route(CourseList::ROUTE), 'Courses'),
@@ -73,14 +86,14 @@ final readonly class ShowCreateCourse
             'othersSaved' => null,
             'idempotencyKey' => $this->keys->forForm($request, CreateCourse::FORM),
             'currency' => $this->organization->organization()->currency ?? '',
-            'categories' => $this->choices->categories(),
-            'certifications' => $this->access->mayCall('listCertifications') ? $this->choices->certifications() : null,
+            'categories' => $this->choices->categoriesOf($categories->answer()),
+            'certifications' => $certifications === null ? null : $this->choices->certifications($certifications),
             'mayGrant' => $this->access->mayCall('changeCertification'),
-            'rosterTypes' => $this->choices->rosterTypes(),
+            'rosterTypes' => $this->choices->rosterTypes($rosterTypes),
             'mayManage' => $this->access->mayCall('createCourse'),
-            'editableFields' => $this->editableFields->offered(),
-            'accessChoices' => $this->accessChoices->around(null, null),
-            'taxChoices' => $this->taxClasses->choices(),
+            'editableFields' => $this->editableFields->offered($fields),
+            'accessChoices' => $this->accessChoices->aroundAnswered(null, null, $areas?->answer(), $tools?->answer()),
+            'taxChoices' => $this->taxClasses->choicesAnswered($taxTable?->answer()),
         ]);
     }
 }

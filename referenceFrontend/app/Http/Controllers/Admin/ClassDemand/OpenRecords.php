@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ClassRequest;
 use App\ApiClient\ClassRequestStatus;
 use App\ApiClient\Refusal;
@@ -22,9 +22,9 @@ final readonly class OpenRecords
     public const int PAGE = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
-    public function __construct(private ApiClient $api) {}
+    public function __construct(private ApiPool $pool) {}
 
     /**
      * An open suggestion.
@@ -36,7 +36,7 @@ final readonly class OpenRecords
     {
         $cursor = null;
         do {
-            $page = $this->api->listClassRequests(status: ClassRequestStatus::Open, suggestion: true, cursor: $cursor, limit: self::PAGE);
+            $page = $this->pool->listClassRequests(status: ClassRequestStatus::Open, suggestion: true, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -61,7 +61,7 @@ final readonly class OpenRecords
     {
         $cursor = null;
         do {
-            $page = $this->api->listTeachingOffers(status: TeachingOfferStatus::Open, cursor: $cursor, limit: self::PAGE);
+            $page = $this->pool->listTeachingOffers(status: TeachingOfferStatus::Open, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

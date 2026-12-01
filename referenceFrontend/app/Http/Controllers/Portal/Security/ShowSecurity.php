@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Security;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
@@ -41,7 +41,7 @@ final readonly class ShowSecurity
     public const string TOKENS = 'securityTokens';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose sessions these are.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -49,7 +49,7 @@ final readonly class ShowSecurity
      * @param  TokenChoices  $choices  What a token can do, offered and in words.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -68,15 +68,18 @@ final readonly class ShowSecurity
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $sessions = $this->api->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $askedSessions = $this->pool->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $askedPhones = $this->pool->listBadgeEnrollments($token->person->id, FormInput::query($request, 'phonesCursor'), returnTotalSize: true);
+        $askedTokens = $this->pool->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
+        $sessions = $askedSessions->answer();
         if ($sessions instanceof Refusal) {
             return $this->answers->refusedPage($sessions, 'listSignInSessions', self::TITLE);
         }
-        $phones = $this->api->listBadgeEnrollments($token->person->id, FormInput::query($request, 'phonesCursor'), returnTotalSize: true);
+        $phones = $askedPhones->answer();
         if ($phones instanceof Refusal) {
             return $this->answers->refusedPage($phones, 'listBadgeEnrollments', self::TITLE);
         }
-        $tokens = $this->api->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
+        $tokens = $askedTokens->answer();
         if ($tokens instanceof Refusal) {
             return $this->answers->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
         }

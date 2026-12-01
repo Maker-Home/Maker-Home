@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -26,13 +27,15 @@ final readonly class ShowSettleRefund
     public const string FORM = 'settleRefund';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -46,7 +49,8 @@ final readonly class ShowSettleRefund
      */
     public function __invoke(Request $request, string $refundOrderId): Response
     {
-        $order = $this->api->readRefundOrder($refundOrderId);
+        $this->access->token();
+        $order = $this->pool->readRefundOrder($refundOrderId)->answer();
         if ($order instanceof Refusal) {
             return $this->pages->refusedPage($order, 'readRefundOrder', 'Settle the refund manually');
         }

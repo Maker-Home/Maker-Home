@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Notifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Channel;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\NotificationPreference;
@@ -39,7 +39,7 @@ use Illuminate\Http\Response;
 final readonly class ShowNotificationForm
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose choice it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -47,7 +47,7 @@ final readonly class ShowNotificationForm
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -71,7 +71,7 @@ final readonly class ShowNotificationForm
         if (! $preference instanceof NotificationPreference) {
             return $this->answers->refusedPage($preference, 'listPersonNotificationPreferences', ShowNotifications::TITLE);
         }
-        $consent = in_array(Channel::Text, $preference->channels, true) ? $this->api->readPersonTextConsent($token->person->id) : null;
+        $consent = in_array(Channel::Text, $preference->channels, true) ? $this->pool->readPersonTextConsent($token->person->id)->answer() : null;
 
         return new Response($this->views->make('portal.notifications.edit', [
             'preference' => $preference,
@@ -111,7 +111,7 @@ final readonly class ShowNotificationForm
     {
         $cursor = null;
         do {
-            $page = $this->api->listPersonNotificationPreferences($personId, $cursor, ShowNotifications::PAGE_SIZE);
+            $page = $this->pool->listPersonNotificationPreferences($personId, $cursor, ShowNotifications::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

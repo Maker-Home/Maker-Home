@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Documents;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\DocumentFile;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\View\Factory;
@@ -24,12 +25,14 @@ use Illuminate\Http\Response;
 final readonly class ShowDocument
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private Factory $views,
     ) {}
@@ -41,7 +44,8 @@ final readonly class ShowDocument
      */
     public function __invoke(string $documentId): Response
     {
-        $document = $this->api->readDocument($documentId);
+        $this->access->token();
+        $document = $this->pool->readDocument($documentId)->answer();
         if ($document instanceof Refusal) {
             return $this->answers->refusedPage($document, 'readDocument', ShowDocuments::TITLE);
         }

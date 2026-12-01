@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\NeededCertification;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
@@ -21,11 +21,11 @@ use App\Support\Api\ShownRefusal;
 final readonly class RoleNeedChoices
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as the form draws it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class RoleNeedChoices
     public function read(array $needed = []): array|ShownRefusal
     {
         try {
-            $certifications = $this->api->listCertifications(limit: RoleNeeds::READ);
+            $certifications = $this->pool->listCertifications(limit: RoleNeeds::READ)->answer();
         } catch (UnexpectedAnswer $failure) {
             $certifications = UnreadableAnswer::of($failure);
         }

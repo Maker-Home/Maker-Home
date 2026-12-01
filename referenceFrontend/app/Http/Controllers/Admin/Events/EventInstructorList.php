@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetEventInstructorsRequest;
@@ -29,12 +30,14 @@ use Illuminate\Http\Request;
 final readonly class EventInstructorList
 {
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
      * @param  OrganizationTime  $time  What the form's reader of its choices takes.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
@@ -62,7 +65,7 @@ final readonly class EventInstructorList
         if ($range instanceof Refusal) {
             return $this->outcome->refused($request, $range, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
         }
-        $managed = $this->api->readEvent($eventId);
+        $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
             return $this->outcome->refused($request, $managed, 'readEvent', EventInstructorCard::FORM, $backTo);
         }

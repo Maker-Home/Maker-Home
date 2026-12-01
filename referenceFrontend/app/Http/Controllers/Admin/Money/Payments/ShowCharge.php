@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -35,14 +36,16 @@ final readonly class ShowCharge
     public const string HEAD = 'chargeHead chargeActs chargeFacts';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The payments, for Back alone.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
         private Stepping $stepping,
@@ -61,7 +64,8 @@ final readonly class ShowCharge
         if ($opened !== null) {
             return $opened;
         }
-        $charge = $this->api->readCharge($chargeId);
+        $this->access->token();
+        $charge = $this->pool->readCharge($chargeId)->answer();
         if ($charge instanceof Refusal) {
             return $this->pages->refusedPage($charge, 'readCharge', 'Charge');
         }

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Feedback;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -46,7 +47,8 @@ final readonly class ShowFeedbackReport
     public const string PARTS = 'reportHead reportSummary';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The keys the presses carry.
      * @param  Router  $router  Which addresses are pages of this frontend.
      * @param  AdminAnswers  $pages  The page when the API refuses.
@@ -55,7 +57,8 @@ final readonly class ShowFeedbackReport
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private Router $router,
         private AdminAnswers $pages,
@@ -76,7 +79,8 @@ final readonly class ShowFeedbackReport
         if ($opened !== null) {
             return $opened;
         }
-        $report = $this->api->readFeedbackReport($feedbackReportId);
+        $this->access->token();
+        $report = $this->pool->readFeedbackReport($feedbackReportId)->answer();
         if ($report instanceof Refusal) {
             return $this->pages->refusedPage($report, 'readFeedbackReport', 'Feedback report');
         }

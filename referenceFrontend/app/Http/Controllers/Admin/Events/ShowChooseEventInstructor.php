@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -28,13 +29,15 @@ final readonly class ShowChooseEventInstructor
     public const string TITLE = 'Add an instructor';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventInstructorCard  $card  The instructors offered.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private EventInstructorCard $card,
         private AdminAnswers $pages,
         private Factory $views,
@@ -48,7 +51,8 @@ final readonly class ShowChooseEventInstructor
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $event = $this->api->readEvent($eventId);
+        $this->access->token();
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->pages->refusedPage($event, 'readEvent', self::TITLE);
         }

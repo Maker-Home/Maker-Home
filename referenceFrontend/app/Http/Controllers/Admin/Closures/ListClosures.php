@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Closures;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Closures\ClosurePermission;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
@@ -29,6 +30,7 @@ final readonly class ListClosures
     public const string TITLE = 'Closures';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ClosureList  $closures  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
@@ -37,6 +39,7 @@ final readonly class ListClosures
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ClosureList $closures,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -52,6 +55,7 @@ final readonly class ListClosures
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(ClosureList::ROUTE, ClosureList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
         $mended = $this->bars->mended($list, $request->query->all(), $query, null);

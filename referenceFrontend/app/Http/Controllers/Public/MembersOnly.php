@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\Http\Controllers\Public\Events\JoinSide;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
@@ -30,12 +30,12 @@ final readonly class MembersOnly
     private const string NO_NAME = 'the organization';
 
     /**
-     * @param  ApiClient  $api  listPlans, for the side that offers joining.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The organization's name and its reasons to join.
      * @param  Factory  $views  The page's view.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationTime $organization,
         private Factory $views,
     ) {}
@@ -52,7 +52,7 @@ final readonly class MembersOnly
 
         return new Response($this->views->make('public.membersOnly', [
             'line' => 'This is for members of '.$name.'.',
-            'join' => JoinSide::of($this->api->listPlans(), $read?->reasonsToJoin),
+            'join' => JoinSide::of($this->pool->listPlans()->answer(), $read?->reasonsToJoin),
             'organizationName' => $this->organization->name(),
             'here' => $here,
         ])->render());

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Store;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\Money;
@@ -56,6 +57,7 @@ final readonly class ShowBuyItem
     public const string SHOWN = 'shownTotal';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is buying it.
      * @param  PortalAnswers  $answers  The page when the API refuses the item or who is calling.
@@ -66,6 +68,7 @@ final readonly class ShowBuyItem
      * @param  CheckoutStarts  $starts  The ways to pay Save a card offers.
      */
     public function __construct(
+        private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
         private PortalAnswers $answers,
@@ -92,7 +95,7 @@ final readonly class ShowBuyItem
         if (! $token instanceof CurrentToken) {
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $item = $this->api->readItem($itemId);
+        $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
             return $this->answers->refusedPage($item, 'readItem', self::TITLE);
         }
@@ -102,7 +105,7 @@ final readonly class ShowBuyItem
             throw new NotFoundHttpException;
         }
         $preview = $this->api->previewItemTake($token->person->id, new PreviewItemTakeRequest($itemPriceId, $chosen ?? Omitted::Field));
-        $methods = $this->api->listPersonPaymentMethods($token->person->id);
+        $methods = $this->pool->listPersonPaymentMethods($token->person->id)->answer();
         $amount = $price->price ?? ($preview instanceof Refusal ? null : new Money((int) $chosen, $preview->total->currency));
         // Save a card is drawn where the press charges a card and none is saved: only then are its ways to pay read.
         $savesCard = ! $preview instanceof Refusal && ! ($preview->freeUnits !== null && $preview->freeUnits <= 0) && $preview->charges && $preview->amountDue->amount > 0

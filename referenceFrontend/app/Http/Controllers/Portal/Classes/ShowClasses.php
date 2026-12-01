@@ -112,6 +112,11 @@ final readonly class ShowClasses
     public function __invoke(): Response
     {
         $this->walkIns->dropRunOut();
+        // Who is calling, alone; then the board, the courses and the person's requests with the classes they teach, together.
+        $token = $this->person->token();
+        $this->board->ask();
+        $askedCourses = $this->reader->askCourses();
+        $askedRequests = $token instanceof CurrentToken ? $this->reader->askOpenRequests($token->person->id) : null;
         $taught = $this->classes->classes();
         $cards = $this->board->cards();
         $teacher = TeachingClasses::offered($this->person) || is_array($cards['courses']);
@@ -120,9 +125,8 @@ final readonly class ShowClasses
         $faults = FormFaults::fromSession($this->session);
 
         $zone = $this->organization->zone();
-        $courses = $this->reader->courses();
-        $token = $this->person->token();
-        $requests = $token instanceof CurrentToken ? $this->reader->openRequests($token->person->id) : ($token ?? PortalRefusals::unreadable());
+        $courses = $this->reader->courses($askedCourses);
+        $requests = $token instanceof CurrentToken ? $this->reader->openRequests($token->person->id, $askedRequests) : ($token ?? PortalRefusals::unreadable());
 
         return new Response($this->views->make('portal.classes.index', [
             'cards' => is_array($courses) ? array_map(fn (Course $course): CourseCard => CourseCard::of($course, $this->urls->route('portal.classes.course', ['courseId' => $course->id]), $zone), self::scheduledFirst($courses)) : [],

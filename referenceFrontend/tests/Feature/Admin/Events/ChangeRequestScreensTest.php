@@ -274,7 +274,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
         $list = app(ListRegistry::class)->named(EventChangeRequestList::ROUTE, EventChangeRequestList::OPERATION);
         $this->assertSame(['listEventChangeRequests', EventChangeRequestList::class, ['eventId']], [$list->operation, $list->neighbors, $list->routeParameters]);
-        $this->assertSame([['readEvent', 'readEventChangeRequest'], ['readEventChangeRequestNeighbors']], $this->api->sentTogether, 'The neighbors are read once the request is given.');
+        $this->assertSame([['readOrganization', 'readEvent', 'readEventChangeRequest'], ['readEventChangeRequestNeighbors']], $this->api->sentTogether, 'The neighbors are read once the request is given.');
         $head = InPlace::part($html, 'requestHead');
         $this->assertStringContainsString('href="'.e($eventPage).'" title="Back to the list" data-testid="back"', $head, 'Back leads to the class\'s page as it was, its own stepping kept.');
         $this->assertStringContainsString('href="'.url('/admin/events/'.self::EVENT.'/changeRequests/RequestRequestRequest00').'?'.$kept.'" rel="next"', $head);

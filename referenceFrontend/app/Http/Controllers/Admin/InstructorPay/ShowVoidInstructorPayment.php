@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -27,13 +27,13 @@ final readonly class ShowVoidInstructorPayment
     public const string FORM = 'voidInstructorPayment';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -70,7 +70,7 @@ final readonly class ShowVoidInstructorPayment
         if ($unopened !== null) {
             return $unopened;
         }
-        $payment = $this->api->readInstructorPayment($instructorPaymentId);
+        $payment = $this->pool->readInstructorPayment($instructorPaymentId)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readInstructorPayment', InstructorPayTabs::TITLE);
         }

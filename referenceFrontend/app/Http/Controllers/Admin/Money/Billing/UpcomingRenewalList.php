@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Billing;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BillingUpcomingRenewalList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Money\OrganizationDays;
@@ -34,11 +34,11 @@ final readonly class UpcomingRenewalList
     public const int DAYS_ON = 30;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationDays  $days  Today.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private OrganizationDays $days,
     ) {}
 
@@ -99,10 +99,10 @@ final readonly class UpcomingRenewalList
     {
         $preset = $this->preset($query);
         if ($preset !== null) {
-            return $this->api->listUpcomingRenewals(datePreset: $preset->value);
+            return $this->pool->listUpcomingRenewals(datePreset: $preset->value)->answer();
         }
         [$from, $until] = $this->days($query);
 
-        return $this->api->listUpcomingRenewals($from, $until);
+        return $this->pool->listUpcomingRenewals($from, $until)->answer();
     }
 }

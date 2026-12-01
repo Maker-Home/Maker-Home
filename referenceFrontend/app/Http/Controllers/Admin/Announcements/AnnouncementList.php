@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\AnnouncementList as Page;
 use App\ApiClient\AnnouncementStatus;
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -41,11 +40,9 @@ final readonly class AnnouncementList implements NeighborsRead
     private const int PAGE_SIZE = 50;
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of an announcement's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -73,12 +70,12 @@ final readonly class AnnouncementList implements NeighborsRead
     {
         $status = $query->get(self::STATUS);
 
-        return $this->api->listAnnouncements(
+        return $this->pool->listAnnouncements(
             status: $status === null ? null : AnnouncementStatus::tryFrom($status),
             cursor: $query->get(ListDeclaration::CURSOR),
             limit: self::PAGE_SIZE,
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

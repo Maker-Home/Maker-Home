@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Broadcasts;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Capability;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\MailingListView;
@@ -26,11 +26,11 @@ final readonly class BroadcastFormChoices
     private const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  Whether the mailing lists and the chat services can be listed.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
     ) {}
 
@@ -43,10 +43,12 @@ final readonly class BroadcastFormChoices
     {
         $token = $this->access->token();
         $readsLists = $this->access->mayCall('readMailingList') && $token instanceof CurrentToken && $token->rolePowersLive;
-        $lists = $readsLists ? $this->api->listMailingLists(limit: self::MOST) : null;
-        $transports = $this->access->mayCall('listPlugins')
-            ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)
+        $askedLists = $readsLists ? $this->pool->listMailingLists(limit: self::MOST) : null;
+        $askedTransports = $this->access->mayCall('listPlugins')
+            ? $this->pool->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)
             : null;
+        $lists = $askedLists?->answer();
+        $transports = $askedTransports?->answer();
 
         return [
             'lists' => $lists instanceof MailingListViewList ? array_values(array_filter($lists->items, static fn (MailingListView $list): bool => $list->retiredAt === null)) : null,

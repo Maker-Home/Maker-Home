@@ -196,7 +196,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $this->get('/admin/roles')->assertOk();
 
-        $this->assertSame(['/api/v1/roles', '/api/v1/permissions', '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The frame asks who is calling and the organization; the page reads the roles and the catalogue it counts them by.');
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', '/api/v1/roles', '/api/v1/permissions'], array_column($this->api->calls, 'path'), 'The frame asks who is calling first and the organization with the page\'s first read; the page reads the roles and the catalogue it counts them by.');
     }
 
     public function test_the_member_frame_asks_who_is_calling_the_organization_and_their_open_payment_cases_for_the_banner_and_nothing_else(): void

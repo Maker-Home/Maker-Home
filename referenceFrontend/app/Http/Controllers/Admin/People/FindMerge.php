@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -19,8 +20,9 @@ final readonly class FindMerge
 
     /**
      * @param  PersonSearch  $search  The search.
+     * @param  CurrentPerson  $access  Who is calling, read first.
      */
-    public function __construct(private PersonSearch $search) {}
+    public function __construct(private PersonSearch $search, private CurrentPerson $access) {}
 
     /**
      * The page.
@@ -30,6 +32,8 @@ final readonly class FindMerge
      */
     public function __invoke(Request $request, string $personId): Response
     {
+        $this->access->token();
+
         return $this->search->page($request, $personId, 'Merge records', 'admin.people.merges.find', self::ACT);
     }
 }

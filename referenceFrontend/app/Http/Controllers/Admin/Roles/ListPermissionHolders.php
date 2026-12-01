@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
@@ -25,13 +25,13 @@ use Illuminate\Http\Response;
 final readonly class ListPermissionHolders
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  What the permission lets a person do.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private Factory $views,
         private PermissionCatalogue $catalogue,
@@ -46,7 +46,7 @@ final readonly class ListPermissionHolders
     public function __invoke(Request $request, string $permissionKey): Response
     {
         try {
-            $holders = $this->api->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'), returnTotalSize: true);
+            $holders = $this->pool->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         } catch (UnexpectedAnswer $failure) {
             $holders = UnreadableAnswer::of($failure);
         }

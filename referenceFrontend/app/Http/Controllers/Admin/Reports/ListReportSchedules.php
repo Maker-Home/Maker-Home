@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reports;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportSchedule;
 use App\Services\Admin\AdminAnswers;
@@ -29,7 +29,7 @@ final readonly class ListReportSchedules
     public const string TITLE = 'Report schedules';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ScheduleChoices  $choices  The names of what a schedule points at.
      * @param  CurrentPerson  $access  Who is signed in, and what they may see.
      * @param  AdminAnswers  $answers  The refused page.
@@ -37,7 +37,7 @@ final readonly class ListReportSchedules
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private ScheduleChoices $choices,
         private CurrentPerson $access,
         private AdminAnswers $answers,
@@ -53,15 +53,20 @@ final readonly class ListReportSchedules
     public function __invoke(Request $request): Response
     {
         $cursor = QueryText::of($request, 'cursor');
-        $schedules = $this->api->listReportSchedules($cursor, returnTotalSize: true);
+        $this->access->token();
+        $schedules = $this->pool->listReportSchedules($cursor, returnTotalSize: true)->answer();
         if ($schedules instanceof Refusal) {
             return $this->answers->refusedPage($schedules, 'listReportSchedules', self::TITLE);
         }
+        // Once the schedules are given, what they name, together: the reports, the views, the roles and the transports.
+        $viewed = array_values(array_map(static fn (ReportSchedule $schedule): string => $schedule->reportKey, array_filter($schedules->items, static fn (ReportSchedule $schedule): bool => $schedule->savedViewId !== null)));
+        $this->choices->ask();
+        $this->choices->askViews($viewed);
 
         return new Response($this->pages->make('admin.reports.schedules', [
             'schedules' => $schedules->items,
             'reports' => $this->choices->reports(),
-            'views' => $this->choices->views(array_values(array_map(static fn (ReportSchedule $schedule): string => $schedule->reportKey, array_filter($schedules->items, static fn (ReportSchedule $schedule): bool => $schedule->savedViewId !== null)))),
+            'views' => $this->choices->views($viewed),
             'roles' => $this->choices->roles(),
             'transports' => $this->choices->transports(),
             'me' => $this->access->id(),

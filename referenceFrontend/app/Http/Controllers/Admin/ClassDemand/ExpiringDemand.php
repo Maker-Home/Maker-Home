@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CourseDemand;
 use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
@@ -26,11 +26,11 @@ final readonly class ExpiringDemand
     public const string LABEL = 'Certifications expiring';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class ExpiringDemand
     {
         if ($this->access->mayCall('readSetting')) {
             try {
-                $setting = $this->api->readSetting(self::SETTING);
+                $setting = $this->pool->readSetting(self::SETTING)->answer();
             } catch (UnexpectedAnswer) {
                 $setting = null;
             }

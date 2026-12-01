@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reports;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -21,13 +22,15 @@ use Illuminate\Http\Response;
 final readonly class ShowSaveView
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  AdminAnswers  $answers  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private IdempotencyKeys $keys,
         private AdminAnswers $answers,
         private Factory $pages,
@@ -41,7 +44,8 @@ final readonly class ShowSaveView
      */
     public function __invoke(Request $request, string $reportKey): Response
     {
-        $report = $this->api->readReport($reportKey);
+        $this->access->token();
+        $report = $this->pool->readReport($reportKey)->answer();
         if ($report instanceof Refusal) {
             return $this->answers->refusedPage($report, 'readReport', 'Save view');
         }

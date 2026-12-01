@@ -307,7 +307,9 @@ final class PagesTest extends TestCase
         $this->signIn();
 
         $this->get('/')->assertRedirect('http://localhost/portal');
+        $this->asANewRequest();
         $this->get('/portal')->assertOk()->assertSee('data-testid="portalNavigation"', false)->assertSee('Sign out');
+        $this->asANewRequest();
         $this->get('/admin')->assertOk()->assertSee('data-testid="adminNavigation"', false)->assertSee('aria-current="page"', false);
     }
 

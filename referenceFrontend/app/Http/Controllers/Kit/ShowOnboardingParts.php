@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -21,10 +22,12 @@ use Illuminate\Contracts\View\View;
 final readonly class ShowOnboardingParts
 {
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}
@@ -34,6 +37,8 @@ final readonly class ShowOnboardingParts
      */
     public function __invoke(): View
     {
+        $this->access->token();
+
         return $this->views->make('kit.onboarding', [
             'form' => $this->urls->route('kit.modal', [], false),
             'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),

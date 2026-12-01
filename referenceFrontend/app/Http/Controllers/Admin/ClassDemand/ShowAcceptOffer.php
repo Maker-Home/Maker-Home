@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -31,16 +31,16 @@ final readonly class ShowAcceptOffer
     public const string TITLE = 'Accept the offer';
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OpenRecords  $records  Finds the offer.
-     * @param  ApiClient  $api  The API, for the course's length and its demand.
      * @param  EventChoices  $choices  The areas to choose from.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press makes no second class.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiPool $pool,
         private OpenRecords $records,
-        private ApiClient $api,
         private EventChoices $choices,
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
@@ -68,7 +68,7 @@ final readonly class ShowAcceptOffer
         if ($offer === null || $offer->starts === []) {
             throw new NotFoundHttpException;
         }
-        $course = $this->api->readCourse($offer->course->id);
+        $course = $this->pool->readCourse($offer->course->id)->answer();
 
         return new Response($this->views->make('admin.classDemand.accept', [
             'offer' => $offer,

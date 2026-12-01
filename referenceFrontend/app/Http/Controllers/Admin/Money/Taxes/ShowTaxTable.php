@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -30,7 +30,7 @@ final readonly class ShowTaxTable
     public const string TABLE = 'taxTable';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today.
      * @param  RefusalsForPeople  $refusals  A refused list of services, as the page shows it.
@@ -38,7 +38,7 @@ final readonly class ShowTaxTable
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private OrganizationDays $days,
         private RefusalsForPeople $refusals,
@@ -51,13 +51,14 @@ final readonly class ShowTaxTable
      */
     public function __invoke(): Response
     {
-        $table = $this->api->readTaxTable();
+        $this->access->token();
+        $table = $this->pool->readTaxTable()->answer();
         if ($table instanceof Refusal) {
             return $this->pages->refusedPage($table, 'readTaxTable', 'Tax rates');
         }
         $items = null;
         if ($this->access->mayCall('changeItem')) {
-            $read = $this->api->listItems();
+            $read = $this->pool->listItems()->answer();
             $items = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listItems') : $read;
         }
 

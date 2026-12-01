@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\DirectorySyncs;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\DirectorySyncTransport;
+use App\ApiClient\DirectorySyncTransportList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -22,25 +24,26 @@ final readonly class DirectorySyncTransports
     private const int PAGES = 5;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refused read, as a page shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
     /**
      * Every chat service that syncs channels, or the refusal of the read.
      *
+     * @param  ?PendingCall<DirectorySyncTransportList>  $first  The first page, asked ({@see ask()}); null to read it here.
      * @return list<DirectorySyncTransport>|ShownRefusal
      */
-    public function all(): array|ShownRefusal
+    public function all(?PendingCall $first = null): array|ShownRefusal
     {
         $services = [];
         $cursor = null;
         for ($read = 0; $read < self::PAGES; $read++) {
-            $page = $this->api->listDirectorySyncTransports(cursor: $cursor);
+            $page = $read === 0 && $first !== null ? $first->answer() : $this->pool->listDirectorySyncTransports(cursor: $cursor)->answer();
             if ($page instanceof Refusal) {
                 return $this->refusals->forPerson($page, 'listDirectorySyncTransports');
             }
@@ -55,14 +58,25 @@ final readonly class DirectorySyncTransports
     }
 
     /**
+     * The first page of the chat services, added to the request's pool, as {@see all()} reads it.
+     *
+     * @return PendingCall<DirectorySyncTransportList>
+     */
+    public function ask(): PendingCall
+    {
+        return $this->pool->listDirectorySyncTransports();
+    }
+
+    /**
      * Every chat service that syncs channels, with none where the read was refused: a button that adds a
      * sync is then drawn disabled.
      *
+     * @param  ?PendingCall<DirectorySyncTransportList>  $first  The first page, asked ({@see ask()}); null to read it here.
      * @return list<DirectorySyncTransport>
      */
-    public function orNone(): array
+    public function orNone(?PendingCall $first = null): array
     {
-        $services = $this->all();
+        $services = $this->all($first);
 
         return $services instanceof ShownRefusal ? [] : $services;
     }

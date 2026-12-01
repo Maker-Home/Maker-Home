@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ItemUnitList;
 use App\ApiClient\ItemWaitlistEntry;
 use App\ApiClient\ItemWaitlistEntryList;
 use App\ApiClient\ItemWaitlistEntryState;
+use App\ApiClient\PendingCall;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
@@ -95,7 +96,7 @@ final readonly class ShowItem
     private const int READ = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
@@ -110,7 +111,7 @@ final readonly class ShowItem
      * @param  UrlGenerator  $urls  The Store, which Back leads to.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private AdminFeedback $feedback,
@@ -143,6 +144,9 @@ final readonly class ShowItem
         $list = $this->lists->named(ItemRecurringList::ROUTE, ItemRecurringList::OPERATION);
         $query = null;
         $bar = null;
+        // Who is calling, alone; then the item, and its recurring items with what their bar reads, together with the organization.
+        $this->access->token();
+        $askedItem = $this->pool->readItem($itemId);
         if ($lists) {
             $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, [ItemRecurringList::PARAMETER => $itemId]));
             $view = FormInput::query($request, ListDeclaration::VIEW);
@@ -151,28 +155,34 @@ final readonly class ShowItem
             if ($mended !== null) {
                 return new RedirectResponse(self::withList($mended, $fromList), 303);
             }
+            $this->bars->ask($list, $query);
             $bar = $this->bars->bar($list, $query, $view, $fromList);
             if ($bar->openView !== $view) {
                 return new RedirectResponse(self::withList($this->bars->address($list, $query, null), $fromList), 303);
             }
         }
-        $item = $this->api->readItem($itemId);
+        $item = $askedItem->answer();
         if ($item instanceof Refusal) {
             return $this->pages->refusedPage($item, 'readItem', 'Item');
         }
         // The neighbors are read once the item is given, and only where the Store opened it.
         $steps = $this->stepping->steps($request, StoreList::ROUTE, StoreList::OPERATION, $itemId, 'admin.store.show', 'itemId')
             ?? OpenedFrom::backAlone($request, $this->urls->route(StoreList::ROUTE), self::BACK_TO);
+        $fieldsOpen = $this->access->mayCall('changeItem');
+        // Once the item is given, its units and what its form offers, together; then its holders.
         $cursor = FormInput::query($request, self::UNITS_CURSOR);
+        $askedUnits = $item->numbered && $this->access->mayCall('listItemUnits') ? $this->pool->listItemUnits($itemId, $cursor, returnTotalSize: true) : null;
+        // Where no holder is read for the units, the page of the holders goes in this round too.
+        $askedRecurring = $askedUnits === null && $query instanceof ListQuery ? $this->recurringList->ask($query) : null;
+        $choices = $this->choices->read($item, $fieldsOpen);
         $units = null;
-        if ($item->numbered && $this->access->mayCall('listItemUnits')) {
-            $read = $this->api->listItemUnits($itemId, $cursor, returnTotalSize: true);
+        if ($askedUnits !== null) {
+            $read = $askedUnits->answer();
             $units = $read instanceof ItemUnitList ? $read : $this->refusals->forPerson($read, 'listItemUnits');
         }
         $every = $lists && $units !== null ? $this->recurring($itemId) : null;
-        $recurring = $query instanceof ListQuery ? $this->recurringPage($query) : null;
+        $recurring = $query instanceof ListQuery ? $this->recurringPage($query, $askedRecurring) : null;
         $waitlist = $item->numbered && $this->access->mayCall('listItemWaitlistEntries') ? $this->waitlist($itemId) : null;
-        $fieldsOpen = $this->access->mayCall('changeItem');
         $kept = RecordTags::keptFromSending($request, ChangeItem::FORM);
         $drawn = static fn (string $field, string $read): string => $kept && is_string($request->old($field)) ? $request->old($field) : $read;
         $unitList = $this->lists->named(UnitList::ROUTE, UnitList::OPERATION);
@@ -188,7 +198,7 @@ final readonly class ShowItem
             'drawnItem' => $drawn(ChangeItem::DRAWN_ITEM, ChangeItem::drawn($item)),
             'drawnTaxClass' => $drawn(ChangeItem::DRAWN_TAX_CLASS, $item->taxClassKey ?? ''),
             'idempotencyKey' => null,
-            ...$this->choices->read($item, $fieldsOpen),
+            ...$choices,
             'units' => $units,
             'cursor' => $cursor,
             'unitsFrom' => self::fromWith($this->bars->from($unitList, ListReader::read($unitList, [], [UnitList::PARAMETER => $itemId])), $fromList),
@@ -261,11 +271,12 @@ final readonly class ShowItem
      * A page of the list of the item's recurring items, under its filters.
      *
      * @param  ListQuery  $query  The list's query, the item and its page included.
+     * @param  ?PendingCall<RecurringItemList>  $asked  The page, asked with the same query; null to read it here.
      * @return RecurringItemList|ShownRefusal The page; its refusal, which the card shows above the rows.
      */
-    private function recurringPage(ListQuery $query): RecurringItemList|ShownRefusal
+    private function recurringPage(ListQuery $query, ?PendingCall $asked): RecurringItemList|ShownRefusal
     {
-        $page = $this->recurringList->page($query);
+        $page = $asked !== null ? $asked->answer() : $this->recurringList->page($query);
 
         return $page instanceof RecurringItemList ? $page : $this->refusals->forPerson($page, 'listRecurringItems');
     }
@@ -281,7 +292,7 @@ final readonly class ShowItem
         $all = [];
         $cursor = null;
         do {
-            $page = $this->api->listRecurringItems(itemId: $itemId, cursor: $cursor, limit: self::READ);
+            $page = $this->pool->listRecurringItems(itemId: $itemId, cursor: $cursor, limit: self::READ)->answer();
             if (! $page instanceof RecurringItemList) {
                 return $this->refusals->forPerson($page, 'listRecurringItems');
             }
@@ -319,7 +330,7 @@ final readonly class ShowItem
      */
     private function waitlist(string $itemId): array|ShownRefusal
     {
-        $page = $this->api->listItemWaitlistEntries($itemId, null, null, self::READ);
+        $page = $this->pool->listItemWaitlistEntries($itemId, null, null, self::READ)->answer();
         if (! $page instanceof ItemWaitlistEntryList) {
             return $this->refusals->forPerson($page, 'listItemWaitlistEntries');
         }

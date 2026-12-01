@@ -4,25 +4,47 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\EventCategoryHeadingList;
+use App\ApiClient\PendingCall;
 use App\Support\Admin\Lists\RecordChoices;
+use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The categories the list of events is filtered by (docs/design.md ADM-1, listEventCategories): the
  * API's, which anyone may read, up to the largest page it gives.
  */
-final readonly class EventCategoryChoices implements RecordChoices
+#[Scoped]
+final class EventCategoryChoices implements RecordChoices
 {
     /** The most categories offered: the largest page the API gives. */
     private const int CATEGORIES = 200;
 
+    /** Whether the read has been asked in this request. */
+    private bool $askedOnce = false;
+
+    /** @var ?PendingCall<EventCategoryHeadingList> The read asked; null until it is. */
+    private ?PendingCall $asked = null;
+
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
+        private readonly ApiPool $pool,
     ) {}
+
+    /**
+     * Ask for the read the choices are made of, in the request's pool, once.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if ($this->askedOnce) {
+            return;
+        }
+        $this->askedOnce = true;
+        $this->asked = $this->pool->listEventCategories(limit: self::CATEGORIES);
+    }
 
     /**
      * The categories, each name by its id.
@@ -32,7 +54,8 @@ final readonly class EventCategoryChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        $categories = $this->api->listEventCategories(limit: self::CATEGORIES);
+        $this->ask();
+        $categories = $this->asked?->answer();
         if (! $categories instanceof EventCategoryHeadingList) {
             return null;
         }

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Backups;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\BackupStatus;
 use App\ApiClient\Health;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
@@ -23,13 +24,15 @@ use Illuminate\Http\Response;
 final readonly class ShowBackups
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -40,8 +43,11 @@ final readonly class ShowBackups
      */
     public function __invoke(): Response
     {
-        $health = $this->api->readHealth();
-        $backups = $this->api->readBackupStatus();
+        $this->access->token();
+        $askedHealth = $this->pool->readHealth();
+        $askedBackups = $this->pool->readBackupStatus();
+        $health = $askedHealth->answer();
+        $backups = $askedBackups->answer();
         $refused = $backups instanceof Refusal ? $this->refusals->forPerson($backups, 'readBackupStatus') : null;
 
         return new Response($this->views->make('admin.backups.index', [

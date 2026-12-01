@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventState;
@@ -117,7 +116,6 @@ final readonly class ShowEvent
     public const string CANCELED = "A canceled event can't be changed.";
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventFormReader  $reader  The reads of the event's fields.
      * @param  EventFieldsOpen  $open  Which groups of the form are open to the person.
@@ -138,7 +136,6 @@ final readonly class ShowEvent
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
         private EventFormReader $reader,
         private EventFieldsOpen $open,
@@ -171,7 +168,8 @@ final readonly class ShowEvent
         if ($unopened !== null) {
             return $unopened;
         }
-        $event = $this->api->readEvent($eventId);
+        $this->person->token();
+        $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', 'Event');
         }
@@ -180,15 +178,20 @@ final readonly class ShowEvent
         $asked = $this->stepping->ask($request, EventList::ROUTE, EventList::OPERATION, $eventId, 'admin.events.show', 'eventId');
         $this->reader->open($request, $event);
         $this->reader->ask();
+        // The cards' reads need only the event too, so they go in the same round.
+        $relationships = Relationships::toEvent($event, $this->person->id());
+        $askedRegistrants = $this->registrants->ask($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships);
+        $askedAccessLog = $event->registration === EventRegistration::Here ? $this->accessLog->ask($eventId, $request) : null;
+        $askedHolds = $this->holds->ask($eventId);
+        $askedTablets = $this->tablets->ask($eventId);
         $this->pool->send();
         $this->reader->askAfterCourse();
         $this->pool->send();
         $drawn = $this->reader->drawn();
         $open = $this->open->of($event, $drawn['pay']);
 
-        $relationships = Relationships::toEvent($event, $this->person->id());
-        $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships);
-        $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;
+        $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships, $askedRegistrants);
+        $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request, $askedAccessLog) : null;
         if ($accessLog instanceof RedirectResponse) {
             return $accessLog;
         }
@@ -227,14 +230,14 @@ final readonly class ShowEvent
             'registrantKeys' => $this->registrantKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
             'passKeys' => $this->passKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
             'passSent' => ReissueRegistrantPass::sentTo($this->feedback),
-            'holds' => $this->holds->of($eventId),
+            'holds' => $this->holds->of($eventId, $askedHolds),
             'instructors' => $this->instructors->of($event),
             'waitlist' => $this->waitlist->of($event),
             'payCard' => $drawn['pay'] === null ? $this->pay->ofEvent($event) : null,
             'accessLog' => $accessLog,
             'pictureNotSaved' => EventPictureInput::notSaved($this->feedback),
             'taxClassesNotSaved' => EventTaxClasses::notSaved($this->feedback),
-            'tablets' => $this->tablets->of($eventId, 'admin.events'),
+            'tablets' => $this->tablets->of($eventId, 'admin.events', $askedTablets),
         ])->render());
     }
 

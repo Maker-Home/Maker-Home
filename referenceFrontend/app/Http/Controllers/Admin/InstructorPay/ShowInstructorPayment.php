@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use Illuminate\Contracts\View\Factory;
@@ -20,12 +20,12 @@ use Illuminate\Http\Response;
 final readonly class ShowInstructorPayment
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -41,7 +41,7 @@ final readonly class ShowInstructorPayment
         if ($unopened !== null) {
             return $unopened;
         }
-        $payment = $this->api->readInstructorPayment($instructorPaymentId);
+        $payment = $this->pool->readInstructorPayment($instructorPaymentId)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readInstructorPayment', InstructorPayTabs::TITLE);
         }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ClassRequest;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
@@ -45,7 +45,7 @@ final readonly class ShowClassRequests
     public const string DEMAND = 'admin.classDemand.index';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RequestsList  $requests  The lists' calls to the API.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
@@ -56,7 +56,7 @@ final readonly class ShowClassRequests
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RequestsList $requests,
         private AdminAnswers $pages,
         private ClassDemandTabs $tabs,
@@ -92,6 +92,8 @@ final readonly class ShowClassRequests
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
+        // What the bar reads goes in the first round; the list itself once the address stands.
+        $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
@@ -110,7 +112,7 @@ final readonly class ShowClassRequests
         if ($suggestions) {
             return new Response($this->views->make('admin.classDemand.suggestions', $shown)->render());
         }
-        $course = $this->api->readCourse($courseId);
+        $course = $this->pool->readCourse($courseId)->answer();
 
         return new Response($this->views->make('admin.classDemand.requests', [
             ...$shown,

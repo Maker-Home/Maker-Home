@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\DocumentList;
 use App\ApiClient\DocumentSummary;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Api\RefusalsForPeople;
@@ -47,13 +49,23 @@ final readonly class CarriedDocuments
     private const int MOST_PAGES = 5;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the form shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
+
+    /**
+     * The first page of the documents, added to the request's pool, as {@see rows()} reads it.
+     *
+     * @return PendingCall<DocumentList>
+     */
+    public function askFirstPage(): PendingCall
+    {
+        return $this->pool->listDocuments(limit: self::PAGE);
+    }
 
     /**
      * The form's rows, each a document with whether it is ticked and its position, or the list's refusal.
@@ -62,14 +74,15 @@ final readonly class CarriedDocuments
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
      * @param  Request  $request  The request, with what the form's last sending left.
+     * @param  ?PendingCall<DocumentList>  $first  The first page of the documents, asked ({@see askFirstPage()}); null to read it here.
      * @return list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal
      */
-    public function rows(array $carried, Request $request): array|ShownRefusal
+    public function rows(array $carried, Request $request, ?PendingCall $first = null): array|ShownRefusal
     {
         $listed = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $read = $this->api->listDocuments(cursor: $cursor, limit: self::PAGE);
+            $read = $page === 0 && $first !== null ? $first->answer() : $this->pool->listDocuments(cursor: $cursor, limit: self::PAGE)->answer();
             if ($read instanceof Refusal) {
                 return $this->refusals->forPerson($read, 'listDocuments');
             }

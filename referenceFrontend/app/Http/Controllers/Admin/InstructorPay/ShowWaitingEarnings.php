@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\InstructorEarningType;
 use App\ApiClient\Refusal;
@@ -37,7 +37,7 @@ final readonly class ShowWaitingEarnings
     private const int CLASS_LINES = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
@@ -46,7 +46,7 @@ final readonly class ShowWaitingEarnings
      * @param  ListBars  $bars  The list's bar.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private InstructorPayTabs $tabs,
         private Factory $views,
@@ -74,12 +74,14 @@ final readonly class ShowWaitingEarnings
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
+        // What the bar reads goes in the first round; the list itself once the address stands.
+        $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
-        $cursor = $query->get(ListDeclaration::CURSOR);
         $listed = $this->list->page($query);
+        $cursor = $query->get(ListDeclaration::CURSOR);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listInstructorEarnings', InstructorPayTabs::TITLE);
         }
@@ -118,8 +120,13 @@ final readonly class ShowWaitingEarnings
                 $classes[$line->event->id] = true;
             }
         }
+        // Each class's lines, asked together.
+        $asked = [];
         foreach (array_keys($classes) as $eventId) {
-            $ofClass = $this->api->listInstructorEarnings(eventId: (string) $eventId, limit: self::CLASS_LINES);
+            $asked[] = $this->pool->listInstructorEarnings(eventId: (string) $eventId, limit: self::CLASS_LINES);
+        }
+        foreach ($asked as $one) {
+            $ofClass = $one->answer();
             if ($ofClass instanceof Refusal) {
                 continue;
             }

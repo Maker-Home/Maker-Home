@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\Refusal;
 use App\ApiClient\TimeEntry;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -27,12 +28,14 @@ final readonly class ShowCorrectTimeEntry
     public const string TITLE = 'Correct class time';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ClassTimeCard  $card  The class's entries, and how one is shown.
      * @param  AdminAnswers  $answers  The page when the API refuses the list.
      * @param  OrganizationTime  $organization  The zone the times are shown and typed in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
         private ClassTimeCard $card,
         private AdminAnswers $answers,
         private OrganizationTime $organization,
@@ -50,6 +53,7 @@ final readonly class ShowCorrectTimeEntry
      */
     public function __invoke(string $eventId, string $meetingId, string $personId): Response
     {
+        $this->access->token();
         $entries = $this->card->entries($eventId, $meetingId);
         if ($entries instanceof Refusal) {
             return $this->answers->refusedPage($entries, 'listEventTimeEntries', self::TITLE);

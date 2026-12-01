@@ -150,6 +150,7 @@ final readonly class ShowDiscountCode
         if ($opened !== null) {
             return $opened;
         }
+        $this->access->token();
         $fromList = self::fromList($request);
         // The list the page was opened from is the page's, not the claims': the claims' reader never sees it.
         $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true]);

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Store;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -37,13 +38,15 @@ final readonly class ShowGiveAmount
     private const string NOT_SENT = 'Some of what you entered is not right.';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The currency an amount is typed in.
      * @param  FormOutcome  $outcome  Back with a refusal.
      * @param  UrlGenerator  $urls  The pages.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private OrganizationTime $organization,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
@@ -57,9 +60,10 @@ final readonly class ShowGiveAmount
      */
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
+        $this->access->token();
         $store = $this->urls->route('portal.store', [], false);
         $back = $this->urls->route('portal.store.item', ['itemId' => $itemId], false);
-        $item = $this->api->readItem($itemId);
+        $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
             return $this->outcome->refused($request, $item, 'readItem', ShowStore::FORM, $store);
         }

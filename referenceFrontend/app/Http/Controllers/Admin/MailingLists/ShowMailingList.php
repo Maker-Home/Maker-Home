@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\MailingLists;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\MailingListCharge;
 use App\ApiClient\MailingListType;
 use App\ApiClient\Refusal;
@@ -56,7 +56,7 @@ final readonly class ShowMailingList
     public const string RECIPIENTS = 'mailingListRecipients';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  MailingListChoices  $choices  The words of each set of people.
@@ -66,7 +66,7 @@ final readonly class ShowMailingList
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private MailingListChoices $choices,
@@ -88,14 +88,18 @@ final readonly class ShowMailingList
         if ($opened !== null) {
             return $opened;
         }
-        $list = $this->api->readMailingList($mailingListId);
+        $this->access->token();
+        $list = $this->pool->readMailingList($mailingListId)->answer();
         if ($list instanceof Refusal) {
             return $this->pages->refusedPage($list, 'readMailingList', self::TITLE);
         }
-        $sets = $list->type === MailingListType::Computed ? $this->choices->sets() : [];
+        // Once the list is given, the sets of people of a computed one and its members, together.
+        $askedSets = $list->type === MailingListType::Computed ? $this->choices->askSets() : null;
+        $askedMembers = $this->access->mayCall('listMailingListMembers') ? $this->pool->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'), returnTotalSize: true) : null;
+        $sets = $askedSets === null ? [] : $this->choices->sets($askedSets);
         $members = null;
-        if ($this->access->mayCall('listMailingListMembers')) {
-            $read = $this->api->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'), returnTotalSize: true);
+        if ($askedMembers !== null) {
+            $read = $askedMembers->answer();
             $members = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listMailingListMembers') : $read;
         }
         $keptHere = MailingListWords::keptHere($list);

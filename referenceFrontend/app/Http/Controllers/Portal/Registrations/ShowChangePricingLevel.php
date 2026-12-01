@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Registrations;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\PaymentsSavedMethodList;
 use App\ApiClient\PricingLevelChangeOption;
@@ -47,7 +47,7 @@ use Illuminate\Http\Response;
 final readonly class ShowChangePricingLevel
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the API refuses the registration or its event.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last sending of the form left.
@@ -58,7 +58,7 @@ final readonly class ShowChangePricingLevel
      * @param  CurrentPerson  $access  Whether an admin may charge the payer's saved card.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -77,11 +77,12 @@ final readonly class ShowChangePricingLevel
      */
     public function __invoke(Request $request, string $eventRegistrationId): Response
     {
-        $registration = $this->api->readEventRegistration($eventRegistrationId);
+        $this->access->token();
+        $registration = $this->pool->readEventRegistration($eventRegistrationId)->answer();
         if ($registration instanceof Refusal) {
             return $this->answers->refusedPage($registration, 'readEventRegistration', OptionChangeWords::TITLE);
         }
-        $event = $this->api->readEvent($registration->event->id);
+        $event = $this->pool->readEvent($registration->event->id)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', OptionChangeWords::TITLE);
         }
@@ -125,7 +126,7 @@ final readonly class ShowChangePricingLevel
             ];
         }
         $token = $this->person->token();
-        $methods = $token instanceof CurrentToken ? $this->api->listPersonPaymentMethods($token->person->id) : null;
+        $methods = $token instanceof CurrentToken ? $this->pool->listPersonPaymentMethods($token->person->id)->answer() : null;
         $saved = $methods instanceof PaymentsSavedMethodList ? $methods->items[0] ?? null : null;
         if ($saved === null) {
             return null;

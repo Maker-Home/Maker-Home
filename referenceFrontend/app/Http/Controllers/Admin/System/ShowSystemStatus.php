@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\System;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Migration;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -55,7 +55,7 @@ final readonly class ShowSystemStatus
     public const string MIGRATION = 'migration';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  MigrationList  $migrations  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
@@ -65,7 +65,7 @@ final readonly class ShowSystemStatus
      * @param  CurrentPerson  $access  Which lines the person may read.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private MigrationList $migrations,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -82,6 +82,7 @@ final readonly class ShowSystemStatus
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
+        $this->access->token();
         $list = $this->lists->named(MigrationList::ROUTE, MigrationList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
         $asked = FormInput::query($request, ListDeclaration::VIEW);
@@ -90,16 +91,21 @@ final readonly class ShowSystemStatus
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
+        // The status and what the bar reads, together with the organization; once the address stands, the
+        // list of migrations and the states of search and backups, together.
+        $this->bars->ask($list, $query);
+        $status = $this->pool->readSystemStatus()->answer();
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
-        $status = $this->api->readSystemStatus();
-        $statusRefused = $status instanceof Refusal ? $this->refusals->forPerson($status, 'readSystemStatus') : null;
+        $askedSearch = $this->access->mayCall('readSearchState') ? $this->pool->readSearchState() : null;
+        $askedBackups = $this->access->mayCall('readBackupStatus') ? $this->pool->readBackupStatus() : null;
         $migrations = $this->migrations->page($query);
+        $statusRefused = $status instanceof Refusal ? $this->refusals->forPerson($status, 'readSystemStatus') : null;
         $listRefused = $migrations instanceof Refusal ? $this->refusals->forPerson($migrations, MigrationList::OPERATION) : null;
-        $search = $this->access->mayCall('readSearchState') ? $this->api->readSearchState() : null;
-        $backups = $this->access->mayCall('readBackupStatus') ? $this->api->readBackupStatus() : null;
+        $search = $askedSearch?->answer();
+        $backups = $askedBackups?->answer();
         $rows = $migrations instanceof Refusal ? [] : $migrations->items;
         $refusal = $this->feedback->refusal();
         $refusedFor = $request->old(self::MIGRATION);

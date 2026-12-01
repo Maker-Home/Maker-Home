@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\ChatTransport;
 use App\ApiClient\ChatTransportList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
@@ -37,13 +38,15 @@ final readonly class ShowLinkChatAccount
     private const int TRANSPORTS = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the list's refusal fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -57,7 +60,8 @@ final readonly class ShowLinkChatAccount
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
@@ -88,7 +92,7 @@ final readonly class ShowLinkChatAccount
         $transports = [];
         $cursor = null;
         do {
-            $listed = $this->api->listChatTransports($cursor, self::TRANSPORTS);
+            $listed = $this->pool->listChatTransports($cursor, self::TRANSPORTS)->answer();
             if (! $listed instanceof ChatTransportList) {
                 return $this->refusals->forPerson($listed, 'listChatTransports');
             }

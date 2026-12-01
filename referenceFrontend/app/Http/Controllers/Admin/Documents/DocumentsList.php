@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\DocumentList;
 use App\ApiClient\ListNeighbors;
@@ -41,11 +40,9 @@ final readonly class DocumentsList implements NeighborsRead
     public const string NOT_SIGNED = 'false';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a document's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -71,11 +68,11 @@ final readonly class DocumentsList implements NeighborsRead
      */
     public function page(ListQuery $query): DocumentList|Refusal
     {
-        return $this->api->listDocuments(
+        return $this->pool->listDocuments(
             signing: $this->signing($query),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

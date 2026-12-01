@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationState;
 use App\ApiClient\Reference;
@@ -50,14 +50,14 @@ final readonly class ShowAddRegistration
     public const string FORM = 'addRegistration';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API does not find the person.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Who the admin is, and whether they may see a person's certifications.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
@@ -73,12 +73,15 @@ final readonly class ShowAddRegistration
      */
     public function __invoke(Request $request, string $eventId, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $askedPerson = $this->pool->readPerson($personId);
+        $askedEvent = $this->pool->readEvent($eventId);
+        $person = $askedPerson->answer();
         if ($person instanceof Refusal && $person->error->code === RefusalCode::NotFound->value) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
 
-        $event = $this->api->readEvent($eventId);
+        $event = $askedEvent->answer();
         $required = $event instanceof Refusal ? [] : ($event->requiredCertifications ?? []);
 
         return new Response($this->views->make('admin.events.addRegistration', [
@@ -109,7 +112,7 @@ final readonly class ShowAddRegistration
         if (! $this->access->mayCall('listPersonCertificationHoldings') || ! $this->seesEveryHolding()) {
             return null;
         }
-        $holdings = $this->api->listPersonCertificationHoldings($personId, limit: self::HOLDINGS_READ);
+        $holdings = $this->pool->listPersonCertificationHoldings($personId, limit: self::HOLDINGS_READ)->answer();
         if ($holdings instanceof Refusal || $holdings->nextCursor !== null) {
             return null;
         }
@@ -136,7 +139,7 @@ final readonly class ShowAddRegistration
         }
         $cursor = null;
         for ($page = 0; $page < self::PERMISSION_PAGES; $page++) {
-            $read = $this->api->listPersonPermissions($me, $cursor, self::PERMISSION_PAGE);
+            $read = $this->pool->listPersonPermissions($me, $cursor, self::PERMISSION_PAGE)->answer();
             if ($read instanceof Refusal) {
                 return false;
             }

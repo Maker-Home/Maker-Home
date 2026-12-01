@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Places;
 
+use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -41,6 +42,7 @@ use Illuminate\Http\Response;
 final readonly class ListPlaces
 {
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
      * @param  ToolList  $toolList  The list of tools' calls to the API.
      * @param  ListRegistry  $lists  The registered lists, the tools' among them.
@@ -50,6 +52,7 @@ final readonly class ListPlaces
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiPool $pool,
         private Places $places,
         private ToolList $toolList,
         private ListRegistry $lists,
@@ -83,6 +86,8 @@ final readonly class ListPlaces
             if ($mended !== null) {
                 return new RedirectResponse($mended, 303);
             }
+            // What the bar reads goes in the first round; the list itself once the address stands.
+            $this->bars->ask($list, $query);
             $bar = $this->bars->bar($list, $query, $view);
             $from = $bar->from;
             if ($bar->openView !== $view) {
@@ -101,13 +106,16 @@ final readonly class ListPlaces
             $areaList = $this->lists->named(AreaList::ROUTE, AreaList::OPERATION);
             $from = $this->bars->from($areaList, ListReader::read($areaList, []));
         }
-        $areas = $tools ? [] : $this->places->all($type);
+        // The areas and their stewards, asked together and sent with the organization.
+        $askedAreas = $tools ? null : Places::askAreas($this->pool);
+        $askedStewards = ! $tools && $this->access->mayCall('listPermissionHolders') ? $this->places->askStewards() : null;
+        $areas = $askedAreas === null ? [] : $this->places->allFrom($type, $askedAreas->answer());
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, Places::operation('list', $type), PlaceWords::plural($type));
         }
         $stewards = null;
-        if (! $tools && $this->access->mayCall('listPermissionHolders')) {
-            $stewards = $this->places->stewards();
+        if ($askedStewards !== null) {
+            $stewards = $this->places->stewards($askedStewards);
             if ($stewards instanceof Refusal) {
                 return $this->pages->refusedPage($stewards, 'listPermissionHolders', PlaceWords::plural($type));
             }

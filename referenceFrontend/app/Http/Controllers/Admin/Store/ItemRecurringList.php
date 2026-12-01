@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Store;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\MembershipBiller;
@@ -46,11 +45,9 @@ final readonly class ItemRecurringList implements NeighborsRead
     public const string REPORT = 'recurringItemList';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a recurring item's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -92,7 +89,18 @@ final readonly class ItemRecurringList implements NeighborsRead
      */
     public function page(ListQuery $query): RecurringItemList|Refusal
     {
-        return $this->api->listRecurringItems(
+        return $this->ask($query)->answer();
+    }
+
+    /**
+     * A page of the list, added to the request's pool, as {@see page()} reads it.
+     *
+     * @param  ListQuery  $query  The list's query, the item and its page included.
+     * @return PendingCall<RecurringItemList>
+     */
+    public function ask(ListQuery $query): PendingCall
+    {
+        return $this->pool->listRecurringItems(
             search: $query->get('search'),
             itemId: $query->get(self::PARAMETER),
             state: RecurringItemState::tryFrom($query->get('state') ?? ''),

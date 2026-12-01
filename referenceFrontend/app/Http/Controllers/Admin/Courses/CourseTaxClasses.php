@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Course;
 use App\ApiClient\InvoiceLineType;
@@ -55,14 +54,14 @@ final readonly class CourseTaxClasses
     public const string NOT_SAVED = 'courseTaxClassesNotSaved';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  FormOutcome  $outcome  Where the browser goes after a refusal.
      * @param  RefusalsForPeople  $refusals  The refusal of the tax table or of a line, as a person reads it.
      * @param  EventTaxClasses  $events  The classes offered, as a general event's form offers them.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $access,
         private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
@@ -77,6 +76,17 @@ final readonly class CourseTaxClasses
     public function choices(): array
     {
         return $this->events->choices();
+    }
+
+    /**
+     * The tax classes offered, from the tax table asked with the page's other reads, as {@see choices()} reads them.
+     *
+     * @param  TaxTable|Refusal|null  $table  The table; null where the person may not read it.
+     * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
+     */
+    public function choicesAnswered(TaxTable|Refusal|null $table): array
+    {
+        return $this->events->choicesAnswered($table);
     }
 
     /**
@@ -153,7 +163,7 @@ final readonly class CourseTaxClasses
         if (! $this->events->choseApart($request)) {
             return [];
         }
-        $read = $this->api->readCourse($courseId);
+        $read = $this->pool->readCourse($courseId)->answer();
         // Where it was made with several levels, the classes chosen are each level's (EVT-43).
         $levels = $read instanceof Refusal ? [] : LevelTaxClasses::drawnLevels($read->pricingLevels);
         if ($levels !== []) {
@@ -255,7 +265,7 @@ final readonly class CourseTaxClasses
      */
     public function forClass(Course|ShownRefusal|null $course): ?array
     {
-        return $this->forClassAnswered($course, self::readsForClass($course) ? $this->api->readTaxTable() : null);
+        return $this->forClassAnswered($course, self::readsForClass($course) ? $this->pool->readTaxTable()->answer() : null);
     }
 
     /**

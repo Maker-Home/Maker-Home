@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Events\EventPictureInput;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -43,7 +44,8 @@ final readonly class ShowCourseText
     private const string ID = '/^[A-Za-z0-9]{22}$/';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalAnswers  $answers  The page when the course cannot be read.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
@@ -51,7 +53,8 @@ final readonly class ShowCourseText
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private PortalAnswers $answers,
         private UrlGenerator $urls,
         private Session $session,
@@ -78,7 +81,8 @@ final readonly class ShowCourseText
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $course = $this->api->readCourse($courseId);
+        $this->access->token();
+        $course = $this->pool->readCourse($courseId)->answer();
         if ($course instanceof Refusal) {
             return $this->answers->refusedPage($course, 'readCourse', self::TITLE);
         }

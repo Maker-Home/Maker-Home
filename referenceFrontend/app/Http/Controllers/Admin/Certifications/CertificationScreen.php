@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\Course;
 use App\ApiClient\HardwareLocationType;
@@ -48,7 +48,7 @@ final readonly class CertificationScreen
     private const int AGREEMENTS_READ = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  What the person may do.
      * @param  Places  $places  The areas.
      * @param  CarriedDocuments  $documents  The documents an existing certification may carry.
@@ -56,7 +56,7 @@ final readonly class CertificationScreen
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private Places $places,
         private CarriedDocuments $documents,
@@ -116,10 +116,18 @@ final readonly class CertificationScreen
     public function drawn(?Certification $certification, Request $request): array
     {
         $open = $this->fieldsOpen($certification);
+        // What the open fields offer, and the grid, asked together and sent in one round.
+        $askedAreas = $open['areas'] ? Places::askAreas($this->pool) : null;
+        $askedCourses = $open['courses'] ? $this->pool->listCourses(limit: self::COURSES_READ) : null;
+        $askedAgreements = $open['fields'] ? $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS_READ) : null;
+        $drawsGrid = $certification !== null && $this->person->mayCall('listPermissions');
+        if ($drawsGrid) {
+            $this->catalogue->askAll();
+        }
         $areas = null;
         $areasRefused = null;
-        if ($open['areas']) {
-            $listed = $this->places->all(HardwareLocationType::Area);
+        if ($askedAreas !== null) {
+            $listed = $this->places->allFrom(HardwareLocationType::Area, $askedAreas->answer());
             if ($listed instanceof Refusal) {
                 $areasRefused = $this->refusals->forPerson($listed, 'listAreas');
                 $open['areas'] = false;
@@ -129,8 +137,8 @@ final readonly class CertificationScreen
         }
         $courses = null;
         $coursesRefused = null;
-        if ($open['courses']) {
-            $listed = $this->api->listCourses(limit: self::COURSES_READ);
+        if ($askedCourses !== null) {
+            $listed = $askedCourses->answer();
             if ($listed instanceof Refusal) {
                 $coursesRefused = $this->refusals->forPerson($listed, 'listCourses');
                 $open['courses'] = false;
@@ -141,8 +149,8 @@ final readonly class CertificationScreen
         $held = $certification === null ? [] : $certification->requirements;
         $agreements = RequirementRows::choices([], $held);
         $agreementsRefused = null;
-        if ($open['fields']) {
-            $listed = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS_READ);
+        if ($askedAgreements !== null) {
+            $listed = $askedAgreements->answer();
             if ($listed instanceof Refusal) {
                 $agreementsRefused = $this->refusals->forPerson($listed, 'listDocuments');
             } else {
@@ -152,7 +160,7 @@ final readonly class CertificationScreen
         $documentRows = $certification !== null && $open['fields'] ? $this->documents->rows($certification->documents, $request) : null;
         $grid = null;
         $gridRefused = null;
-        if ($certification !== null && $this->person->mayCall('listPermissions')) {
+        if ($drawsGrid) {
             $read = $this->catalogue->grid();
             if ($read instanceof Refusal) {
                 $gridRefused = $this->refusals->forPerson($read, 'listPermissions');

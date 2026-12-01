@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Lists;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\MailingListView;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
@@ -30,14 +30,14 @@ final readonly class JoinCards
     public const string UNREADABLE = 'The mailing lists could not be read. Try again in a minute.';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is noted.
      * @param  IdempotencyKeys  $keys  The form's key.
      * @param  AdminFeedback  $feedback  Whether the last press asked for the email.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private LoggerInterface $log,
         private IdempotencyKeys $keys,
@@ -53,7 +53,7 @@ final readonly class JoinCards
     public function lists(): array|string
     {
         try {
-            $answer = $this->api->listMailingLists(takesSignUps: true, limit: self::MOST);
+            $answer = $this->pool->listMailingLists(takesSignUps: true, limit: self::MOST)->answer();
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The mailing lists open to the public could not be read', ['reason' => $failure->getMessage()]);
 

@@ -72,10 +72,11 @@ use Psr\Clock\ClockInterface;
  *
  * The page asks for its reads at once where they do not depend on each other ({@see ApiPool}), before
  * anything is drawn. The read of who is calling goes first, alone. Then, together, what needs the person's
- * id or nothing: the organization, the announcements, the event categories and the person's record. Then,
- * together, what needs those answers: the calendar's events (and the busy times where its view draws them),
- * what the banners and cards read ({@see PortalSlots::readers()}: the payment problem's cases, and the
- * card "Yours"' own list where the calendar's address says it cannot hold the person's next events), the
+ * id or nothing: the organization and the payment problem's cases, which the shell asks for every page of
+ * the portal (App\Http\Middleware\AskShellReads), the announcements, the event categories and the person's
+ * record. Then, together, what needs those answers: the calendar's events (and the busy times where its view
+ * draws them), what the cards read ({@see PortalSlots::readers()}: the card "Yours"' own list where the
+ * calendar's address says it cannot hold the person's next events), the
  * classes on today of a person who teaches, for Utilities, and the registration of
  * a missed class. What waits on those answers is read in turn as the page is drawn: the card "Yours"' own
  * list where the calendar could have held it and held fewer, a list's next page, and the agreements where

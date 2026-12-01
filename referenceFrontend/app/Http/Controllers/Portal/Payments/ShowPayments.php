@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Payments;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\LedgerInvoice;
 use App\ApiClient\LedgerInvoiceState;
@@ -23,6 +24,7 @@ use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PlanPeopleSection;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalRecurring;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -122,6 +124,8 @@ final readonly class ShowPayments
     public const int LIST_LIMIT = 50;
 
     /**
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  PortalRecurring  $recurring  The person's recurring items, which the card Recurring draws.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose payments these are.
      * @param  PortalAnswers  $answers  The page when the API refuses who is calling.
@@ -133,6 +137,8 @@ final readonly class ShowPayments
      * @param  CheckoutStarts  $starts  The ways to pay each form that starts a checkout offers.
      */
     public function __construct(
+        private PortalRecurring $recurring,
+        private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
         private PortalAnswers $answers,
@@ -156,16 +162,23 @@ final readonly class ShowPayments
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $personId = $token->person->id;
-        $account = $this->api->readAccount($personId);
-        $invoices = $this->api->listPersonInvoices($personId, null, self::LIST_LIMIT);
-        $payments = $this->api->listPersonPayments($personId, null, self::LIST_LIMIT);
-        $methods = $this->api->listPersonPaymentMethods($personId);
+        // The person's record, account and lists, together with the organization.
+        $this->person->ask();
+        $this->recurring->ask();
+        $askedAccount = $this->pool->readAccount($personId);
+        $askedInvoices = $this->pool->listPersonInvoices($personId, null, self::LIST_LIMIT);
+        $askedPayments = $this->pool->listPersonPayments($personId, null, self::LIST_LIMIT);
+        $askedMethods = $this->pool->listPersonPaymentMethods($personId);
+        $account = $askedAccount->answer();
+        $invoices = $askedInvoices->answer();
+        $payments = $askedPayments->answer();
+        $methods = $askedMethods->answer();
         $invoiceItems = $invoices instanceof Refusal ? [] : $invoices->items;
         $method = $methods instanceof Refusal ? null : ($methods->items[0] ?? null);
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
         $toPay = array_values(array_filter($invoiceItems, self::owedOn(...)));
-        $plan = $told !== null && $told->freeMonthsLeft > 0 ? $this->api->readPlan($told->plan->id) : null;
+        $plan = $told !== null && $told->freeMonthsLeft > 0 ? $this->pool->readPlan($told->plan->id)->answer() : null;
         $offered = $this->starts->offered($this->api);
 
         return new Response($this->views->make('portal.payments.show', [
@@ -209,7 +222,7 @@ final readonly class ShowPayments
     {
         $dues = [];
         foreach ($toPay as $invoice) {
-            $read = $this->api->readInvoice($invoice->id);
+            $read = $this->pool->readInvoice($invoice->id)->answer();
             if ($read instanceof LedgerInvoice && $read->amountDue !== null && $read->creditApplied !== null) {
                 $dues[$invoice->id] = $read;
             }

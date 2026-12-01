@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Pay;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
@@ -78,7 +78,7 @@ final readonly class ShowPay
     public const int PAGE = 25;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  PortalAnswers  $answers  The page when who is calling cannot be read.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -88,7 +88,7 @@ final readonly class ShowPay
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
@@ -114,10 +114,14 @@ final readonly class ShowPay
         $years = $this->years($zone);
         $year = self::chosen($request, $years);
         $cursor = FormInput::query($request, self::CURSOR);
-        $figures = $this->api->readPersonInstructorPay($personId, $year);
-        $earnings = $this->api->listPersonInstructorEarnings($personId, null, $cursor, self::PAGE, returnTotalSize: true);
-        $taught = $this->api->listPersonTaughtEvents($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE, returnTotalSize: true);
-        $payments = $this->api->listPersonInstructorPayments($personId, FormInput::query($request, self::PAYMENTS_CURSOR), self::PAGE, returnTotalSize: true);
+        $askedFigures = $this->pool->readPersonInstructorPay($personId, $year);
+        $askedEarnings = $this->pool->listPersonInstructorEarnings($personId, null, $cursor, self::PAGE, returnTotalSize: true);
+        $askedTaught = $this->pool->listPersonTaughtEvents($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE, returnTotalSize: true);
+        $askedPayments = $this->pool->listPersonInstructorPayments($personId, FormInput::query($request, self::PAYMENTS_CURSOR), self::PAGE, returnTotalSize: true);
+        $figures = $askedFigures->answer();
+        $earnings = $askedEarnings->answer();
+        $taught = $askedTaught->answer();
+        $payments = $askedPayments->answer();
 
         return new Response($this->views->make('portal.teaching.pay.show', [
             'title' => self::TITLE,

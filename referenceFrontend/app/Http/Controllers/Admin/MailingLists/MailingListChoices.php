@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\MailingLists;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Certification;
 use App\ApiClient\Course;
 use App\ApiClient\MailingListPeopleSet;
+use App\ApiClient\MailingListPeopleSetList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PeopleSetRecordType;
 use App\ApiClient\Plan;
@@ -40,26 +42,37 @@ final readonly class MailingListChoices
     private const int SPAN_DAYS = 92;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refused read, as the form shows it.
      * @param  ClockInterface  $clock  Today, for the events offered.
      * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
         private OrganizationTime $time,
     ) {}
 
     /**
+     * The sets of people, added to the request's pool, as {@see sets()} reads them.
+     *
+     * @return PendingCall<MailingListPeopleSetList>
+     */
+    public function askSets(): PendingCall
+    {
+        return $this->pool->listPeopleSets(null, self::MOST);
+    }
+
+    /**
      * The sets of people, by key, or the refusal of their read.
      *
+     * @param  ?PendingCall<MailingListPeopleSetList>  $asked  The sets, asked ({@see askSets()}); null to read them here.
      * @return array<string, MailingListPeopleSet>|ShownRefusal
      */
-    public function sets(): array|ShownRefusal
+    public function sets(?PendingCall $asked = null): array|ShownRefusal
     {
-        $sets = $this->api->listPeopleSets(null, self::MOST);
+        $sets = ($asked ?? $this->askSets())->answer();
         if ($sets instanceof Refusal) {
             return $this->refusals->forPerson($sets, 'listPeopleSets');
         }
@@ -100,28 +113,28 @@ final readonly class MailingListChoices
     {
         switch ($type) {
             case PeopleSetRecordType::Plan:
-                $plans = $this->api->listPlans(null, self::MOST);
+                $plans = $this->pool->listPlans(null, self::MOST)->answer();
 
                 return $plans instanceof Refusal ? $this->refusals->forPerson($plans, 'listPlans')
                     : array_column(array_map(static fn (Plan $plan): array => [$plan->id, $plan->name], $plans->items), 1, 0);
             case PeopleSetRecordType::Role:
-                $roles = $this->api->listRoles(null, self::MOST);
+                $roles = $this->pool->listRoles(null, self::MOST)->answer();
 
                 return $roles instanceof Refusal ? $this->refusals->forPerson($roles, 'listRoles')
                     : array_column(array_map(static fn (Role $role): array => [$role->id, $role->name], $roles->items), 1, 0);
             case PeopleSetRecordType::Certification:
-                $certifications = $this->api->listCertifications(limit: self::MOST);
+                $certifications = $this->pool->listCertifications(limit: self::MOST)->answer();
 
                 return $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listCertifications')
                     : array_column(array_map(static fn (Certification $certification): array => [$certification->id, $certification->name], array_filter($certifications->items, static fn (Certification $certification): bool => $certification->retiredAt === null)), 1, 0);
             case PeopleSetRecordType::Event:
                 $from = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('-'.self::DAYS_BEFORE.' days');
-                $events = $this->api->listEvents($from->format('Y-m-d'), $from->modify('+'.self::SPAN_DAYS.' days')->format('Y-m-d'), limit: self::MOST);
+                $events = $this->pool->listEvents($from->format('Y-m-d'), $from->modify('+'.self::SPAN_DAYS.' days')->format('Y-m-d'), limit: self::MOST)->answer();
 
                 return $events instanceof Refusal ? $this->refusals->forPerson($events, 'listEvents')
                     : array_column(array_map(static fn (CalendarEvent $event): array => [$event->id, $event->title.', '.MembershipWords::day(($event->meetings[0] ?? null)?->day)], $events->items), 1, 0);
             case PeopleSetRecordType::Course:
-                $courses = $this->api->listCourses(limit: self::MOST);
+                $courses = $this->pool->listCourses(limit: self::MOST)->answer();
 
                 return $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses')
                     : array_column(array_map(static fn (Course $course): array => [$course->id, $course->name], array_filter($courses->items, static fn (Course $course): bool => $course->retiredAt === null)), 1, 0);

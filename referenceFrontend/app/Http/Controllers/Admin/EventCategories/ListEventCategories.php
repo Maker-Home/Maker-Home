@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\EventCategories;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -21,12 +22,14 @@ use Illuminate\Http\Response;
 final readonly class ListEventCategories
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -38,8 +41,9 @@ final readonly class ListEventCategories
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
         $cursor = FormInput::query($request, 'cursor');
-        $categories = $this->api->listEventCategories($cursor, returnTotalSize: true);
+        $categories = $this->pool->listEventCategories($cursor, returnTotalSize: true)->answer();
         if ($categories instanceof Refusal) {
             return $this->pages->refusedPage($categories, 'listEventCategories', 'Event categories');
         }

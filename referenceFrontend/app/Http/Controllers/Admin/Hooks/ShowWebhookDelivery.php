@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\WebhookDelivery;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -41,7 +42,8 @@ final readonly class ShowWebhookDelivery
     public const string BACK_TO = 'Webhook deliveries';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
      * @param  AdminFeedback  $feedback  What the last replay said.
@@ -49,7 +51,8 @@ final readonly class ShowWebhookDelivery
      * @param  UrlGenerator  $urls  The log, which Back leads to.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
@@ -69,7 +72,8 @@ final readonly class ShowWebhookDelivery
         if ($opened !== null) {
             return $opened;
         }
-        $delivery = $this->api->readWebhookDelivery($webhookDeliveryId);
+        $this->access->token();
+        $delivery = $this->pool->readWebhookDelivery($webhookDeliveryId)->answer();
         if (! $delivery instanceof WebhookDelivery) {
             return $this->answers->unreadable($delivery, 'readWebhookDelivery', 'Webhook delivery', new ReauthenticationFor(['webhookDeliveryId' => $webhookDeliveryId], $request));
         }

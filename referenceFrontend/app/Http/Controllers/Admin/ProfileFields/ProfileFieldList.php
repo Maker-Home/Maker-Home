@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ProfileFields;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -29,11 +28,9 @@ final readonly class ProfileFieldList implements NeighborsRead
     public const string OPERATION = 'listProfileFields';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a field's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -56,7 +53,7 @@ final readonly class ProfileFieldList implements NeighborsRead
      */
     public function page(ListQuery $query): ProfileFields|Refusal
     {
-        return $this->api->listProfileFields($query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listProfileFields($query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
     }
 
     /**

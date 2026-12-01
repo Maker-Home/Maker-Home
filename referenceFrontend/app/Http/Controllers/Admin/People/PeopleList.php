@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
@@ -45,11 +44,9 @@ final readonly class PeopleList implements NeighborsRead
     public const string OPERATION = 'listPeople';
 
     /**
-     * @param  ApiClient  $api  The API.
      * @param  ApiPool  $pool  The request's reads sent together, for the read of a record's neighbors.
      */
     public function __construct(
-        private ApiClient $api,
         private ApiPool $pool,
     ) {}
 
@@ -111,7 +108,7 @@ final readonly class PeopleList implements NeighborsRead
      */
     public function page(ListQuery $query): PersonList|Refusal
     {
-        return $this->api->listPeople(
+        return $this->pool->listPeople(
             search: $query->get('search'),
             standing: Standing::tryFrom($query->get('standing') ?? ''),
             planId: $query->get('planId'),
@@ -125,7 +122,7 @@ final readonly class PeopleList implements NeighborsRead
             sort: PersonSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
-        );
+        )->answer();
     }
 
     /**

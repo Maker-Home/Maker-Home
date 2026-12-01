@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -27,14 +28,16 @@ final readonly class ShowAssignMembership
     private const int PLANS = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the plans' refusal fit to show.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private CurrentPerson $access,
+        private ApiPool $pool,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
@@ -49,11 +52,14 @@ final readonly class ShowAssignMembership
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $this->access->token();
+        $askedPerson = $this->pool->readPerson($personId);
+        $askedPlans = $this->pool->listPlans(limit: self::PLANS);
+        $person = $askedPerson->answer();
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Assign a membership');
         }
-        $plans = $this->api->listPlans(limit: self::PLANS);
+        $plans = $askedPlans->answer();
 
         return new Response($this->views->make('admin.memberships.assign', [
             'person' => $person,

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Places;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\ToolSessionList;
@@ -47,33 +48,47 @@ final readonly class ToolSessions
     public const string OPERATION = 'listToolSessions';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $person  Whether the person may read the access record.
      * @param  RefusalsForPeople  $refusals  A refused read as the card shows it.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private Reauthentications $reauthentications,
     ) {}
 
     /**
+     * The page of the sessions, added to the request's pool, as {@see of()} reads it; null where the person
+     * may not see who used the tool.
+     *
+     * @param  string  $toolId  The tool.
+     * @param  Request  $request  The page's request, with the card's cursor.
+     * @return ?PendingCall<ToolSessionList>
+     */
+    public function ask(string $toolId, Request $request): ?PendingCall
+    {
+        return $this->person->mayCall('listToolSessions') ? $this->pool->listToolSessions(toolId: $toolId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true) : null;
+    }
+
+    /**
      * The sessions for the card, or the way to the dialog where the page asked for it.
      *
      * @param  string  $toolId  The tool.
      * @param  Request  $request  The page's request, with the card's cursor and {@see SHOW}.
+     * @param  ?PendingCall<ToolSessionList>  $asked  The page, asked ({@see ask()}); null to read it here.
      * @return RedirectResponse|array{shown: bool, list: ?ToolSessionList, refused: ?ShownRefusal, confirmFirst: bool} `shown` is false
      *                                                                                                                 where the person may not see who used the tool; `confirmFirst` where the server asks a
      *                                                                                                                 reauthentication before it gives the sessions.
      */
-    public function of(string $toolId, Request $request): RedirectResponse|array
+    public function of(string $toolId, Request $request, ?PendingCall $asked = null): RedirectResponse|array
     {
         if (! $this->person->mayCall('listToolSessions')) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
-        $list = $this->api->listToolSessions(toolId: $toolId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true);
+        $list = ($asked ?? $this->pool->listToolSessions(toolId: $toolId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true))->answer();
         if (! $list instanceof Refusal) {
             return ['shown' => true, 'list' => $list, 'refused' => null, 'confirmFirst' => false];
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterActions;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -36,12 +37,14 @@ final readonly class ShowRosterParts
     private const int PHOTO_SIZE = 96;
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Factory  $views  Blade.
      * @param  ComponentSamples  $samples  Now, in the organization's time zone.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  RosterActions  $actions  The answer to the live panel's last code.
      */
     public function __construct(
+        private CurrentPerson $access,
         private Factory $views,
         private ComponentSamples $samples,
         private UrlGenerator $urls,
@@ -53,6 +56,7 @@ final readonly class ShowRosterParts
      */
     public function __invoke(): View
     {
+        $this->access->token();
         $scanned = $this->actions->scanned();
 
         return $this->views->make('kit.roster', [

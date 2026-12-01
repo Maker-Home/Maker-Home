@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentVersionList;
@@ -40,7 +39,6 @@ final readonly class DocumentScreen
     /**
      * @param  AdminAnswers  $pages  The refused page.
      * @param  CurrentPerson  $person  The permissions the person's roles give.
-     * @param  ApiClient  $api  The document's read.
      * @param  ApiPool  $pool  The page's reads sent together.
      * @param  OrganizationTime  $organization  The organization the page's moments are drawn in, read with them.
      * @param  UrlGenerator  $urls  Where a document's page leads back to.
@@ -48,7 +46,6 @@ final readonly class DocumentScreen
     public function __construct(
         private AdminAnswers $pages,
         private CurrentPerson $person,
-        private ApiClient $api,
         private ApiPool $pool,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
@@ -206,7 +203,7 @@ final readonly class DocumentScreen
             return $unopened;
         }
 
-        return $this->decided($this->api->readDocument($documentId), $title, $unopened);
+        return $this->decided($this->pool->readDocument($documentId)->answer(), $title, $unopened);
     }
 
     /**

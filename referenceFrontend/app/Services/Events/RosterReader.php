@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Attendance;
 use App\ApiClient\EventCheckIn;
 use App\ApiClient\Reference;
@@ -30,11 +30,11 @@ final readonly class RosterReader
     public const int MOST = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -48,11 +48,11 @@ final readonly class RosterReader
      */
     public function lines(string $eventId, string $meetingId): array|ShownRefusal
     {
-        $registrations = $this->api->listEventRegistrations($eventId, null, self::MOST);
+        $registrations = $this->pool->listEventRegistrations($eventId, null, self::MOST)->answer();
         if ($registrations instanceof Refusal) {
             return $this->refusals->forPerson($registrations, 'listEventRegistrations');
         }
-        $checkIns = $this->api->listEventCheckIns($eventId, $meetingId, null, self::MOST);
+        $checkIns = $this->pool->listEventCheckIns($eventId, $meetingId, null, self::MOST)->answer();
         if ($checkIns instanceof Refusal) {
             return $this->refusals->forPerson($checkIns, 'listEventCheckIns');
         }
@@ -81,7 +81,7 @@ final readonly class RosterReader
      */
     public function registrant(string $eventId, string $registrationId): Registrant|ShownRefusal|null
     {
-        $registrations = $this->api->listEventRegistrations($eventId, null, self::MOST);
+        $registrations = $this->pool->listEventRegistrations($eventId, null, self::MOST)->answer();
         if ($registrations instanceof Refusal) {
             return $this->refusals->forPerson($registrations, 'listEventRegistrations');
         }
