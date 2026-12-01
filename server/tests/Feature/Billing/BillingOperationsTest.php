@@ -61,7 +61,7 @@ final class BillingOperationsTest extends BillingTestCase
         $payer = $this->payer();
         $due = MembershipTermDays::after($today, 3);
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2));
-        [, $named] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $named] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $unnamed] = $this->signedIn([Permission::MoneyBillingRunView]);
         [, $member] = $this->signedIn();
         $query = '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 10);
@@ -91,7 +91,7 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        [$admin, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $headers = [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value];
 
         $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
@@ -116,7 +116,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($mine[0]['payer']), 'A run\'s payer is named to every reader of runs.');
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $as)->assertStatus(202)->assertJsonPath('chargeId', $charge->public_id)->assertJsonPath('chargeState', 'succeeded');
         $this->travel(1)->days();
-        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }
 
@@ -125,7 +125,7 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyAccountView, Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyAccountView, Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $headers = KeysAlone::headers($made);
 
         $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('outcome', 'charged');
@@ -137,8 +137,8 @@ final class BillingOperationsTest extends BillingTestCase
         $entry = DB::table('audit_entries')->where('record_public_id', $charge->public_id)->orderBy('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
-        [, $seeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id);
     }
@@ -148,8 +148,8 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$admin, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -172,8 +172,8 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        [, $keys] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
-        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value]], $keys);
+        [, $keys] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value]], $keys);
         $this->assertSame(201, $key->getStatusCode(), (string) $key->getContent());
         $key = $key->json('key');
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)
@@ -188,7 +188,7 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $blind] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
         $this->freshKeyForEachWrite = false;
 
@@ -208,7 +208,7 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 3));
-        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $member] = $this->signedIn(person: $payer);
         $path = '/api/v1/memberships/'.$membership->public_id.'/renewalByInvoice';
 

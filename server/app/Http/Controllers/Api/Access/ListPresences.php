@@ -20,8 +20,7 @@ use Psr\Clock\ClockInterface;
  * door or a tool in an area at the top within the setting `buildingPresenceSeconds`, by display name, each
  * named as a reader names them and with the area they are in, the moment of their latest scan and the photo shown of them. It is
  * read from the access record when asked, and nothing is stored. A wall display showing who's here reads it, and so does
- * whoever holds its permission, with a personal token and an integration key alike; every read is
- * recorded on the audit path with how many people it answered, and no name.
+ * whoever holds its permission, with a personal token and an integration key alike.
  */
 final readonly class ListPresences
 {

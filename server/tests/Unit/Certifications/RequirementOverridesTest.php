@@ -84,7 +84,7 @@ final class RequirementOverridesTest extends TestCase
         return new RequirementOverrides($roles, new FixedKeyPermissions([
             self::GRANTING_KEY => [Permission::CertificationsCertificationHoldingCreate],
             self::ADMIN_KEY => [Permission::SystemGlobalAdmin],
-            self::BARE_KEY => [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView],
+            self::BARE_KEY => [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView],
         ]));
     }
 

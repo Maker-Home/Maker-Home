@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one export path (docs/design.md REP-3, REP-7, AUD-2): a run of a report given as a file downloaded
+ * The one export path (docs/design.md REP-3, REP-7): a run of a report given as a file downloaded
  * as one, every export recorded with who, what, how many rows and to whom. A test's own report is given
  * as a file, as the voting roll and the accounting export are; the list of people is not.
  *
@@ -50,7 +50,7 @@ final class ReportExportsTest extends ReportsTestCase
         $this->assertSame(ExportPath::PersonalDownload, $export->path);
         $this->assertSame(1, $export->row_count);
         $this->assertGreaterThan(0, $export->people_count);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'created')->count());
         $announced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::ReportExported && ($hook[1]['exportId'] ?? null) === $export->public_id));
         $this->assertCount(1, $announced, 'Each export recorded is announced, with ids and counts alone.');
         $this->assertSame([ExportPath::PersonalDownload->value, true, $export->row_count, $export->people_count], [$announced[0][1]['path'], $announced[0][1]['personalDownload'], $announced[0][1]['rowCount'], $announced[0][1]['peopleCount']]);

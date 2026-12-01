@@ -98,7 +98,6 @@ final class BuiltInRows
         'members.personalToken.mine.create' => 'own',
         'members.personalToken.mine.delete' => 'own',
         'members.personalToken.mine.view' => 'own',
-        'members.privatePhoto.mine.view' => 'own student',
         'members.recurringItem.mine.end' => 'own payer scopeSubject',
         'members.recurringItem.mine.previewTake' => 'own payer scopeSubject',
         'members.recurringItem.mine.renew' => 'own payer scopeSubject',

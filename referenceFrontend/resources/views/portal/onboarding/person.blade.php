@@ -14,9 +14,9 @@
     done has Show code to sign, a press with its key and its agreement that redraws the code's part and the
     steps, its refusal drawn in the row in the server's words, and More, with Email the link and Record paper
     signature for that agreement. Where no age is on record and a code was refused for want of one
-    ($step['age']), the step first asks "Is {name} 18 or older?" with 18 or older and Under 18, each a press
-    that saves the answer and redraws the steps, drawn disabled without the permission, its refusal drawn in
-    the row; until it is answered only Record paper signature is under More. The ID check's step, "ID and
+    ($step['age']), the step first asks for the date of birth, read off their ID, with the kit's date field
+    and Save, a press that saves it and redraws the steps, both drawn disabled without the permission, its
+    refusal drawn in the row; until it is saved only Record paper signature is under More. The ID check's step, "ID and
     legal name", opens Check ID in the modal, whose save redraws the head and the steps. A credential's step,
     titled by what it accepts and with its row's id suffixed by it, has Assign card where it accepts a card, which
     opens its form in the modal, and Scan badge where it accepts a QR badge and is not done, its scanner on the
@@ -110,20 +110,17 @@
                                        :refusal="$step['refusal']" :more="$step['more']"
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
                         @if ($age !== null)
-                            <div class="d-flex flex-wrap gap-2" data-testid="stepAgreementAge">
-                                @foreach (['adult' => '18 or older', 'under18' => 'Under 18'] as $value => $words)
-                                    <x-permitted-action :when="$age['permitted']" :label="$words" :testid="'stepAgreementAge'.ucfirst($value)">
-                                        <form method="post" action="{{ $age['action'] }}" data-testid="stepAgreementAge{{ ucfirst($value) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
-                                            @csrf
-                                            @method('PUT')
-                                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM, $person->etag)" />
-                                            <input type="hidden" name="{{ \App\Http\Controllers\Portal\Onboarding\SaveStatedAge::FIELD }}" value="{{ $value }}">
-                                            <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $step['documentId'] }}">
-                                            <x-button variant="primary">{{ $words }}</x-button>
-                                        </form>
-                                    </x-permitted-action>
-                                @endforeach
-                            </div>
+                            <form method="post" action="{{ $age['action'] }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="stepAgreementAge" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
+                                @csrf
+                                @method('PUT')
+                                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM, $person->etag)" />
+                                <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $step['documentId'] }}">
+                                <x-field :form="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM" :field="\App\Http\Controllers\Portal\Onboarding\SaveOnboardingDateOfBirth::FIELD" label="Date of birth" type="date"
+                                         autocomplete="off" testid="stepAgreementDateOfBirth" :noPermission="! $age['permitted']" />
+                                <x-permitted-action :when="$age['permitted']" label="Save" testid="stepAgreementDateOfBirthSave">
+                                    <x-button variant="primary" testid="stepAgreementDateOfBirthSave">Save</x-button>
+                                </x-permitted-action>
+                            </form>
                         @elseif ($code !== null)
                             <x-permitted-action :when="$step['permitted']" :label="$step['action']" testid="stepAgreementAction">
                                 <form method="post" action="{{ $code['action'] }}" data-testid="stepAgreementAction" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE_AND_STEPS }}">

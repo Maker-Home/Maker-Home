@@ -62,7 +62,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function treasurer(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $person);
+        return $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
     }
 
     /**
@@ -101,7 +101,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate], person: $this->member(null))[1];
     }
 
     /**

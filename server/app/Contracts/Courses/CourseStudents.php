@@ -65,15 +65,4 @@ interface CourseStudents
      * @return array<int, bool> By the person's row key.
      */
     public function completedAmong(int $courseKey, array $personKeys): array;
-
-    /**
-     * The courses through which a person is a student of an instructor now: those of the classes the
-     * instructor teaches that the person is registered for, and those on whose list the instructor is that
-     * show them the person as not completed.
-     *
-     * @param  int  $instructorKey  The instructor's row key.
-     * @param  int  $personKey  The person's row key.
-     * @return list<int> The courses' row keys, each once, in order.
-     */
-    public function coursesThrough(int $instructorKey, int $personKey): array;
 }

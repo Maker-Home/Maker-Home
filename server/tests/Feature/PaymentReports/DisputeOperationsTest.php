@@ -110,7 +110,7 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
      */
     private function disputeAdmin(): array
     {
-        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**
@@ -121,6 +121,6 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
      */
     private function blindTo(VisibilityClass $class): array
     {
-        return $this->signedIn(array_values(array_filter([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
+        return $this->signedIn(array_values(array_filter([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Services\Contract\PermissionCatalogue;
 use Illuminate\Database\ConnectionInterface;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,6 +26,8 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
  *   of each type whose scope the operation declares, for `scopeSubject`. That caller is permitted;
  * - on the same records, by a fresh person who holds nothing and stands in nothing to them, who is refused. An
  *   operation for the caller's own records (`x-ownRecords`) answers anyone about their own, and is not asked this;
+ * - for an operation built in for fewer of its mine key's people ({@see PermissionCatalogue::FEWER_FOR}), by a
+ *   caller who stands in each of the key's relationships it leaves out, who is refused;
  * - for `forEach`, the relationships that count only together, by a caller who stands in each to its own record of
  *   the path, who is permitted, and by the same caller standing in each one alone, the other record being one they
  *   stand in nothing to, who is refused.
@@ -35,7 +38,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
  * the operation asks a key a role is given, a record the system admin is not let past either (a file not kept, a
  * record the operation does not serve) is no record to ask the rule on.
  *
- * The rule is read from the declarations, with no list of operations kept here, so an operation added is held to
+ * The rule is read from the declarations, with no list of operations kept here but the generator's one, so an operation added is held to
  * it. A holder the world cannot put in its relationship to a record of an operation's path is not failed: the
  * last test is skipped, naming it.
  *
@@ -131,6 +134,19 @@ final class BuiltInRuleTest extends HolderWorldTestCase
                     }
                 }
             }
+            // One of the few operations built in for fewer of its key's people: each of the key's people it leaves out is refused.
+            foreach (isset(PermissionCatalogue::FEWER_FOR[$operationId]) && $signedIn ? $this->leftOut($operation) : [] as $holder) {
+                $found = in_array($holder, self::BY_RECORD, true) ? $this->asRelationship($asker, $holder) : 'the test makes no caller who stands in it';
+                if (is_string($found)) {
+                    $unasked[] = $operationId.' not for '.$holder.': '.$found;
+
+                    continue;
+                }
+                [$values, $answer] = $found;
+                if ($this->permitted($answer)) {
+                    $wrong[] = $operationId.' | '.$holder.', whom it leaves out | '.$answer['answer'].' | refused | '.json_encode($values);
+                }
+            }
             $each = array_map('strval', (array) ($builtIn['forEach'] ?? []));
             if ($each !== []) {
                 $found = $this->asEach($asker, $each);
@@ -168,6 +184,22 @@ final class BuiltInRuleTest extends HolderWorldTestCase
             $this->markTestSkipped(count($unasked)." built-in holders were not asked, so the rule is not proven for them:\n".implode("\n", $unasked));
         }
         $this->assertSame([], $unasked);
+    }
+
+    /**
+     * The people an operation built in for fewer of its mine key's people leaves out: those the key's catalogue
+     * row names that the operation does not.
+     *
+     * @param  array<string, mixed>  $operation  The contract's entry of the operation.
+     * @return list<string>
+     */
+    private function leftOut(array $operation): array
+    {
+        $parts = explode('.', (string) ($operation['x-permission'] ?? ''));
+        $twin = implode('.', [$parts[0], $parts[1] ?? '', 'mine', ...array_slice($parts, 2)]);
+        $catalogue = (array) ($this->contract()['x-catalogues']['permissions'][$twin]['builtInFor'] ?? []);
+
+        return array_values(array_diff(array_filter($catalogue, 'is_string'), array_map('strval', (array) ($operation['x-builtIn']['for'] ?? []))));
     }
 
     /**

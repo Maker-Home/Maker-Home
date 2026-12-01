@@ -273,7 +273,7 @@ final class WaitlistTest extends WaitlistTestCase
         [, $asOther] = $this->signedIn(person: $this->member());
         $id = (string) $this->join($event, [], $as)->assertStatus(201)->assertJsonPath('position', 1)->json('id');
         $this->join($event, $this->visitor())->assertStatus(201);
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventWaitlistEntryDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRosterView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventWaitlistEntryDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
 
         $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$id, headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventWaitlistEntries', headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

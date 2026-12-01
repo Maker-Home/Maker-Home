@@ -74,8 +74,8 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
         $made = $this->checkKey();
         $person = $this->people->person();
         $this->record($person, KeysAlone::headers($made))->assertStatus(201);
-        [, $seeing] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seeing] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/identityChecks', headers: $seeing)->assertStatus(200)
             ->assertJsonPath('items.0.checkedByIntegrationKey.id', $made->key->public_id);
@@ -95,7 +95,7 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_recorded(): void
     {
-        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->person();
 
         $this->record($person, KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -105,7 +105,7 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        $permissions = [Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $permissions = [Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
         [$admin, $as] = $this->signedIn($permissions);
         [$owner, $token] = $this->withPersonalToken($permissions);
         [$beside, $besideHeaders] = $this->besideFrontendKey($permissions);
@@ -125,7 +125,7 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_check_is_taken(): void
     {
         $made = $this->checkKey();
-        [$admin, $as] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->person();
         $other = $this->people->person();
 
@@ -143,7 +143,7 @@ final class KeyIdentityCheckTest extends KeyActsTestCase
      */
     private function checkKey(): MadeKey
     {
-        return $this->key([Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->key([Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**

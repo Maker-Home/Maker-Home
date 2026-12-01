@@ -28,7 +28,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
 {
     /** What an admin who runs events and decides change requests holds. */
-    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_second_request_while_one_waits_is_refused_carrying_it_and_a_move_that_changes_nothing_is_refused(): void
     {

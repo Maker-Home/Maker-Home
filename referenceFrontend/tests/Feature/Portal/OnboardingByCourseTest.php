@@ -182,7 +182,7 @@ final class OnboardingByCourseTest extends PortalTestCase
 
     public function test_the_page_is_disabled_for_a_person_who_holds_none_of_them(): void
     {
-        $this->signInAsMember(permissions: ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInAsMember(permissions: ['members.person.view', 'members.personPhoto.view']);
         $page = $this->get(self::PAGE);
 
         $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);

@@ -53,9 +53,6 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
 
         $this->assertSame([$screen['id'], 'wallDisplay', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('permissionsHeld')]);
         $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'online');
-        $entry = DB::table('audit_entries')->where('record_type', 'buildingRoster')->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry);
-        $this->assertSame([$this->keyIdOf($screen['id']), self::INSIDE, $frontend['id']], [$entry->actor_integration_key_id, $entry->stated_address, $entry->vouching_integration_key_id], 'The read is the screen\'s, from the address the frontend stated for it.');
     }
 
     public function test_an_address_outside_or_none_stated_is_refused_and_counted_against_the_screens_key(): void

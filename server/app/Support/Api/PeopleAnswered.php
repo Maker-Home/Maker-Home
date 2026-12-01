@@ -11,12 +11,11 @@ use App\Http\Resources\Reference;
 use Illuminate\Http\Request;
 
 /**
- * How many people an operation's answer held (docs/design.md REP-7, AUD-2, SEC-10): the distinct people
+ * The people an operation's answer held (docs/design.md SEC-10): the distinct people
  * whose records ({@see PersonRecordAnswer}) the answer writer wrote, anywhere in the answer, a page's
  * items included. Only a record that is written counts: one left out, as a whole or of a list, is not
  * there to count. The writer keeps them on the request, each with the visibility classes of their fields
- * that left in it, and the transaction step reads them to record a key's export before the transaction
- * commits, and keeps them with a first answer to an idempotency key, so that a repeat is answered with
+ * that left in it, and the transaction step keeps them with a first answer to an idempotency key, so that a repeat is answered with
  * it only while the caller may still see as much of each ({@see KeepIdempotency}). So are the people it
  * named whom a rule of their part gave the caller ({@see Reference::onRoster()}), which a repeat asks of
  * that rule again.
@@ -55,16 +54,6 @@ final readonly class PeopleAnswered
         $reached = $request->attributes->get(self::REACHED);
 
         return is_array($reached) ? array_values(array_filter($reached, static fn (mixed $person): bool => $person instanceof ReachedPerson)) : [];
-    }
-
-    /**
-     * How many people the answer to a request held; none when no answer was written with a body.
-     *
-     * @param  Request  $request  The request.
-     */
-    public static function of(Request $request): int
-    {
-        return count(self::classesOf($request));
     }
 
     /**

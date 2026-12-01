@@ -7,6 +7,7 @@ namespace Tests\Feature\Permissions;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Verb;
+use App\Services\Contract\PermissionCatalogue;
 use App\Support\Permissions\RoutePermission;
 use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,11 +35,11 @@ final class PermissionRuleTest extends TestCase
     /** The three keys that are no resource and action. */
     private const array NOT_RESOURCE_AND_ACTION = ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'];
 
-    /** The five permissions of a person's private details, each an extra tick of the People row. */
-    private const array PRIVATE_DETAILS = ['members.dateOfBirth.view', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.privatePhoto.view', 'members.privatePhoto.edit'];
+    /** The three permissions of a person's private details, each an extra tick of the People row. */
+    private const array PRIVATE_DETAILS = ['members.dateOfBirth.edit', 'members.legalName.edit', 'members.privatePhoto.edit'];
 
     /** How many permissions each starting role but the system admin holds, in the order of PRM-3's table. */
-    private const array STARTING_COUNTS = ['Board member' => 146, 'Membership' => 141, 'Treasurer' => 102, 'Events' => 142, 'Communications' => 68, 'Employee' => 92];
+    private const array STARTING_COUNTS = ['Board member' => 144, 'Membership' => 139, 'Treasurer' => 101, 'Events' => 141, 'Communications' => 67, 'Employee' => 85];
 
     /** The column each letter of PRM-3's table stands for. */
     private const array COLUMNS = ['V' => 'view', 'C' => 'create', 'E' => 'edit', 'D' => 'delete'];
@@ -267,7 +268,7 @@ final class PermissionRuleTest extends TestCase
             $this->assertSame(self::STARTING_COUNTS[$name], $count, $name.': the table\'s count.');
             $this->assertSame($expected, $actual, $name.' holds the cells and ticks of PRM-3\'s table.');
             $this->assertCount(self::STARTING_COUNTS[$name], $actual, $name);
-            $this->assertContains('members.privatePhoto.view', $actual, $name.' sees a private photo.');
+            $this->assertContains('members.person.view', $actual, $name.' views people, their private details included.');
             $this->assertContains('members.referral.view', $actual, $name.' lists every referral.');
             $this->assertContains('members.personReferral.view', $actual, $name.' reads one person\'s referrals, so holds Referrals\' View whole.');
         }
@@ -291,7 +292,14 @@ final class PermissionRuleTest extends TestCase
             $checked++;
             $named = isset($operation['x-builtIn']['forEach']) ? [['forEach' => $operation['x-builtIn']['forEach']]] : $operation['x-builtIn']['for'];
             $catalogue = array_map(static fn (string|array $holder): string|array => is_array($holder) ? ['forEach' => $holder['forEach']] : $holder, $permissions[$twin]['builtInFor'] ?? []);
-            $this->assertEqualsCanonicalizing($catalogue, $named, $operation['operationId'].' names the people of '.$twin.'.');
+            if (! isset(PermissionCatalogue::FEWER_FOR[$operation['operationId']])) {
+                $this->assertEqualsCanonicalizing($catalogue, $named, $operation['operationId'].' names the people of '.$twin.'.');
+
+                continue;
+            }
+            // One of the few operations listed as built in for fewer of them names some, and not all.
+            $this->assertSame([], array_values(array_filter($named, static fn (string|array $holder): bool => ! in_array($holder, $catalogue, true))), $operation['operationId'].' names only people of '.$twin.'.');
+            $this->assertLessThan(count($catalogue), count($named), $operation['operationId'].' names fewer people than '.$twin.'.');
         }
         $this->assertGreaterThan(100, $checked);
     }

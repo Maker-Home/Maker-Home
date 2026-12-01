@@ -51,7 +51,6 @@
     };
     $typeBadge = static fn (string $type): string => match ($type) {
         'security' => 'bg-warning-lt',
-        'sensitiveRead' => 'bg-info-lt',
         'signIn' => 'bg-azure-lt',
         default => 'bg-secondary-lt',
     };
@@ -175,7 +174,7 @@
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Audit trail">
-        Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.
+        Who changed what, and when. Also every sign-in and every security alert. Entries cannot be changed or removed.
     </x-page-header>
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 

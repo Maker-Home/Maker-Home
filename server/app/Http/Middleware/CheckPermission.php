@@ -96,6 +96,9 @@ final readonly class CheckPermission
      * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark: it is about the person its path names
      *                                                   ({@see self::addressesPerson()}), with what the caller must see of
      *                                                   them; their name when empty.
+     * @param  bool  $fewerFor  That it is built in for fewer of the people its mine key names than the other operations
+     *                          of that key are, `alsoFor` naming exactly those, as the private photo's read is for the
+     *                          person and their instructor alone of the people who read a person.
      */
     public static function byPath(
         ?string $resource = null,
@@ -108,6 +111,7 @@ final readonly class CheckPermission
         bool $ownRecords = false,
         bool $eachRecord = false,
         ?array $addressesPerson = null,
+        bool $fewerFor = false,
     ): string {
         $parts = [
             ...($resource === null ? [] : [PermissionRoute::RESOURCE => [$resource]]),
@@ -115,7 +119,7 @@ final readonly class CheckPermission
         ];
 
         return PermissionRoute::declare(PermissionRoute::BY_PATH, $parts,
-            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $addressesPerson)->middleware();
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $addressesPerson, $fewerFor)->middleware();
     }
 
     /**

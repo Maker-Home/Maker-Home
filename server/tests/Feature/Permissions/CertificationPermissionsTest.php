@@ -76,7 +76,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
     public function test_a_certification_within_its_course_reaches_what_its_course_grants_or_refreshes(): void
     {
-        $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate, Permission::MembersDateOfBirthView], PermissionsWithin::Course);
+        $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($teachers);
         $granted = $this->carrying([], course: $course);
         $refreshed = $this->carrying([], refresher: $course);
@@ -89,7 +89,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertTrue($answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $granted), 'What its course grants.');
         $this->assertTrue($answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $refreshed), 'What its course refreshes.');
         $this->assertRefusedWith('permissionMissing', $answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $elsewhere), 'What another course grants is refused to it.');
-        $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersDateOfBirthView), 'A permission that may not be limited to a course gives nothing within one.');
+        $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersPersonView), 'A permission that may not be limited to a course gives nothing within one.');
         $this->assertSame([$course->public_id], $answers->limitedTo($caller, Permission::CertificationsCertificationHoldingCreate, HoldingLimitType::Course));
     }
 
@@ -253,8 +253,8 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     public function test_reading_what_a_person_holds_costs_a_fixed_number_of_statements_whatever_the_number_of_certifications(): void
     {
         $area = $this->areaOf($this->app->make(AreaFixture::class)->area()->id);
-        [$few] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$many] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$few] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$many] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->grantTo($few, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($few, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
         foreach (range(1, 4) as $n) {

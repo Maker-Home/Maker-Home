@@ -8,7 +8,6 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Http\Requests\Reports\RunReportRequest;
 use App\Http\Resources\Reports\ReportRun;
 use App\Services\Reports\ReportRunAnswers;
-use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -19,9 +18,7 @@ use App\Support\Refusal;
  * one's is worked in the background, read later by its id, and its person is told when it is ready.
  *
  * A report that holds personal data is run by a key only where the key also holds the permission to
- * export personal data, and its result answered to a key is recorded as an export, with its row count
- * (REP-7, PRM-12). Answered to a person, it is recorded once as their run shown to them, with its row
- * count, as a sensitive read (AUD-2). The run is the caller's own and is kept a short time.
+ * export personal data (PRM-12). The run is the caller's own and is kept a short time.
  */
 final readonly class RunReport
 {
@@ -42,7 +39,7 @@ final readonly class RunReport
      */
     public function __invoke(RunReportRequest $request, ReportDefinition $reportKey): ReportRun|Refusal
     {
-        $read = $this->answers->start(Caller::of($request), $reportKey, $request->runInput(), AddressFacts::of($request)->callerAddress());
+        $read = $this->answers->start(Caller::of($request), $reportKey, $request->runInput());
 
         return $read instanceof Refusal ? $read : ReportRun::ofRead($read);
     }

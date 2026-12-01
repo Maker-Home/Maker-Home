@@ -24,7 +24,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 final class ReferralListPagesTest extends MembershipsTestCase
 {
     /** What an admin who reads referrals holds. */
-    private const array ADMIN = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonReferralView];
+    private const array ADMIN = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonReferralView];
 
     public function test_each_status_gives_full_pages_of_exactly_the_referrals_that_stand_so_on_both_lists(): void
     {

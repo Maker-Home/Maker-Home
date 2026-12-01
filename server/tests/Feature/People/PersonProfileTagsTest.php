@@ -39,8 +39,8 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
 
     public function test_each_write_of_a_persons_photo_fields_and_listing_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
-        [, $photographer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPrivatePhotoEdit]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]);
+        [, $photographer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoEdit]);
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $rename = function (string $read) use ($admin): void {
             $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $admin))->assertStatus(200);
@@ -82,7 +82,7 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
 
     public function test_a_photo_kept_in_place_of_another_moves_the_persons_tag_and_a_save_from_the_tag_before_it_is_refused(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]);
         $person = $this->people->person();
         $this->photo($person);
         $read = '/api/v1/people/'.$person->public_id;

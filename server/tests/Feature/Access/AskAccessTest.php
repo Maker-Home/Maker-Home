@@ -47,7 +47,7 @@ final class AskAccessTest extends ToolSessionsTestCase
      * grant, the agreements the area lists and the person's signatures of them, the place's age lines and certifications, the record, its audit entry and the values
      * of it kept apart. A start's are held by the check's own test, unchanged.
      */
-    private const int STATEMENTS_OF_ONE_ASK = 122;
+    private const int STATEMENTS_OF_ONE_ASK = 108;
 
     public function test_an_ask_by_a_code_and_about_a_person_answers_what_a_start_there_answers_for_each_standing(): void
     {
@@ -294,7 +294,7 @@ final class AskAccessTest extends ToolSessionsTestCase
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that presents it.
      */
-    private function asker(array $permissions = [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersDateOfBirthView]): array
+    private function asker(array $permissions = [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]): array
     {
         $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [

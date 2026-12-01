@@ -31,7 +31,6 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
         Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove,
         Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView,
         Permission::EventsEventRegistrationView, Permission::EventsEventPurchaseView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
-        Permission::MembersPrivatePhotoView,
     ];
 
     public function test_each_write_of_a_block_an_appeal_and_a_no_show_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void

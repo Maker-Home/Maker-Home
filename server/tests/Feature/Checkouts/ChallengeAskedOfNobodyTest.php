@@ -33,7 +33,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
 {
     /** What a key or a person holds to pay any invoice for its payer. */
-    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_key_and_a_personal_token_are_never_asked_and_a_caller_who_is_nobody_is(): void
     {

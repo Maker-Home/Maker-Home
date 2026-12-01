@@ -180,31 +180,6 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->assertSame([1], $this->badCredentials(), 'Only the key that may not state an address is counted at the connection.');
     }
 
-    public function test_a_key_alone_answered_with_peoples_records_is_recorded_as_an_export_and_a_call_without_them_is_not(): void
-    {
-        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
-        $reader = $this->makeKey($admin['headers'], ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
-
-        // Only the test's own person is on the page, so the answer holds one person whatever else the run left.
-        $people = $this->callOperation('GET', '/api/v1/people?limit=3&search='.urlencode((string) $admin['person']->display_name), headers: $this->withKey($reader['key']));
-        $this->assertSame(200, $people->getStatusCode(), (string) $people->getContent());
-        $this->assertSame([$admin['personId']], array_column((array) $people->json('items'), 'id'));
-        $this->callOperation('GET', '/api/v1/integrationKeys', headers: $this->withKey($reader['key']))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people?limit=3', headers: [...$admin['headers'], ...$this->withKey($reader['key'])])->assertStatus(200);
-
-        $exports = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $reader['id'])->get();
-        $this->assertCount(1, $exports, 'Only the call by the key alone to an operation that reads personal data.');
-        $export = $exports->first();
-        $this->assertNotNull($export);
-        $this->assertSame(['integrationKey', $reader['id'], 'listPeople', $this->address], [$export->actor_type, $export->actor_integration_key_id, $export->operation_id, $export->connection_address]);
-        $facts = [];
-        foreach ((array) json_decode((string) $export->changes, true) as $change) {
-            $this->assertIsArray($change);
-            $facts[(string) $change['field']] = $change['after'] ?? null;
-        }
-        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->address], ApiTestCase::withoutTags($facts));
-    }
-
     public function test_a_frontends_key_alone_reaches_only_what_the_public_can(): void
     {
         $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
@@ -275,7 +250,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 2);
         $this->app->instance(SettingsReader::class, $settings);
         $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
-        $made = $this->makeKey($admin['headers'], ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($admin['headers'], ['members.person.view', 'members.personPhoto.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $path = '/api/v1/people/'.$admin['personId'];
 
         $this->callFrom('198.51.100.61', $made['key'], $path)->assertStatus(200);

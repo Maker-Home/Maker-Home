@@ -34,7 +34,7 @@ final class ChangeActivityTest extends MembershipsTestCase
     use ReadsUnderMirrors;
 
     /** What an admin who reads the changes holds. */
-    private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::SystemAuditEntryView];
+    private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit, Permission::SystemAuditEntryView];
 
     public function test_the_making_and_a_change_name_their_fields_and_who_made_them_and_never_a_value(): void
     {
@@ -78,11 +78,9 @@ final class ChangeActivityTest extends MembershipsTestCase
         [, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
         $lines = count((array) $this->changes($person, $as)->json('items'));
-        $reads = DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
 
-        $this->assertGreaterThan($reads, DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count(), 'The reading is on the trail.');
         $this->assertCount($lines, (array) $this->changes($person, $as)->json('items'));
     }
 
@@ -118,7 +116,7 @@ final class ChangeActivityTest extends MembershipsTestCase
     public function test_a_keys_change_names_the_key(): void
     {
         [, $as] = $this->signedIn(self::AUDITOR);
-        $key = $this->key([Permission::MembersPersonEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = $this->key([Permission::MembersPersonEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->person();
         $this->travel(1)->minutes();
 

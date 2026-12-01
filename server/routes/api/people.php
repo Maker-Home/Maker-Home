@@ -89,7 +89,7 @@ Route::post('/people/identify', [IdentifyPerson::class, '__invoke'])->middleware
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::CredentialNotAccepted),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
-Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware([...$member(CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Student])), AlsoAsks::using('members.dateOfBirth.view')]);
+Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware([...$member(CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Student]))]);
 Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
     ...$member(CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own])), AlsoAsks::using('members.dateOfBirth.edit', 'members.person.mine.edit', 'members.legalName.edit'),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked, RefusalCode::OwnRecord, RefusalCode::DateOfBirthOnRecord, RefusalCode::Unavailable),

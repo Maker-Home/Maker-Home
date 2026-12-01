@@ -42,7 +42,7 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_a_key_suspends_once_and_the_suspension_names_the_key_and_no_person(): void
     {
-        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->withSignIn();
 
         $this->suspend($person, $made)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $person->public_id);
@@ -57,9 +57,9 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_a_key_reinstates_and_the_lifted_suspension_names_the_key(): void
     {
-        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->withSignIn();
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->suspend($person, $as)->assertStatus(200);
 
         $this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(200);
@@ -75,11 +75,11 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_the_key_that_suspended_is_given_only_to_a_reader_who_may_see_integration_keys(): void
     {
-        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->withSignIn();
         $this->suspend($person, $made)->assertStatus(200);
-        [, $seeing] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seeing] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $seeing)->assertStatus(200)
             ->assertJsonPath('suspension.suspendedBy', null)->assertJsonPath('suspension.suspendedByIntegrationKey.id', $made->key->public_id);
@@ -89,7 +89,7 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_written(): void
     {
-        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->withSignIn();
 
         $this->suspend($person, $made)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -100,7 +100,7 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        $permissions = [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $permissions = [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
         [$admin, $as] = $this->signedIn($permissions);
         [$owner, $token] = $this->withPersonalToken($permissions);
         [$beside, $besideHeaders] = $this->besideFrontendKey($permissions);
@@ -122,8 +122,8 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_while_the_columns_are_pending_a_key_is_refused_and_a_persons_suspension_is_taken(): void
     {
-        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->withSignIn();
         $other = $this->people->withSignIn();
 
@@ -144,7 +144,7 @@ final class KeySuspensionTest extends KeyActsTestCase
 
     public function test_the_check_holds_a_suspension_to_one_suspender(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->withSignIn();
         $this->suspend($person, $as)->assertStatus(200);
         $suspension = $this->stored(Suspension::class)->where('person_id', $person->id)->sole();

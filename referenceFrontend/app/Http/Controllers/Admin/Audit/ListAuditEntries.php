@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/audit`: the audit trail (docs/design.md AUD-7, AUD-2, ADM-1, listAuditEntries), the newest
+ * `GET /admin/audit`: the audit trail (docs/design.md AUD-7, ADM-1, listAuditEntries), the newest
  * first, drawn from what the list declares ({@see AuditList}): its address is read by the list's reader,
  * and the API is asked with that, each day as the moment it begins in the organization's time zone, paged
  * by its cursor. Over the entries stands the list's bar ({@see ListBars}): Views, with the built-in views

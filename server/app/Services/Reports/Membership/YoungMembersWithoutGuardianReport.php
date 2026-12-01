@@ -114,7 +114,7 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     {
         return [
             new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
-            new ReportColumn('ageKnownBy', 'Age known by', ReportColumnType::Text, VisibilityClass::Age),
+            new ReportColumn('ageKnownBy', 'Age known by', ReportColumnType::Text, VisibilityClass::Private),
             new ReportColumn('since', 'Since', ReportColumnType::Date, VisibilityClass::Account),
         ];
     }
@@ -172,7 +172,7 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     #[\Override]
     public function rowClass(): VisibilityClass
     {
-        return VisibilityClass::Age;
+        return VisibilityClass::Private;
     }
 
     /**

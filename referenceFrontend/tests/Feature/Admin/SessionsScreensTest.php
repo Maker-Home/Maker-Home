@@ -184,7 +184,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_a_reset_made_from_a_persons_page_through_a_reauthentication_leads_back_to_that_page(): void
     {
-        $this->signInHolding(['members.secondFactor.reset', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('sam');
         $page = '/admin/people/'.$personId;
 

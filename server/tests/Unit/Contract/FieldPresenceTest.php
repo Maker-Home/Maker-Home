@@ -63,7 +63,7 @@ final class FieldPresenceTest extends TestCase
         $this->assertSame(['id', 'etag', 'name'], $schemas['sketchOwner']['required'], 'A field of a person\'s record is required only where it is always there.');
 
         $written = 0;
-        foreach ([[[]], [[$drawer, VisibilityClass::Age]], [[$drawer, VisibilityClass::Profile], [$reviewer, VisibilityClass::Age], [$helper, VisibilityClass::Age]]] as $seen) {
+        foreach ([[[]], [[$drawer, VisibilityClass::Private]], [[$drawer, VisibilityClass::Profile], [$reviewer, VisibilityClass::Private], [$helper, VisibilityClass::Private]]] as $seen) {
             $permissions = new ScriptedPermissionAnswer;
             foreach ($seen as $row) {
                 if ($row !== []) {
@@ -85,7 +85,7 @@ final class FieldPresenceTest extends TestCase
 
         $this->assertSame(2, $written, 'A credit whose drawer the caller sees nothing of is not given; the others are.');
         $onlyDrawer = new ScriptedPermissionAnswer;
-        $onlyDrawer->see($caller->personId ?? $drawer, $drawer, VisibilityClass::Age);
+        $onlyDrawer->see($caller->personId ?? $drawer, $drawer, VisibilityClass::Private);
         $fields = (new AnswerWriter($onlyDrawer))->fields($credit, $caller);
         $this->assertArrayNotHasKey('helper', $fields, 'A field that may be left out is, where its record is not given.');
         $this->assertNull($fields['reviewer'], 'A nullable field whose record is not given is written null.');

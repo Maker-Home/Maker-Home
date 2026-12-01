@@ -119,11 +119,11 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
 
     public function test_a_page_of_views_is_cut_after_the_views_left_out_so_no_gap_tells_they_are_there(): void
     {
-        $sample = new SampleReport('paged'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Age);
+        $sample = new SampleReport('paged'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Private);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $sample);
         $key = $sample->key();
-        [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MembersDateOfBirthView]);
-        [, $as] = $this->signedIn(self::READS_PEOPLE);
+        [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn(self::OPENS_PEOPLE);
         $cut = $this->made($owner, 'By colour first', ['colour' => 'red'], reportKey: $key);
         $whole = $this->made($owner, 'Every colour after', [], reportKey: $key);
         $lastCut = $this->made($owner, 'By colour last', ['colour' => 'blue'], reportKey: $key);
@@ -144,9 +144,9 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     public function test_a_shared_view_in_an_order_the_reader_may_not_use_is_not_listed_to_them_and_a_run_in_it_is_refused(): void
     {
         $sample = new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => []);
-        $sorted = new SortedSampleReport($sample, [new ReportSort('age', VisibilityClass::Age), new ReportSort('count')]);
+        $sorted = new SortedSampleReport($sample, [new ReportSort('age', VisibilityClass::Private), new ReportSort('count')]);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SortedSampleReport => $sorted);
-        [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MembersDateOfBirthView]);
+        [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MembersPersonView]);
         [, $as] = $this->signedIn(self::OPENS_PEOPLE);
         $byAge = $this->made($owner, 'By age', [], sort: 'age', reportKey: $sorted->key());
         $byCount = $this->made($owner, 'By count', [], sort: 'count', reportKey: $sorted->key());
@@ -156,7 +156,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $this->assertSame('count', $given[$byCount]['sort']);
         $this->assertSame('age', $this->given($owner)[$byAge]['sort']);
         $this->callOperation('POST', '/api/v1/reports/'.$sorted->key().'/runs', ['sort' => 'age'], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.dateOfBirth.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
     }
 
     public function test_a_shared_view_is_listed_only_to_one_who_could_open_its_list_by_every_permission_the_list_asks(): void

@@ -155,7 +155,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $log = $this->recordedLog();
         [$registration, $email] = $this->bought();
         [$old] = $this->passesOf($registration);
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->travel(5)->minutes();
 
         $ordered = $this->callOperationFromRead('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
@@ -185,7 +185,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     public function test_a_new_pass_sent_again_replaces_nothing_more_and_a_repeat_of_the_call_orders_it_once(): void
     {
         [$registration] = $this->bought();
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $headers = [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value];
 
         $first = $this->callOperationFromRead('POST', $this->passesPath($registration), [], $headers)->assertStatus(202);
@@ -227,7 +227,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     public function test_each_new_pass_is_counted_against_the_mail_to_its_address(): void
     {
         [$registration] = $this->bought();
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         // Buying the seat counted one mail to the address typed, and each new pass counts one more.
         $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 2);
 
@@ -276,7 +276,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     {
         [$registration] = $this->bought();
         $before = (string) $this->rosterRowOf($registration)['passIssuedAt'];
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->travel(5)->minutes();
         $this->callOperationFromRead('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value])->assertStatus(202);
         $this->runJobs(SendNewClassPass::class, $registration->public_id);
@@ -314,7 +314,7 @@ final class ClassPassTest extends EventPurchasesTestCase
      */
     private function rosterRowOf(Registration $registration): array
     {
-        [, $as] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $event = $this->stored(Event::class)->whereKey($registration->event_id)->value('public_id');
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event.'/registrations', headers: $as)->assertStatus(200)->json('items') as $item) {
             if (is_array($item) && ($item['id'] ?? null) === $registration->public_id) {

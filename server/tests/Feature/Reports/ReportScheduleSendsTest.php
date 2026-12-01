@@ -94,7 +94,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         }
         $export = $this->stored(Export::class)->where('report_schedule', $schedule->public_id)->sole();
         $this->assertSame([ExportPath::Schedule, $maker->id, $day], [$export->path, $export->person_id, $export->schedule_day], 'The export names the schedule, its day and its maker.');
-        $entry = DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->sole();
+        $entry = DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'created')->sole();
         $this->assertSame([ActorType::System->value, $maker->public_id, ReportSchedules::CAUSE], [$entry->actor_type, $entry->for_person_id, $entry->cause]);
         $this->assertSame('0 * * * *', $this->event(SendReportSchedules::class)->expression, 'It runs hourly, so a send that failed is tried again.');
     }
@@ -237,10 +237,10 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     public function test_a_schedule_outlives_its_maker_once_they_lose_the_permission_its_filter_or_its_order_asks(): void
     {
         $plugin = $this->realNotifier();
-        $sorted = new SortedSampleReport(new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => []), [new ReportSort('age', VisibilityClass::Age)]);
+        $sorted = new SortedSampleReport(new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => []), [new ReportSort('age', VisibilityClass::Private)]);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SortedSampleReport => $sorted);
-        [$maker, $headers] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView]);
-        $this->give($maker, [Permission::MoneyPaymentMethodView, Permission::MembersDateOfBirthView]);
+        [$maker, $headers] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView]);
+        $this->give($maker, [Permission::MoneyPaymentMethodView, Permission::MembersPersonView]);
         $schedule = function (string $reportKey, array $view) use ($plugin, $headers): string {
             $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $reportKey, 'name' => 'View '.$this->ids->next()->value, ...$view], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
 
@@ -248,7 +248,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         };
         $byFilter = $schedule('peopleList', ['parameters' => ['savedMethod' => 'none']]);
         $byOrder = $schedule($sorted->key(), ['sort' => 'age']);
-        $plain = $schedule('peopleList', ['parameters' => ['standing' => 'good']]);
+        $plain = $schedule($sorted->key(), []);
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
         $outlived = fn (): array => array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules?limit=100', null, $manager)->assertStatus(200)->json('items'), 'outlivedMaker', 'id');
         $this->assertSame([false, false, false], [$outlived()[$byFilter], $outlived()[$byOrder], $outlived()[$plain]]);

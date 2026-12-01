@@ -172,8 +172,8 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $other = $this->people->withSignIn();
         $this->taughtLine($other, 3000);
         $as = $this->asInstructor($teacher);
-        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
-        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
+        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $year = $this->yearOf($event);
 
         foreach (['/instructorPay', '/taughtEvents'] as $read) {

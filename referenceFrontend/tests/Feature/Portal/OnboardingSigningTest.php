@@ -37,7 +37,7 @@ final class OnboardingSigningTest extends PortalTestCase
     private const string PERSON = '/api/v1/people/'.self::NEW_MEMBER;
 
     /** What a person who onboards holds. */
-    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.agreementSignature.view', 'members.agreementSignature.edit', 'members.paperSignature.create', 'members.signatureRequest.create', 'members.signatureRequest.view', 'members.identityCheck.view',
+    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.agreementSignature.view', 'members.agreementSignature.edit', 'members.paperSignature.create', 'members.signatureRequest.create', 'members.signatureRequest.view', 'members.identityCheck.view',
         'members.identityCheck.create', 'members.privatePhoto.edit', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create'];
 
     /** The secret the server gives with a code made. */
@@ -214,8 +214,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('data-testid="stepAgreementRefusal">', $steps);
         $this->assertStringContainsString($words, $steps);
-        $this->assertStringContainsString('data-testid="stepAgreementAgeAdult"', $steps, 'The answers are offered after the refusal.');
-        $this->assertStringContainsString('data-testid="stepAgreementAgeUnder18"', $steps);
+        $this->assertStringContainsString('data-testid="stepAgreementDateOfBirth"', $steps, 'The date of birth is asked after the refusal.');
         $this->assertSame([], session(OnboardingSignatureRequests::SESSION) ?? [], 'No code is kept.');
     }
 
@@ -260,7 +259,7 @@ final class OnboardingSigningTest extends PortalTestCase
 
     public function test_show_code_to_sign_and_more_are_drawn_disabled_without_the_permission(): void
     {
-        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.agreementSignature.view', 'members.identityCheck.view', 'members.identityCheck.create', 'certifications.certificationHolding.view']);
+        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.agreementSignature.view', 'members.identityCheck.view', 'members.identityCheck.create', 'certifications.certificationHolding.view']);
 
         $page = $this->get(self::PAGE)->assertOk();
 

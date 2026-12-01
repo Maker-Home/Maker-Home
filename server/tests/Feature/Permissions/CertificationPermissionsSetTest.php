@@ -486,7 +486,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function steward(Area $area): array
     {
-        [$steward, $headers] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$steward, $headers] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), self::everyPermissionOf([PermissionArea::Certifications])));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)));
 

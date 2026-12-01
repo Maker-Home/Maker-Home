@@ -50,7 +50,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class RecoveryFollowThroughTest extends RecoveryTestCase
 {
     /** What an admin who follows cases through holds. */
-    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
+    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
 
     /** How many statements have run since the counter was set up. */
     private int $statements = 0;
@@ -234,7 +234,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->freezeTime();
         $case = $this->donationCase(1500);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/hold';
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::SystemIntegrationKeyView]);
         $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
 

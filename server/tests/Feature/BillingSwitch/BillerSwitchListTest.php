@@ -116,7 +116,7 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $today = $this->billingToday();
         $membership = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         [, $unnamed] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
-        [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->assertNotContains($membership->public_id, array_keys($this->listed('', $unnamed)));
         $this->switchTo($membership, MembershipBiller::Here, $unnamed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

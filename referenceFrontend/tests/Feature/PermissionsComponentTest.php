@@ -46,7 +46,7 @@ final class PermissionsComponentTest extends TestCase
         $html = $this->draw();
 
         $this->assertSeeInOrderIn($html, ['data-testid="p-people-view"', 'data-testid="p-people-create"', 'data-testid="p-people-edit"', 'data-testid="p-people-delete"', 'class="mh-perms__ticks"',
-            '>See private photo</label>', '>Suspend</label>', '>Merge</label>', '>Course fields</label>', 'data-mh-perms-body']);
+            '>Set private photo</label>', '>Suspend</label>', '>Merge</label>', '>Course fields</label>', 'data-mh-perms-body']);
         $this->assertStringNotContainsString('Suspend: Stops', $html, 'No sentence is written out under the ticks.');
         $this->assertStringContainsString('<button type="button" class="form-help mh-perms__info-mark" aria-label="About Suspend" aria-describedby="p-people-tick-suspend-about" aria-expanded="false" data-mh-perms-info-mark data-testid="p-people-tick-suspend-aboutMark">i</button>', $html);
         $this->assertStringContainsString('<span class="mh-perms__hint" role="tooltip" id="p-people-tick-suspend-about" data-testid="p-people-tick-suspend-about">Stops a person&#039;s access at once, and gives it back.</span>', $html, 'The sentence is the mark\'s hint and its accessible description.');
@@ -70,7 +70,7 @@ final class PermissionsComponentTest extends TestCase
 
         $this->assertSame(Given::All, $this->grid()->givenOfRow($people, $cells));
         $this->assertSame(Given::Some, $this->grid()->givenOfRow($people, ['members.person.view']));
-        $this->assertSame(Given::None, $this->grid()->givenOfRow($people, ['members.person.merge', 'members.privatePhoto.view']));
+        $this->assertSame(Given::None, $this->grid()->givenOfRow($people, ['members.person.merge']));
         $this->assertStringContainsString('data-mh-perms-row-tick data-mh-perms-state="all" aria-label="View, Create, Edit and Delete of People" checked disabled', $this->draw(['given' => $cells]));
     }
 
@@ -252,7 +252,7 @@ final class PermissionsComponentTest extends TestCase
         $catalogue['permissions']['members.broken.view'] = ['area' => 'members'];
         $grid = PermissionGrid::read($catalogue['permissions'], $catalogue['permissionRows'], $catalogue['relationships'], $catalogue['tags'], $catalogue['areas'], $this->log);
 
-        $this->assertSame(['seePrivatePhoto', 'suspend', 'merge', 'courseFields', 'identify'], array_map(static fn (GridBox $tick): string => $tick->name, $grid->cards()[0]->rows[0]->ticks));
+        $this->assertSame(['setPrivatePhoto', 'suspend', 'merge', 'courseFields', 'identify'], array_map(static fn (GridBox $tick): string => $tick->name, $grid->cards()[0]->rows[0]->ticks));
         $this->assertSame(13, $grid->cards()[0]->total());
         $this->assertNull($grid->permission('members.broken.view'));
         $this->assertCount(4, $this->log->messages('warning'));
@@ -373,7 +373,7 @@ final class PermissionsComponentTest extends TestCase
             'members.person.edit' => $on('Edit people', 'people', 'edit'),
             'members.person.identify' => $on('Identify a person by a scan', 'people', 'identify', true, ['verb' => 'identify']),
             'members.guardian.delete' => $on('Remove a guardian', 'people', 'delete'),
-            'members.privatePhoto.view' => $on('See a private photo', 'people', 'seePrivatePhoto', true),
+            'members.privatePhoto.edit' => $on('Set a private photo', 'people', 'setPrivatePhoto', true),
             'members.person.suspend' => $on('Suspend a person', 'people', 'suspend', true),
             'members.person.reinstate' => $on('Reinstate a person', 'people', 'suspend', true),
             'members.person.merge' => $on('Merge two people', 'people', 'merge', true),
@@ -399,7 +399,7 @@ final class PermissionsComponentTest extends TestCase
             'permissions' => $permissions,
             'permissionRows' => [
                 ['name' => 'people', 'title' => 'People', 'area' => 'members', 'group' => 'people', 'cells' => ['delete' => 'Removes a guardian from a person.'], 'ticks' => [
-                    ['name' => 'seePrivatePhoto', 'label' => 'See private photo', 'permissions' => ['members.privatePhoto.view']],
+                    ['name' => 'setPrivatePhoto', 'label' => 'Set private photo', 'permissions' => ['members.privatePhoto.edit']],
                     ['name' => 'suspend', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Stops a person\'s access at once, and gives it back.'],
                     ['name' => 'merge', 'label' => 'Merge', 'permissions' => ['members.person.merge']],
                     ['name' => 'courseFields', 'label' => 'Course fields', 'permissions' => ['members.courseField.edit']],

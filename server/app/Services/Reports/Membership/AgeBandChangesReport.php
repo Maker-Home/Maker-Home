@@ -128,9 +128,9 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
     {
         return [
             new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
-            new ReportColumn('birthday', 'Birthday', ReportColumnType::Date, VisibilityClass::Age),
-            new ReportColumn('turns', 'Turns', ReportColumnType::Integer, VisibilityClass::Age),
-            new ReportColumn('band', 'Band', ReportColumnType::Text, VisibilityClass::Age),
+            new ReportColumn('birthday', 'Birthday', ReportColumnType::Date, VisibilityClass::Private),
+            new ReportColumn('turns', 'Turns', ReportColumnType::Integer, VisibilityClass::Private),
+            new ReportColumn('band', 'Band', ReportColumnType::Text, VisibilityClass::Private),
         ];
     }
 
@@ -187,7 +187,7 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
     #[\Override]
     public function rowClass(): VisibilityClass
     {
-        return VisibilityClass::Age;
+        return VisibilityClass::Private;
     }
 
     /**

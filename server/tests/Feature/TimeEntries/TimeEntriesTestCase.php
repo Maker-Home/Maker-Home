@@ -157,7 +157,7 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      */
     protected function treasurer(): array
     {
-        return $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::EventsTimeEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::EventsTimeEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**

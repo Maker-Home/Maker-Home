@@ -142,7 +142,7 @@ final class ListReportsTest extends ReportsTestCase
     public function test_the_audit_trail_report_gives_the_lists_entries_with_each_fields_name_and_no_sensitive_value(): void
     {
         $person = $this->people->person(name: 'Audited Person '.$this->ids->next()->value);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemAuditEntryView, Permission::MembersPersonView, Permission::MembersDateOfBirthView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemAuditEntryView, Permission::MembersPersonView]);
         $filters = ['recordType' => 'person', 'recordId' => $person->public_id];
 
         $response = $this->runReport('auditTrail', $filters, $admin);

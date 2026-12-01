@@ -34,7 +34,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         ['missed' => $missed, 'attended' => $attended] = $this->missedAndAttended($person);
         $path = '/api/v1/eventRegistrations/'.$missed->public_id;
         [, $own] = $this->signedIn(person: $person);
-        [, $blocks] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $blocks] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $other = $this->onTheAccountOf($person);
 
         $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShowExcuse', null);
@@ -44,7 +44,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows', headers: $blocks)->assertStatus(200)->assertJsonPath('items.0.noShow.step', 1);
         $this->callOperation('GET', $path, headers: $other)->assertStatus(200)
             ->assertJsonPath('noShow', ['acknowledgedAt' => null, 'excusedAt' => null])->assertJsonMissingPath('noShowExcuse');
-        [$admin, $deciding] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
+        [$admin, $deciding] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
         $read = $this->callOperationFromRead('POST', $path.'/excuseNoShow', ['reason' => 'Was in hospital that day.'], $deciding)->assertStatus(200);
 
         $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name], 'excusedByIntegrationKey' => null])->assertJsonPath('noShow.counts', false);
@@ -93,7 +93,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->approved($person, $missed, CarbonImmutable::now()->subMinute(), $ends);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', $ends->utc()->format('Y-m-d\TH:i:s\Z'));
-        [, $admin] = $this->signedIn([Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $row = $this->callOperation('GET', '/api/v1/people?search='.rawurlencode($person->display_name), headers: $admin)->assertStatus(200)->json('items.0');
         $this->assertIsArray($row);
         $this->assertSame($person->public_id, $row['id']);

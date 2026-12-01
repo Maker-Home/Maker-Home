@@ -250,7 +250,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_a_recurring_item_included_with_a_role_or_a_certification_says_which(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.view', 'members.person.view', 'members.personPhoto.view']);
         $id = A::id('holding');
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member',
             ['includedWith' => S::includedWith('role', 'steward', 'Shop steward'), 'yours' => ['mayEnd' => true, 'renewal' => null]]));
@@ -270,7 +270,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_a_persons_card_says_under_each_item_what_it_is_included_with(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.recurringItem.view']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.recurringItem.view']);
         $personId = A::id('member');
         $noPhoto = A::refusal('notFound', 'There is no such photo.');
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);

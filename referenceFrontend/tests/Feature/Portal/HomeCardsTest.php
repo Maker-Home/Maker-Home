@@ -68,7 +68,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_on_a_phone_the_membership_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
             'emailConfirmed' => false,
             'guardianOf' => [A::personSummary('child', 'Sample Child')],
@@ -212,7 +212,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_with_a_role_and_no_second_factor_is_led_to_set_one_up(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
 
         $response = $this->get('/portal');
@@ -223,7 +223,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="setUpSecondFactor"', false);
@@ -363,7 +363,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_refused_record_reads_nothing_else_of_the_person(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
 
         $this->get('/portal')->assertStatus(200)->assertSee('The member system is busy. Try again soon.');

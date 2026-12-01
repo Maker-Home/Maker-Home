@@ -238,7 +238,7 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="The roles, which scrolls sideways on a narrow screen">\s*<table class="table table-vcenter mh-table card-table mh-table--scroll"#', $html);
         $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'?from=%2Fadmin%2Froles">Employee</a></th>', $html, 'A role leads to its page with the list\'s address, so the page steps through the list.');
-        $this->assertStringContainsString('<td data-testid="roleCount-members" data-label="Members">2 of 66</td>', $html);
+        $this->assertStringContainsString('<td data-testid="roleCount-members" data-label="Members">2 of 64</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
         $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions"\s+id="tabStrip" data-mh-part\s*>\s*<a href="http://localhost/admin/roles"[^>]*\saria-current="page"\s*>Roles</a>#', $html);
         foreach (['/admin/roles/holdings' => 'Who has which role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ageBands' => 'Age groups'] as $address => $tab) {

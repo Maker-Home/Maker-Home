@@ -177,7 +177,7 @@ final readonly class PersonViews
 
         $visible = $this->permissions->visibleClasses($caller, $person->publicId());
         // Whether the person is the caller's student is asked only where it could give a field the caller does not see anyway.
-        $asStudent = ! (in_array(VisibilityClass::Profile, $visible, true) && in_array(VisibilityClass::PrivatePhoto, $visible, true));
+        $asStudent = ! (in_array(VisibilityClass::Profile, $visible, true) && in_array(VisibilityClass::Private, $visible, true));
         $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'photoKeptAt', 'privatePhoto'] : [];
         // Asked only of a caller who does not see the legal name anyway, so a read stamps no role as used for it.
         if (! in_array(VisibilityClass::Profile, $visible, true)
@@ -185,14 +185,14 @@ final readonly class PersonViews
             $beyond[] = 'legalName';
         }
         // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a course, since working out what to show is no use.
-        if (! in_array(VisibilityClass::PrivatePhoto, $visible, true) && ! in_array('privatePhoto', $beyond, true)
+        if (! in_array(VisibilityClass::Private, $visible, true) && ! in_array('privatePhoto', $beyond, true)
             && $this->reach->forRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
             $beyond[] = 'privatePhoto';
         }
         // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
-        $unseen = array_filter([VisibilityClass::Age, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));
+        $unseen = array_filter([VisibilityClass::Private, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));
         $listed = $unseen !== [] ? $this->courseFields->courseFields($caller, $person) : CourseFieldReach::none();
-        if ($listed->gives(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Age, $visible, true)) {
+        if ($listed->gives(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Private, $visible, true)) {
             $beyond[] = 'dateOfBirth';
         }
         if ($listed->gives(InstructorEditableField::EmergencyContact) && ! in_array(VisibilityClass::Profile, $visible, true)) {

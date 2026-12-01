@@ -11,15 +11,13 @@ use App\Enums\People\ProfileFieldVisibility;
 use App\Services\People\ProfileFields;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\People\ProfileFieldValueToSet;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Reading the fields a course lists (docs/design.md EVT-1, MEM-13, API-25): a guide who may set a field
  * for a student reads that field's present value and no other field of its class: the date of birth
  * without the age saved or whether they are under 18, an organization's field and none of the others beside it, and
  * nothing of the contact details. A field the course does not list is not given, a person who is not their
- * student is not found, and an admin's read is as before. The reading of a listed field is recorded naming
- * the course it was reached through.
+ * student is not found, and an admin's read is as before.
  */
 final class CourseFieldReadTest extends CourseFieldsTestCase
 {
@@ -51,71 +49,43 @@ final class CourseFieldReadTest extends CourseFieldsTestCase
         $this->assertArrayNotHasKey('dateOfBirth', $read, 'The course does not list it.');
         $this->readPerson($stranger, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersDateOfBirthView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $whole = (array) $this->readPerson($student, $admin)->assertStatus(200)->json();
         foreach (['dateOfBirth', 'under18', 'phone', 'email', 'emergencyContact', 'postalAddress', 'profileFields'] as $field) {
             $this->assertArrayHasKey($field, $whole, "An admin is given {$field}.");
         }
     }
 
-    public function test_a_reading_of_a_listed_date_of_birth_names_the_course(): void
+    public function test_a_listed_date_of_birth_is_given(): void
     {
-        $this->assertReadingNamesTheCourse(InstructorEditableField::DateOfBirth);
+        $this->assertListedFieldIsGiven(InstructorEditableField::DateOfBirth);
     }
 
-    public function test_a_reading_of_a_listed_emergency_contact_names_the_course(): void
+    public function test_a_listed_emergency_contact_is_given(): void
     {
-        $this->assertReadingNamesTheCourse(InstructorEditableField::EmergencyContact);
+        $this->assertListedFieldIsGiven(InstructorEditableField::EmergencyContact);
     }
 
-    public function test_a_guide_reading_a_student_whose_course_lists_the_private_photo_notes_the_course_once_and_nothing_more(): void
+    public function test_a_guide_reading_a_student_whose_course_lists_the_private_photo_is_given_it(): void
     {
-        [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth)]);
-        $before = count($this->readingsOf($student->public_id));
+        [, , $guide, $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth)]);
 
         $read = (array) $this->readPerson($student, $this->live($guide))->assertStatus(200)->json();
 
         $this->assertArrayHasKey('privatePhoto', $read, 'The private photo\'s record is given.');
-        $this->assertSame([$course->public_id], array_slice($this->readingsOf($student->public_id), $before), 'The reading is recorded once, naming the course alone.');
     }
 
     /**
-     * A guide reads a student whose course lists the field: it is given, and the reading is recorded once,
-     * naming the course.
+     * A guide reads a student whose course lists the field: it is given.
      *
      * @param  InstructorEditableField  $field  The field the course lists.
      */
-    private function assertReadingNamesTheCourse(InstructorEditableField $field): void
+    private function assertListedFieldIsGiven(InstructorEditableField $field): void
     {
-        [$course, , $guide, $student] = $this->guided([self::item($field)]);
-        $before = count($this->readingsOf($student->public_id));
+        [, , $guide, $student] = $this->guided([self::item($field)]);
 
         $read = (array) $this->readPerson($student, $this->live($guide))->assertStatus(200)->json();
 
         $this->assertArrayHasKey($field->value, $read, 'The listed field is given.');
-        $this->assertSame([$course->public_id], array_slice($this->readingsOf($student->public_id), $before), "The reading of {$field->value} is recorded once, naming the course.");
-    }
-
-    /**
-     * The course each recorded reading of a person names as the one it was reached through, in the
-     * entries' order; null for a reading that names none.
-     *
-     * @param  string  $personPublicId  The person's public id.
-     * @return list<?string>
-     */
-    private function readingsOf(string $personPublicId): array
-    {
-        $named = [];
-        foreach (DB::table('audit_entries')->where('record_public_id', $personPublicId)->where('type', 'sensitiveRead')->orderBy('sequence')->pluck('changes')->all() as $changes) {
-            $found = null;
-            foreach ((array) json_decode((string) $changes, true) as $change) {
-                if (is_array($change) && ($change['field'] ?? null) === 'throughCourses') {
-                    $found = (string) $change['after'];
-                }
-            }
-            $named[] = $found;
-        }
-
-        return $named;
     }
 }

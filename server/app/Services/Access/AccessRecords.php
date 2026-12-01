@@ -23,7 +23,6 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
-use App\Services\Audit\AuditPath;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -34,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The reading of the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): a page of its
+ * The reading of the access record (docs/design.md ACC-13, SEC-8, PRM-5, R608): a page of its
  * entries, newest first, kept to what the caller's limits reach, and the answer for each, put together
  * in a fixed number of statements for the whole page. It reads and never writes an entry.
  *
@@ -50,9 +49,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * entry names is given only to a caller who may be given that record, and is otherwise null, as for none: the person to a caller who may see their name, the tool, the area and the hardware
  * each to a caller who may see it, the event a door was kept unlocked for to a caller who may read
  * that event, as its read decides (EVT-39), and who unlocked it by hand, a person to a caller who may see
- * their name and a key to a caller who may see integration keys (HW-16). Looking up who came in is
- * recorded (AUD-2): one sensitive read on each person a page names, who unlocked a place among them, but
- * for the caller themselves, in the request's transaction.
+ * their name and a key to a caller who may see integration keys (HW-16).
  */
 final readonly class AccessRecords
 {
@@ -60,7 +57,6 @@ final readonly class AccessRecords
      * @param  CursorPager  $pager  Pages the list.
      * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
      * @param  Areas  $areas  The areas inside those.
-     * @param  AuditPath  $audit  Records the reading.
      * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
      * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events, and integration keys.
      * @param  AccessUnlocks  $unlocks  The event each unlock entry names, to a caller who may read it.
@@ -70,7 +66,6 @@ final readonly class AccessRecords
         private CursorPager $pager,
         private LimitedReach $limits,
         private Areas $areas,
-        private AuditPath $audit,
         private AccessRegistrations $registrations,
         private PermissionAnswer $permissions,
         private AccessUnlocks $unlocks,
@@ -249,16 +244,13 @@ final readonly class AccessRecords
 
     /**
      * The answers for some entries, in their order. Each person, tool, area and piece of hardware an entry
-     * names is a reference, given with the entry to whoever its own permission gives it. Looking up who entered
-     * is itself a sensitive read (AUD-2, ACC-13): one is recorded on each person the entries name, and on the
-     * person a filter looked up whatever the page holds, but for the caller themselves.
+     * names is a reference, given with the entry to whoever its own permission gives it.
      *
      * @param  list<AccessRecord>  $records  The entries, saved.
      * @param  Caller  $caller  Who is asking.
-     * @param  ?Person  $lookedUp  The person a filter named; null where none was named.
      * @return list<AccessRecordAnswer>
      */
-    public function answers(array $records, Caller $caller, ?Person $lookedUp = null): array
+    public function answers(array $records, Caller $caller): array
     {
         $people = self::byKey(Person::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_person_id, $records)]);
         $tools = self::byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
@@ -268,17 +260,10 @@ final readonly class AccessRecords
         $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsEventRegistrationView) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
-        $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];
         $answers = [];
         foreach ($records as $record) {
             $person = self::named($record->person_id, $people);
-            if ($person !== null) {
-                $shown[$person->id] = $person;
-            }
             $unlocker = self::named($record->unlocked_by_person_id, $people);
-            if ($unlocker !== null) {
-                $shown[$unlocker->id] = $unlocker;
-            }
             $unlockingKey = $record->unlocked_by_integration_key_id === null ? null : $keys[$record->unlocked_by_integration_key_id] ?? null;
             $tool = $record->tool_id === null ? null : $tools[$record->tool_id] ?? null;
             $area = $record->area_id === null ? null : $areas[$record->area_id] ?? null;
@@ -303,11 +288,6 @@ final readonly class AccessRecords
                 $unlocker === null ? null : Reference::of($unlocker),
                 $unlockingKey === null ? null : Reference::of($unlockingKey),
             );
-        }
-        foreach ($shown as $person) {
-            if ($caller->personId?->value !== $person->public_id) {
-                $this->audit->recordSensitiveRead($person);
-            }
         }
 
         return $answers;

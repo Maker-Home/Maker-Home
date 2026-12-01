@@ -45,7 +45,7 @@ use Tests\Support\FakeActorContext;
 final class MoneySearchTest extends SearchedRecordsTestCase
 {
     /** What an admin who may list and read the ledger's records holds. */
-    private const array MONEY = [Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array MONEY = [Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_an_invoice_is_found_by_its_whole_id_alone_and_its_line_says_what_is_owed_now(): void
     {
@@ -124,7 +124,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
 
     public function test_a_caller_who_may_not_list_invoices_or_payments_finds_none_whatever_the_copy_holds(): void
     {
-        [$peopleAdminPerson, $peopleAdmin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [$peopleAdminPerson, $peopleAdmin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         [$memberPerson, $member] = $this->signedIn();
         [, $admin] = $this->signedIn(self::MONEY);
         $payer = $this->people->person();

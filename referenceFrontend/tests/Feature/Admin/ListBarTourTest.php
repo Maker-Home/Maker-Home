@@ -19,7 +19,7 @@ final class ListBarTourTest extends AdminTestCase
 
     /** Every permission that shows a field of the list. */
     private const array SEES_ALL = [
-        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
+        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
         PermissionKey::MembersPlanView, PermissionKey::MoneyPaymentMethodView,
     ];
 

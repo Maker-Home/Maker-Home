@@ -44,7 +44,7 @@ final class MessageActivityTest extends MembershipsTestCase
     use ReadsUnderMirrors;
 
     /** What an admin who reads the list and the person's messages holds. */
-    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView];
+    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MessagesMessageView];
 
     /** An address a message went to, which no line carries. */
     private const string ADDRESS = 'activity.reader@example.test';
@@ -104,7 +104,7 @@ final class MessageActivityTest extends MembershipsTestCase
 
     public function test_a_caller_without_the_permission_to_see_messages_is_given_no_line_and_the_type_is_not_offered(): void
     {
-        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $person = $this->people->person();
         $this->message($person, now()->subHour());
 

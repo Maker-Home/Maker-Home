@@ -7,7 +7,6 @@ namespace Tests\Feature\Certifications;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -56,18 +55,6 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
             ->assertJsonPath('lastGrant.grantedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('lastGrant.grantedBy', null);
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $keeper['headers'])->assertStatus(200)
             ->assertJsonPath('lastGrant.grantedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKey.id', $made->key->public_id);
-    }
-
-    public function test_a_keys_grant_whose_answer_names_its_person_by_a_reference_alone_is_no_read_of_personal_data(): void
-    {
-        $this->freezeTime();
-        $keeper = $this->keeper();
-        $id = $this->certification($keeper['headers']);
-        $made = KeysAlone::make($this->app, $this->people, self::GRANTING);
-
-        $this->grant(KeysAlone::headers($made), $this->people->person(), $id)->assertStatus(200);
-
-        $this->assertSame(0, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count(), 'A reference is no read of the person.');
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_grant_names_the_person(): void

@@ -35,7 +35,7 @@ final class PersonalTokenIsItsPersonTest extends SignInTestCase
         $keys = DB::table('integration_keys')->count();
         $calls = [
             ['POST', '/api/v1/people/'.$person->public_id.'/personalTokens', ['name' => 'Another script']],
-            ['POST', '/api/v1/integrationKeys', ['name' => 'A key', 'permissions' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']]],
+            ['POST', '/api/v1/integrationKeys', ['name' => 'A key', 'permissions' => ['members.person.view', 'members.personPhoto.view']]],
             ['POST', '/api/v1/integrationKeys/'.$this->unknownId().'/replace', null],
         ];
 

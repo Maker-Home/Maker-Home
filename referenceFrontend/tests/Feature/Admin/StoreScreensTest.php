@@ -798,7 +798,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_assigning_a_person_an_item_offers_each_recurring_price_and_says_where_no_unit_is_free(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([
@@ -819,7 +819,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_assigning_an_item_asks_the_reauthentication_and_sends_the_price_once_with_the_reason_where_it_is_free(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $form = '/admin/people/'.$personId.'/recurringItems/new';
         $action = '/admin/people/'.$personId.'/recurringItems';
@@ -859,7 +859,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_charged_item_assigned_sends_no_reason(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
 
@@ -870,7 +870,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_assignment_goes_back_to_the_form_in_the_apis_words(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $this->api->answer('POST', '/api/v1/recurringItems', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
@@ -881,7 +881,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_assign_draws_the_confirm_from_the_preview_and_confirm_sends_the_amount_it_showed(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $form = '/admin/people/'.$personId.'/recurringItems/new';
         $action = '/admin/people/'.$personId.'/recurringItems';
@@ -907,7 +907,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_assign_in_a_modal_draws_the_confirm_in_the_same_modal(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $form = '/admin/people/'.$personId.'/recurringItems/new';
 
@@ -918,7 +918,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_confirm_given_without_charge_says_so_and_with_no_unit_free_confirm_is_disabled(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $form = '/admin/people/'.$personId.'/recurringItems/new';
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
@@ -936,7 +936,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_an_assignment_refused_because_the_price_changed_draws_the_confirm_again_with_the_new_amount(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $form = '/admin/people/'.$personId.'/recurringItems/new';
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
@@ -954,7 +954,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_confirm_whose_outcome_is_not_known_is_sent_again_with_its_key_and_another_assignment_with_a_new_one(): void
     {
-        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
         $form = '/admin/people/'.$personId.'/recurringItems/new';
         $action = '/admin/people/'.$personId.'/recurringItems';
@@ -1335,7 +1335,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_an_item_assigned_from_a_persons_page_closes_into_their_recurring_card_redrawn(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.recurringItem.view', 'members.recurringItem.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.recurringItem.view', 'members.recurringItem.create']);
         $personId = A::id('member');
         $page = url('/admin/people/'.$personId);
         $noPhoto = A::refusal('notFound', 'There is no such photo.');

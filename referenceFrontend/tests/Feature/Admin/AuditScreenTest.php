@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The audit trail's screen (docs/design.md AUD-7, AUD-2, ADM-1) through the whole frontend, the API
+ * The audit trail's screen (docs/design.md AUD-7, ADM-1) through the whole frontend, the API
  * answering as the contract describes listAuditEntries: the list drawn from what it declares, under the
  * list's bar, with Entry type and When shown from the start and the other filters under Add filter, each
  * day sent as the moment it begins, a link that sets a filter drawing its pill, the built-in views, a
@@ -100,7 +100,7 @@ final class AuditScreenTest extends AdminScreenTestCase
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertLessThan(strpos($form, 'pill-from'), strpos($form, 'pill-type'));
-        foreach (['change' => 'Change', 'sensitiveRead' => 'Sensitive details viewed', 'signIn' => 'Sign-in', 'security' => 'Security alert'] as $value => $words) {
+        foreach (['change' => 'Change', 'signIn' => 'Sign-in', 'security' => 'Security alert'] as $value => $words) {
             $this->assertMatchesRegularExpression('#name="type" value="'.$value.'"\s*>\s*<span>'.$words.'</span>#', $form, 'The types in the words the entries read.');
         }
         $this->assertStringContainsString('<label class="form-label" for="bar-to">Before</label>', $form);
@@ -187,7 +187,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $views);
         $at = 0;
-        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Sensitive details viewed'] as $view) {
+        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn">Security alerts'] as $view) {
             $here = strpos($views, '<a class="dropdown-item" href="http://localhost/admin/audit'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
@@ -297,7 +297,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $entry = self::entry();
-        $entry['type'] = 'sensitiveRead';
+        $entry['type'] = 'security';
         $entry['actor'] = ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => A::id('actor'), 'cause' => 'queuedJob:deliverWebhook'];
         $entry['credential'] = ['type' => 'link', 'scopes' => ['payLink'], 'personalToken' => null];
         $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null];
@@ -307,7 +307,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $response = $this->get('/admin/audit')->assertOk();
 
-        $response->assertSee('>Sensitive details viewed</span>', false)->assertSee('The system')->assertSee('For <code>'.A::id('actor').'</code>', false);
+        $response->assertSee('>Security alert</span>', false)->assertSee('The system')->assertSee('For <code>'.A::id('actor').'</code>', false);
         $response->assertSee('By a background task')->assertDontSee('queuedJob');
         $response->assertSee('With an emailed link, limited to a link to pay what is overdue')->assertDontSee('payLink');
         $response->assertSee('Role given to a person')->assertDontSee('>roleGrant<', false);

@@ -30,7 +30,7 @@ final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
     use GuardedWrites;
 
     /** What a key that approves and sets the lines holds, as the treasurer does. */
-    private const array TREASURER = [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array TREASURER = [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_each_of_the_treasurers_writes_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {

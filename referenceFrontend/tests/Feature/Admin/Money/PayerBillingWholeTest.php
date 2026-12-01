@@ -27,7 +27,7 @@ use Tests\Support\ItemAnswers as I;
 final class PayerBillingWholeTest extends AdminScreenTestCase
 {
     /** An admin who reads a payer's money. */
-    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view',
+    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.membership.view', 'members.freeMonthGrant.view',
         'money.invoice.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.paymentMethod.view', 'members.recurringItem.view', 'money.recoveryCase.view'];
 
     /** The page's address. */

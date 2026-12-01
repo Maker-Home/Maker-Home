@@ -32,7 +32,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyRefundOrderTest extends PaymentReportsTestCase
 {
     /** What a key, or an admin, who refunds is given. */
-    private const array REFUNDS = [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array REFUNDS = [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_key_orders_and_confirms_a_refund_and_one_refund_goes_back_in_the_name_of_the_key(): void
     {
@@ -72,7 +72,7 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
     {
         $this->freezeTime();
         $paid = $this->paid([1800]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $waiting = $this->ordered($paid['payment'], 500);
         [$admin, $as] = $this->admin();
 

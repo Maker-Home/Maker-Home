@@ -175,11 +175,11 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertNull($toSign($payer, $this->signedIn(person: $adult)[1]), 'Another adult of the household.');
         // A role and a key are each given the permissions named,
         // and are given what those permissions give.
-        $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
+        $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]));
         $this->assertNull($toSign($adult, $registrations), 'A key that views registrations and not agreements.');
-        $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]));
+        $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]));
         $this->assertSame($both, $toSign($adult, $agreements), 'A key that views both.');
-        [, $role] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]);
+        [, $role] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]);
         $this->assertSame($both, $toSign($adult, $role), 'A role that views both.');
     }
 

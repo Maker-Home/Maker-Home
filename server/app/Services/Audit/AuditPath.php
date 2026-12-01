@@ -55,10 +55,9 @@ use Psr\Clock\ClockInterface;
  * referred record's public id, never as a row key ({@see AuditReference}). The entries are written at commit by {@see AuditChainWriter}, so a
  * rolled-back change leaves none.
  *
- * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded,
- * records a sensitive reading of a record (AUD-2), records an export (AUD-2, REP-7): personal data
- * sent out of the system, with what was sent and where, as the one record that it left, and records where
- * something of a record was sent and how it was answered, never what was sent ({@see recordSent()}).
+ * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded, and
+ * records where something of a record was sent and how it was answered, never what was sent
+ * ({@see recordSent()}).
  */
 final readonly class AuditPath
 {
@@ -69,19 +68,13 @@ final readonly class AuditPath
     public const string DATABASE_MIGRATION = 'databaseMigration';
 
     /**
-     * The type of record of a read of who is in the building (HW-10, SEC-67), which is no record of its
-     * own: the entry names it by this word, as its id too, and has no public id.
-     */
-    public const string BUILDING_ROSTER = 'buildingRoster';
-
-    /**
      * @param  ActorContext  $actors  Who is acting.
      * @param  ClockInterface  $clock  When.
      * @param  ConnectionResolverInterface  $connections  The database, for removing kept-apart values.
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
      * @param  DeleteGuards  $deleteGuards  What must hold before a record of a type is deleted.
      * @param  MigrationWindow  $migrations  Whether a database migration runs now, which alone records a rename.
-     * @param  RequestReach  $reach  How the request reached its records, which each change entry and each recorded reading names.
+     * @param  RequestReach  $reach  How the request reached its records, which each change entry names.
      */
     public function __construct(
         private ActorContext $actors,
@@ -510,39 +503,6 @@ final readonly class AuditPath
     }
 
     /**
-     * Record that a record was read where its reading is recorded (AUD-2), such as an admin opening
-     * another person's record: an entry of the type `sensitiveRead`, by whoever is acting, naming the
-     * record and no field or value, and, as ordinary facts beside it, what else the caller names, such as
-     * the includes given with it (R579), and how the request reached the record ({@see RequestReach}). It
-     * is written at commit like any other entry, so a read whose call is refused or fails records nothing.
-     *
-     * @param  Model  $model  The record read, which implements {@see AuditedRecord}.
-     * @param  array<string, string>  $facts  Other facts of the reading, by camelCase name; none by default.
-     *
-     * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
-     */
-    public function recordSensitiveRead(Model $model, array $facts = []): void
-    {
-        $record = $this->recordOf($model);
-        $connection = $this->connectionOf($model);
-        $actor = $this->requireContext($connection);
-        $publicId = $model->getAttribute('public_id');
-        if (! is_string($publicId) || $publicId === '') {
-            throw new AuditPathViolation($model::class.' was read without its public id, so its entry could not name the record.');
-        }
-        $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryType::SensitiveRead,
-            AuditAction::Read,
-            $actor,
-            $this->now(),
-            $record->auditRecordType(),
-            $publicId,
-            $this->tableOf($model),
-            self::facts([...$facts, ...$this->reach->factsFor($actor)]),
-        ));
-    }
-
-    /**
      * Record that a file attached to a record was set or replaced, on the record itself (AUD-1): an entry
      * of the type `change` and the action `updated`, by whoever is acting, naming the record, the field the
      * file stands for with the stored file's id before and after, and, as ordinary facts beside it, what
@@ -617,82 +577,6 @@ final readonly class AuditPath
             $record->auditRecordType(),
             $publicId,
             $this->tableOf($model),
-            $changes,
-        ));
-    }
-
-    /**
-     * Record that personal data left the system (AUD-2, REP-7): an entry of the type
-     * `sensitiveRead` and the action `exported`, by whoever is acting, naming the record it was sent
-     * through or about (a report's export, an integration key) and, as ordinary facts beside it,
-     * what was sent and where: how many people it held, the address it went to, and what else the caller
-     * names. Each fact is written as a field with no value before, which is how an entry carries a value.
-     * It is written at commit like any other entry, so an export whose transaction rolls back records
-     * nothing; an export is recorded in the transaction that records it as sent.
-     *
-     * @param  Model  $model  The record, which implements {@see AuditedRecord}.
-     * @param  int  $peopleCount  How many people's data it held.
-     * @param  string  $sentTo  The address it went to.
-     * @param  array<string, string|int|null>  $facts  Other facts of the export, by camelCase name.
-     *
-     * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
-     */
-    public function recordExport(Model $model, int $peopleCount, string $sentTo, array $facts = []): void
-    {
-        $record = $this->recordOf($model);
-        $connection = $this->connectionOf($model);
-        $actor = $this->requireContext($connection);
-        $publicId = $model->getAttribute('public_id');
-        if (! is_string($publicId) || $publicId === '') {
-            throw new AuditPathViolation($model::class.' was read without its public id, so its entry could not name the record.');
-        }
-        $changes = [];
-        foreach (['peopleCount' => $peopleCount, 'sentTo' => $sentTo, ...$facts] as $name => $value) {
-            $changes[] = new PendingChange($name, AuditClass::Ordinary, false, null, true, $value);
-        }
-        $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryType::SensitiveRead,
-            AuditAction::Exported,
-            $actor,
-            $this->now(),
-            $record->auditRecordType(),
-            $publicId,
-            $this->tableOf($model),
-            $changes,
-        ));
-    }
-
-    /**
-     * Record a read of who is in the building (SEC-67, AUD-1): an entry of the type `sensitiveRead` and the
-     * action `read`, by whoever is acting, through whatever credential they called with, on the record type
-     * {@see BUILDING_ROSTER}, holding as ordinary facts how many people were answered and, where the read
-     * was kept to one area at the top, that area's id. It names nobody on the roster. It is written at
-     * commit like any other entry, so a read whose call fails records nothing.
-     *
-     * @param  int  $peopleCount  How many people the answer held.
-     * @param  ?string  $areaId  The area at the top the read was kept to; null for the whole building.
-     *
-     * @throws AuditPathViolation Outside a transaction, or with nobody acting.
-     */
-    public function recordRosterRead(int $peopleCount, ?string $areaId): void
-    {
-        $connection = $this->connections->connection();
-        if (! $connection instanceof AuditedConnection) {
-            throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
-        }
-        $actor = $this->requireContext($connection);
-        $changes = [new PendingChange('peopleCount', AuditClass::Ordinary, false, null, true, $peopleCount)];
-        if ($areaId !== null) {
-            $changes[] = new PendingChange('areaId', AuditClass::Ordinary, false, null, true, $areaId);
-        }
-        $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryType::SensitiveRead,
-            AuditAction::Read,
-            $actor,
-            $this->now(),
-            self::BUILDING_ROSTER,
-            self::BUILDING_ROSTER,
-            'access_records',
             $changes,
         ));
     }

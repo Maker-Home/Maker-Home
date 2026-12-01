@@ -61,7 +61,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $page->getContent(), ShowCertification::FORM_PART);
         $this->assertStringContainsString('What it gives', $card);
         $this->assertStringContainsString('Opens: Laser cutter, Wood shop.', $card);
-        $this->assertStringContainsString('Permissions: Members 3 of 66, within its course.', $card);
+        $this->assertStringContainsString('Permissions: Members 3 of 64, within its course.', $card);
         $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
         $page->assertDontSee('editCertificationPermissions', false);
@@ -127,7 +127,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_the_guards_refusal_of_a_grant_is_drawn_on_the_grant_form_in_the_servers_words(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $words = 'You can\'t grant Orientation instructor: it carries permissions you don\'t hold by a role. A person who holds them by a role, or a system admin, can grant it.';
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, A::refusal('permissionNotHeld', $words));
@@ -141,7 +141,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_a_persons_permissions_page_and_a_permissions_holders_page_name_a_certification_beside_the_roles(): void
     {
-        $this->signInHolding(['system.role.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['system.role.view', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('eli');
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $certification = ['certificationId' => A::id('guide'), 'name' => 'Orientation instructor', 'within' => 'course', 'countsUntil' => $until, 'lastUsedAt' => null];

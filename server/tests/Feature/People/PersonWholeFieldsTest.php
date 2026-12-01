@@ -129,8 +129,8 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->fixture->inGoodStanding(holder: $person);
         $this->ledgerRows->invoice($person, [900]);
         $this->give($person, [Permission::EventsEventView]);
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView]);
-        [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView]);
+        [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
 
         $read = $this->read($person, $lookUp)->assertStatus(200);
         $this->assertSame(['profileFields', 'adminFields', 'household', 'memberships'], $this->wholeFieldsOf($read), 'A role that sees people and their memberships sees the household and the memberships.');
@@ -177,9 +177,9 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $person = $this->people->person();
         $this->values($person, ['profile' => 'Welding']);
         $this->ledgerRows->invoice($person, [1100]);
-        $reads = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $invoices = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyInvoiceView]);
-        $accounts = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        $reads = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $invoices = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyInvoiceView]);
+        $accounts = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
 
         $this->assertSame(['profileFields', 'adminFields'], $this->wholeFieldsOf($this->read($person, $reads)->assertStatus(200)));
         $this->assertNotContains('balance', $this->wholeFieldsOf($this->read($person, $invoices)->assertStatus(200)), 'The balance is of the class of a person\'s money, which the permission to see invoices does not show.');
@@ -190,8 +190,8 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     {
         $person = $this->people->person();
         $this->ledgerRows->invoice($person, [600]);
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [, $money] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $money] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
 
         $this->assertSame(0, $this->statementsOn(['invoice'], fn (): TestResponse => $this->read($person, $lookUp)->assertStatus(200)), 'Nothing of the ledger is read for a caller who may not see it.');
         $this->assertGreaterThan(0, $this->statementsOn(['invoice'], fn (): TestResponse => $this->read($person, $money)->assertStatus(200)->assertJsonPath('balance.owed.amount', 600)));
@@ -209,7 +209,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
 
             return true;
         }));
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->read($person, $lookUp)->assertStatus(200)->assertJsonPath('mayBeTexted', false);
 
         $book = $this->app->make(TextConsentBook::class);
@@ -222,7 +222,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
 
     public function test_a_row_of_the_list_of_people_carries_no_field_read_alone_and_reads_nothing_for_them(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
         $few = 'Few'.bin2hex(random_bytes(4));
         $many = 'Many'.bin2hex(random_bytes(4));
         foreach ([$few => 2, $many => 6] as $tag => $count) {
@@ -257,7 +257,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_the_three_reads_folded_into_the_record_are_gone(): void
     {
         $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
 
         foreach (['balance', 'profileFields', 'givenRoles'] as $tail) {
             $this->assertContains($this->call('GET', '/api/v1/people/'.$person->public_id.'/'.$tail, [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405], $tail);

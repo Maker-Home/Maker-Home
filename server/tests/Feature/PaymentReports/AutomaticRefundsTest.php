@@ -112,7 +112,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     {
         ['charge' => $charge] = $this->voidedWhileOut();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
-        [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
         $companyId = (string) $this->company->charges[$charge->public_id]->companyReference;
 

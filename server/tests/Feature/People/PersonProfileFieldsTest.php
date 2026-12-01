@@ -77,7 +77,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
     public function test_an_admin_reads_and_sets_the_values_only_admins_see(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]);
         $person = $this->people->person();
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
 
@@ -106,20 +106,6 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(403);
     }
 
-    public function test_a_roles_read_of_another_persons_values_is_one_sensitive_read_and_a_persons_read_of_their_own_is_none(): void
-    {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $person = $this->people->person();
-        $this->setValue($person, $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false), 'An admin note');
-        [, $own] = $this->signedIn(person: $person);
-        $reads = static fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readPerson')->count();
-
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('adminFields.0.value', 'An admin note');
-        $this->assertSame(1, $reads());
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200);
-        $this->assertSame(1, $reads(), 'A person reading their own values is no sensitive read.');
-    }
-
     public function test_a_personal_token_reads_and_sets_its_persons_own_values(): void
     {
         ['person' => $person, 'headers' => $as] = $this->callers->withPersonalToken();
@@ -132,7 +118,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
     public function test_the_read_of_a_persons_values_alone_is_gone_and_a_row_of_the_list_of_people_carries_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $person = $this->people->person(name: 'Rows'.bin2hex(random_bytes(4)));
         $this->setValue($person, $this->field(ProfileFieldVisibility::Profile), 'they');
 

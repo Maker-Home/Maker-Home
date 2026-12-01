@@ -128,29 +128,29 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     public bool $useGravatar;
 
     /** @var ?string The day of birth. */
-    #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.edit within that course).')]
+    #[Visibility(VisibilityClass::Private)] #[Format(StringFormat::Date)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.edit within that course).')]
     public ?string $dateOfBirth;
 
     /** @var ?StatedAge The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22). */
-    #[Visibility(VisibilityClass::Age)]
+    #[Visibility(VisibilityClass::Private)]
     public ?StatedAge $statedAge;
 
     /** @var ?bool Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read. */
-    #[Visibility(VisibilityClass::Age)] #[Derived]
+    #[Visibility(VisibilityClass::Private)] #[Derived]
     public ?bool $under18;
 
     /** @var ?string The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20). */
-    #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)]
+    #[Visibility(VisibilityClass::Private)] #[Format(StringFormat::Email)]
     public ?string $signInAddress;
 
     /** @var bool Whether the person has a second factor set up. */
-    #[Visibility(VisibilityClass::SignIn)] #[Derived]
+    #[Visibility(VisibilityClass::Private)] #[Derived]
     public bool $secondFactorSetUp;
 
-    // Of the private photo's own class, which the person sees of themselves and a caller who may see a private
-    // photo sees of anyone, so it is given to exactly those whom readPersonPrivatePhoto gives the picture.
+    // Of the class private, which the person sees of themselves and a caller who views people sees of anyone, as
+    // readPersonPrivatePhoto gives the picture; a caller who may set it is told it is on record, and not given the picture.
     /** @var ?PrivatePhoto The private photo on record: when it was taken and by whom; null where there is none. */
-    #[Visibility(VisibilityClass::PrivatePhoto)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it, and to a caller who may set it (members.privatePhoto.edit for the person).')]
+    #[Visibility(VisibilityClass::Private)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it, and to a caller who may set it (members.privatePhoto.edit for the person).')]
     public ?PrivatePhoto $privatePhoto;
 
     /** @var ?PublicId The household the person is in. */

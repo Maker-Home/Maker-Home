@@ -35,7 +35,7 @@ final class RefundOrderListTest extends PaymentReportsTestCase
         $first = $this->fresh($sent)->first_sent_at;
         $this->assertNotNull($first);
         $mine = [$lapsed, $waiting, $sent];
-        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
 
         $all = $this->ours($this->list('', $as)->assertHeader('Cache-Control', 'no-store'), $mine);
         $this->assertSame([$sent->public_id, $waiting->public_id, $lapsed->public_id], array_column($all, 'id'), 'The newest first.');
@@ -48,11 +48,11 @@ final class RefundOrderListTest extends PaymentReportsTestCase
         $this->assertSame([$sent->public_id, $lapsed->public_id], array_column($this->ours($this->list('?state=pending,lapsed', $as), $mine), 'id'));
 
         $this->travelTo($first->addSeconds(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS));
-        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $this->assertSame([], $this->ours($this->list('?stuck=true', $as), $mine), 'Not stuck at the age, to the second.');
 
         $this->travelTo($first->addSeconds(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1));
-        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $stuck = $this->ours($this->list('?stuck=true', $as), $mine);
         $this->assertSame([$sent->public_id], array_column($stuck, 'id'));
         $this->assertTrue($stuck[0]['stuck']);
@@ -64,7 +64,7 @@ final class RefundOrderListTest extends PaymentReportsTestCase
     {
         [, $member] = $this->signedIn();
         [, $noNames] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
-        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
 
         $this->list('', $member)->assertStatus(403)->assertJsonPath('error.permission', 'money.refundOrder.view');
         $this->list('', $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

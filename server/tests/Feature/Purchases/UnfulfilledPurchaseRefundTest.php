@@ -39,7 +39,7 @@ final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $this->assertSame(1800, $this->app->make(LedgerReader::class)->balance($buyer)->awaitingDecision->amount);
-        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $orders = $this->app->make(RefundOrders::class);
 
         $order = $orders->order($payment, new Money(1800, self::CURRENCY), null, 'The class could not be given.', ActedBy::person($admin));

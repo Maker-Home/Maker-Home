@@ -31,7 +31,7 @@ final class SecondFactorNamesTrailTest extends SecondFactorTestCase
 
         $this->assertInstanceOf(FactorSetUp::class, $setUp);
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $name));
-        $this->assertPersonFieldsKeptApart('passkey', $setUp->id->value, $person->public_id, ['name' => [$name, VisibilityClass::SignIn]]);
+        $this->assertPersonFieldsKeptApart('passkey', $setUp->id->value, $person->public_id, ['name' => [$name, VisibilityClass::Private]]);
     }
 
     public function test_an_authenticator_apps_name_is_kept_apart_read_by_the_sign_in_class_and_removable(): void
@@ -44,6 +44,6 @@ final class SecondFactorNamesTrailTest extends SecondFactorTestCase
 
         $this->assertNotInstanceOf(Refusal::class, $setUp);
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $name));
-        $this->assertPersonFieldsKeptApart('authenticator', $this->factors->authenticatorsOf($person)[0]->public_id, $person->public_id, ['name' => [$name, VisibilityClass::SignIn]]);
+        $this->assertPersonFieldsKeptApart('authenticator', $this->factors->authenticatorsOf($person)[0]->public_id, $person->public_id, ['name' => [$name, VisibilityClass::Private]]);
     }
 }

@@ -87,7 +87,7 @@ final class PersonFieldsTest extends TestCase
 
         $this->assertSame([VisibilityClass::Profile], $point->classesOf('value', ['forSignIn' => false]));
         $this->assertSame([VisibilityClass::Profile], $point->classesOf('value'));
-        $this->assertSame([VisibilityClass::Profile, VisibilityClass::SignIn], $point->classesOf('value', ['forSignIn' => true]));
+        $this->assertSame([VisibilityClass::Profile, VisibilityClass::Private], $point->classesOf('value', ['forSignIn' => true]));
         $this->assertSame(['forSignIn'], $point->stateFields());
     }
 
@@ -124,14 +124,14 @@ final class PersonFieldsTest extends TestCase
         $this->assertNotNull($authenticator);
 
         $this->assertSame([VisibilityClass::Admin], $suspension->classesOf('reason'));
-        $this->assertSame([VisibilityClass::SignIn], $session->classesOf('name'));
-        $this->assertSame([VisibilityClass::SignIn], $session->classesOf('device'));
+        $this->assertSame([VisibilityClass::Private], $session->classesOf('name'));
+        $this->assertSame([VisibilityClass::Private], $session->classesOf('device'));
         $this->assertSame([], $session->classesOf('madeFromAddress'));
         foreach (['brand', 'lastFour', 'expiryMonth', 'expiryYear'] as $hint) {
             $this->assertSame([VisibilityClass::Money], $method->classesOf($hint), $hint);
         }
-        $this->assertSame([VisibilityClass::SignIn], $passkey->classesOf('name'));
-        $this->assertSame([VisibilityClass::SignIn], $authenticator->classesOf('name'));
+        $this->assertSame([VisibilityClass::Private], $passkey->classesOf('name'));
+        $this->assertSame([VisibilityClass::Private], $authenticator->classesOf('name'));
         foreach ([$suspension, $session, $method, $passkey, $authenticator] as $declared) {
             $this->assertSame('personId', $declared->personField());
         }
@@ -187,15 +187,15 @@ final class PersonFieldsTest extends TestCase
         $this->assertNotNull($person);
         $this->assertNotNull($point);
 
-        $this->assertSame([VisibilityClass::Age], $person->classesOf('dateOfBirth'));
-        $this->assertSame([VisibilityClass::Age], $person->classesOf('statedAge'), 'The age stated is read as the date of birth is.');
+        $this->assertSame([VisibilityClass::Private], $person->classesOf('dateOfBirth'));
+        $this->assertSame([VisibilityClass::Private], $person->classesOf('statedAge'), 'The age stated is read as the date of birth is.');
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('displayName'), 'An earlier display name is read in the audit trail as the legal name is.');
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('legalName'));
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('postalLine1'));
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('emergencyContactPhone'));
         $this->assertSame([], $person->classesOf('mergedIntoPersonId'));
         $this->assertNull($person->personField());
-        $this->assertSame([VisibilityClass::Profile, VisibilityClass::SignIn], $point->classesOf('value', ['forSignIn' => true]));
+        $this->assertSame([VisibilityClass::Profile, VisibilityClass::Private], $point->classesOf('value', ['forSignIn' => true]));
         $this->assertSame('personId', $point->personField());
     }
 

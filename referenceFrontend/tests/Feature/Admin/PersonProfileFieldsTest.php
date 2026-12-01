@@ -38,7 +38,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
 
     public function test_the_form_draws_a_field_for_each_class_given_with_its_value_from_the_list_of_fields(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
@@ -51,7 +51,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
 
     public function test_a_save_sends_only_the_changed_values_last_an_emptied_one_as_none(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['profileFields' => []]));
 
@@ -66,7 +66,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
 
     public function test_a_refusal_stops_the_save_and_is_marked_on_its_field(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('malformed', 'Some of what you entered is not right.', ['values.0.value' => 'Write at most 1000 characters.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));

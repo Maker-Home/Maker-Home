@@ -22,7 +22,6 @@ final class AuditWords
     {
         return match ($type) {
             AuditEntryType::Change => 'Change',
-            AuditEntryType::SensitiveRead => 'Sensitive details viewed',
             AuditEntryType::SignIn => 'Sign-in',
             AuditEntryType::Security => 'Security alert',
             default => Words::of($type),

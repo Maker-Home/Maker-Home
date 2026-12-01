@@ -105,7 +105,7 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $course = $this->neededCourse();
         [$teacher, $as] = $this->teacherOf($course);
         $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        [, $asReader] = $this->signedIn([Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asReader] = $this->signedIn([Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->accept($id, ['startsAt' => $this->starts()[0]], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, ['startsAt' => $this->starts()[0]], $asReader)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

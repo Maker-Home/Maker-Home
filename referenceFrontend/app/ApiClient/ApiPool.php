@@ -269,7 +269,7 @@ final class ApiPool
     /**
      * Read a person's private photo, as the file.
      *
-     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.view.
+     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.person.view.
      *
      * @param  string  $personId  The person's id.
      * @return PendingCall<FileAnswer>

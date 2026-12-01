@@ -127,7 +127,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
             new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account),
             new ReportParameter('planId', 'Only the people with a membership on this plan now, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('suspended', 'Only the people who are suspended now, with true; only those who are not, with false.', $yesOrNo, filters: VisibilityClass::Account),
-            new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::SignIn),
+            new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::Private),
             new ReportParameter('savedMethod', 'Only the people whose saved payment method is so now.', array_map(static fn (SavedMethodFilter $filter): string => $filter->value, SavedMethodFilter::cases()), asks: Permission::MoneyPaymentMethodView),
             new ReportParameter('holdsCertificationsToEnter', 'Only the people who hold every certification required to enter now, with true; only those who do not, with false.', $yesOrNo, asks: Permission::CertificationsCertificationHoldingView),
             new ReportParameter(PersonCourseFilters::REGISTERED_FOR, 'Only the people registered for a class of this course, by its id.'),
@@ -160,7 +160,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         return [
             new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('legalName', 'Legal name', ReportColumnType::Text, VisibilityClass::Profile),
-            new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, VisibilityClass::Age),
+            new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, VisibilityClass::Private),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('onFileSince', 'On file since', ReportColumnType::Date, VisibilityClass::Admin),
         ];

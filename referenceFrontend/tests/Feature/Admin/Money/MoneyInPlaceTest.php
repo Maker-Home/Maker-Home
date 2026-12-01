@@ -42,7 +42,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     private const array TREASURER = [
         'money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.creditPayoutOrder.create', 'money.creditPayoutOrder.confirm', 'money.creditPayoutOrder.view', 'money.payment.releaseCredit', 'money.charge.settle', 'money.dispute.view', 'money.dispute.edit',
         'money.invoice.view', 'money.invoice.view', 'money.invoice.create', 'money.invoiceAdjustment.create', 'money.invoice.pay', 'money.checkout.create', 'money.payment.create', 'money.account.view',
-        'money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCodeClaim.delete',
+        'money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'members.person.view', 'members.personPhoto.view', 'money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCodeClaim.delete',
         'money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'money.taxTable.view', 'money.taxClass.edit', 'members.item.create', 'members.item.edit',
     ];
 
@@ -498,7 +498,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
     public function test_a_control_the_person_lacks_the_permission_for_is_drawn_disabled_inside_its_part(): void
     {
-        $this->signInHolding(['money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.invoice.view', 'money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.recoveryCase.view', 'money.taxTable.view']);
+        $this->signInHolding(['money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.invoice.view', 'money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'money.recoveryCase.view', 'money.taxTable.view']);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000)]));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase(['included' => ['messages' => A::list([]), 'notes' => A::list([])]]));

@@ -19,9 +19,8 @@ use Tests\Feature\Notifications\NotificationsTestCase;
  * What the board is told of the reports part (docs/design.md D127, NTF-5, NTF-7, SEC-59): a person's
  * download of personal data, and a schedule made that sends a report holding personal data to the
  * holders of a role, each told to every holder of the board's role but the person who did it, naming that
- * person and the report. Every other export, a key's pull and each send of a schedule among them, and a
- * schedule that sends nothing personal, tell the board nothing: it was told when the key and the
- * schedule were made, and a notice for each would bury the rest.
+ * person and the report. Every other export, each send of a schedule among them, and a schedule that sends
+ * nothing personal, tell the board nothing: it was told when the schedule was made, and a notice for each would bury the rest.
  */
 final class ReportBoardNoticesTest extends NotificationsTestCase
 {
@@ -31,7 +30,7 @@ final class ReportBoardNoticesTest extends NotificationsTestCase
         [$first, $second] = [$this->boardMember(), $this->boardMember()];
         $exporter = $this->people->person(name: 'Sample Exporter');
 
-        foreach ([ExportPath::KeyPull, ExportPath::Schedule, ExportPath::Shown, ExportPath::Download] as $path) {
+        foreach ([ExportPath::Schedule, ExportPath::Download] as $path) {
             $this->listen($this->hook(HookName::ReportExported, ['exportId' => $this->ids->next()->value, 'personId' => $exporter->public_id, 'path' => $path->value, 'rowCount' => 3, 'peopleCount' => 3, 'personalDownload' => false]));
         }
         $this->assertSame([[], []], [$this->boardMessages($first), $this->boardMessages($second)]);

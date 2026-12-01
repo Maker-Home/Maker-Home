@@ -30,7 +30,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** Everything an admin who works cases holds. */
-    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view'];
+    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'members.person.view', 'members.personPhoto.view', 'money.account.view'];
 
     /** The standings of an open case, as the board's Open view asks for them. */
     private const string OPEN = 'retrying,waitingOnMember,withAdmins';
@@ -210,7 +210,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_filters_and_views_are_drawn_disabled_for_a_person_not_shown_their_fields(): void
     {
-        $this->signInHolding(['money.recoveryCase.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['money.recoveryCase.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
 
         $html = (string) $this->get('/admin/recoveryCases')->assertOk()->getContent();

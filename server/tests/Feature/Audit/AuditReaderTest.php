@@ -233,7 +233,6 @@ final class AuditReaderTest extends TestCase
         $this->assertFalse($email->shown);
         $this->assertNull($email->after);
         $this->assertTrue($this->change($page->entries[0], 'name')->shown);
-        $this->assertSame([], $page->shownFor, 'Nobody is named as shown a value nobody was shown.');
         $this->assertTrue($log->has('error', 'A kept-apart value of the audit trail does not decrypt'));
         $this->assertSame($valueId, $log->entries()[0]['context']['valueId'] ?? null);
         $this->assertStringNotContainsString('unreadable@example.org', json_encode($log->entries(), JSON_THROW_ON_ERROR));

@@ -212,7 +212,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $before = $this->registrations->registered($event, $this->member())->registrations[0];
         $walkIn = $this->registerWith($this->member(), $event, $this->code($event, $teacher))->assertStatus(201);
         $walkInId = (string) $walkIn->json('registrations.0.id');
-        [, $admin] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
 
         $rows = [];
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $admin)->assertStatus(200)->json('items') as $row) {

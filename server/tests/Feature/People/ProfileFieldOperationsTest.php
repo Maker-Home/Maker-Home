@@ -91,7 +91,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
         [, $member] = $this->member();
         [, $manager] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         foreach (['nobody' => [], 'a member' => $member] as $who => $as) {
             $keys = $this->listed($as);
@@ -233,7 +233,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     public function test_how_many_people_have_a_value_is_given_to_who_manages_the_fields_counted_in_the_pages_own_statement(): void
     {
         [, $manager] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $counted = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
         foreach ([$this->people->person(), $this->people->person()] as $person) {
             $this->setValue($person, $counted, 'Counted');

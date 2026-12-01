@@ -240,7 +240,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertSame((int) $row->unlock_started_by_integration_key_id, $this->unlockEntries($this->keyOf($reader['id']))[0]->unlocked_by_integration_key_id);
     }
 
-    public function test_the_access_record_names_the_person_who_unlocked_to_every_reader_and_records_the_read(): void
+    public function test_the_access_record_names_the_person_who_unlocked_to_every_reader(): void
     {
         $admin = $this->manager();
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
@@ -248,7 +248,6 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->current($reader['key'])->assertStatus(200);
         $entry = $this->unlockEntries($this->keyOf($reader['id']))[0];
         $list = '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock';
-        $reads = $this->readsOf($admin['personId']);
 
         $named = $this->callOperation('GET', $list, headers: $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView])['headers'])->assertStatus(200);
 
@@ -256,11 +255,9 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->assertSame([$entry->public_id], array_column($named->json('items'), 'id'));
         $this->assertSame([$admin['personId'], null, null, null], [$named->json('items.0.unlockedBy.id'), $named->json('items.0.unlockedByIntegrationKey'), $named->json('items.0.event'), $named->json('items.0.person')]);
         $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $named->json('items.0.unlockedUntil'));
-        $this->assertSame($reads + 1, $this->readsOf($admin['personId']), 'Who unlocked is a person the page names, recorded as read.');
 
         $other = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
         $this->assertSame([$entry->public_id, $admin['personId']], [$other->json('items.0.id'), $other->json('items.0.unlockedBy.id')], 'Who unlocked is named to every reader of the access record.');
-        $this->assertSame($reads + 2, $this->readsOf($admin['personId']), 'And recorded as read for each.');
     }
 
     public function test_the_access_record_names_the_key_that_unlocked_to_every_reader(): void
@@ -374,16 +371,6 @@ final class HardwareUnlockTest extends AreasTestCase
     private function unlockEntries(IntegrationKey $key): array
     {
         return array_values($this->stored(AccessRecord::class)->where('integration_key_id', $key->id)->where('action', AccessAction::Unlock->value)->orderBy('id')->get()->all());
-    }
-
-    /**
-     * How many sensitive reads of a person are recorded.
-     *
-     * @param  string  $personId  The person's id.
-     */
-    private function readsOf(string $personId): int
-    {
-        return DB::table('audit_entries')->where('record_public_id', $personId)->where('type', 'sensitiveRead')->count();
     }
 
     /**

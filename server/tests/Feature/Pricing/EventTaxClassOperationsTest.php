@@ -276,7 +276,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->assertSame(3536, $charged->json('charge.amount.amount'), 'the saved method is charged the taxed seat and fee');
         $this->assertSame([[$seatClass->key, 188], [$feeClass->key, 48]], $this->pricedLinesOf($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole()), 'the charged invoice keeps each line\'s class and tax');
 
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $visitor->public_id, 'reason' => 'Registered at the desk.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame([[$seatClass->key, 300], [$feeClass->key, 48]], $this->pricedLinesOf($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $visitor->id)->sole()), 'an admin\'s registration is invoiced at each line\'s class');
     }

@@ -53,7 +53,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Roles');
         $page->assertSeeInOrder(['Employee', 'Members', '2 of ', 'Events', '1 of ', 'System admin', 'data-testid="roleAll"'], false);
-        $page->assertSee('data-testid="roleCount-system" data-label="System">All<', false)->assertSee('data-label="Members">2 of 66<', false);
+        $page->assertSee('data-testid="roleCount-system" data-label="System">All<', false)->assertSee('data-label="Members">2 of 64<', false);
         $page->assertSee('href="http://localhost/admin/roles?cursor=theNextPage"', false);
         $this->assertSame('thisPage', $this->api->callsTo('GET', '/api/v1/roles')[0]['query']['cursor']);
     }
@@ -90,7 +90,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     public function test_making_a_role_asks_for_a_reauthentication_and_then_sends_exactly_the_single_permissions_ticked(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $input = ['name' => 'Helpers', 'permissions' => ['members.person.view', 'events.event.publish', 'members.dateOfBirth.view']];
+        $input = ['name' => 'Helpers', 'permissions' => ['members.person.view', 'events.event.publish']];
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', []);
 

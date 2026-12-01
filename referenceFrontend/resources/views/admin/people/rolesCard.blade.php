@@ -1,5 +1,5 @@
 {{--
-    The card What they can do on a person's page (ADM-2, PRM-8, CERT-2): one line for each source of the
+    The card Roles on a person's page (ADM-2, PRM-8, CERT-2): one line for each source of the
     person's powers, as $powers gives them (App\Services\Admin\PersonPowers): each role they hold now,
     which the person's record carries ($person->roles, null where the caller may not see them, which draws
     no card), with when it was given and when it ends, and each certification they hold that counts now
@@ -9,7 +9,7 @@
 @if ($person->roles !== null)
     <section class="card" aria-labelledby="rolesTitle" data-testid="roles">
         <div class="card-header">
-            <h2 class="card-title" id="rolesTitle">What they can do</h2>
+            <h2 class="card-title" id="rolesTitle">Roles</h2>
             <div class="card-actions"><x-button small :href="route('admin.roles.person', ['personId' => $person->id])">Manage roles</x-button></div>
         </div>
         @if ($powers === [])

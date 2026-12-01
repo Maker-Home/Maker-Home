@@ -144,7 +144,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_an_admin_registers_a_person_who_lacks_the_certification(): void
     {
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
         $member = $this->member();
         $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$this->certificationNamed('Laser cutter safety')], members: true);
 

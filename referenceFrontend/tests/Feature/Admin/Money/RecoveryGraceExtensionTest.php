@@ -20,7 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class RecoveryGraceExtensionTest extends AdminScreenTestCase
 {
     /** Everything an admin who works cases holds. */
-    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view'];
+    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'members.person.view', 'members.personPhoto.view', 'money.account.view'];
 
     /** The membership's grace extension as the API gives it. */
     private const string EXTENSION_PATH = '/api/v1/memberships/%s/graceExtension';

@@ -35,7 +35,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $payer = $this->stored(Person::class)->whereKey($invoice->payer_person_id)->sole();
         $cash = ['method' => 'cash', 'amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
-        [, $recorder] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $recorder] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $cash, [...$recorder, ...$this->key()])->assertStatus(201);
         $second = (string) $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $cash, [...$recorder, ...$this->key()])->assertStatus(201)->json('id');
         $this->assertSame(200, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount);
@@ -136,7 +136,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
      */
     private function refunder(): array
     {
-        return $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
     }
 
     /**
@@ -157,6 +157,6 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
      */
     private function blindTo(VisibilityClass $class): array
     {
-        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
+        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
     }
 }

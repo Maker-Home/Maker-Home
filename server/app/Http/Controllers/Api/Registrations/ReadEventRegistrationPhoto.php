@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonPhotoFiles;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\EventGround\RegistrationState;
 use App\Models\Registrations\Registration;
-use App\Services\Audit\SensitiveReads;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RosterReach;
 use App\Support\Api\AnswerWithheld;
@@ -27,10 +25,9 @@ use Illuminate\Http\Request;
  * roster; anyone else only a person whose name they may see, as the roster gives them
  * ({@see RosterReach::shown()}). An instructor is given a student's photos by the person's own reads too
  * (EVT-1). The private photo is given to an instructor of the event and to a caller who sees the
- * person's class `privatePhoto` ({@see RosterReach::privatePhotosGiven()}); any other reader is given the
+ * person's class `private` ({@see RosterReach::privatePhotosGiven()}); any other reader is given the
  * photo the person gave. A person with
- * no photo given to the caller is not found too, the same in every case. Where it gives the private photo, the reading is
- * recorded as the private photo's own read records it (AUD-2).
+ * no photo given to the caller is not found too, the same in every case.
  */
 final readonly class ReadEventRegistrationPhoto
 {
@@ -38,13 +35,11 @@ final readonly class ReadEventRegistrationPhoto
      * @param  PersonPhotoFiles  $photos  Gives the photo.
      * @param  CheckIns  $checkIns  The event of the registration.
      * @param  RosterReach  $reach  Whether the caller is given the person.
-     * @param  SensitiveReads  $readings  Records the reading of a private photo.
      */
     public function __construct(
         private PersonPhotoFiles $photos,
         private CheckIns $checkIns,
         private RosterReach $reach,
-        private SensitiveReads $readings,
     ) {}
 
     /**
@@ -73,11 +68,7 @@ final readonly class ReadEventRegistrationPhoto
         $key = $eventRegistrationId->person_id;
         $person = $this->reach->personOf($eventRegistrationId);
         $privatePhoto = isset($this->photos->privatePhotoHolders([$key])[$key]) && $this->reach->privatePhotosGiven($caller, $event, [$person]) !== [];
-        $download = $privatePhoto ? $this->photos->rosterDownload($key) : $this->photos->givenDownload($person);
-        if ($privatePhoto && $download instanceof StoredFileDownload) {
-            $this->readings->record($caller, $person, [VisibilityClass::PrivatePhoto]);
-        }
 
-        return $download;
+        return $privatePhoto ? $this->photos->rosterDownload($key) : $this->photos->givenDownload($person);
     }
 }

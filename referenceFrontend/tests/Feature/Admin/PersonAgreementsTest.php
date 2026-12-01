@@ -48,7 +48,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_card_lists_each_agreement_and_signature_with_a_scan_to_download_and_one_to_attach(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
             self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [
                 self::signature(self::SCANNED, 'paper', 2, true, self::at('-3 days')),
@@ -80,7 +80,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_tablet_signature_says_the_credential_shown_and_links_who_pointed_the_tablet_where_the_read_gives_them(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $pointer = A::id('pointer');
         $tablet = static fn (string $id, ?string $credential, ?string $pointedBy, string $at): array => [...self::signature($id, 'checkInTablet', 2, false, $at), 'credentialType' => $credential,
             'pointedBy' => $pointedBy === null ? null : ['id' => $pointedBy, 'etag' => '"r2a8ad0b600b48e583f452cd08b93d281"', 'name' => 'Pointing Instructor']];
@@ -107,7 +107,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_cards_reads_do_not_grow_with_its_tablet_signatures(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $tablet = static fn (int $n): array => [...self::signature(A::id('tablet'.$n), 'checkInTablet', 2, false, self::at('-'.$n.' days')), 'credentialType' => 'badge', 'pointedBy' => ['id' => A::id('pointer'.$n), 'etag' => '"r5600df4e6aaf4f39845a8773a685f947"', 'name' => 'Pointing Instructor '.$n]];
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [$tablet(1)])])));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [$tablet(1)])])));
@@ -124,7 +124,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_card_says_who_has_signed_each_part_of_a_minors_agreement(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $guardians = static fn (string $id): array => [...self::signature($id, 'portal', 2, false, self::at('-2 days')), 'guardianPersonId' => self::GUARDIAN, 'signer' => 'guardian', 'nameAsSigned' => 'Jane Sample'];
         $own = static fn (string $id): array => self::signature($id, 'portal', 2, false, self::at('-1 day'));
         $minors = static fn (array $line): array => [...$line, 'signers' => ['person', 'guardian']];
@@ -145,7 +145,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_card_names_the_guardian_from_the_signature_that_counts_where_a_newer_one_does_not(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $guardian = static fn (string $id, string $name, bool $counts, string $at): array => [...self::signature($id, 'portal', 2, false, $at), 'guardianPersonId' => self::GUARDIAN,
             'signer' => 'guardian', 'nameAsSigned' => $name, 'counts' => $counts];
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Child', ...self::agreementsIncluded([
@@ -158,7 +158,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_person_who_has_turned_18_is_drawn_as_an_adult_because_the_agreement_takes_their_part_alone(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $old = [...self::signature(A::id('old'), 'portal', 2, false, self::at('-400 days')), 'guardianPersonId' => self::GUARDIAN, 'signer' => 'guardian', 'nameAsSigned' => 'Jane Sample', 'counts' => false];
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Adult', ...self::agreementsIncluded([
             self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [$old]),
@@ -171,7 +171,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_an_admin_who_may_only_read_agreements_is_offered_no_paper_and_one_who_may_not_is_shown_no_card(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
             self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 1, false, self::at('-3 days'))]),
         ])));
@@ -188,7 +188,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_agreements_that_wait_for_a_reauthentication_say_so_in_their_card(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['agreements'], 'includeWaiting' => ['agreements']]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="agreementsNotShown"', false)->assertSee('Confirm it is you to see this.');
@@ -196,7 +196,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_form_offers_the_agreements_the_guardians_and_a_file_and_carries_an_idempotency_key(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Child', 'guardians' => [['id' => self::GUARDIAN, 'etag' => '"r78a134a030ce08c14522a48f573bf796"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null]],
             ...self::agreementsIncluded([['etag' => '"r7dd1d04ff8fca677e8f81de3634318a9"', ...self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, []), 'stillToSign' => ['person', 'guardian'], 'signers' => ['person', 'guardian']]])]));
         $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3), self::agreement('toolRulesxxxxxxxxxxxxx', 'Tool rules', 1)]));
@@ -216,7 +216,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_one_agreement_is_chosen_with_its_current_version_and_a_person_without_a_guardian_is_not_asked_who_signed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3)]));
 
@@ -228,7 +228,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_for_a_caller_not_shown_ages_the_form_draws_its_parts_from_the_agreements_signers(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $unshown = static fn (array $signers): array => array_diff_key(self::person(self::OTHER, ['displayName' => 'Sample Child', 'dateOfBirth' => null,
             ...self::agreementsIncluded([[...self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, []), 'stillToSign' => $signers, 'signers' => $signers]])]), ['under18' => true]);
         $this->api->answer('GET', self::PERSON, 200, $unshown(['person', 'guardian']));
@@ -244,7 +244,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_form_is_an_acts_page_with_back_alone_to_the_person_keeping_the_list_they_were_opened_from(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $from = '?'.http_build_query(['from' => '/admin/people?standing=good']);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Signer', ...self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [])])]));
         $this->api->always('GET', self::PERSON.'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
@@ -285,7 +285,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_the_forms_fields_and_record_are_drawn_disabled_for_a_person_who_may_not_record_one(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3)]));
 
@@ -303,7 +303,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_recording_sends_the_paper_with_the_forms_key_then_the_scans_bytes_and_goes_to_the_person(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $key = str_repeat('ab', 16);
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
@@ -323,7 +323,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_minors_paper_sends_both_parts_and_puts_the_scan_on_each_signature(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $second = A::id('guardiansSignature');
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [
             self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')),
@@ -346,7 +346,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_minors_paper_leaves_out_the_part_left_empty(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         foreach ([1, 2] as $ignored) {
             $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
             $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
@@ -364,7 +364,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_form_without_a_scan_or_a_version_is_sent_back_and_records_nothing(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
 
         $this->post(self::PAGE.'/paperSignatures', self::typed())->assertRedirect('http://localhost'.self::FORM)
             ->assertSessionHas('admin.refusal.fields.scan', 'Choose the scan of the paper.');
@@ -377,7 +377,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_paper_the_api_refuses_comes_back_beside_the_form_in_its_words_and_no_scan_is_sent(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 422, self::refusal('guardianNeeded', 'A person under 18 signs through a guardian on record.'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3), self::agreement('toolRulesxxxxxxxxxxxxx', 'Tool rules', 1)]));
@@ -393,7 +393,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_scan_refused_after_the_paper_was_recorded_is_said_on_the_persons_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 422, self::refusal('fileRefused', 'That file is not a PDF, JPEG or PNG.'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
@@ -410,7 +410,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_attaching_a_scan_later_sends_its_bytes_and_a_refusal_is_shown_on_its_form(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $path = '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan';
         $form = self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan';
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))])])));
@@ -435,7 +435,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_scan_is_downloaded_as_an_attachment_never_kept_and_a_refusal_is_shown_in_its_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
         $path = '/api/v1/agreementSignatures/'.self::SCANNED.'/scan';
         $this->api->answerFile('GET', $path, self::PDF, 'application/pdf', 'signedAgreement.pdf');
         $this->api->answer('GET', $path, 404, self::refusal('notFound', 'There is nothing here.'));
@@ -451,7 +451,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
     public function test_a_paper_signature_recorded_on_its_page_goes_to_the_person_and_a_scan_saved_from_its_modal_redraws_the_card_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
         $kept = self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [])])));
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);

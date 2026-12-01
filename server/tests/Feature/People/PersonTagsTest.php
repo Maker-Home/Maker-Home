@@ -27,7 +27,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * audit entry, and taken from the tag the read gives, answering the person with their new tag. A merge is
  * guarded by the person it keeps. A personal token and an integration key are held to it as a person is. No
  * caller writes a person they may not read: a write of a person is given only to a caller who sees their name
- * (R129), and a caller not shown the person's age is refused it as malformed. A membership or a charge of the person leaves the tag, as their standing and balance are worked out
+ * (R129). A membership or a charge of the person leaves the tag, as their standing and balance are worked out
  * at each read.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
@@ -42,7 +42,7 @@ final class PersonTagsTest extends KeyActsTestCase
     private ?array $other = null;
 
     /** What the caller who reads and writes people holds. */
-    private const array WRITER = [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
+    private const array WRITER = [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
 
     /**
      * @return list<class-string>
@@ -71,27 +71,15 @@ final class PersonTagsTest extends KeyActsTestCase
     public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
     {
         [, $token] = $this->withPersonalToken(self::WRITER);
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]);
 
         $this->assertGuardedFor($this->writes()['changePerson'], $token, 'A personal token');
         $this->assertGuardedFor($this->writes()['changePerson'], ['MH-Integration-Key' => $key->text->text()], 'An integration key');
     }
 
-    public function test_a_caller_not_shown_a_persons_age_is_refused_it_and_the_age_kept(): void
-    {
-        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit])->text->text()];
-        $person = $this->people->person();
-        $read = '/api/v1/people/'.$person->public_id;
-        $born = $person->date_of_birth;
-
-        $this->callOperation('PATCH', $read, ['statedAge' => 'adult'], $this->withTagOf($read, $key))->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['statedAge']]]);
-        $this->callOperation('PUT', $read.'/dateOfBirth', ['dateOfBirth' => '1980-02-03'], $this->withTagOf($read, $key))->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
-        $this->assertSame($born, $this->stored(Person::class)->whereKey($person->id)->sole()->date_of_birth);
-    }
-
     public function test_a_caller_who_may_not_save_an_age_is_told_the_permission_before_whether_they_are_shown_it(): void
     {
-        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit])->text->text()];
+        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit])->text->text()];
         $person = $this->people->person();
         $read = '/api/v1/people/'.$person->public_id;
 

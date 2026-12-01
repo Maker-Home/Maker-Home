@@ -15,7 +15,7 @@ final class Queues
 {
     /** @var array<string, array{startingRole: string, tells: list<string>}> */
     public const array ROWS = [
-        'guardianMissing' => ['startingRole' => 'Membership', 'tells' => ['profile', 'age']],
+        'guardianMissing' => ['startingRole' => 'Membership', 'tells' => ['profile', 'private']],
         'unreachable' => ['startingRole' => 'Membership', 'tells' => ['profile']],
         'goneQuiet' => ['startingRole' => 'System admin', 'tells' => []],
         'systemFaults' => ['startingRole' => 'System admin', 'tells' => []],

@@ -111,7 +111,6 @@ final class WebhookDeliveryTest extends HooksTestCase
         $hooks = [HookName::MembershipSuspended, HookName::PaymentSucceeded, HookName::RegistrationConfirmed];
         $this->subscribe($this->adminId, $this->admin, $hooks);
         $this->subscribe($this->adminId, $this->admin, $hooks, $this->otherListener);
-        $exportsBefore = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->count();
 
         $this->announce(HookName::MembershipSuspended, ['personId' => $this->ids->next()->value, 'reason' => 'Unpaid dues'], changedFields: ['suspended']);
         $this->announce(HookName::PaymentSucceeded, ['paymentId' => $this->ids->next()->value, 'personId' => $this->ids->next()->value, 'amount' => 4500, 'currency' => 'USD']);
@@ -132,7 +131,6 @@ final class WebhookDeliveryTest extends HooksTestCase
         }
         $suspended = json_decode($this->calls->callsTo($this->listener)[0]['body'], true);
         $this->assertSame(['suspended'], is_array($suspended) ? $suspended['changedFields'] : null);
-        $this->assertSame($exportsBefore, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->count(), 'A delivery is no export.');
     }
 
     public function test_a_failed_delivery_is_tried_with_growing_delays_then_failed_and_a_replay_sends_the_same_body_again(): void

@@ -39,7 +39,7 @@ use Tests\Support\FakeActorContext;
 final class RecoveryListPagesTest extends RecoveryTestCase
 {
     /** What an admin of the board holds. */
-    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyRecoveryCaseHold, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
+    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyRecoveryCaseHold, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
 
     public function test_the_board_and_a_person_s_list_kept_to_standings_give_full_pages_of_every_case_that_stands_so(): void
     {

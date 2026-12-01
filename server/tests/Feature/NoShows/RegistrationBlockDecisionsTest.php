@@ -98,7 +98,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
     public function test_a_decline_keeps_its_reason_tells_nobody_and_lets_the_next_no_show_wait(): void
     {
         [$person, $block, $missed] = $this->waitingBlock(classes: 3);
-        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->decline($block, $as)->assertStatus(200)->assertJsonPath('status', 'declined')->assertJsonPath('declineReason', 'Called ahead both times.')
             ->assertJsonPath('decidedBy.id', $admin->public_id)->assertJsonPath('days', null)->assertJsonPath('endsAt', null);
@@ -116,7 +116,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->approve($block, $this->decider())->assertStatus(200);
         $this->travel(2)->days();
 
-        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $ended = $this->end($block, $as)->assertStatus(200);
         $this->end($block, $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
         $this->workNoShows();
@@ -137,7 +137,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
     public function test_an_excuse_withdraws_the_waiting_block_clearing_brings_one_back_and_neither_ends_one_approved(): void
     {
         [$person, $block, $missed] = $this->waitingBlock();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         // Registered while the block waits, since an approved one refuses a registration.
         $attended = $this->registered($this->aClass(60), $person);
 

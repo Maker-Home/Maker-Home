@@ -247,7 +247,6 @@ final class PersonRequirementsTest extends CertificationsTestCase
             $this->assertSame(200, $read->getStatusCode(), $who.': '.$read->getContent());
             $this->assertSame([$person->public_id, false], [$read->json('person.id'), $read->json('items.0.met')], $who);
         }
-        $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $key->key->public_id)->count(), 'A key\'s read is recorded as a key\'s read of personal data.');
     }
 
     public function test_a_key_that_may_open_onboarding_reads_what_entering_requires_alone_and_naming_a_certification_is_refused_as_before(): void
@@ -259,8 +258,6 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
         $person = $this->people->person();
         $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonListView]);
-        $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $onboards->key->public_id)->count();
-        $before = $exports();
 
         $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: KeysAlone::headers($onboards))->assertStatus(200);
         $read = array_column((array) $tool->json('certifications'), 'id');
@@ -268,7 +265,6 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertNotContains($other, $read, 'Only what the tool grants.');
         $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
         $this->assertSame([['identityCheck', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A key that holds a step for everyone is shown whether each is met.');
-        $this->assertSame($before + 1, $exports(), 'A step-only key\'s read is recorded as a key\'s read of personal data.');
         $this->read(KeysAlone::headers($onboards), $person, [$other])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->read(KeysAlone::headers($onboards), $person, [$entering])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $course = $this->callOperation('GET', $this->requirementsOf($person).'?courseId='.$this->ids->next()->value, headers: KeysAlone::headers($onboards))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

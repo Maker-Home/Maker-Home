@@ -50,7 +50,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $as] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersActivityView], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
 
         $this->assertReads($as, $person, $registration);
     }
@@ -59,7 +59,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersActivityView], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -95,10 +95,10 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersActivityView], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => [Permission::EventsEventRegistrationView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersActivityView->value],
+            'permissions' => [Permission::EventsEventRegistrationView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value, Permission::MembersActivityView->value],
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $admin);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
@@ -110,7 +110,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $as] = $this->signedInWithPersonalToken([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersActivityView], $this->withFactor());
+        [, $as] = $this->signedInWithPersonalToken([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], $this->withFactor());
 
         $this->assertReads($as, $person, $registration);
     }

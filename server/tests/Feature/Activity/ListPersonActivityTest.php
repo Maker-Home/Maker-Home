@@ -37,7 +37,7 @@ use Tests\Support\MemoryLogger;
 final class ListPersonActivityTest extends MembershipsTestCase
 {
     /** What an admin who reads the list holds, and the permissions of the message, payment and scan sources. */
-    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView];
+    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MessagesMessageView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView];
 
     private FakeActivitySource $scans;
 
@@ -181,7 +181,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
     public function test_a_type_the_caller_may_not_see_gives_no_line_and_is_not_offered(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView]);
+        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MessagesMessageView]);
         $person = $this->people->person();
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->messages->hold($person, [$message]);
@@ -346,7 +346,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
     public function test_a_key_given_the_list_and_a_types_permission_reads_it_standing_for_the_reauthentication_a_type_asks(): void
     {
-        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView]);
+        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MessagesMessageView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView]);
         $person = $this->people->person();
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->messages->hold($person, [$message]);

@@ -237,7 +237,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         // On a day the ledger's rows come before the register's, so the two rows kept are both the ledger's.
         $this->settings->set(ReportsSettings::ROW_LIMIT, 2);
         $period = ['from' => $first, 'to' => $first];
-        $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
+        $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $this->keyWith($held))->assertStatus(202);
         $this->assertAnswersAsDeclared($without);

@@ -14,13 +14,11 @@ final class VisibilityClasses
     /** @var array<string, array{relationships: list<string>, permission: string}> */
     public const array ROWS = [
         'profile' => ['relationships' => ['own', 'guardian', 'child'], 'permission' => 'members.person.view'],
-        'age' => ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.view'],
         'account' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'members.membership.view'],
-        'signIn' => ['relationships' => ['own'], 'permission' => 'members.person.view'],
+        'private' => ['relationships' => ['own'], 'permission' => 'members.person.view'],
         'roles' => ['relationships' => ['own'], 'permission' => 'system.role.view'],
         'messages' => ['relationships' => ['own'], 'permission' => 'messages.message.view'],
         'admin' => ['relationships' => [], 'permission' => 'members.person.view'],
-        'privatePhoto' => ['relationships' => ['own'], 'permission' => 'members.privatePhoto.view'],
         'money' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'money.account.view'],
     ];
 }

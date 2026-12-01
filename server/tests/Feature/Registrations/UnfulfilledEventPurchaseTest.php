@@ -36,7 +36,7 @@ final class UnfulfilledEventPurchaseTest extends EventPurchasesTestCase
         DB::transaction(function () use ($charge): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
         });
-        [, $settler] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $settler] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $this->reauthentications->given = true;
         $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'companyReference' => 'fake-ch-'.$charge->public_id, 'takenOn' => $this->ledgerRows->day(0)], [...$settler, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');

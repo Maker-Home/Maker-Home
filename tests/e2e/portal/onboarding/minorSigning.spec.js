@@ -1,6 +1,6 @@
 // A person under 18 signs their own part of an agreement and a parent or guardian signs theirs through the
-// one request (docs/design.md AGR-8, MEM-22, AGR-6), on two phones' widths. The admin answers Under 18 on
-// step 1 of onboarding, where no age is on record, and presses Show code to sign; on the person's own
+// one request (docs/design.md AGR-8, MEM-22, AGR-6), on two phones' widths. The admin presses Show code to
+// sign where no age is on record, is asked the date of birth, saves one under 18, and presses Show code to sign; on the person's own
 // phone the code's page says both sign, draws the text once and the two parts. The person signs theirs:
 // that part goes and the page says a parent or guardian signs now, with no load of the page. The parent
 // signs theirs on the same phone, and the page ends at "✓ Signed." Where the fixture's person owes no
@@ -24,10 +24,16 @@ for (const phoneSize of PHONES) {
         const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
         await signInAsAdmin(page, request, { ...AS_ADMIN, path: `/portal/onboarding/${person.publicId}` });
         await openPage(page, `/portal/onboarding/${person.publicId}`);
-        const under18 = page.getByTestId('stepAgreementAgeUnder18').first();
-        test.skip((await under18.count()) === 0, 'The fixture\'s person owes no agreement, or has an age on record.');
+        const first = page.getByTestId('stepAgreementAction').first();
+        test.skip((await first.count()) === 0, 'The fixture\'s person owes no agreement.');
+        await first.getByRole('button', { name: 'Show code to sign' }).click();
+        const asked = page.getByTestId('stepAgreementDateOfBirth').first();
+        test.skip((await asked.count()) === 0, 'The fixture\'s person has an age on record.');
 
-        await under18.getByRole('button', { name: 'Under 18' }).click();
+        const born = new Date();
+        born.setFullYear(born.getFullYear() - 15);
+        await asked.fill(born.toISOString().slice(0, 10));
+        await page.getByTestId('stepAgreementAge').first().getByRole('button', { name: 'Save' }).click();
         await expect(page.getByTestId('stepAgreementLine').first()).toContainText('and a parent or guardian sign.');
         await page.getByTestId('stepAgreementAction').first().getByRole('button', { name: 'Show code to sign' }).click();
         await expect(page.getByTestId('signingCodePanel')).toBeVisible();

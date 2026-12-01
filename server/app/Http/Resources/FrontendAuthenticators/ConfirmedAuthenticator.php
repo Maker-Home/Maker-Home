@@ -25,8 +25,8 @@ final readonly class ConfirmedAuthenticator implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose app it is; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public AuthenticatorApp $authenticator,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[\SensitiveParameter] public array $recoveryCodes,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public AuthenticatorApp $authenticator,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[\SensitiveParameter] public array $recoveryCodes,
         private PublicId $personId,
     ) {}
 

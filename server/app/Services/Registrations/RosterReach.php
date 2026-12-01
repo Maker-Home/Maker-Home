@@ -85,7 +85,7 @@ final readonly class RosterReach implements PersonReach
     /**
      * Of some people on an event's roster, those whose private photo the roster gives the caller (MEM-13, EVT-1):
      * every one for a caller who reaches the event through the relationship `instructor`, and for anyone else
-     * those whose class `privatePhoto` they see. Any other reader of the roster is given the photo the person
+     * those whose class `private` they see. Any other reader of the roster is given the photo the person
      * gave in its place, and is not told there is a private photo.
      *
      * @param  Caller  $caller  Who is calling.
@@ -104,7 +104,7 @@ final readonly class RosterReach implements PersonReach
         $seen = $this->many->visibleClassesOfMany($caller, $people);
         $given = [];
         foreach ($people as $person) {
-            if (in_array(VisibilityClass::PrivatePhoto, $seen[$person->public_id] ?? [], true)) {
+            if (in_array(VisibilityClass::Private, $seen[$person->public_id] ?? [], true)) {
                 $given[$person->id] = true;
             }
         }

@@ -52,7 +52,7 @@ final class ReadProfileFieldNeighborsTest extends PersonProfileTestCase
         $notes = $this->keyed($stem.'b', ProfileFieldVisibility::Admin);
         $this->keyed($stem.'c', ProfileFieldVisibility::Profile);
         [$managerPerson, $manager] = $this->signedIn(self::MANAGES);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [$memberPerson, $member] = $this->member();
         $given = [
             'an admin who manages the fields' => $manager,

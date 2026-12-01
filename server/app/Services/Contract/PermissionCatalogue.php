@@ -46,6 +46,17 @@ final readonly class PermissionCatalogue
     /** The four columns of a row, in order. */
     public const array COLUMNS = ['view', 'create', 'edit', 'delete'];
 
+    /**
+     * The only operations built in for fewer of their mine key's people than the key's other operations
+     * (`fewerFor`), each with why: the one place that allows it, so it never spreads unseen. Its own code
+     * refuses the key's other people, which the rule test of built-in holders asks.
+     *
+     * @var array<string, string>
+     */
+    public const array FEWER_FOR = [
+        'readPersonPrivatePhoto' => 'A guardian, a payer and another adult of the household read the person, and never the private photo (MEM-13, PRM-15).',
+    ];
+
     /** The word a screen shows for each standard action. */
     private const array ACTION_WORDS = ['view' => 'View', 'create' => 'Create', 'edit' => 'Edit', 'delete' => 'Delete'];
 
@@ -208,7 +219,10 @@ final readonly class PermissionCatalogue
             foreach ($operation->holdersByKey() as $key => $held) {
                 $keys[$key] ??= ['tag' => $tag, 'verbTag' => null, 'held' => null];
                 $keys[$key]['verbTag'] ??= $verb !== null && str_ends_with($key, '.'.$verb->value) ? $tag : null;
-                if ($held['roles'] || $held['builtIn'] !== []) {
+                if ($key === $operation->fewerKey()) {
+                    // Built in for fewer of the key's people: the key's holders are its other operations'.
+                    $keys[$key]['fewer'] ??= $held;
+                } elseif ($held['roles'] || $held['builtIn'] !== []) {
                     $keys[$key]['held'] ??= $held;
                 } else {
                     $problems[] = "{$operation->operationId}: builds {$key} in for nobody";
@@ -216,6 +230,12 @@ final readonly class PermissionCatalogue
             }
             foreach ($operation->alsoAsks as $also) {
                 $keys[$also] ??= ['tag' => $tag, 'verbTag' => null, 'held' => null];
+            }
+        }
+        foreach ($keys as $key => $gathered) {
+            if (isset($gathered['fewer'])) {
+                $keys[$key]['held'] ??= $gathered['fewer'];
+                unset($keys[$key]['fewer']);
             }
         }
         foreach (self::holderDisagreements($operations) as [$operation, $detail]) {
@@ -230,7 +250,9 @@ final readonly class PermissionCatalogue
      * one set of holders (docs/design.md PRM-15). They disagree where one lets a role be given the key and the
      * other builds it in alone, where one says good standing gives it beside a role and the other does not, and
      * where they name other people, a relationship, any signed-in person or good standing. An operation that
-     * builds a key in for nobody is left to its own finding.
+     * builds a key in for nobody is left to its own finding. An operation built in for fewer of its mine key's
+     * people (`fewerFor`) agrees where each it names is one the key's other operations name, and is never the first;
+     * it is one {@see self::FEWER_FOR} lists, and an operation that list names is declared so.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
      * @return list<array{0: OperationDeclaration, 1: string}> Each operation, and what it says otherwise.
@@ -239,16 +261,39 @@ final readonly class PermissionCatalogue
     {
         $first = [];
         $found = [];
+        $fewer = [];
         foreach ($operations as $operation) {
             foreach ($operation->holdersByKey() as $key => $held) {
                 if (! $held['roles'] && $held['builtIn'] === []) {
                     continue;
                 }
-                if (! isset($first[$key])) {
+                if ($key === $operation->fewerKey()) {
+                    $fewer[] = [$operation, $key, $held];
+                } elseif (! isset($first[$key])) {
                     $first[$key] = [$operation->operationId, $held];
                 } elseif ($first[$key][1] !== $held) {
                     $found[] = [$operation, self::disagreement($key, $held, ...$first[$key])];
                 }
+            }
+        }
+        $marked = [];
+        foreach ($operations as $operation) {
+            if ($operation->builtInForFewer) {
+                $marked[$operation->operationId] = true;
+                if (! isset(self::FEWER_FOR[$operation->operationId])) {
+                    $found[] = [$operation, 'is built in for fewer of its key\'s people, which only an operation PermissionCatalogue::FEWER_FOR lists is'];
+                }
+            }
+        }
+        foreach ($operations as $operation) {
+            if (isset(self::FEWER_FOR[$operation->operationId]) && ! isset($marked[$operation->operationId])) {
+                $found[] = [$operation, 'is listed in PermissionCatalogue::FEWER_FOR and is not declared fewerFor'];
+            }
+        }
+        foreach ($fewer as [$operation, $key, $held]) {
+            $named = isset($first[$key]) ? $first[$key][1]['builtIn'] : [];
+            if (! isset($first[$key]) || $held['roles'] !== $first[$key][1]['roles'] || array_diff(array_map(json_encode(...), $held['builtIn']), array_map(json_encode(...), $named)) !== []) {
+                $found[] = [$operation, "names people for {$key} that no other operation of it names"];
             }
         }
 

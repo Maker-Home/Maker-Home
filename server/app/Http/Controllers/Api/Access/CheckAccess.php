@@ -66,7 +66,7 @@ use App\Support\Refusal;
 final readonly class CheckAccess
 {
     /** The classes of a person's fields an answer about them can tell. */
-    private const array CLASSES_AN_ANSWER_TELLS = [VisibilityClass::Account, VisibilityClass::Age];
+    private const array CLASSES_AN_ANSWER_TELLS = [VisibilityClass::Account, VisibilityClass::Private];
 
     /**
      * @param  AccessCheck  $check  The check.

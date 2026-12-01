@@ -29,7 +29,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_the_card_draws_where_they_are_signed_in_and_their_tokens_with_each_box_and_a_page_at_a_time(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Card Person']));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop'), A::signInSession('phone', 'A browser on a phone')], 'moreSessions'));
         $limited = ['scopes' => ['certificationsRead', 'rolePowers']] + A::personalToken('door', 'Door script');
@@ -58,7 +58,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_each_empty_table_says_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
         $this->api->answer('GET', self::TOKENS, 200, A::list([]));
@@ -72,7 +72,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_a_refused_read_is_drawn_in_place_of_its_table(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::SESSIONS, 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
@@ -86,7 +86,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_end_revoke_and_sign_out_everywhere_each_send_the_persons_operation_and_redraw_the_card_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::SESSIONS.'/'.A::id('phone'), 204);
         $this->api->answer('DELETE', self::TOKENS.'/'.A::id('script'), 204);
@@ -122,7 +122,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_a_refused_press_is_drawn_in_the_card_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::TOKENS.'/'.A::id('script'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
@@ -137,7 +137,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_a_press_answered_not_found_is_drawn_in_the_card_and_changes_nothing(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::SESSIONS.'/'.A::id('phone'), 404, A::refusal('notFound', 'That sign-in has already ended.'));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
@@ -154,7 +154,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_a_pagers_turn_carries_both_cursors_so_each_list_keeps_its_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')], 'moreSessions'));
         $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')], 'moreTokens'));
@@ -169,7 +169,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_the_card_is_drawn_disabled_and_reads_nothing_for_a_caller_who_may_not_end_a_persons_sign_ins(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersSecondFactorReset);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersSecondFactorReset);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -195,7 +195,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_the_card_is_drawn_disabled_with_nothing_of_the_persons_sign_ins_where_the_api_does_not_show_them(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::SESSIONS, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.signInSession.view'));
 
@@ -209,7 +209,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_the_card_is_drawn_disabled_and_reads_nothing_where_the_record_does_not_show_the_persons_sign_in(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonChangeSignInAddress);
         $notShown = self::person(self::OTHER);
         unset($notShown['signInAddress'], $notShown['secondFactorSetUp']);
         $this->api->answer('GET', self::PERSON, 200, $notShown);
@@ -223,7 +223,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_on_the_admins_own_record_the_card_leads_to_their_own_sign_ins_and_draws_no_end_revoke_or_sign_out_everywhere(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
         $this->answerOtherSections(self::ME);
 
@@ -239,7 +239,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_both_recovery_confirms_point_to_the_card_only_for_an_admin_who_may_revoke_and_redraw_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -253,7 +253,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
     public function test_an_admin_who_may_revoke_is_pointed_to_the_card_on_the_page_and_on_the_forms_own_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersPersonChangeSignInAddress, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersPersonChangeSignInAddress, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
         $this->api->always('GET', self::SESSIONS, 200, A::list([]));
         $this->api->always('GET', self::TOKENS, 200, A::list([]));

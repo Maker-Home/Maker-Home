@@ -10,11 +10,9 @@ use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Enums\IntegrationKeys\KeyAddressSeen;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Services\Audit\AuditPath;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\VerifiedIntegrationKey;
 use App\Support\IntegrationKeys\StatedClient;
-use App\Support\PublicId;
 use App\Support\System\AlertHandler;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
@@ -49,9 +47,6 @@ use Psr\Log\LoggerInterface;
  * holding was given again or another admin replaced the key and so became its maker, the claim is
  * forgotten, and the next spell is reported again; a new maker is a claim of its own. The answer is a new
  * key made by a current system admin, and this one revoked.
- *
- * A call by a key alone that an operation reading personal data answered with people's data is written
- * on the audit path as an export, naming the key (REP-7, AUD-2): the one record that a key pulled them.
  */
 final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
 {
@@ -73,7 +68,6 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
     /**
      * @param  IntegrationKeyService  $keys  Finds and compares the key.
      * @param  KeyHealth  $health  Stamps the call.
-     * @param  AuditPath  $audit  Records a key's export.
      * @param  KeyAddresses  $addresses  Counts the call against its address.
      * @param  SecurityEvents  $events  Reports a first-party frontend's key that outlived its maker.
      * @param  LoggerInterface  $log  Where a first-party frontend's key alerts.
@@ -83,7 +77,6 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyHealth $health,
-        private AuditPath $audit,
         private KeyAddresses $addresses,
         private SecurityEvents $events,
         private LoggerInterface $log,
@@ -112,22 +105,6 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
         }
 
         return new VerifiedIntegrationKey($key->publicId(), IntegrationKeyType::of($key->givenPermissions()));
-    }
-
-    /**
-     * Record a key's export.
-     *
-     * @param  PublicId  $integrationKeyId  The key that called.
-     * @param  int  $peopleCount  How many people the answer held.
-     * @param  string  $sentTo  The address the answer went to.
-     *
-     * @throws \LogicException When no such key is stored.
-     */
-    #[\Override]
-    public function recordExport(PublicId $integrationKeyId, int $peopleCount, string $sentTo): void
-    {
-        $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('A key that called is stored.');
-        $this->audit->recordExport($key, $peopleCount, $sentTo);
     }
 
     /**

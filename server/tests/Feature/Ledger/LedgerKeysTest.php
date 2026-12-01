@@ -53,7 +53,7 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
         }
     }
 
-    public function test_a_key_that_may_list_and_see_money_and_names_is_given_the_items_and_each_pull_is_recorded_as_an_export(): void
+    public function test_a_key_that_may_list_and_see_money_and_names_is_given_the_items(): void
     {
         $key = $this->key(['money.invoice.view', 'money.payment.view', 'money.account.view', 'members.person.view']);
         $payer = $this->app->make(PersonFixture::class)->person(name: 'Pulled Payer');
@@ -61,12 +61,10 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
         $payment = $this->ledger->pay($invoice);
 
         foreach (['/api/v1/invoices?personId='.$payer->public_id => $invoice->public_id, '/api/v1/payments?personId='.$payer->public_id => $payment->public_id] as $list => $id) {
-            $before = $this->exports($key['id']);
 
             $items = (array) $this->callOperation('GET', $list, headers: $this->withKey($key['key']))->assertStatus(200)->json('items');
 
             $this->assertSame([[$id, ['id' => $payer->public_id, 'name' => 'Pulled Payer']]], ApiTestCase::withoutTags(array_map(static fn (array $item): array => [$item['id'], $item['payer']], $items)), $list);
-            $this->assertSame($before + 1, $this->exports($key['id']), "{$list}: the pull is recorded as an export naming the key.");
         }
     }
 
@@ -91,15 +89,5 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
     private function refusals(string $subject): int
     {
         return (int) DB::table('security_events')->where('type', 'permissionRefused')->where('subject', $subject)->sum('count');
-    }
-
-    /**
-     * How many exports the trail records of a key.
-     *
-     * @param  string  $keyId  The key's id.
-     */
-    private function exports(string $keyId): int
-    {
-        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $keyId)->count();
     }
 }

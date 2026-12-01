@@ -12,9 +12,6 @@ enum AuditEntryType: string
     /** A record changed (AUD-1). */
     case Change = 'change';
 
-    /** A sensitive reading (AUD-2). */
-    case SensitiveRead = 'sensitiveRead';
-
     /** A sign-in that succeeded or failed (AUD-3). */
     case SignIn = 'signIn';
 

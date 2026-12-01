@@ -91,8 +91,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * where the caller may see the class its purpose declares of that person, and counts as that person
  * answered. A text document ({@see TextAnswer}) is its text, sent as its class's media type in UTF-8,
  * and counts as no person answered. The status of a success is set afterwards by the route's {@see AnswerStatus}, where one is
- * declared. How many people the written answer holds, counting only the person records actually
- * written, is kept on the request ({@see PeopleAnswered}) for the record of a key's export, with each
+ * declared. The people the written answer holds, counting only the person records actually
+ * written, are kept on the request ({@see PeopleAnswered}) for a repeat of an idempotency key, with each
  * person named whom a rule of their part gave the caller ({@see Reference::onRoster()}) for a repeat to ask
  * again; and the
  * classes of another person's fields that left in it are told to the permissions part

@@ -36,7 +36,7 @@
     press redraws in place.
     - Details: the form (admin.people.detailsSection), with the Photo and Private photo cards beside it.
     - Overview: the main column holds the memberships, the items and the agreements, then the Sign-in,
-      Sign-ins and tokens, What they can do, Household, Guardians and Import cards; the side holds the ID
+      Sign-ins and tokens, Roles, Household, Guardians and Import cards; the side holds the ID
       check card.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
       (admin.money.billing.payer), with the summary and the saved card in the side column

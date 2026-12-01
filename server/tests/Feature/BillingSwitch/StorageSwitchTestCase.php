@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class StorageSwitchTestCase extends BillingSwitchTestCase
 {
     /** What an admin who switches storage is given: the switch, and what the answer needs of the holder. */
-    protected const array SWITCHES_STORAGE = [Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
+    protected const array SWITCHES_STORAGE = [Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
 
     /** A tote's price a month, in minor units. */
     protected const int MONTHLY = 3000;

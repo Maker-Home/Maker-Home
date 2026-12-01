@@ -11,55 +11,41 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
-use App\Services\Audit\AuditPath;
 use App\Support\Access\ToolSessionState;
-use App\Support\Api\Caller;
 use Psr\Clock\ClockInterface;
 
 /**
- * The answers for tool sessions (docs/design.md ACC-9, ACC-13, AUD-2, R129): the one place a session's
+ * The answers for tool sessions (docs/design.md ACC-9, ACC-13, R129): the one place a session's
  * answer is put together for a caller, each fact read once for a whole page, so a page costs a fixed
  * number of statements whatever its size. Where a session stands is worked out at the moment of the read
  * by {@see ToolSessionState}. Each record a session names, the person, the tool and the hardware, is a
- * reference, given with the session to whoever its own permission gives it. Looking up who used a tool is recorded: one sensitive read on each person
- * a page names, and on the person a filter looked up, but for the caller themselves, in the request's
- * transaction.
+ * reference, given with the session to whoever its own permission gives it.
  */
 final readonly class ToolSessionAnswers
 {
     /**
-     * @param  AuditPath  $audit  Records the reading.
      * @param  ClockInterface  $clock  The moment each session is read at.
      */
     public function __construct(
-        private AuditPath $audit,
         private ClockInterface $clock,
     ) {}
 
     /**
-     * The answers for some sessions, in their order, and one sensitive read recorded on each person they
-     * name to the caller, and on the person a filter looked up whatever the page holds, but for the caller
-     * themselves (AUD-2).
+     * The answers for some sessions, in their order.
      *
      * @param  list<ToolSession>  $sessions  The sessions, saved.
-     * @param  Caller  $caller  Who is asking.
-     * @param  ?Person  $lookedUp  The person a filter named; null where none was named.
      * @return list<ToolSessionAnswer>
      */
-    public function of(array $sessions, Caller $caller, ?Person $lookedUp = null): array
+    public function of(array $sessions): array
     {
         $people = AccessRecords::byKey(Person::query(), array_map(static fn (ToolSession $session): int => $session->person_id, $sessions));
         $tools = AccessRecords::byKey(Tool::query(), array_map(static fn (ToolSession $session): int => $session->tool_id, $sessions));
         $keys = AccessRecords::byKey(IntegrationKey::query(), array_map(static fn (ToolSession $session): int => $session->integration_key_id, $sessions));
         $hardware = AccessRecords::byKey(Hardware::query(), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
         $now = $this->clock->now();
-        $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];
         $answers = [];
         foreach ($sessions as $session) {
             $person = $people[$session->person_id] ?? null;
-            if ($person !== null) {
-                $shown[$person->id] = $person;
-            }
             $tool = $tools[$session->tool_id] ?? null;
             $key = $keys[$session->integration_key_id] ?? null;
             $piece = $key?->hardware_id === null ? null : $hardware[$key->hardware_id] ?? null;
@@ -78,11 +64,6 @@ final readonly class ToolSessionAnswers
                 $state->open,
                 $state->seconds,
             );
-        }
-        foreach ($shown as $person) {
-            if ($caller->personId?->value !== $person->public_id) {
-                $this->audit->recordSensitiveRead($person);
-            }
         }
 
         return $answers;

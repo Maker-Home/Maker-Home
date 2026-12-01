@@ -41,14 +41,14 @@ final class OnboardingGrantTest extends PortalTestCase
     private const string GRANTS = self::PERSON.'/certificationHoldings';
 
     /** What a person who onboards holds. */
-    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.agreementSignature.view', 'members.agreementSignature.edit', 'members.paperSignature.create', 'members.signatureRequest.create', 'members.signatureRequest.view', 'members.identityCheck.view',
+    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.agreementSignature.view', 'members.agreementSignature.edit', 'members.paperSignature.create', 'members.signatureRequest.create', 'members.signatureRequest.view', 'members.identityCheck.view',
         'members.identityCheck.create', 'members.privatePhoto.edit', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create'];
 
     /**
      * What the starting role Employee holds of onboarding: it records ID checks and sets the private photo, and
      * neither lists certifications nor grants them.
      */
-    private const array STARTING_EMPLOYEE = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.identityCheck.view', 'members.identityCheck.create', 'members.privatePhoto.edit'];
+    private const array STARTING_EMPLOYEE = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.identityCheck.view', 'members.identityCheck.create', 'members.privatePhoto.edit'];
 
     /** Now: noon of today, where the organization is. */
     private CarbonImmutable $now;
@@ -189,8 +189,8 @@ final class OnboardingGrantTest extends PortalTestCase
     public function test_a_caller_who_grants_within_a_limit_and_acts_in_another_step_is_drawn_the_steps_from_the_tools_read(): void
     {
         foreach ([
-            'records ID checks and grants within one area' => ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.identityCheck.view', 'members.identityCheck.create', 'certifications.certificationHolding.create'],
-            'sets a course\'s fields and grants through another course' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.courseField.edit', 'certifications.certificationHolding.create'],
+            'records ID checks and grants within one area' => ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.identityCheck.view', 'members.identityCheck.create', 'certifications.certificationHolding.create'],
+            'sets a course\'s fields and grants through another course' => ['members.person.view', 'members.personPhoto.view', 'members.courseField.edit', 'certifications.certificationHolding.create'],
         ] as $who => $permissions) {
             $this->api->forgetAnswers();
             $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));

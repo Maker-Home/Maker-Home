@@ -23,7 +23,7 @@ final class OnboardingPhotoNotArrivedTest extends PortalTestCase
 
     public function test_a_photo_too_large_for_php_is_said_not_to_have_arrived_beside_the_field_and_is_not_sent(): void
     {
-        $this->signInAsMember(permissions: ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.privatePhoto.edit']);
+        $this->signInAsMember(permissions: ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.edit']);
         $chosen = UploadedFile::fake()->createWithContent('photo.jpg', 'partial');
         $tooLarge = new UploadedFile($chosen->getPathname(), 'photo.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
         $words = $this->app->make(FileUploads::class)->notArrived();

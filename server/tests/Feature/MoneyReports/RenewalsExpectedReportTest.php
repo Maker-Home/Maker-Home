@@ -53,7 +53,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
     use LocalStorageInTest;
 
     /** The permissions of a reader who sees every payer and their money. */
-    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
+    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
     public function test_the_catalogue_holds_it_with_the_permission_of_the_list_it_reads(): void
     {
@@ -157,7 +157,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $renewing = $this->renewing($this->namedPayer('Hollowmere'), MembershipTermDays::after($today, 3));
         $payer = $this->stored(Person::class)->findOrFail($renewing->payer_person_id);
 
-        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->runReport([], $without)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyBillingRunView->value);
 
         [, $blind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyBillingRunView]);

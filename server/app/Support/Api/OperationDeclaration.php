@@ -80,6 +80,8 @@ final readonly class OperationDeclaration
      * @param  bool  $heldInGoodStanding  Whether good standing gives the every-record key it asks, beside a role.
      * @param  array<string, list<string>>  $alsoAsksBuiltIn  Of the keys it also asks, each mine key that no path names
      *                                                        with whom it is built in for, by the key.
+     * @param  bool  $builtInForFewer  Whether it is built in for fewer of its mine key's people than the key's other
+     *                                 operations are (`fewerFor`): the key's holders are theirs, and this one names some.
      */
     public function __construct(
         public string $operationId,
@@ -113,6 +115,7 @@ final readonly class OperationDeclaration
         public array $alsoAsks = [],
         public bool $heldInGoodStanding = false,
         public array $alsoAsksBuiltIn = [],
+        public bool $builtInForFewer = false,
     ) {}
 
     /**
@@ -176,6 +179,14 @@ final readonly class OperationDeclaration
         }
 
         return [...$held, ...$alsoBuiltIn];
+    }
+
+    /**
+     * The mine key it names fewer people for than the key's other operations do (`fewerFor`); null where it does not.
+     */
+    public function fewerKey(): ?string
+    {
+        return $this->builtInForFewer && $this->permissionKey !== null && ! $this->builtInAlone ? RoutePermission::mineKeyOf($this->permissionKey) : null;
     }
 
     /**

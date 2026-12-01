@@ -32,7 +32,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyResumeRenewalTest extends BillingTestCase
 {
     /** What a key, or an admin, who resumes a renewal is given. */
-    private const array RESUMES = [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
+    private const array RESUMES = [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
 
     public function test_a_key_resumes_a_renewal_once_and_the_resumption_names_the_key(): void
     {
@@ -53,7 +53,7 @@ final class KeyResumeRenewalTest extends BillingTestCase
     public function test_a_key_without_the_permission_is_refused_and_a_persons_resumption_names_the_person(): void
     {
         [$membership] = $this->held(1);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [$admin, $as] = $this->signedIn(self::RESUMES);
 
         $this->resume($membership, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

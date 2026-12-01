@@ -95,33 +95,6 @@ final readonly class CourseStudentSets implements CourseStudents
     }
 
     /**
-     * The courses through which a person is an instructor's student now.
-     *
-     * @param  int  $instructorKey  The instructor's row key.
-     * @param  int  $personKey  The person's row key.
-     * @return list<int>
-     */
-    #[\Override]
-    public function coursesThrough(int $instructorKey, int $personKey): array
-    {
-        $taught = array_map(intval(...), $this->connections->connection()->table('events')->whereIn('events.id', $this->teaching->classesTaughtNow($instructorKey))
-            ->whereNotNull('events.course_id')
-            ->whereExists(fn (QueryBuilder $registration): QueryBuilder => $registration->selectRaw('1')->from('event_registrations')
-                ->whereColumn('event_registrations.event_id', 'events.id')->where('event_registrations.person_id', $personKey)->whereNull('event_registrations.canceled_at'))
-            ->distinct()->pluck('events.course_id')->all());
-        $listed = array_values(array_diff($this->notCompletedCourses($this->instructors->listedOn($instructorKey)), $taught));
-        foreach ($listed as $courseKey) {
-            if ($this->studentsAmong($instructorKey, [$personKey], $courseKey) !== []) {
-                $taught[] = $courseKey;
-            }
-        }
-        $taught = array_values(array_unique($taught));
-        sort($taught);
-
-        return $taught;
-    }
-
-    /**
      * The people registered for a class of a course: every registration of a class of it that is not canceled.
      *
      * @param  int  $courseKey  The course.

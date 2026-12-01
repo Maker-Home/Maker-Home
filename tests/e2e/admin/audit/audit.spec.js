@@ -1,4 +1,4 @@
-// The audit trail's screen (docs/design.md AUD-7, AUD-2, ADM-1), driven as an admin does: after a change
+// The audit trail's screen (docs/design.md AUD-7, ADM-1), driven as an admin does: after a change
 // they made, the trail filtered on the list's bar by the person who acted, added under Add filter and sent
 // by the one Apply, with the entry's changes opened from their fold; and a built-in view opened from Views.
 

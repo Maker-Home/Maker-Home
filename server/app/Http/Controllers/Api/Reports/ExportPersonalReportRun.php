@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * Export a done run as a CSV file, of a report given as one: the voting roll or the accounting export
- * (docs/design.md REP-3, REP-7, AUD-2, SEC-59, MEM-17, PAY-15). Each holds the personal data of more than
+ * (docs/design.md REP-3, REP-7, SEC-59, MEM-17, PAY-15). Each holds the personal data of more than
  * one person, so it asks the permission to export personal data and a reauthentication each time. Its rows
  * are as the caller may see them; the export is recorded with its row count and how many people it
  * held, and its file is kept a short time with it.

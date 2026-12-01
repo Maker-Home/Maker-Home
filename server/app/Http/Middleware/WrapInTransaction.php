@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\ActorContext;
-use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\ActorOrigin;
@@ -60,10 +59,6 @@ use Symfony\Component\HttpFoundation\Response;
  * answer writer withheld the whole answer of an operation that is not public, the refusal is counted
  * against the caller once the transaction has ended ({@see AnswerWithheld}, SEC-28).
  *
- * A successful answer to a key alone, from an operation whose permission reads personal data, that held
- * people's records is an export, written on the audit path in the same transaction before it commits:
- * the key, the operation, how many people and the address the answer went to (REP-7, AUD-2, PRM-12).
- *
  * A caller with a person is the person acting, through the token it came with, named by its sign-in
  * session. A link's token that stands for an address and no person is the link acting (R56): the entry
  * names the link's sign-in session, which names the link, and no person.
@@ -105,7 +100,6 @@ final readonly class WrapInTransaction
      * @param  OperationDeclarations  $operations  Names the operation.
      * @param  IdempotencyKeyStore  $idempotency  Keeps the first answer to a key.
      * @param  Context  $context  Laravel's Context, which holds the request id.
-     * @param  IntegrationKeyVerifier  $keys  Records a key's export.
      * @param  RefusedPermissions  $refusals  Counts a withheld answer as a refusal.
      * @param  IfMatchCheck  $ifMatch  Compares a write's `If-Match` with its record.
      * @param  TransactionTry  $tries  The try open now, and whether it may be run again.
@@ -118,7 +112,6 @@ final readonly class WrapInTransaction
         private OperationDeclarations $operations,
         private IdempotencyKeyStore $idempotency,
         private Context $context,
-        private IntegrationKeyVerifier $keys,
         private RefusedPermissions $refusals,
         private IfMatchCheck $ifMatch,
         private TransactionTry $tries,
@@ -203,14 +196,7 @@ final readonly class WrapInTransaction
 
                 return new RefusalResponse($stale);
             }
-            $response = $this->actors->actingAs($actor, function () use ($next, $request): Response {
-                $response = $next($request);
-                if ($response->isSuccessful()) {
-                    $this->recordKeyExport($request);
-                }
-
-                return $response;
-            });
+            $response = $this->actors->actingAs($actor, fn (): Response => $next($request));
         } catch (\Throwable $thrown) {
             if ($this->rollBackFor($request, $thrown)) {
                 return null;
@@ -391,26 +377,6 @@ final readonly class WrapInTransaction
             return;
         }
         $this->refusals->refusedPermission($caller->logName());
-    }
-
-    /**
-     * Record the answer to a key alone as an export, where it held people's records and the operation's
-     * permission reads personal data.
-     *
-     * @param  Request  $request  The request, answered.
-     */
-    private function recordKeyExport(Request $request): void
-    {
-        $caller = Caller::of($request);
-        $route = $request->route();
-        $people = PeopleAnswered::of($request);
-        if ($caller->credential !== CredentialType::IntegrationKey || $caller->integrationKeyId === null || $people === 0 || ! $route instanceof Route) {
-            return;
-        }
-        if ($this->operations->read($route)->permission?->readsPersonalData() !== true) {
-            return;
-        }
-        $this->keys->recordExport($caller->integrationKeyId, $people, AddressFacts::of($request)->callerAddress());
     }
 
     /**

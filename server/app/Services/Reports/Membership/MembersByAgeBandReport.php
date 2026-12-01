@@ -186,7 +186,7 @@ final readonly class MembersByAgeBandReport implements RowPermissionReport, Whol
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MembersDateOfBirthView];
+        return [Permission::MembersPersonView];
     }
 
     /**
@@ -228,9 +228,9 @@ final readonly class MembersByAgeBandReport implements RowPermissionReport, Whol
         });
         $rows = [];
         foreach ($bands as $index => $band) {
-            $rows[] = new ReportRowValues(null, ['ageBand' => AgeBandWords::of($band), 'members' => $counts[$index]], shownWith: Permission::MembersDateOfBirthView);
+            $rows[] = new ReportRowValues(null, ['ageBand' => AgeBandWords::of($band), 'members' => $counts[$index]], shownWith: Permission::MembersPersonView);
         }
-        $rows[] = new ReportRowValues(null, ['ageBand' => self::NO_DATE_OF_BIRTH, 'members' => $unknown], shownWith: Permission::MembersDateOfBirthView);
+        $rows[] = new ReportRowValues(null, ['ageBand' => self::NO_DATE_OF_BIRTH, 'members' => $unknown], shownWith: Permission::MembersPersonView);
 
         return array_slice($rows, 0, $limit + 1);
     }

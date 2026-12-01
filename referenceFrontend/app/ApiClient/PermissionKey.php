@@ -186,7 +186,6 @@ enum PermissionKey: string
     case MembersCourseFieldEdit = 'members.courseField.edit';
     case MembersDateOfBirthEdit = 'members.dateOfBirth.edit';
     case MembersDateOfBirthMineEdit = 'members.dateOfBirth.mine.edit';
-    case MembersDateOfBirthView = 'members.dateOfBirth.view';
     case MembersFreeMonthGrantCreate = 'members.freeMonthGrant.create';
     case MembersFreeMonthGrantDelete = 'members.freeMonthGrant.delete';
     case MembersFreeMonthGrantMineView = 'members.freeMonthGrant.mine.view';
@@ -260,8 +259,6 @@ enum PermissionKey: string
     case MembersPlanEdit = 'members.plan.edit';
     case MembersPlanView = 'members.plan.view';
     case MembersPrivatePhotoEdit = 'members.privatePhoto.edit';
-    case MembersPrivatePhotoMineView = 'members.privatePhoto.mine.view';
-    case MembersPrivatePhotoView = 'members.privatePhoto.view';
     case MembersProfileFieldCreate = 'members.profileField.create';
     case MembersProfileFieldDelete = 'members.profileField.delete';
     case MembersProfileFieldEdit = 'members.profileField.edit';

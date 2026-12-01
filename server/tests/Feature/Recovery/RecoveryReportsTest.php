@@ -55,7 +55,7 @@ use Tests\Support\FakeActorContext;
 final class RecoveryReportsTest extends RecoveryTestCase
 {
     /** Who runs the reports and sees each payer's name and money. */
-    private const array ADMIN = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
+    private const array ADMIN = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
     /** @var list<string> The months the tests of the run started in, `Y-m`. */
     private static array $months = [];

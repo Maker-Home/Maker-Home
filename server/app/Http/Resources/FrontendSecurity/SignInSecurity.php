@@ -33,11 +33,11 @@ final readonly class SignInSecurity implements PersonRecordAnswer
      * @param  PublicId  $personId  The person, who names whose fields these are; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?string $signInAddress,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $hasPassword,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public int $minPasswordLength,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?int $suggestedPasswordLength,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $signInAddressChangeWaitsUntil,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?string $signInAddress,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public bool $hasPassword,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public int $minPasswordLength,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?int $suggestedPasswordLength,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?\DateTimeInterface $signInAddressChangeWaitsUntil,
         private PublicId $personId,
     ) {}
 

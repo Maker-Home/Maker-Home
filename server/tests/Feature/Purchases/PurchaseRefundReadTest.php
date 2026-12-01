@@ -105,7 +105,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
         $started = $this->notGiven('neverWorks');
         $payment = $this->paymentOf($started);
         $this->company->refundsEnd[$payment->reference] = 'succeeded';
-        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $orders = $this->app->make(RefundOrders::class);
 
         $order = $orders->order($payment, new Money(1800, self::CURRENCY), null, 'Given back.', ActedBy::person($admin));
@@ -120,7 +120,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
     public function test_credit_held_and_then_released_by_the_treasurer_reads_released_as_credit(): void
     {
         $started = $this->notGiven('neverWorks');
-        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $released = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->releaseCredit($this->paymentOf($started), 'Keep it.', ActedBy::person($admin)));
         $this->assertNotNull($released);

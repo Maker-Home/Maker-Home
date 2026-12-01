@@ -6,13 +6,11 @@ namespace App\Http\Controllers\Api\Audit;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
-use App\Services\Audit\SensitiveReads;
 use App\Services\Lists\DayRanges;
 use App\Services\SignIn\PersonalTokenService;
 use App\Support\Api\Caller;
@@ -39,14 +37,6 @@ use App\Support\System\PermittedAuditReading;
  * always given, null where there is nothing to show. The trail is paged by the shared pager. An
  * entry made by or for a person whose record was merged since names the person kept, as the people part
  * answers; the entry itself is not changed (R73).
- *
- * A page that shows a person's kept-apart values to a caller who reaches any of them by a role or a key's
- * grant, and not as the person or through a relationship to them that shows that value's class
- * ({@see VisibilityClass::seenThrough()}), is another person's record opened, as readPerson is (AUD-2):
- * one sensitive read is recorded on each such person, in the request's transaction. A payer who also
- * holds a role and reads the person's addresses in the trail is recorded, though the payer sees
- * their name by the relationship. Such an entry is of the type `sensitiveRead`, with the operation `listAuditEntries`, and
- * names the person's record and no field; a change is of the type `change`.
  */
 final readonly class ListAuditEntries
 {
@@ -54,7 +44,6 @@ final readonly class ListAuditEntries
      * @param  AuditReader  $reader  The trail.
      * @param  PersonRecords  $people  The person a merged record's id leads to, and the records merged into a person.
      * @param  PermissionAnswer  $permissions  Which of a person's fields the caller may see.
-     * @param  SensitiveReads  $readings  Whether showing a person's values is a reading recorded, and records it.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      * @param  PersonalTokenService  $tokens  The names of the personal tokens entries were made with.
      */
@@ -62,7 +51,6 @@ final readonly class ListAuditEntries
         private AuditReader $reader,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
-        private SensitiveReads $readings,
         private DayRanges $ranges,
         private PersonalTokenService $tokens,
     ) {}
@@ -93,7 +81,6 @@ final readonly class ListAuditEntries
         if (! $read instanceof AuditPage) {
             return $read;
         }
-        $this->recordReadings($caller, $read->shownFor);
 
         $named = [];
         foreach ($read->entries as $entry) {
@@ -105,36 +92,5 @@ final readonly class ListAuditEntries
         $items = array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries);
 
         return new AuditEntryList($items, $read->nextCursor, $read->previousCursor, $read->totalSize, $read->totalSizeIsMore, $read->recordsNotFollowed);
-    }
-
-    /**
-     * Record a sensitive read on each person whose kept-apart values the page shows, where the one decider
-     * says the reading is recorded ({@see SensitiveReads}). Once a person, under the person kept where the
-     * trail names a record merged since.
-     *
-     * @param  Caller  $caller  Who read the page.
-     * @param  array<string, list<VisibilityClass>>  $shownFor  The people whose values the page shows, as the trail names them, with the classes shown.
-     */
-    private function recordReadings(Caller $caller, array $shownFor): void
-    {
-        if ($shownFor === []) {
-            return;
-        }
-        $keptFor = $this->people->keptFor(array_map('strval', array_keys($shownFor)));
-        $people = [];
-        $classes = [];
-        foreach ($shownFor as $personId => $shown) {
-            $person = $this->people->find($keptFor[(string) $personId] ?? (string) $personId);
-            if ($person === null) {
-                continue;
-            }
-            $people[$person->public_id] = $person;
-            foreach ($shown as $class) {
-                $classes[$person->public_id][$class->value] = $class;
-            }
-        }
-        foreach ($people as $publicId => $person) {
-            $this->readings->record($caller, $person, array_values($classes[$publicId] ?? []));
-        }
     }
 }

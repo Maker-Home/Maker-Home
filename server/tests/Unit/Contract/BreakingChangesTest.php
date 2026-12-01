@@ -287,7 +287,7 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
             ]],
             'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
-                $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.view'];
+                $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.edit'];
                 $contract['x-catalogues']['scopes']['everything'] = ['carriesRoles' => false, 'canReauthenticate' => false];
                 $contract['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = ['caller', 'target'];
                 $contract['x-catalogues']['refusalCodes']['takenByAnother']['status'] = 422;
@@ -295,7 +295,7 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, [
                 'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.relationships  released ["own","guardian"]  generated ["own"]',
-                'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.permission  released "members.person.view"  generated "members.dateOfBirth.view"',
+                'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.permission  released "members.person.view"  generated "members.dateOfBirth.edit"',
                 'stricter  x-catalogues  x-catalogues.scopes.everything.carriesRoles  released true  generated false',
                 'stricter  x-catalogues  x-catalogues.scopes.everything.canReauthenticate  released true  generated false',
                 'stricter  x-catalogues  x-catalogues.rateLimitClasses.admin.countedBy  released ["caller"]  generated ["caller","target"]',

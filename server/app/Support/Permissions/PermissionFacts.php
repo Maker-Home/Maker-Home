@@ -97,7 +97,6 @@ final readonly class PermissionFacts
         'members.activity.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.agreementSignature.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.courseField.edit' => ['mayBeLimitedTo' => ['course'], 'readsPersonalData' => true],
-        'members.dateOfBirth.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.freeMonthGrant.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.identityCheck.create' => ['mayBeLimitedTo' => ['course'], 'readsPersonalData' => false],
         'members.identityCheck.view' => ['mayBeLimitedTo' => ['course'], 'readsPersonalData' => true],
@@ -108,7 +107,6 @@ final readonly class PermissionFacts
         'members.person.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.personList.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.personPhoto.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
-        'members.privatePhoto.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.recurringItem.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.referral.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         // Switched off with the website directory's routes (routes/api/personProfile.php).
@@ -202,7 +200,6 @@ final readonly class PermissionFacts
         'members.agreementSignature.view' => 'Read the agreements a person has signed and which of them are current.',
         'members.courseField.edit' => 'Set a student\'s fields that their course lists. Held only within a course, where it reaches the holder\'s students through that course and the fields that course lists; held anywhere else, it gives nothing.',
         'members.dateOfBirth.edit' => 'Correct another person\'s date of birth, and save an age where none is on record. Nobody changes their own.',
-        'members.dateOfBirth.view' => 'See a person\'s date of birth, with whether they are under 18. A guardian, a payer and another adult of the household never see it.',
         'members.identityCheck.create' => 'Record that a person\'s identity document was looked at in person: its type, by whom and when. Nobody records their own.',
         'members.identityCheck.view' => 'List the identity checks recorded for a person: each one\'s type, who checked and when.',
         'members.itemUnit.view' => 'Read the units of the extra services and who has each.',
@@ -218,7 +215,6 @@ final readonly class PermissionFacts
         'members.personalToken.view' => 'Read any person\'s personal tokens, never a token itself.',
         'members.plan.view' => 'Read the plans.',
         'members.privatePhoto.edit' => 'Keep a person\'s private photo, taken by the organization in person, in place of the one before. Nothing removes one, and nobody sets their own.',
-        'members.privatePhoto.view' => 'See a person\'s private photo, taken by the organization in person, and when and by whom it was taken. A guardian, a payer and another adult of the household never see it.',
         'members.recurringItem.create' => 'Assign a unit of an extra service to a person, end a holding or move it.',
         'members.secondFactor.reset' => 'Reset a person\'s second factor.',
         'members.signInSession.delete' => 'End any person\'s sign-in session.',
@@ -371,7 +367,6 @@ final readonly class PermissionFacts
         'members.agreementSignature.edit' => 'Attach the scan of a paper agreement',
         'members.agreementSignature.mine.create' => 'Sign an agreement',
         'members.dateOfBirth.edit' => 'Correct a date of birth',
-        'members.dateOfBirth.view' => 'See a date of birth',
         'members.freeMonthGrant.create' => 'Give free months',
         'members.freeMonthGrant.delete' => 'Take free months back',
         'members.guardian.create' => 'Add a guardian',
@@ -415,7 +410,6 @@ final readonly class PermissionFacts
         'members.plan.create' => 'Create plans, with their prices',
         'members.plan.edit' => 'Edit plans, with their prices',
         'members.privatePhoto.edit' => 'Set a private photo',
-        'members.privatePhoto.view' => 'See a private photo',
         'members.recurringItem.create' => 'Assign an item to a person',
         'members.recurringItem.mine.end' => 'End a recurring item',
         'members.recurringItem.mine.previewTake' => 'See what taking an item would charge',
@@ -684,10 +678,8 @@ final readonly class PermissionFacts
      * @var list<array{tag: string, label: string, permissions: list<string>, sentence: string}>
      */
     public const array TICKS = [
-        ['tag' => 'people', 'label' => 'See date of birth', 'permissions' => ['members.dateOfBirth.view'], 'sentence' => 'Shows a person\'s date of birth and whether they are under 18. A guardian, a payer and the household\'s other adults never see it.'],
-        ['tag' => 'people', 'label' => 'Correct date of birth', 'permissions' => ['members.dateOfBirth.edit'], 'sentence' => 'Never their own. Another admin does. Needs See date of birth.'],
+        ['tag' => 'people', 'label' => 'Correct date of birth', 'permissions' => ['members.dateOfBirth.edit'], 'sentence' => 'Never their own. Another admin does.'],
         ['tag' => 'people', 'label' => 'Correct legal name', 'permissions' => ['members.legalName.edit'], 'sentence' => 'Changes a legal name, an ID-checked one with a reason. Never their own once an ID check has accepted it. Another admin does.'],
-        ['tag' => 'people', 'label' => 'See private photo', 'permissions' => ['members.privatePhoto.view'], 'sentence' => 'The photo kept for staff. A guardian, a payer and the household\'s other adults never see it.'],
         ['tag' => 'people', 'label' => 'Set private photo', 'permissions' => ['members.privatePhoto.edit'], 'sentence' => 'Never their own. Another admin does.'],
         ['tag' => 'people', 'label' => 'Course fields', 'permissions' => ['members.courseField.edit'], 'sentence' => 'Sets the fields a course lists, for that course\'s students. Give it with a course\'s instructor certification.'],
         ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.merge'], 'sentence' => ''],
@@ -769,7 +761,7 @@ final readonly class PermissionFacts
      * @var array<string, string>
      */
     public const array CELL_SENTENCES = [
-        'registrations.view' => 'The roster shows each person\'s photo. A private photo is shown only with See private photo.',
+        'registrations.view' => 'The roster shows each person\'s photo. A private photo is shown only with View on People.',
         'closures.create' => 'Declares a closure: cancels the events marked in the period and refunds everyone registered.',
     ];
 
@@ -779,7 +771,7 @@ final readonly class PermissionFacts
      * @var array<string, string>
      */
     public const array PERMISSION_SENTENCES = [
-        'events.eventRoster.view' => 'Shows each registered person\'s photo. A private photo is shown only with See private photo.',
+        'events.eventRoster.view' => 'Shows each registered person\'s photo. A private photo is shown only with View on People.',
         'members.membershipPlanChange.create' => 'A change that charges also needs Charge saved method, and one that refunds needs Create on Refunds.',
         'members.recurringItem.create' => 'Without a charge it also needs Create on Invoice adjustments, and with one Charge saved method.',
         'members.person.identify' => 'Uses the scanned code up.',
@@ -787,7 +779,7 @@ final readonly class PermissionFacts
         'system.role.view' => 'Roles, who holds them and what each permission is. Changing them needs All permissions.',
         'events.eventArea.view' => 'Also needed to move an event\'s meetings to another area.',
         'messages.messageTransport.view' => 'Also needed to choose where a broadcast goes.',
-        'members.personPhoto.view' => 'The photo a person gave. A private photo is See private photo.',
+        'members.personPhoto.view' => 'The photo a person gave. The private photo is shown with View on People.',
         'events.eventChangeRequestList.view' => 'Every request, across all classes.',
         'events.eventChangeRequest.view' => 'The requests of one class.',
         'system.globalAdmin' => 'Everything, and anything added later.',
@@ -822,7 +814,7 @@ final readonly class PermissionFacts
      * @var array<string, string>
      */
     public const array TICK_HEADINGS = [
-        'people.See date of birth' => 'Private details',
+        'people.Correct date of birth' => 'Private details',
     ];
 
     /**

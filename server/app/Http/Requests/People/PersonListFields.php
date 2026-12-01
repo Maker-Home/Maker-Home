@@ -34,7 +34,7 @@ trait PersonListFields
         'standing' => VisibilityClass::Account,
         'planId' => VisibilityClass::Account,
         'suspended' => VisibilityClass::Account,
-        'hasSignIn' => VisibilityClass::SignIn,
+        'hasSignIn' => VisibilityClass::Private,
     ];
 
     /** The permission each filter asks for everyone, where it is on what no visibility class shows. */

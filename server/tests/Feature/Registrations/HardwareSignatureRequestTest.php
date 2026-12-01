@@ -382,7 +382,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $tablet = $this->tabletAt($this->ground->area()->key);
         $person = $this->people->person();
-        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $onboarding = $this->pressForPerson($person, $asAdmin)->assertStatus(201);
         $atTablet = $this->scan($tablet, $this->badgeOf($person))->assertStatus(201);

@@ -34,7 +34,7 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $waiting = $this->ordered($payment, 500);
         $confirmed = $this->confirmed($payment, 400);
         $dispute = $this->disputed($paid);
-        [, $as] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
 
         $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $read->assertJsonPath('chargeId', $paid['charge']->public_id)
@@ -59,7 +59,7 @@ final class PaymentReadTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800]);
         $path = '/api/v1/payments/'.$paid['payment']->public_id;
-        [, $disputes] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $disputes] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         [, $payer] = $this->signedIn(person: $paid['payer']);
 
         $none = $this->callOperation('GET', $path, headers: $disputes)->assertStatus(200);
@@ -76,7 +76,7 @@ final class PaymentReadTest extends PaymentReportsTestCase
 
     public function test_a_payment_recorded_by_hand_names_no_charge_and_a_write_to_a_payment_answers_it_as_its_read_does(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1200]);
         $body = ['method' => 'cash', 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];

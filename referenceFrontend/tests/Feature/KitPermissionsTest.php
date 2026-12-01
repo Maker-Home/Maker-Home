@@ -65,7 +65,7 @@ final class KitPermissionsTest extends TestCase
             $this->assertSame($permissions[$key]['words'], trim($this->textOf($label->item(0))), $key);
             $boxes++;
         }
-        $this->assertSame(2 * 101, $boxes, 'Two forms, each with every single permission of the sample and All permissions.');
+        $this->assertSame(2 * 99, $boxes, 'Two forms, each with every single permission of the sample and All permissions.');
     }
 
     public function test_the_sample_form_answers_the_list_it_was_sent_in_place_and_as_a_page(): void

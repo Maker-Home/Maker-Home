@@ -111,9 +111,9 @@ final class StudentReadsTest extends StudentsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/photo', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
-    public function test_each_photo_read_is_recorded_naming_the_course_and_a_canceled_registrant_is_reached_by_neither(): void
+    public function test_a_student_s_photos_are_given_and_a_canceled_registrant_is_reached_by_neither(): void
     {
-        [$event, $course] = $this->scopedClass(RosterScope::Registered);
+        [$event] = $this->scopedClass(RosterScope::Registered);
         $instructor = $this->member(null);
         $this->teach($event, [$instructor]);
         $student = $this->member(null);
@@ -126,18 +126,9 @@ final class StudentReadsTest extends StudentsTestCase
             $this->givenPhoto($person);
         }
         $as = $this->live($instructor);
-        $readings = static fn (): array => DB::table('audit_entries')->where('record_public_id', $student->public_id)->where('type', 'sensitiveRead')->orderBy('id')->pluck('changes')->all();
-        $before = count($readings());
 
         foreach (['privatePhoto', 'photo'] as $photo) {
             $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/'.$photo, headers: $as)->assertStatus(200);
-        }
-
-        $recorded = array_slice($readings(), $before);
-        $this->assertCount(2, $recorded, 'Each photo read is recorded, as for any other reader who reaches it beyond a relationship.');
-        foreach ($recorded as $changes) {
-            $this->assertStringContainsString('throughCourses', (string) $changes);
-            $this->assertStringContainsString($course->public_id, (string) $changes, 'It names the course the student was reached through.');
         }
         foreach (['privatePhoto', 'photo'] as $photo) {
             $this->callOperation('GET', '/api/v1/people/'.$gone->public_id.'/'.$photo, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

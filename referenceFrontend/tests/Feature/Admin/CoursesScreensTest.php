@@ -208,7 +208,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
     public function test_the_instructors_card_names_each_with_a_link_its_status_and_its_working_actions(): void
     {
-        $this->signInHolding([self::VIEW, ...self::MANAGE, self::MARK, 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding([self::VIEW, ...self::MANAGE, self::MARK, 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
@@ -446,7 +446,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
     public function test_add_an_instructor_opens_its_search_in_a_modal_whose_add_redraws_the_instructors_and_the_head(): void
     {
-        $this->signInHolding([self::VIEW, ...self::MANAGE, self::MARK, 'certifications.certificationHolding.create', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding([self::VIEW, ...self::MANAGE, self::MARK, 'certifications.certificationHolding.create', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view']);
         $page = 'http://localhost/admin/courses/'.A::id('members');
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([]));

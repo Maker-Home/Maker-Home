@@ -27,8 +27,8 @@ final readonly class RegisteredPasskey implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose passkey it is; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ListedPasskey $passkey,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[\SensitiveParameter] public array $recoveryCodes,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ListedPasskey $passkey,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[\SensitiveParameter] public array $recoveryCodes,
         private PublicId $personId,
     ) {}
 

@@ -152,7 +152,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $asker = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
-            'permissions' => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value, Permission::MembersDateOfBirthView->value],
+            'permissions' => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value, Permission::MembersPersonView->value],
             'expiresAt' => CarbonImmutable::now('UTC')->addDays(30)->format('Y-m-d\\TH:i:s\\Z'),
         ], $maker['headers'])->assertStatus(201)->json('key')];
         $before = $this->lastRecord();

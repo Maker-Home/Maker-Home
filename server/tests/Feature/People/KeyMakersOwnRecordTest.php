@@ -38,7 +38,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 final class KeyMakersOwnRecordTest extends KeyActsTestCase
 {
     /** What the key, and its maker, are given. */
-    private const array CORRECTS = [Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView, Permission::MembersPersonEdit, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
+    private const array CORRECTS = [Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
 
     /**
      * The form requests the operations of this test bind.

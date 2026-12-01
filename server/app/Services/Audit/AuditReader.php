@@ -11,7 +11,6 @@ use App\Enums\AddressVoucher;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\AuditEntryType;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PageRequest;
@@ -42,8 +41,7 @@ use Psr\Log\LoggerInterface;
  * see that field on that person, as the record stood at that entry: those are decrypted and shown, and
  * every other sensitive change is shown without values, as one whose values were removed is. A value of
  * an entry that moved its record from one person to another belonged to both, and is shown only to a
- * caller who may see it on each. A secret field never has values to show. The page names every person
- * whose values it shows, for the caller to record the reading.
+ * caller who may see it on each. A secret field never has values to show.
  *
  * What is about a person is their own record, what they did, what was done for them, and every record
  * of theirs: one whose `personId` named them at any entry (a contact point, a membership, a role given,
@@ -340,10 +338,10 @@ final readonly class AuditReader
             $rows = $found === [] ? [] : array_values($this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)->whereIn('id', $found)->orderByDesc('sequence')->get()->all());
         }
         /** @var list<object> $rows */
-        [$values, $shownFor] = $this->keptApartValues($rows, $allowance);
+        $values = $this->keptApartValues($rows, $allowance);
         $entries = array_map(fn (object $row): AuditEntryView => $this->view($row, $values), $rows);
 
-        return new AuditPage($entries, $paged->nextCursor, $paged->previousCursor, $shownFor, $notFollowed, $paged->totalSize, $paged->totalSizeIsMore);
+        return new AuditPage($entries, $paged->nextCursor, $paged->previousCursor, $notFollowed, $paged->totalSize, $paged->totalSizeIsMore);
     }
 
     /**
@@ -591,11 +589,11 @@ final readonly class AuditReader
      * a field that is a person's, where the caller may see every visibility class the field is answered
      * under, as the record stood at that entry, on each person it belonged to then. No other value is
      * decrypted. One that does not decrypt is logged as an error by its id and left out, so its change is
-     * shown without values, as a removed one is, and the person is not named as shown.
+     * shown without values, as a removed one is.
      *
      * @param  list<object>  $rows  The page's entries.
      * @param  AuditReadAllowance  $allowance  What the caller may see.
-     * @return array{0: array<string, array<string, string|int|bool|null>>, 1: array<string, list<VisibilityClass>>} Value id to its `before` and `after`, and the people whose values those are with the classes shown of each.
+     * @return array<string, array<string, string|int|bool|null>> Value id to its `before` and `after`.
      *
      * @throws \JsonException When a decrypted value or an entry's changes are not JSON.
      */
@@ -607,7 +605,7 @@ final readonly class AuditReader
             $sequences[(int) $row->id] = (int) $row->sequence;
         }
         if ($sequences === []) {
-            return [[], []];
+            return [];
         }
         /** @var list<object{public_id: string, audit_entry_id: int|string, record_type: string, record_public_id: string, field: string, encrypted_values: string}> $kept */
         $kept = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)
@@ -616,7 +614,6 @@ final readonly class AuditReader
         $atEntries = $this->atEntries($kept, $sequences);
 
         $values = [];
-        $shownFor = [];
         foreach ($kept as $value) {
             [$owners, $state] = $atEntries[$value->public_id] ?? [[], []];
             $classes = $this->personFields->forType($value->record_type)?->classesOf($value->field, $state) ?? [];
@@ -641,14 +638,9 @@ final readonly class AuditReader
             /** @var array<string, string|int|bool|null> $decoded */
             $decoded = json_decode($plain, true, 4, JSON_THROW_ON_ERROR);
             $values[$value->public_id] = $decoded;
-            foreach ($owners as $owner) {
-                foreach ($classes as $class) {
-                    $shownFor[$owner][$class->value] = $class;
-                }
-            }
         }
 
-        return [$values, array_map(static fn (array $classes): array => array_values($classes), $shownFor)];
+        return $values;
     }
 
     /**

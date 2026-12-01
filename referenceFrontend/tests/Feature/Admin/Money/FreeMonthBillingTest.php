@@ -21,7 +21,7 @@ use Tests\Support\ItemAnswers as I;
 final class FreeMonthBillingTest extends AdminScreenTestCase
 {
     /** An admin who reads a payer's billing. */
-    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view'];
+    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.membership.view', 'members.freeMonthGrant.view'];
 
     /**
      * The sentence of free months left on each term of plan, with the day the account says it renews.

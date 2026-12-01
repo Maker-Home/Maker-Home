@@ -227,7 +227,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->eventRecords($event, '', $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
-    public function test_the_events_record_shows_no_more_than_its_registrations_and_records_each_person_it_names_as_read(): void
+    public function test_the_events_record_shows_no_more_than_its_registrations(): void
     {
         $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers']);
@@ -245,12 +245,10 @@ final class ClassPassCheckTest extends AreasTestCase
 
         $this->assertSame([$registration->public_id], array_column((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $eventsAlone['headers'])->assertStatus(200)->json('items'), 'id'), 'The registrations list gives the registration by its own permission.');
         $this->assertCount(2, (array) $this->eventRecords($event, '', $eventsAlone['headers'])->assertStatus(200)->json('items'), 'So does the access record of the class.');
-        $before = $this->readsOf($person);
         $items = $this->eventRecords($event, '', $withNames['headers'])->assertStatus(200)->json('items');
         $this->assertIsArray($items);
         $this->assertCount(2, $items);
         $this->assertSame([$registration->public_id, $person->public_id], [$items[0]['eventRegistrationId'], $items[0]['person']['id']]);
-        $this->assertSame($before + 1, $this->readsOf($person), 'One sensitive read of the person the page names.');
         $whole = $this->callOperation('GET', '/api/v1/accessRecords?personId='.$person->public_id, headers: $accessAlone['headers'])->assertStatus(200);
         $this->assertSame([$person->public_id, null], [$whole->json('items.0.person.id'), $whole->json('items.0.eventRegistrationId')], 'A caller who may not see registrations is not given one.');
     }
@@ -719,16 +717,6 @@ final class ClassPassCheckTest extends AreasTestCase
     private function newText(): string
     {
         return 'mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
-    }
-
-    /**
-     * How many sensitive reads the trail holds on a person.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function readsOf(Person $person): int
-    {
-        return DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
     }
 
     /**

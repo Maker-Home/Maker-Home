@@ -183,7 +183,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $this->payout($paid['plugin'], 'po-api', 1800, [$this->companyId($paid['charge'])]);
         [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView]);
+        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView]);
         $days = $this->app->make(MembershipDays::class);
         $body = ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today(), 'parameters' => ['pluginId' => $paid['plugin']->id->value]];
 

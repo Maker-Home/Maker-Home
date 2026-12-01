@@ -6,17 +6,12 @@ namespace Tests\Support\Api;
 
 use App\Contracts\IntegrationKeyVerifier;
 use App\Support\Api\VerifiedIntegrationKey;
-use App\Support\PublicId;
 
 /**
- * A key verifier for tests whose key callers are scripted and stored nowhere: it verifies no key, and
- * keeps each export the API layer records for a key, in order.
+ * A key verifier for tests whose key callers are scripted and stored nowhere: it verifies no key.
  */
 final class RecordingKeyVerifier implements IntegrationKeyVerifier
 {
-    /** @var list<array{keyId: string, peopleCount: int, sentTo: string}> The exports recorded. */
-    public array $exports = [];
-
     /**
      * No key is verified here.
      *
@@ -28,18 +23,5 @@ final class RecordingKeyVerifier implements IntegrationKeyVerifier
     public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom, ?string $userAgent): ?VerifiedIntegrationKey
     {
         return null;
-    }
-
-    /**
-     * Keep the export.
-     *
-     * @param  PublicId  $integrationKeyId  The key.
-     * @param  int  $peopleCount  How many people.
-     * @param  string  $sentTo  Where it went.
-     */
-    #[\Override]
-    public function recordExport(PublicId $integrationKeyId, int $peopleCount, string $sentTo): void
-    {
-        $this->exports[] = ['keyId' => $integrationKeyId->value, 'peopleCount' => $peopleCount, 'sentTo' => $sentTo];
     }
 }

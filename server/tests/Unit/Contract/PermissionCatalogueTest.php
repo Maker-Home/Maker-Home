@@ -33,7 +33,7 @@ final class PermissionCatalogueTest extends TestCase
         $catalogues = $this->catalogue()->catalogues(self::operations());
         $permissions = $catalogues['permissions'];
 
-        $this->assertSame(['events.event.mine.view', 'events.event.publish', 'events.event.sendTest', 'events.timeEntry.mine.start', 'members.dateOfBirth.view', 'members.person.create',
+        $this->assertSame(['events.event.mine.view', 'events.event.publish', 'events.event.sendTest', 'events.timeEntry.mine.start', 'members.dateOfBirth.edit', 'members.person.create',
             'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view',
             'members.secondFactor.reset', 'system.globalAdmin'], array_keys($permissions), 'One row for each key some operation declares, by its route or by AlsoAsks.');
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'sentence' => 'Everyone on record.',
@@ -143,6 +143,26 @@ final class PermissionCatalogueTest extends TestCase
         $this->assertContains('readPersonX: builds members.person.mine.view in for nobody', $this->problems(self::facts(), $nobody));
     }
 
+    public function test_an_operation_built_in_for_fewer_of_its_mine_keys_people_names_only_those_and_leaves_the_keys_holders(): void
+    {
+        $fewer = static function (bool $first, Relationship ...$named): array {
+            $read = self::read([['GET', '/people/{personId}/privatePhoto', 'People\\ReadPersonPrivatePhoto', [CheckPermission::byPath(resource: 'person', alsoFor: array_values($named), fewerFor: true)]]]);
+
+            return $first ? [...$read, ...self::operations()] : [...self::operations(), ...$read];
+        };
+
+        foreach ([true, false] as $first) {
+            $operations = $fewer($first, Relationship::Own);
+            $this->assertSame([], $this->problems(self::facts(), $operations), 'Fewer of the key\'s people, each one its others name, is no disagreement.');
+            $this->assertSame(['own', 'payer'], (new PermissionCatalogue(self::frame(), self::facts()))->catalogues($operations)['permissions']['members.person.mine.view']['builtInFor'], 'The key\'s holders are its other operations\', whichever comes first.');
+        }
+        $this->assertContains('readPersonPrivatePhoto: names people for members.person.mine.view that no other operation of it names', $this->problems(self::facts(), $fewer(false, Relationship::Own, Relationship::Guardian)));
+        $unlisted = self::read([['GET', '/people/{personId}/fewer', 'People\\ReadPersonFewer', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own], fewerFor: true)]]]);
+        $this->assertContains('readPersonFewer: is built in for fewer of its key\'s people, which only an operation PermissionCatalogue::FEWER_FOR lists is', $this->problems(self::facts(), [...self::operations(), ...$unlisted]), 'Only the operations listed in one place may name fewer.');
+        $unmarked = self::read([['GET', '/people/{personId}/privatePhoto', 'People\\ReadPersonPrivatePhoto', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, Relationship::Payer])]]]);
+        $this->assertContains('readPersonPrivatePhoto: is listed in PermissionCatalogue::FEWER_FOR and is not declared fewerFor', $this->problems(self::facts(), [...self::operations(), ...$unmarked]));
+    }
+
     public function test_each_rule_the_facts_and_the_declarations_break_fails_the_generation_by_name(): void
     {
         $facts = self::facts();
@@ -158,7 +178,7 @@ final class PermissionCatalogueTest extends TestCase
             'the tick Nothing has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
             'the second row profileFields of events has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
             'the cell people.delete has a sentence and is not drawn' => new PermissionFacts(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
-            'the resource members.dateOfBirth of members.dateOfBirth.view has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'events']]),
+            'the resource members.dateOfBirth of members.dateOfBirth.edit has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'events']]),
             'two ticks of the row people are named merge' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
             'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
             'the facts give the resource members.person a group, which its routes place in people' => new PermissionFacts(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.person' => 'people']]),
@@ -230,7 +250,7 @@ final class PermissionCatalogueTest extends TestCase
     {
         return self::read([
             ['GET', '/people', 'People\\ListPeople', [CheckPermission::byPath()]],
-            ['GET', '/people/{personId}', 'People\\ReadPerson', [CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]), AlsoAsks::using('members.dateOfBirth.view')]],
+            ['GET', '/people/{personId}', 'People\\ReadPerson', [CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]), AlsoAsks::using('members.dateOfBirth.edit')]],
             ['POST', '/people', 'People\\CreatePerson', [CheckPermission::byPath()]],
             ['POST', '/people/{personId}/merge', 'People\\MergePeople', [CheckPermission::byPath()]],
             ['POST', '/people/{personId}/suspend', 'People\\SuspendPerson', [CheckPermission::byPath()]],

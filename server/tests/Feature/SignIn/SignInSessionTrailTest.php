@@ -30,7 +30,7 @@ final class SignInSessionTrailTest extends SignInTestCase
 
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $device));
         $this->assertPersonFieldsKeptApart('signInSession', $session->public_id, $person->public_id, [
-            'device' => [$device, VisibilityClass::SignIn],
+            'device' => [$device, VisibilityClass::Private],
             'madeFromAddress' => [$address, null],
         ]);
     }
@@ -44,8 +44,8 @@ final class SignInSessionTrailTest extends SignInTestCase
         $this->assertNotSame('', $name);
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $name));
         $this->assertPersonFieldsKeptApart('signInSession', $session->public_id, $made['person']->public_id, [
-            'name' => [$name, VisibilityClass::SignIn],
-            'device' => [$session->device, VisibilityClass::SignIn],
+            'name' => [$name, VisibilityClass::Private],
+            'device' => [$session->device, VisibilityClass::Private],
             'madeFromAddress' => [(string) $session->made_from_address, null],
         ]);
     }

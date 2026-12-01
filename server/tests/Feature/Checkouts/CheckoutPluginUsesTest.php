@@ -82,8 +82,8 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
     {
         $plugin = $this->fakePlugin();
         $this->matrix([$plugin], [$plugin], []);
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]));
         $payer = $this->people->person();
         $adminWords = "You can't take a payment at {$plugin->name()} for someone else. Allow it in Payment settings first.";
 
@@ -105,7 +105,7 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         $this->matrix([], [], []);
         [$payer, $as] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $invoice = $this->ledgerRows->invoice($payer, [600]);
         $unknown = ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value];
 
@@ -169,8 +169,8 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
     public function test_an_admin_s_retry_and_a_key_s_ask_the_admin_column_again(): void
     {
         $plugin = $this->fakePlugin();
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]));
 
         foreach (['an admin' => $admin, 'a key' => $key] as $who => $as) {
             $this->matrix([], [], [$plugin]);

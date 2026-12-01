@@ -136,7 +136,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($class, $start);
         $after = $this->registeredMember($class);
         $this->travelTo($start->subHours(12));
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
 
         $this->cancel($this->registrationOf($class, $before), $admin)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
         $this->cancel($this->registrationOf($class, $after), $admin)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
@@ -210,7 +210,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $start = CarbonImmutable::instance($this->at(10));
         $this->travelTo($start->subHours(12));
         $this->cancelEvent($class);
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
         [, $as] = $this->signedIn(person: $own);
 
         $this->read($class, $own)->assertJsonPath('yours.registration.mayCancel', true)->assertJsonPath('yours.registration.fullRefundUntil', self::moment($start));
@@ -445,7 +445,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->travelTo($cancelAt->subSecond());
         $this->cancelEvent($class);
         $this->travelTo($cancelAt->addMinute());
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
         $this->cancel($this->registrationOf($class, $byAdmin), $admin)->assertStatus(200);
 
         $this->workerCancels($class);

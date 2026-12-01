@@ -7,7 +7,6 @@ namespace App\Services\Access;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\SettingsReader;
 use App\Models\Areas\Area;
-use App\Services\Audit\AuditPath;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\RosterEntry;
 use App\Support\Api\CursorPager;
@@ -21,7 +20,7 @@ use App\Support\Refusal;
  * {@see AccessSettings::BUILDING_PRESENCE_SECONDS}. A person who scanned in at more than one area at the
  * top is on the roster once, under the area of their latest allowed check. Nobody is left off it: a
  * person under 18 and a nonmember on a class pass are on it as everyone is. It decides nothing, stores
- * nothing, and writes nothing but the one audit entry of each read. Its statements grow with the areas at
+ * nothing and writes nothing. Its statements grow with the areas at
  * the top and never with the people on it.
  *
  * The roster is ordered by display name, then by the person's id, held whole and paged by the shared
@@ -33,13 +32,11 @@ final readonly class BuildingRoster
      * @param  AccessPresence  $presence  Who was present at an area.
      * @param  SettingsReader  $settings  How long a person stays on the roster.
      * @param  CursorPager  $pager  Pages the roster.
-     * @param  AuditPath  $audit  Records each read.
      */
     public function __construct(
         private AccessPresence $presence,
         private SettingsReader $settings,
         private CursorPager $pager,
-        private AuditPath $audit,
     ) {}
 
     /**
@@ -68,8 +65,7 @@ final readonly class BuildingRoster
     }
 
     /**
-     * One page of the roster at a moment, kept to one area at the top or not, and the read recorded on the
-     * audit path with how many people the page holds. The caller is inside the operation's transaction.
+     * One page of the roster at a moment, kept to one area at the top or not.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?Area  $area  The area at the top it is kept to; null for the whole building.
@@ -82,13 +78,8 @@ final readonly class BuildingRoster
         if ($area !== null) {
             $entries = array_values(array_filter($entries, static fn (RosterEntry $entry): bool => $entry->area->id === $area->id));
         }
-        $sliced = $this->pager->slice($entries, $page, static fn (RosterEntry $entry): string => $entry->person->public_id, boundTo: 'buildingRoster');
-        if ($sliced instanceof Refusal) {
-            return $sliced;
-        }
-        $this->audit->recordRosterRead(count($sliced->items), $area?->public_id);
 
-        return $sliced;
+        return $this->pager->slice($entries, $page, static fn (RosterEntry $entry): string => $entry->person->public_id, boundTo: 'buildingRoster');
     }
 
     /**

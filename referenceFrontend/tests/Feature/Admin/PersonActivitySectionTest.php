@@ -32,7 +32,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_the_section_is_the_last_of_the_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
 
@@ -54,7 +54,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_an_admin_who_may_read_the_trail_but_not_activity_opens_the_section_to_the_history_card(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::SystemAuditEntryView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::SystemAuditEntryView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -67,7 +67,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_each_value_is_drawn_in_its_sentence_under_its_moment(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
             self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
@@ -151,7 +151,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_a_tool_session_says_how_long_it_ran_or_since_when_it_is_open_and_links_to_its_tool(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView, PermissionKey::AccessToolView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView, PermissionKey::AccessToolView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
             self::line('toolSession', 'open', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
@@ -169,7 +169,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_tool_sessions_held_back_until_the_caller_confirms_it_is_them_say_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([], null, ['toolSession', 'membership']), 'waitingOnReauthentication' => ['toolSession']]);
 
@@ -178,7 +178,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_a_value_with_no_sentence_is_said_in_general_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('payment', 'disputed', ['amount' => '2500', 'currency' => 'USD'])]));
 
@@ -187,7 +187,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_a_line_links_to_its_record_where_the_caller_may_open_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView, PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::CertificationsCertificationView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView, PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::CertificationsCertificationView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::linkedLines());
 
@@ -225,7 +225,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_the_types_offered_are_links_that_each_send_their_type_and_keep_the_pages_other_lists(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([], null, ['message', 'payment', 'registration']));
 
@@ -244,7 +244,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_older_sends_the_cursor_and_keeps_the_type(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('membership', 'suspended', [])], 'activityTwo', ['membership']));
 
@@ -255,7 +255,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_older_is_drawn_only_where_there_is_a_later_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('membership', 'suspended', [])]));
 
@@ -264,7 +264,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_scans_held_back_until_the_caller_confirms_it_is_them_say_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([self::line('membership', 'suspended', [])], null, ['scan', 'membership']), 'waitingOnReauthentication' => ['scan']]);
 
@@ -273,7 +273,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_held_back_lines_offer_confirm_its_you_which_asks_the_dialog_only_when_pressed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->always('GET', self::ACTIVITY, 200, [...self::activity([self::line('membership', 'suspended', [])], null, ['scan', 'membership']), 'waitingOnReauthentication' => ['scan']]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ContractAnswers::begunReauthentication());
@@ -292,7 +292,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_no_line_held_back_draws_no_confirm_and_the_ask_alone_opens_no_dialog(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('membership', 'suspended', [])], null, ['scan', 'membership']));
 
@@ -302,7 +302,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_narrowed_to_held_back_scans_the_list_does_not_say_nothing_yet(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([], null, ['scan', 'membership']), 'waitingOnReauthentication' => ['scan']]);
 
@@ -311,7 +311,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_any_type_held_back_is_named_in_its_own_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, [...self::activity([], null, ['scan', 'payment', 'membership']), 'waitingOnReauthentication' => ['scan', 'payment']]);
 
@@ -320,7 +320,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_nothing_is_said_of_the_scans_where_none_are_held_back(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('scan', 'allowed', ['tool' => 'Lathe'])], null, ['scan']));
 
@@ -329,7 +329,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_no_activity_says_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
 
@@ -338,7 +338,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_a_refused_read_is_drawn_in_the_card_in_the_apis_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 400, self::refusal('malformed', 'That page of the activity cannot be read.', ['cursor' => 'The cursor is not one this list gave.']));
 
@@ -347,7 +347,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_the_history_card_is_under_the_activity(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView, PermissionKey::SystemAuditEntryView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView, PermissionKey::SystemAuditEntryView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
 
@@ -358,7 +358,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
     public function test_the_history_cards_links_are_disabled_without_the_permission_to_read_the_trail(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersActivityView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([]));
 

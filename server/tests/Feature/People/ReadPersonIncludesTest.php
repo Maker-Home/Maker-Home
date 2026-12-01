@@ -31,7 +31,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
@@ -157,7 +156,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     public function test_a_key_is_given_each_include_by_its_grant_and_none_waits(): void
     {
         $person = $this->person();
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]);
 
         $answer = $this->read($person, $key, self::ALL)->assertStatus(200);
 
@@ -210,24 +209,6 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
             $this->assertLessThanOrEqual($include->statements(), $many[$name], "{$name} runs no more than it states.");
             $this->assertGreaterThan(0, $many[$name], "{$name} was measured.");
         }
-    }
-
-    public function test_an_admin_s_reading_names_what_was_included_and_the_person_s_own_is_not_recorded(): void
-    {
-        $person = $this->person();
-        $admin = $this->admin();
-
-        $this->read($person, $this->signedIn($admin), 'identityChecks,agreements,messages')->assertStatus(200);
-        $this->read($person, $this->signedIn($person), self::ALL)->assertStatus(200);
-
-        $reads = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->get();
-        $this->assertCount(1, $reads);
-        $read = $reads->first();
-        $this->assertNotNull($read);
-        $this->assertSame($admin->public_id, $read->actor_person_id);
-        $changes = json_decode((string) $read->changes, true);
-        $this->assertIsArray($changes);
-        $this->assertSame([['field' => 'included', 'after' => 'messages,agreements,identityChecks']], ApiTestCase::withoutTags(array_map(static fn (array $change): array => ['field' => $change['field'] ?? null, 'after' => $change['after'] ?? null], $changes)));
     }
 
     public function test_a_call_with_both_includes_counts_once_against_the_limit(): void

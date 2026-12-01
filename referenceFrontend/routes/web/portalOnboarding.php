@@ -6,7 +6,7 @@
  * of onboarding with what each step's record says. Each step's form is a page of its own, which the
  * person's page opens in a modal: Record paper signature, Email the link, Check ID, the private photo,
  * Edit of each field a course lists, Assign card and the confirm of Grant. Use this photo, each
- * field's Confirm and Scan badge, which reads a member's badge with the camera, are presses of the person's page. 18 or older and Under 18 save the person's age where none is on record. Show code to sign and New code make a code at once, and Close forgets it. Each
+ * field's Confirm and Scan badge, which reads a member's badge with the camera, are presses of the person's page. Save on the date of birth asked before an agreement saves it where no age is on record. Show code to sign and New code make a code at once, and Close forgets it. Each
  * save comes back to the person's page, and a scan that finds a person goes to theirs.
  * Every route passes the sign-in door. Orientation in the Utilities card of the home opens the first page
  * (POR-22), which leads back to Home.
@@ -21,7 +21,7 @@ use App\Http\Controllers\Portal\Onboarding\IdentifyByScan;
 use App\Http\Controllers\Portal\Onboarding\MakeSignatureRequest;
 use App\Http\Controllers\Portal\Onboarding\RecordIdentityCheck;
 use App\Http\Controllers\Portal\Onboarding\RecordPaperSignature;
-use App\Http\Controllers\Portal\Onboarding\SaveStatedAge;
+use App\Http\Controllers\Portal\Onboarding\SaveOnboardingDateOfBirth;
 use App\Http\Controllers\Portal\Onboarding\ScanBadge;
 use App\Http\Controllers\Portal\Onboarding\SetCourseField;
 use App\Http\Controllers\Portal\Onboarding\SetPrivatePhoto;
@@ -45,7 +45,7 @@ Route::prefix('portal/onboarding')->middleware(RequireSignIn::ALIAS)->name('port
         Route::get('/', ShowOnboardingPerson::class)->name('.person');
         Route::get('/paperSignatures/new', ShowRecordPaperSignature::class)->name('.paperSignatures.create');
         Route::post('/paperSignatures', RecordPaperSignature::class)->name('.paperSignatures.store');
-        Route::put('/statedAge', SaveStatedAge::class)->name('.statedAge');
+        Route::put('/dateOfBirth', SaveOnboardingDateOfBirth::class)->name('.dateOfBirth');
         Route::post('/signatureRequests', MakeSignatureRequest::class)->name('.signatureRequests');
         Route::get('/signatureRequests/email', ShowEmailLink::class)->name('.signatureRequests.email');
         Route::delete('/signingCode', CloseSigningCode::class)->name('.signingCode.close');

@@ -63,7 +63,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_an_admin_who_reads_the_roster_is_given_the_private_photo_or_else_the_one_given_and_the_list_says_which(): void
     {
         [$event] = $this->twoClasses();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRosterView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
         [$both, $givenOnly, $none, $unpaid] = [$this->people->person(), $this->people->person(), $this->people->person(), $this->people->person()];
         $privatePhoto = $this->privatePhoto($both);
         $this->givenPhoto($both);
@@ -220,7 +220,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
     }
 
-    public function test_a_caller_who_does_not_teach_the_class_is_refused_a_photo_they_may_not_see_and_each_read_of_a_private_photo_is_recorded(): void
+    public function test_a_caller_who_does_not_teach_the_class_is_refused_a_photo_they_may_not_see(): void
     {
         [$event] = $this->twoClasses();
         [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
@@ -230,21 +230,16 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $ofOriented = $this->registrations->byAdmin($event, $oriented, $admin);
         $ofGiving = $this->registrations->byAdmin($event, $giving, $admin);
         [, $blind] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView]);
-        [, $sees] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRosterView]);
+        [, $sees] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        $reads = fn (Person $person): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readEventRegistrationPhoto')->count();
 
         $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(404);
         $refused = $this->photoOf($ofOriented, $blind)->assertStatus(404);
         $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A photo the caller may not see is answered exactly as an id that names nothing.');
-        $this->assertSame(0, $reads($oriented));
         $this->photoOf($ofOriented, $sees)->assertStatus(200);
-        $this->assertSame(1, $reads($oriented), 'An admin\'s read of a private photo is recorded.');
         $this->photoOf($ofOriented, $this->live($teacher))->assertStatus(200);
-        $this->assertSame(2, $reads($oriented), 'An instructor\'s read of it is recorded too.');
         $this->photoOf($ofGiving, $sees)->assertStatus(200);
-        $this->assertSame(0, $reads($giving), 'The photo a person gave is no private photo.');
     }
 
     public function test_the_roster_photo_is_not_given_once_the_instructors_right_over_the_class_has_ended(): void

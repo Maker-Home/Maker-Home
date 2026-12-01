@@ -165,7 +165,7 @@ use Psr\Clock\ClockInterface;
  *   without it, their own record and a key's maker's included. A set through the course by such a field
  *   notes the course and stamps that set's holdings ({@see takenThrough()}).
  * - A yes given through a holding limited to a course, and a person read as the caller's student, note the
- *   course ({@see RequestReach}), and every change and recorded reading the request then writes names it.
+ *   course ({@see RequestReach}), and every change the request then writes names it.
  * - `agreementManager` reaches a record that must be signed ({@see AgreementManagedRecord}), a document that is
  *   an agreement, for a caller who holds the permission to manage agreements for every record, a key's grant
  *   among them, and for nobody else: the permission given through it, held by a role or a key, gives nothing
@@ -1076,7 +1076,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         foreach ($items as $item) {
             $class = match ($item->field) {
                 InstructorEditableField::PrivatePhoto => null,
-                InstructorEditableField::DateOfBirth => VisibilityClass::Age,
+                InstructorEditableField::DateOfBirth => VisibilityClass::Private,
                 InstructorEditableField::EmergencyContact => VisibilityClass::Profile,
                 // A field no longer in use is given to nobody.
                 InstructorEditableField::ProfileField => $classes[(string) $item->profileFieldKey] ?? false,
@@ -2159,26 +2159,6 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
 
         return $this->studentsOfPerson($caller, $person, array_map(static fn (Person $student): int => $student->id, $people));
-    }
-
-    /**
-     * Note, for the request's audit entries, the courses through which a person is the caller's student now
-     * ({@see RequestReach}).
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Person  $person  The person.
-     */
-    #[\Override]
-    public function noteCoursesThrough(Caller $caller, Person $person): void
-    {
-        $instructor = $this->instructorReachingStudents($caller);
-        if ($instructor === null || $instructor->id === $person->id) {
-            return;
-        }
-        $keys = $this->students->coursesThrough($instructor->id, $person->id);
-        foreach ($keys === [] ? [] : Course::query()->whereIn('id', $keys)->orderBy('id')->pluck('public_id')->all() as $coursePublicId) {
-            $this->requestReach->throughCourse((string) $coursePublicId);
-        }
     }
 
     /**

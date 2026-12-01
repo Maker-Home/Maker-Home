@@ -60,7 +60,7 @@ final class ReversedTermHoldTest extends BillingTestCase
         $this->assertNotNull($row);
         $this->assertSame([BillingRunOutcome::LeftOut->value, 'Renewal is held: its last term was refunded.'], [$row->outcome, $row->words]);
 
-        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->assertJsonPath('renewalHoldReasons', ['termRefunded']);
         $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/renewalHold', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $membership->public_id)->assertJsonPath('renewalHoldReasons', []);
@@ -99,7 +99,7 @@ final class ReversedTermHoldTest extends BillingTestCase
     public function test_resuming_needs_the_permission_a_recent_reauthentication_and_a_membership_the_caller_may_be_given(): void
     {
         [$payer, $membership] = $this->renewed();
-        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $member] = $this->signedIn(person: $payer);
         $path = '/api/v1/memberships/'.$membership->public_id.'/renewalHold';
 

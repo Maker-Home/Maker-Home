@@ -323,7 +323,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_people_interested_in_a_course_are_drawn_under_demand_with_its_days_and_times_and_schedule_a_class(): void
     {
-        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView]);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView]);
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 2, 'saturday' => 1]])]);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked(), array_diff_key(self::asked(['id' => 'RequestRequestRequest02', 'etag' => '"rfd4a6a10786506b62a479e146e26f289"', 'weekdays' => [], 'timesOfDay' => []]), ['person' => true])]));
 
@@ -378,7 +378,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_offers_tab_draws_each_open_offer_each_row_its_own_anchor(): void
     {
-        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView]);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView]);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
 
         $page = $this->get('/admin/classDemand/offers?status=open');

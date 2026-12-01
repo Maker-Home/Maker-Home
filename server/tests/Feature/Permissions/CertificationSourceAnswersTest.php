@@ -55,7 +55,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
 
     public function test_who_holds_a_permission_names_each_certification_and_a_holder_through_a_certification_alone_has_no_roles(): void
     {
-        [, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
+        [, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
         $alone = $this->people->person();
         [$both] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
@@ -75,8 +75,8 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->grantTo($holder, $certification);
         [, $blind] = $this->signedIn([Permission::SystemRoleView]);
-        [, $roles] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [, $holdings] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
+        [, $roles] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $holdings] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $blind)->assertStatus(403);
         $this->assertArrayHasKey($holder->public_id, $this->holdersOf(Permission::MembersPersonListView, $blind), 'A holder of a permission is listed to a reader of roles, who is still refused the person\'s own list.');
@@ -89,7 +89,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
 
     public function test_the_list_of_holdings_keeps_to_those_that_carry_permissions_each_with_what_it_carries_and_its_last_use(): void
     {
-        [, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
+        [, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
         $holder = $this->people->person();
         $carrying = $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $nothing = $this->carrying([]);
@@ -110,7 +110,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->assertSame([], $none[0]['carries']);
         $this->assertNull($none[0]['lastUsedAt']);
 
-        [, $steward] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
+        [, $steward] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
         $shown = $this->holdingsOf($holder, '', $steward);
         $this->assertCount(2, $shown);
         $this->assertArrayNotHasKey('carries', $shown[0], 'What it carries and its last use are given only to a caller who sees the holder\'s roles.');
@@ -121,7 +121,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
 
     public function test_the_holdings_of_a_page_are_answered_in_the_same_statements_however_many_it_holds(): void
     {
-        [$admin] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
+        [$admin] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
         $caller = $this->callerNow($admin);
         $pages = [];
         foreach ([2, 6] as $count) {

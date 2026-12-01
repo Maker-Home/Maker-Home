@@ -31,7 +31,7 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
     {
         $this->freezeTime();
         $person = $this->people->withSignIn();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
         $key = 'key-press-'.$this->unknownId()->value;
 
@@ -55,8 +55,8 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
     {
         $this->freezeTime();
         $person = $this->people->withSignIn();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->pressFor($person, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'Nothing refused is made.');
@@ -76,7 +76,7 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
     {
         $this->freezeTime();
         ['admin' => $admin, 'as' => $as, 'person' => $person] = $this->onboarding();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {

@@ -126,7 +126,7 @@ final class NextChargeTaxesTest extends BillingTestCase
     {
         $this->pricing->taxClass(['Sales tax' => 60000], [InvoiceLineType::MembershipTerm]);
         [$payer, $own] = $this->payerWithMembership();
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         [, $other] = $this->signedIn();
 
         $this->account($payer->public_id, $own)->assertJsonPath('nextCharge.taxes.0.name', 'Sales tax');

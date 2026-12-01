@@ -95,11 +95,11 @@ final class ListAuditEntriesTest extends SystemTestCase
         $personId = PublicId::fromText($person->public_id);
         $this->assertInstanceOf(PublicId::class, $personId);
         [$ageReaderId, $ageReader] = $this->person([Permission::SystemAuditEntryView]);
-        $this->permissions->see($ageReaderId, $personId, VisibilityClass::Age);
+        $this->permissions->see($ageReaderId, $personId, VisibilityClass::Private);
         [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
         [$addressReaderId, $addressReader] = $this->person([Permission::SystemAuditEntryView]);
-        $this->permissions->see($addressReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
+        $this->permissions->see($addressReaderId, $personId, VisibilityClass::Profile, VisibilityClass::Private);
         [, $auditOnly] = $this->person([Permission::SystemAuditEntryView]);
         $read = fn (array $as): array => $this->madeBy($actor->personId, $as);
 
@@ -133,7 +133,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
         [$signInReaderId, $signInReader] = $this->person([Permission::SystemAuditEntryView]);
-        $this->permissions->see($signInReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
+        $this->permissions->see($signInReaderId, $personId, VisibilityClass::Profile, VisibilityClass::Private);
         $signInValues = function (array $as) use ($person): array {
             $values = [];
             /** @var list<array{record: array{type: string}, changes: list<array{field: string, after: mixed}>}> $items */

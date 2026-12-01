@@ -352,7 +352,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->assertSame(1000, DB::transaction(fn (): int|Refusal => $this->app->make(Ledger::class)->spendCredit($dues)));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->figures([$this->app->make(LedgerReader::class)->linesOf($dues)[0]->id])[$this->app->make(LedgerReader::class)->linesOf($dues)[0]->id]->owed());
         $this->assertSame(self::PRICE - 1000, $this->inCredit($person));
-        [, $treasurer] = $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $treasurer] = $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/creditPayoutOrders', ['amount' => ['amount' => self::PRICE - 1000, 'currency' => self::CURRENCY], 'method' => 'cash', 'note' => 'Handed over at the desk.'], [...$treasurer, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201);
         $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$ordered->json('id').'/confirm', null, $treasurer)->assertStatus(201);
 
@@ -366,7 +366,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->outside($person, $cashSeat, LedgerPaymentMethod::Cash);
         [$cardSeat, $cardHolder] = $this->paidMember($this->membersClass(price: self::PRICE));
         $this->company->refundsEnd[$this->chargeOf($cardSeat)->public_id] = 'neverWorks';
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
 
         $this->cancel($cashSeat, $admin)->assertStatus(200);
         $this->cancel($cardSeat, $admin)->assertStatus(200);
@@ -495,7 +495,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
      */
     private function owingRegistration(Event $event, Person $person): Registration
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 

@@ -57,7 +57,7 @@ use Tests\Support\Imports\HeldRecords;
 abstract class BillingSwitchTestCase extends BillingTestCase
 {
     /** What an admin who reads the list and switches memberships is given. */
-    protected const array SWITCHES = [Permission::MoneyBillerSwitchView, Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
+    protected const array SWITCHES = [Permission::MoneyBillerSwitchView, Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
     /** The services of the part, made afresh after the plugins are read. */
     private const array PART = [SourceStandings::class, BillerSwitchReadiness::class, BillerSwitchList::class, BillerSwitches::class, ImportRuns::class];

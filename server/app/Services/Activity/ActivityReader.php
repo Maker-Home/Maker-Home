@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Activity;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\Activity\SensitiveActivitySource;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Reauthentication;
 use App\Models\People\Person;
-use App\Services\Audit\AuditPath;
 use App\Support\Activity\ActivityEntry;
 use App\Support\Activity\ActivityLine;
 use App\Support\Activity\ActivityPage;
@@ -46,11 +44,6 @@ use Psr\Log\LoggerInterface;
  * own, a savepoint inside the caller's, which is rolled back whatever it answers. One that throws is
  * left out, logged at error with its type and the class of what it threw and never its message (LOG-3),
  * and the caller's transaction stays usable for the others.
- *
- * Asking a source whose look-up is recorded ({@see SensitiveActivitySource}) is a reading of the person
- * (ACC-13, AUD-2): one sensitive read is recorded on them, through the audit part's one way and outside
- * the savepoints, once a call in which such a source was asked, whatever it found, and never where the
- * caller is the person. One held back for want of a reauthentication was not asked, and records nothing.
  */
 final readonly class ActivityReader
 {
@@ -65,7 +58,6 @@ final readonly class ActivityReader
      * @param  MergedPager  $pager  Pages the merged lines.
      * @param  ConnectionResolverInterface  $connections  The connection each source is asked under a savepoint of. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a source's fault is written.
-     * @param  AuditPath  $audit  Records the reading of a person whose look-up is recorded.
      */
     public function __construct(
         private ActivitySources $sources,
@@ -75,7 +67,6 @@ final readonly class ActivityReader
         private MergedPager $pager,
         private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
-        private AuditPath $audit,
     ) {}
 
     /**
@@ -139,7 +130,6 @@ final readonly class ActivityReader
         if ($page instanceof Refusal) {
             return $page;
         }
-        $this->recordLookUp($caller, $person, $asked);
 
         return new ActivityPage($page->items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore, $offered, $waiting);
     }
@@ -173,28 +163,6 @@ final readonly class ActivityReader
         }
 
         return $total;
-    }
-
-    /**
-     * Record one sensitive read of the person where a source whose look-up is recorded was asked, but for
-     * the caller themselves (ACC-13, AUD-2).
-     *
-     * @param  Caller  $caller  Who is calling.
-     * @param  Person  $person  The person the path named.
-     * @param  list<ActivitySource>  $asked  The sources asked in this call.
-     */
-    private function recordLookUp(Caller $caller, Person $person, array $asked): void
-    {
-        if ($caller->personId?->value === $person->public_id) {
-            return;
-        }
-        foreach ($asked as $source) {
-            if ($source instanceof SensitiveActivitySource) {
-                $this->audit->recordSensitiveRead($person);
-
-                return;
-            }
-        }
     }
 
     /**

@@ -29,7 +29,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * Reading the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): every check made with
+ * Reading the access record (docs/design.md ACC-13, SEC-8, PRM-5, R608): every check made with
  * start, newest first, with what it names and never what was scanned; each filter keeps the matching
  * checks alone, and one that names nothing the caller may see keeps none; each check says whether it let in
  * a member the agreements were not asked of (MIG-24), and a filter keeps those or the others; an area's steward is given the
@@ -264,27 +264,6 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->list('', $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
-    public function test_each_person_a_page_names_to_another_caller_is_recorded_as_read_and_the_caller_is_not(): void
-    {
-        $admin = $this->recordReader();
-        $reader = $this->reader($admin['headers']);
-        $person = $this->member();
-        $code = $this->badgeOf($person);
-        $this->scan($code, $reader['key']);
-        $this->scan($this->badgeOf($person), $reader['key']);
-        $own = $this->badgeOf($admin['person']);
-        $this->scan($own, $reader['key']);
-        $before = $this->readsOf($person);
-        $ownBefore = $this->readsOf($admin['person']);
-
-        $items = $this->ids($this->list('hardwareId='.$reader['id'], $admin['headers']));
-        $this->assertCount(3, $items);
-        $this->assertSame($before + 1, $this->readsOf($person), 'One read a person, however many checks name them.');
-        $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'The caller reading their own checks is not recorded.');
-        $this->list('hardwareId='.$this->ids->next()->value, $admin['headers'])->assertStatus(200);
-        $this->assertSame($before + 1, $this->readsOf($person), 'A page that names nobody records nothing.');
-    }
-
     public function test_a_preset_lists_the_checks_its_two_moments_list(): void
     {
         $now = CarbonImmutable::now();
@@ -304,24 +283,6 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertCount(1, $today);
         $this->assertSame($this->ids($this->list('areaId='.$top.'&'.$days->moments('checkedAtFrom', 'checkedAtBefore', 0, 0), $as)), $today);
         $this->assertCount(2, $this->ids($this->list('areaId='.$top.'&checkedAtPreset=last7Days', $as)));
-    }
-
-    public function test_a_look_up_of_one_person_is_recorded_as_read_even_where_it_finds_nothing(): void
-    {
-        $admin = $this->recordReader();
-        $person = $this->member();
-        $before = $this->readsOf($person);
-        $ownBefore = $this->readsOf($admin['person']);
-        $from = now()->utc()->subDays(2)->format('Y-m-d\\TH:i:s\\Z');
-        $until = now()->utc()->subDay()->format('Y-m-d\\TH:i:s\\Z');
-
-        $this->assertSame([], $this->ids($this->list('personId='.$person->public_id.'&checkedAtFrom='.$from.'&checkedAtBefore='.$until, $admin['headers'])));
-        $this->assertSame($before + 1, $this->readsOf($person), 'The look-up is the act.');
-        $this->list('personId='.$admin['person']->public_id, $admin['headers'])->assertStatus(200);
-        $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'Looking up oneself is not recorded.');
-        $steward = $this->admin(self::everyPermissionOf([Area::Access]));
-        $this->list('personId='.$person->public_id, $steward['headers'])->assertStatus(200);
-        $this->assertSame($before + 2, $this->readsOf($person), 'A filter on a person narrows the entries a caller who may not read people reads, and the look-up is recorded as for anyone.');
     }
 
     public function test_the_place_and_the_hardware_are_named_to_a_caller_who_may_not_read_them(): void
@@ -509,15 +470,5 @@ final class ListAccessRecordsTest extends AreasTestCase
         } while (is_string($cursor));
 
         return $walked;
-    }
-
-    /**
-     * How many sensitive reads the trail holds on a person.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function readsOf(Person $person): int
-    {
-        return DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
     }
 }

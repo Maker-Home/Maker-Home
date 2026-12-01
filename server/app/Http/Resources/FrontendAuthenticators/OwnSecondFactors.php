@@ -27,10 +27,10 @@ final readonly class OwnSecondFactors implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose factors these are; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $authenticators,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $passkeys,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public int $unusedRecoveryCodes,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $setUpDue,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $authenticators,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $passkeys,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public int $unusedRecoveryCodes,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $setUpDue,
         private PublicId $personId,
     ) {}
 

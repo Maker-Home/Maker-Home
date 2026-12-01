@@ -31,8 +31,8 @@ use Psr\Clock\ClockInterface;
  * alike. A photo replaced keeps its record and loses its earlier file in the same change. Nothing here
  * removes one but a merge that keeps the other person's ({@see removeRecord()}).
  *
- * Its purpose declares the class `privatePhoto`: the API layer gives the file only to a caller who sees that
- * class of the person, by the permission to see a private photo, which no household or guardian holds by a
+ * Its purpose declares the class `private`: the API layer gives the file only to a caller who sees that
+ * class of the person, by the permission to view people, which no household or guardian holds by a
  * relationship, and answers anyone else as not found.
  * The person is given their own by the operation itself ({@see shownDownload()}), and a class's roster
  * gives it to the class's instructors the same way, the registrations part having decided.
@@ -70,7 +70,7 @@ final readonly class PersonPrivatePhotos
     {
         $given = PersonPhotos::purpose();
 
-        return new FilePurpose(self::PURPOSE, PersonPrivatePhoto::class, $given->types, $given->maxBytes, true, VisibilityClass::PrivatePhoto);
+        return new FilePurpose(self::PURPOSE, PersonPrivatePhoto::class, $given->types, $given->maxBytes, true, VisibilityClass::Private);
     }
 
     /**

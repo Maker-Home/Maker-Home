@@ -263,7 +263,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $membership = $this->paidMembership($payer, $this->planOf(PlanTerm::Yearly, 30000), MembershipTermDays::monthBefore($due), MembershipTermDays::before($due));
         $pushed = $billingDay->monthsAfter($due, 1);
         [, $own] = $this->signedIn(person: $payer);
-        [, $admin] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $admin] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $today = $this->app->make(MembershipDays::class)->today();
         $until = MembershipTermDays::after($today, 45);
 

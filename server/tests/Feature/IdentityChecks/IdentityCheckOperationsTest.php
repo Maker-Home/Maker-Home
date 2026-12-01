@@ -69,7 +69,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($person))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))
+        $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
         $this->callOperation('POST', $this->checksOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 
@@ -152,7 +152,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
             $hidden = $this->callOperation('GET', $this->checksOf($subject), headers: $this->signedIn($caller))->assertStatus(403);
             $this->assertSame($missing->json(), $hidden->json(), $case);
         }
-        $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))
+        $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]))
             ->assertStatus(403)->assertJsonPath('error.permission', 'members.identityCheck.view');
     }
 }

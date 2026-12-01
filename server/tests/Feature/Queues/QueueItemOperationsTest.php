@@ -63,7 +63,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
     {
         $manager = $this->manager();
         $worker = $this->worker();
-        $namesOnly = $this->signedIn([Permission::MembersPersonView]);
+        $namesOnly = $this->signedIn([Permission::MembersPersonListView]);
         $noMembers = $this->signedIn();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role'], $namesOnly['role'], $noMembers['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian(15);
@@ -74,7 +74,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
 
         $this->assertSame($minor->public_id, $seen[$minor->public_id]['person']['id'] ?? null);
         $this->assertGreaterThanOrEqual(1, $count($worker['headers']));
-        $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $namesOnly['headers']), 'Who may see names but not ages is given no item that tells an age.');
+        $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $namesOnly['headers']), 'Who lists people and does not view them, and so does not see ages, is given no item that tells an age.');
         $this->assertSame(0, $count($namesOnly['headers']), 'Nor counts one.');
         $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $noMembers['headers']));
         $this->assertSame(0, $count($noMembers['headers']));

@@ -114,9 +114,8 @@ use Psr\Clock\ClockInterface;
  *
  * A person under 18 signs their own part and a parent or guardian theirs (AGR-8). Where no age is on
  * record (no date of birth and no age saved) and the server refused a code for want of one, the agreement's
- * step first asks "Is {name} 18 or older?", with 18 or older and Under 18, each saving the answer in place
- * ({@see SaveStatedAge}) and then drawing the step as it is for that answer; until then neither the code nor
- * the link is offered. For a person under 18 the line says both parts are needed and which is still to sign.
+ * step first asks for the date of birth, read off their ID, saved in place ({@see SaveOnboardingDateOfBirth})
+ * and then drawing the step as it is for that day; until then neither the code nor the link is offered. For a person under 18 the line says both parts are needed and which is still to sign.
  */
 final readonly class ShowOnboardingPerson
 {
@@ -138,8 +137,8 @@ final readonly class ShowOnboardingPerson
     /** The parts a press of the code redraws: the code's and the steps. */
     public const string CODE_AND_STEPS = 'onboardingCode onboardingSteps';
 
-    /** The form of each answer to the question of age, as its refusal names it. */
-    public const string AGE_FORM = 'onboardingStatedAge';
+    /** The form of the date of birth asked before an agreement is signed, as its refusal names it. */
+    public const string AGE_FORM = 'onboardingDateOfBirth';
 
     /** The name the answer to the last Scan badge is kept under for the page. */
     public const string BADGE_SCANNED = 'onboardingBadgeScan';
@@ -426,7 +425,7 @@ final readonly class ShowOnboardingPerson
      * went. While it is not signed, its button is Show code to sign, a press that makes a code for this
      * agreement, and its More holds Email the link and Record paper signature, each opening its form in the
      * modal for this agreement. Where the server refused a code for want of an age, the step the press came
-     * from asks it ({@see self::ageQuestion()}): `age` holds the question, and neither the code nor the link is
+     * from asks the date of birth ({@see self::ageQuestion()}): `age` holds the question, and neither the code nor the link is
      * offered until it is answered. For a person under 18 the line adds that both parts are needed, and which
      * is still to sign.
      *
@@ -436,7 +435,7 @@ final readonly class ShowOnboardingPerson
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  array{sent: ?string, sentAbout: ?string}  $signing  Where the newest open link went, and its agreement.
      * @param  ?FormFaults  $faults  What the last press left, where this step draws it; null where another does.
-     * @param  bool  $ageAsked  Whether the last press asks the person's age first.
+     * @param  bool  $ageAsked  Whether the last press asks the person's date of birth first.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array<string, mixed>
@@ -492,10 +491,9 @@ final readonly class ShowOnboardingPerson
 
     /**
      * The question of age, asked where the server refused a code for want of one (`ageNeeded`), and again
-     * where an answer to it was refused: "Is Sample
-     * Person 18 or older?", with where each answer is sent and whether the person may save it
-     * (changePerson, which also asks the permission of changePersonDateOfBirth for the age). It is not asked before that, since
-     * the person's read leaves out `under18` for a caller not shown ages exactly as it gives null where
+     * where the day given was refused: "Read Sample Person's date of birth off their ID.", with where the
+     * day is sent and whether the person may set it (changePersonDateOfBirth). It is not asked before that,
+     * since the person's read leaves out `under18` for a caller not shown ages exactly as it gives null where
      * nothing is on record.
      *
      * @param  Person  $person  The person, as read.
@@ -505,9 +503,9 @@ final readonly class ShowOnboardingPerson
     private function ageQuestion(Person $person, array $at): array
     {
         return [
-            'question' => 'Is '.$person->displayName.' 18 or older?',
-            'action' => $this->urls->route('portal.onboarding.statedAge', $at),
-            'permitted' => $this->caller->mayCall('changePerson') && $this->caller->mayCall('changePersonDateOfBirth'),
+            'question' => 'Read '.$person->displayName.'\'s date of birth off their ID.',
+            'action' => $this->urls->route('portal.onboarding.dateOfBirth', $at),
+            'permitted' => $this->caller->mayCall('changePersonDateOfBirth'),
         ];
     }
 

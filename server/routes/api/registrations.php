@@ -152,7 +152,7 @@ Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '_
 // event through the relationship alone. A person the roster does not give the caller is answered not found
 // before the query is read.
 Route::get('/eventRegistrations/{eventRegistrationId}/photo', [ReadEventRegistrationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]), AlsoAsks::using('members.privatePhoto.view'),
+    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]), AlsoAsks::using('members.person.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -74,7 +74,7 @@ final class AccessRecord extends Model implements AuditedRecord
     /**
      * Each column's audit class. Nothing of the row is a secret. Who came in and where are read through
      * the record's own operation alone, which asks its permission, a recent reauthentication and the
-     * steward's limit, and records each person it names as read (ACC-13, AUD-2): so the person, the class
+     * steward's limit (ACC-13): so the person, the class
      * pass that names them, the tool and the area are sensitive, kept apart from the entry, and since they
      * are no person's own fields the trail shows them to nobody. The rest is ordinary: the key that asked
      * is the entry's actor already, and so are the event a door was kept unlocked for and until when, which

@@ -176,7 +176,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**

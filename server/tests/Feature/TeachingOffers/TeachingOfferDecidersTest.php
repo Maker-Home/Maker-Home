@@ -23,7 +23,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     {
         [$id, $teacher, $as, $other] = $this->twoOffers();
         [$admin, $asAdmin] = $this->eventsAdmin();
-        [, $asEditor] = $this->signedIn([Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asEditor] = $this->signedIn([Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $body = ['startsAt' => $this->starts()[0]];
 
         $this->accept($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -41,7 +41,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     {
         [$id, , $as, $other] = $this->twoOffers();
         [$admin, $asAdmin] = $this->eventsAdmin();
-        [, $asEditor] = $this->signedIn([Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asEditor] = $this->signedIn([Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $body = ['reason' => 'Another instructor is teaching it.'];
 
         $this->decline($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -98,7 +98,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
      */
     private function key(): array
     {
-        $permissions = [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $permissions = [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,

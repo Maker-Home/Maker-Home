@@ -76,7 +76,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     private const int CHECK_IN_LIST_STATEMENTS = 38;
 
     /** What checking people in at any class asks. */
-    private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     /** The agreement the class's course asks, made by {@see classAsking()}. */
     private Document $rules;

@@ -105,7 +105,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
 
     public function test_a_roles_operation_needs_the_admin_work_and_without_it_another_persons_record_is_refused_as_nobody(): void
     {
-        $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $other = $this->people->withSignIn();
         $area = $this->tokenOf($admin, [TokenScope::MembersRead]);
         $roles = $this->tokenOf($admin, [TokenScope::MembersRead, TokenScope::RolePowers]);

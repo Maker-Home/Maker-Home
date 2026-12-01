@@ -36,7 +36,7 @@ final class FamilyAgreementsTest extends AttendanceTestCase
         $this->assertSame($payer->id, $registration->registered_by_person_id);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $admin] = $this->signedIn([Permission::EventsEventCheckInCreate, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsEventRegistrationSearchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCheckInCreate, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsEventRegistrationSearchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $roster = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $admin)->assertStatus(200)->json('items');
         $row = array_values(array_filter($roster, static fn (mixed $item): bool => is_array($item) && ($item['person']['id'] ?? null) === $adult->public_id))[0] ?? [];
         $this->assertNotSame([], $row['toSign'] ?? [], 'The roster answers what the adult has still to sign.');

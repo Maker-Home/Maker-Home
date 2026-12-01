@@ -46,7 +46,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
- * The one engine that runs a report (docs/design.md REP-2, REP-6, REP-7, REP-8, REP-9, AUD-2), whatever
+ * The one engine that runs a report (docs/design.md REP-2, REP-6, REP-7, REP-8, REP-9), whatever
  * part defined it.
  *
  * Who may run one: a caller who holds the report's own permission, and, for a report that holds personal
@@ -66,9 +66,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * and never around them ({@see view()}): a person the caller may not be given, or on whom the caller
  * does not see the class a row tells by being there, is in no row, no count and no total. The engine
  * adds up only counts; a money column's totals are its definition's, from the ledger's reader.
- * Each answer of a result of a report that holds personal data is recorded once, with how many rows
- * and people it held: to a person as their run shown to them, to a key as an export
- * ({@see ReportExports}).
+ * Each answer to a key of a result of a report that holds personal data is recorded once as an
+ * export, with how many rows and people it held ({@see ReportExports}).
  */
 final readonly class ReportEngine
 {

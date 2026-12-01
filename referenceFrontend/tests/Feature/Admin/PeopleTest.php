@@ -32,7 +32,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_list_sends_its_search_filters_and_sort_and_pages_with_the_cursor(): void
     {
-        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersPlanView, PermissionKey::MembersPersonCreate);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersPlanView, PermissionKey::MembersPersonCreate);
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['displayName' => 'Ada Sample', 'suspended' => true])], 'peopleNext'));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
 
@@ -173,7 +173,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_new_person_refused_comes_back_to_its_page_with_what_was_typed_and_created_goes_to_their_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate);
         $this->api->answer('POST', self::PEOPLE, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['legalName' => 'Give the person a name.']));
         $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => []]);
 
@@ -196,7 +196,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Suspend', 'secondFactorSetUp' => true, 'standing' => 'good', 'memberships' => []]));
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/suspend', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
 
@@ -215,7 +215,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_later_page_of_people_is_asked_with_its_cursor_as_the_cursor(): void
     {
-        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
 
         $this->get('/admin/people?cursor=pageTwo&hasSignIn=yes')->assertOk();
@@ -225,7 +225,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_search_the_api_refuses_is_shown_above_the_list_in_its_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->answer('GET', self::PEOPLE, 400, self::refusal('malformed', 'A search is at least two letters.', ['search' => 'Type at least two letters.']));
 
         $this->get('/admin/people?search=a')->assertStatus(400)->assertSee('A search is at least two letters.')->assertSee('data-testid="listBar"', false);
@@ -236,7 +236,7 @@ final class PeopleTest extends AdminTestCase
     public function test_the_list_draws_every_act_disabled_for_a_person_who_may_only_list_and_read_people(): void
     {
         foreach ([[self::person(self::OTHER)], []] as $people) {
-            $this->assertControlsDisabledNotLeftOut('/admin/people', [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function () use ($people): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/people', [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($people): void {
                 $this->api->answer('GET', self::PEOPLE, 200, self::page($people));
                 $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
                 $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
@@ -258,7 +258,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_new_person_is_sent_as_typed_and_their_page_warns_of_the_people_they_look_like(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonMerge);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonMerge);
         $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => [['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'Looks Alike']]]);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER));
 
@@ -341,7 +341,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_persons_page_shows_each_part_the_person_may_see(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $person = self::PEOPLE.'/'.self::OTHER;
         $this->api->answer('GET', $person, 200, self::person(self::OTHER, [
             'householdId' => 'HouseHouseHouseHouse01',
@@ -384,7 +384,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_details_section_is_the_pages_one_form_with_the_two_names_the_date_of_birth_and_the_contact_details_and_what_it_was_drawn_with(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersDateOfBirthView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $contact = ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => 'Sister'];
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['emergencyContact' => $contact]));
 
@@ -405,7 +405,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_form_offers_only_what_the_caller_may_change_and_draws_what_the_import_keeps_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'postalAddress' => ['lines' => ['1 Sample Street', 'Unit 2', 'Floor 3'], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US']]));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
@@ -423,7 +423,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_caller_who_may_only_change_the_contact_details_changes_the_display_name_and_not_the_legal_name(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['dateOfBirth' => null]));
 
         $html = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->assertDontSee('name="dateOfBirth"', false)->assertSee('name="email"', false)->getContent();
@@ -434,7 +434,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_save_sends_the_legal_name_the_date_of_birth_and_the_display_name_with_the_contact_details_in_that_order_each_only_where_it_changed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
         $this->api->answer('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name', 'etag' => self::NAMED]));
         $this->api->answer('PUT', $path.'/dateOfBirth', 200, self::person(self::OTHER, ['etag' => self::BORN]));
@@ -462,7 +462,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_first_refusal_stops_the_rest_and_comes_back_to_the_form_saying_some_changes_were_saved_and_the_rest_is_to_be_sent_again(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersDateOfBirthView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
         $form = '/admin/people/'.self::OTHER;
         $this->api->answer('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
@@ -487,7 +487,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_save_over_a_person_changed_since_the_page_read_them_is_refused_whole_and_comes_back_with_what_was_typed_and_the_tag_sent(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
         $page = '/admin/people/'.self::OTHER;
         $this->api->answer('PATCH', $path, 412, self::refusal('changedSinceRead', 'Someone changed this person since you opened the page. Look again and save.'));
@@ -508,7 +508,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_what_the_import_source_is_in_charge_of_is_not_sent_and_the_rest_is(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
         $this->api->answer('PATCH', $path, 200, self::person(self::OTHER, ['inChargeElsewhere' => true]));
 
@@ -528,7 +528,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_guardian_is_found_on_add_guardian_added_and_removed_from_the_card(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
         $path = self::PEOPLE.'/'.self::OTHER;
         $find = '/admin/people/'.self::OTHER.'/guardians/new';
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => [['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'Grown Up', 'email' => 'grown@example.org', 'phone' => '+15555550142']]]));
@@ -566,7 +566,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_add_guardian_opens_its_search_in_a_modal_whose_add_redraws_the_guardians_card(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
         $path = self::PEOPLE.'/'.self::OTHER;
         $page = url('/admin/people/'.self::OTHER);
         $this->answerOtherSections(self::OTHER);
@@ -586,7 +586,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_merge_records_finds_the_other_record_and_leads_to_the_page_that_compares_them(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonMerge);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonMerge);
         $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Kept One']));
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['displayName' => 'Merged One']), self::person(self::OTHER, ['displayName' => 'Kept One'])]));
 
@@ -600,7 +600,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_search_the_api_refuses_is_shown_under_its_box_with_its_status(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You may not list people.'));
 
@@ -609,7 +609,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_merge_page_shows_both_records_and_asks_whose_sign_in_is_kept(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonMergeWithSignIn);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonMergeWithSignIn);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Kept One', 'signInAddress' => 'kept@example.org']));
         $this->api->answer('GET', self::PEOPLE.'/'.self::THIRD, 200, self::person(self::THIRD, ['displayName' => 'Merged One']));
 
@@ -673,7 +673,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_save_redraws_the_form_and_the_head_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $path = self::PEOPLE.'/'.self::OTHER;
         $page = '/admin/people/'.self::OTHER;
         $this->api->answer('GET', $path, 200, self::person(self::OTHER));
@@ -697,7 +697,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_guardian_is_removed_in_place_and_added_from_the_search_whose_refusal_is_drawn_in_the_results(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersGuardianCreate, PermissionKey::MembersGuardianDelete);
         $path = self::PEOPLE.'/'.self::OTHER;
         $page = '/admin/people/'.self::OTHER;
         $find = $page.'/guardians/new';
@@ -727,7 +727,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_guardians_redrawn_for_an_admin_who_may_not_manage_guardians_draw_remove_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['guardians' => [['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'Grown Up', 'email' => null, 'phone' => null]]]));
 
         $html = (string) $this->get('/admin/people/'.self::OTHER, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();

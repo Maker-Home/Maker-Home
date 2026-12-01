@@ -76,7 +76,7 @@ final readonly class ChangePersonDateOfBirth
     public function __invoke(ChangePersonDateOfBirthRequest $request, PersonRecord $personId): Person|Refusal
     {
         $caller = Caller::of($request);
-        if (! in_array(VisibilityClass::Age, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
+        if (! in_array(VisibilityClass::Private, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
             return StandardRefusals::malformed(['dateOfBirth' => 'You are not shown this person\'s age, so you cannot set it.']);
         }
         if ($caller->personId?->value === $personId->public_id) {

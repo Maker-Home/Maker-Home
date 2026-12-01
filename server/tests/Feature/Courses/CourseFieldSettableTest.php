@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class CourseFieldSettableTest extends CourseFieldsTestCase
 {
     /** What an admin holds who sets every field a course may list for every person, and sees them. */
-    private const array SETS_EVERY_FIELD = [Permission::MembersPersonView, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit, Permission::MembersPrivatePhotoEdit, Permission::EventsCourseView];
+    private const array SETS_EVERY_FIELD = [Permission::MembersPersonView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit, Permission::MembersPrivatePhotoEdit, Permission::EventsCourseView];
 
     public function test_a_guide_is_answered_exactly_the_listed_fields_for_their_student_and_none_for_another(): void
     {
@@ -100,7 +100,7 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
     public function test_the_set_stamps_only_the_holding_of_each_field_it_takes_and_nothing_when_it_is_refused(): void
     {
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth)]);
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::EventsCourseView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::EventsCourseView]);
         $this->give($admin, [Permission::MembersPrivatePhotoEdit]);
         $photo = (int) DB::table('role_grants')->where('person_id', $admin->id)->max('id');
         $unlisted = $this->profileField()->key;
@@ -123,16 +123,6 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
         $this->setFields($maker, $course, ['dateOfBirth' => '1990-04-05'], KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($maker->date_of_birth, $this->stored(Person::class)->whereKey($maker->id)->sole()->date_of_birth);
         $this->assertSame([['field' => 'privatePhoto'], ['field' => 'dateOfBirth'], ['field' => 'emergencyContact']], ApiTestCase::withoutTags($this->readPerson($student, KeysAlone::headers($made), 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable')), 'Any other person as before.');
-    }
-
-    public function test_a_caller_is_not_answered_a_field_whose_class_they_do_not_see(): void
-    {
-        [$course, , , $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::EmergencyContact)]);
-        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::EventsCourseView]));
-
-        $this->assertSame([], $this->readPerson($student, $as, 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable'), 'Nobody is offered to write a value they cannot read back.');
-        $this->setFields($student, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($student->date_of_birth, $this->stored(Person::class)->whereKey($student->id)->sole()->date_of_birth);
     }
 
     public function test_a_personal_token_is_answered_as_its_person_and_a_key_as_its_permissions_allow(): void

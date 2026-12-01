@@ -126,8 +126,8 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 1);
         $person = $this->member(null);
         $phone = $this->phoneOf($person);
-        [$maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Desk key '.$this->unknownId()->value, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], null, null, $maker->publicId()));
+        [$maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Desk key '.$this->unknownId()->value, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], null, null, $maker->publicId()));
         $key = ['MH-Integration-Key' => $made->text->text()];
 
         $this->identify($this->codeOf($phone, $person, 2), $key)->assertStatus(200)->assertJsonPath('id', $person->public_id);

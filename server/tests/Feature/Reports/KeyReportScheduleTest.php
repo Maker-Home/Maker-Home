@@ -103,7 +103,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $this->assertSame([null, $made->key->id], [$placeRun->person_id, $placeRun->integration_key_id], 'The run for a place is the key\'s.');
         $export = $this->stored(Export::class)->where('report_schedule', $toRole)->sole();
         $this->assertSame([ExportPath::Schedule, null, $made->key->id], [$export->path, $export->person_id, $export->integration_key_id]);
-        $entry = DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->sole();
+        $entry = DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'created')->sole();
         $this->assertSame([ActorType::System->value, null, ReportSchedules::CAUSE], [$entry->actor_type, $entry->for_person_id, $entry->cause], 'It is sent by the system for nobody.');
 
         DB::transaction(function () use ($made): void {

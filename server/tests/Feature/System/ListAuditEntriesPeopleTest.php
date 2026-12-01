@@ -39,14 +39,13 @@ use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
  * The operation listAuditEntries over real people and the real permission function (docs/design.md
- * AUD-2, AUD-7, PRM-15, R73): everything about a person, their contact points changed by someone else
+ * AUD-7, PRM-15, R73): everything about a person, their contact points changed by someone else
  * and their membership's periods and corrections included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
- * on that person, as their own, as a guardian, as a payer, by a role or by a key; and a reading by a
- * role's or a key's grant recorded as a sensitive read on the person, where a relationship's is not.
+ * on that person, as their own, as a guardian, as a payer, by a role or by a key.
  */
 final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 {
-    public function test_a_guardian_reads_their_childs_profile_values_and_no_reading_is_recorded(): void
+    public function test_a_guardian_reads_their_childs_profile_values(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         $this->give($guardian, $this->auditReader());
@@ -57,10 +56,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertSame($minor->display_name, $values['person']['displayName']);
         $this->assertNull($values['person']['dateOfBirth'], 'A guardian does not see the age class.');
         $this->assertStringStartsWith('+1555', (string) $values['contactPoint']['value'], 'A phone number, changed by someone else, is the child\'s and is read by who sees their profile.');
-        $this->assertSame(0, $this->readingsOf($minor));
     }
 
-    public function test_a_person_reads_their_own_values_and_no_reading_is_recorded(): void
+    public function test_a_person_reads_their_own_values(): void
     {
         $person = $this->person(30);
         $this->give($person, $this->auditReader());
@@ -70,10 +68,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertSame($person->display_name, $values['person']['displayName']);
         $this->assertSame($person->date_of_birth, $values['person']['dateOfBirth']);
         $this->assertNotNull($values['contactPoint']['value']);
-        $this->assertSame(0, $this->readingsOf($person));
     }
 
-    public function test_a_payer_reads_what_the_household_lets_them_and_no_reading_is_recorded(): void
+    public function test_a_payer_reads_what_the_household_lets_them(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
         $this->give($payer, $this->auditReader());
@@ -83,10 +80,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertNull($values['person']['displayName'], 'An earlier display name is read as the legal name is, which a payer does not see of another adult.');
         $this->assertNull($values['person']['dateOfBirth']);
         $this->assertNull($values['contactPoint']['value'] ?? null, 'A payer does not see another adult\'s profile.');
-        $this->assertSame(0, $this->readingsOf($adult));
     }
 
-    public function test_a_payer_who_also_holds_a_staff_role_and_reads_more_than_the_household_shows_is_recorded(): void
+    public function test_a_payer_who_also_holds_an_admin_role_reads_more_than_the_household_shows(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
         $this->give($payer, $this->auditReader());
@@ -95,10 +91,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $values = $this->valuesAbout($adult, $this->signedIn($payer));
 
         $this->assertSame($adult->date_of_birth, $values['person']['dateOfBirth'], 'The role shows the age class, which no relationship of a payer does.');
-        $this->assertSame(1, $this->readingsOf($adult), 'What the role let through is another person\'s record opened, though the payer sees their name by the household.');
     }
 
-    public function test_a_role_reads_another_persons_values_and_each_reading_is_recorded_on_them(): void
+    public function test_a_role_reads_another_persons_values(): void
     {
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
         $this->give($reader, $this->auditReader());
@@ -106,34 +101,25 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $as = $this->signedIn($reader);
 
         $values = $this->valuesAbout($other, $as);
-        $this->valuesAbout($other, $as);
 
         $this->assertSame($other->date_of_birth, $values['person']['dateOfBirth']);
-        $this->assertSame(2, $this->readingsOf($other), 'One sensitive read for each page that showed the values.');
-        $reading = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $other->public_id)
-            ->where('type', 'sensitiveRead')->orderByDesc('sequence')->first();
-        $this->assertNotNull($reading);
-        $this->assertSame(['listAuditEntries', $reader->public_id, '[]'], [$reading->operation_id, $reading->actor_person_id, $reading->changes]);
-        $this->assertSame(0, $this->readingsOf($reader), 'Nobody is recorded whose values the page did not show.');
     }
 
-    public function test_a_key_reads_the_values_its_permissions_give_and_its_reading_is_recorded(): void
+    public function test_a_key_reads_the_values_its_permissions_give(): void
     {
         $other = $this->person(52);
         [$withAge, $without] = $this->keysHolding(
-            [Permission::SystemAuditEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView],
+            [Permission::SystemAuditEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView],
             [Permission::SystemAuditEntryView],
         );
 
         $seen = $this->valuesAbout($other, $withAge);
-        $this->assertSame(1, $this->readingsOf($other));
         $unseen = $this->valuesAbout($other, $without);
 
         $this->assertSame($other->date_of_birth, $seen['person']['dateOfBirth']);
         $this->assertSame($other->display_name, $seen['person']['displayName']);
         $this->assertNull($unseen['person']['dateOfBirth']);
         $this->assertNull($unseen['person']['displayName']);
-        $this->assertSame(1, $this->readingsOf($other), 'A key that saw nothing of the person read nothing of theirs.');
     }
 
     public function test_what_another_person_did_to_a_persons_membership_is_in_their_history(): void
@@ -309,8 +295,6 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
             }
         }
         $this->assertContains($merged->date_of_birth, $datesOfBirth, 'The merged record\'s own history is the kept person\'s, and its values are read as theirs.');
-        $this->assertSame(1, $this->readingsOf($kept), 'The merged record\'s values are read on the person kept.');
-        $this->assertSame(0, DB::table('audit_entries')->where('record_public_id', $merged->public_id)->where('type', 'sensitiveRead')->count());
     }
 
     /**
@@ -392,17 +376,6 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         }
 
         return $values;
-    }
-
-    /**
-     * How many readings of a person's values through the audit list are recorded on them.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function readingsOf(Person $person): int
-    {
-        return DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)
-            ->where('type', 'sensitiveRead')->where('operation_id', 'listAuditEntries')->count();
     }
 
     /**

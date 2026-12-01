@@ -71,7 +71,7 @@ final readonly class RenameThing
         $this->script->seen[] = [
             'withheld' => AnswerWithheld::of($request),
             'failed' => FailedAnswer::isMarked($request),
-            'people' => PeopleAnswered::of($request),
+            'people' => count(PeopleAnswered::classesOf($request)),
             'name' => (string) $thingId->getAttribute('name'),
             'kept' => $this->memo->remember(Caller::of($request), static fn (): array => [$run]),
         ];

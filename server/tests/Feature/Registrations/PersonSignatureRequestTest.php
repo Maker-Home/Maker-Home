@@ -245,7 +245,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $ofCheckIn = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         [, $paper] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView]);
         [, $roster] = $this->signedIn([Permission::EventsEventRosterView]);
-        [, $neither] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $neither] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         foreach ([$forPerson, $ofCheckIn] as $made) {
             foreach ([$paper, $roster] as $holder) {
@@ -305,7 +305,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->assertSame(self::withoutTags($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/signatureRequests', headers: $as)->json('items')), self::withoutTags($read->json('included.signatureRequests.items')), 'The include is the list\'s first page.');
         $this->assertStringNotContainsString((string) $first->json('secret'), (string) $read->getContent());
 
-        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->answered($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/signatureRequests', headers: $member), 403, 'without the permission')->assertJsonPath('error.code', 'permissionMissing');
         $left = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=signatureRequests', headers: $member);
         $this->assertSame(200, $left->status(), (string) $left->getContent());

@@ -108,7 +108,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $registration = $this->registered($event);
         $this->byHand(Registration::class, $registration->id, ['event_walk_in_code_id' => $code->id]);
         [, $blind] = $this->signedIn([Permission::EventsEventRosterView]);
-        [, $seeing] = $this->signedIn([Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seeing] = $this->signedIn([Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
         $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registrations.0.id', $registration->public_id);

@@ -24,7 +24,7 @@ use App\Support\Admin\Lists\ListQuery;
  * search and no orders, since the operation takes neither, and no stepping, since the API has no read of
  * an entry's neighbors and an entry has no page of its own. The contract names no permission on any of
  * its filters. Its report is `auditTrail`, which takes every filter by the same name, a day as its moment.
- * Its built-in views: Sign-ins, Security alerts and Sensitive details viewed. It asks the API for a page
+ * Its built-in views: Sign-ins and Security alerts. It asks the API for a page
  * of the list with the query as the list's reader kept it.
  */
 final readonly class AuditList
@@ -72,7 +72,6 @@ final readonly class AuditList
             views: [
                 new BuiltInView('Sign-ins', ['type' => AuditEntryType::SignIn->value]),
                 new BuiltInView('Security alerts', ['type' => AuditEntryType::Security->value]),
-                new BuiltInView('Sensitive details viewed', ['type' => AuditEntryType::SensitiveRead->value]),
             ],
         );
     }

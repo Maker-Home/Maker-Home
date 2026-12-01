@@ -29,11 +29,11 @@ final class MoneyReportsThroughEngineTest extends ReportsTestCase
         $today = $this->app->make(MembershipDays::class)->today();
         $period = ['from' => $today, 'to' => $today];
 
-        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $without)
             ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyAccountingExportView->value);
 
-        [, $sees] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $sees] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $given = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $sees)->assertStatus(202);
         $this->assertAnswersAsDeclared($given);
         $this->assertCount(2, array_filter((array) $given->json('result.rows'), static fn (array $row): bool => $row['personId'] === $payer->public_id), 'The fee and the credit the payment left.');

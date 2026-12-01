@@ -85,6 +85,12 @@ final readonly class PermissionRoute
     /** That the operation's own code asks each record, as `byPath(eachRecord: true)` says. */
     public const string EACH_RECORD = 'eachRecord';
 
+    /**
+     * That the operation is built in for fewer of the people its mine key names than the key's other operations are,
+     * as `byPath(fewerFor: true)` says: its `alsoFor` names exactly those, each one the key's others name too.
+     */
+    public const string FEWER_FOR = 'fewerFor';
+
     /** That the operation addresses the person its path names, as `byPath(addressesPerson: [])` says. */
     public const string ADDRESSES_PERSON = 'addressesPerson';
 
@@ -158,7 +164,7 @@ final readonly class PermissionRoute
         // A preview asks what the operation it names asks, so it is built in only beside that key, and for no one
         // that operation is not: the route walk holds a preview's holders to at most its operation's.
         return match ($form) {
-            self::BY_PATH => [self::RESOURCE, self::ACTION, ...$builtIn],
+            self::BY_PATH => [self::RESOURCE, self::ACTION, ...$builtIn, self::FEWER_FOR],
             self::PART_OF => [self::RECORD, ...$builtIn],
             self::PREVIEW => [self::OPERATION, self::ALSO_FOR, self::ALSO_FOR_EACH, self::IN_GOOD_STANDING, ...$today],
             default => $today,
@@ -196,6 +202,7 @@ final readonly class PermissionRoute
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
      * @param  ?list<VisibilityClass>  $addressesPerson  Today's mark of an operation that addresses its path's person, with
      *                                                   the private classes of theirs it needs besides; none when empty.
+     * @param  bool  $fewerFor  That it is built in for fewer of its mine key's people than the key's other operations.
      */
     public static function declare(
         string $form,
@@ -208,6 +215,7 @@ final readonly class PermissionRoute
         bool $ownRecords = false,
         bool $eachRecord = false,
         ?array $addressesPerson = null,
+        bool $fewerFor = false,
     ): self {
         $holders = static fn (array $named): array => array_map(static fn (Relationship|BuiltInHolder $holder): string => $holder->value, array_values($named));
         $pairs = static function (array $named): array {
@@ -228,6 +236,7 @@ final readonly class PermissionRoute
             self::IN_GOOD_STANDING => $inGoodStanding ? [self::MARKED] : null,
             self::OWN_RECORDS => $ownRecords ? [self::MARKED] : null,
             self::EACH_RECORD => $eachRecord ? [self::MARKED] : null,
+            self::FEWER_FOR => $fewerFor ? [self::MARKED] : null,
             // Marked, so a mark that asks no class besides is still read back.
             self::ADDRESSES_PERSON => $addressesPerson === null ? null : [self::MARKED, ...array_map(static fn (VisibilityClass $class): string => $class->value, $addressesPerson)],
         ], static fn (?array $values): bool => $values !== null));

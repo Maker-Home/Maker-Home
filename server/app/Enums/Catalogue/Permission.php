@@ -542,9 +542,6 @@ enum Permission: string
     /** Correct a date of birth. */
     case MembersDateOfBirthMineEdit = 'members.dateOfBirth.mine.edit';
 
-    /** See a date of birth. */
-    case MembersDateOfBirthView = 'members.dateOfBirth.view';
-
     /** Give free months. */
     case MembersFreeMonthGrantCreate = 'members.freeMonthGrant.create';
 
@@ -763,12 +760,6 @@ enum Permission: string
 
     /** Set a private photo. */
     case MembersPrivatePhotoEdit = 'members.privatePhoto.edit';
-
-    /** See a private photo. */
-    case MembersPrivatePhotoMineView = 'members.privatePhoto.mine.view';
-
-    /** See a private photo. */
-    case MembersPrivatePhotoView = 'members.privatePhoto.view';
 
     /** Create profile fields. */
     case MembersProfileFieldCreate = 'members.profileField.create';
@@ -1715,7 +1706,6 @@ enum Permission: string
             self::MembersPersonalTokenMineCreate => ['own'],
             self::MembersPersonalTokenMineDelete => ['own'],
             self::MembersPersonalTokenMineView => ['own'],
-            self::MembersPrivatePhotoMineView => ['own', 'student'],
             self::MembersRecurringItemMineEnd => ['own', 'payer'],
             self::MembersRecurringItemMinePreviewTake => ['own', 'payer', 'scopeSubject'],
             self::MembersRecurringItemMineRenew => ['own', 'payer'],

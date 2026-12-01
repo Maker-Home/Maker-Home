@@ -339,7 +339,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
     public function test_an_admin_pays_an_invoice_for_its_payer_and_is_named_on_the_charge(): void
     {
         $plugin = $this->fakePlugin();
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [800]);
 

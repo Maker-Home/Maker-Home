@@ -142,7 +142,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::SystemRoleView, Permission::SystemRoleMineView], $this->person()));
         $this->assertNotTrue($this->answers->forRecord($caller, [Permission::SystemRoleView, Permission::SystemRoleMineView], $this->give($this->person(), $this->role())));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersDateOfBirthEdit, $person), 'A permission no relationship gives is not given by being one\'s own.');
-        $this->assertSame([VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::PrivatePhoto, VisibilityClass::Money], $this->answers->visibleClasses($caller, $person->publicId()));
+        $this->assertSame([VisibilityClass::Profile, VisibilityClass::Account, VisibilityClass::Private, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::Money], $this->answers->visibleClasses($caller, $person->publicId()));
     }
 
     public function test_the_payer_reaches_the_account_of_each_person_of_the_household_and_not_their_profile(): void
@@ -327,7 +327,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_key_alone_holds_what_it_was_given_of_what_a_role_gives_and_nothing_else(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationMineCreate]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationMineCreate]]));
         $answers = $this->answersAgain();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();

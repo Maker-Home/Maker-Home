@@ -234,7 +234,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
 
     public function test_without_the_permissions_the_fields_save_and_delete_are_disabled_with_the_kits_words(): void
     {
-        $view = [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView];
+        $view = [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView];
         $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, $view));
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 

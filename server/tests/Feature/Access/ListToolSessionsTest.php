@@ -7,14 +7,12 @@ namespace Tests\Feature\Access;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
-use Database\Fixtures\MembershipFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
- * Listing the tool sessions, `GET /toolSessions` (docs/design.md ACC-9, ACC-13, AUD-2, SEC-59), the clock
+ * Listing the tool sessions, `GET /toolSessions` (docs/design.md ACC-9, ACC-13, SEC-59), the clock
  * stopped: newest first by the start, with what each names and where it stands; each filter keeps its own
  * sessions; an area's steward is given their area's tools' sessions alone; a tool filter for a tool the
  * caller may not see is refused naming the permission that shows it, and one for a tool that is not there
@@ -103,28 +101,6 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $this->list('')->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
-    public function test_each_person_a_page_names_is_recorded_as_read_and_the_caller_is_not(): void
-    {
-        $tool = $this->tool();
-        $reader = $this->readerAt($tool);
-        $person = $this->states->inGoodStanding();
-        $this->scan($person, $reader);
-        $this->scan($person, $reader);
-        $this->signedAgreements->current($this->manager['person']);
-        $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $this->manager['person']);
-        $this->scan($this->manager['person'], $reader)->assertJsonPath('allowed', true);
-        $before = $this->readsOf($person);
-        $own = $this->readsOf($this->manager['person']);
-
-        $this->assertCount(2, $this->ids($this->list('toolId='.$tool)));
-
-        $this->assertSame($before + 1, $this->readsOf($person));
-        $this->assertSame($own, $this->readsOf($this->manager['person']));
-        $looked = $this->states->inGoodStanding();
-        $this->list('personId='.$looked->public_id)->assertStatus(200);
-        $this->assertSame(1, $this->readsOf($looked), 'A look-up of one person is a read of them, whatever the page holds.');
-    }
-
     /**
      * One page of the sessions.
      *
@@ -159,15 +135,5 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
     private function area(): string
     {
         return (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $this->manager['headers'])->assertStatus(201)->json('id');
-    }
-
-    /**
-     * How many sensitive reads the trail holds on a person.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function readsOf(Person $person): int
-    {
-        return DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
     }
 }

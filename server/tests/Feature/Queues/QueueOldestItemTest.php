@@ -43,7 +43,7 @@ final class QueueOldestItemTest extends QueuesTestCase
     public function test_an_item_about_a_person_the_caller_may_not_see_moves_neither_the_count_nor_the_oldest(): void
     {
         $manager = $this->manager();
-        $namesOnly = $this->signedIn([Permission::MembersPersonView]);
+        $namesOnly = $this->signedIn([Permission::MembersPersonListView]);
         $this->giveQueue(QueueKey::GuardianMissing, [$namesOnly['role']], $manager['headers']);
         $this->minorWithoutGuardian(15);
 

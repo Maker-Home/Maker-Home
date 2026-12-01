@@ -53,10 +53,10 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
 
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $giverAs)['givenBy']), 'A system admin.');
-        [, $lesser] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $lesser] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $lesser)['givenBy']), 'An admin who may see roles and names.');
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $this->callers->withPersonalToken($giver)['headers'])['givenBy']), 'A personal token, as its person.');
-        $key = $this->key([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = $this->key([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, KeysAlone::headers($key))['givenBy']), 'An integration key that may see names.');
 
         $own = $this->givenRole($holder, $grant, $this->callers->signedIn($holder)['headers']);
@@ -176,7 +176,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
 
     public function test_naming_the_givers_of_a_list_of_holdings_costs_nothing_more_for_more_givers(): void
     {
-        [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $counts = [];
         foreach ([1, 3] as $givers) {
             $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);

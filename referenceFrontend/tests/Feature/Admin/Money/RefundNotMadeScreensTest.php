@@ -29,7 +29,7 @@ use Tests\Support\InPlace;
 final class RefundNotMadeScreensTest extends AdminScreenTestCase
 {
     /** What a treasurer holds. */
-    private const array TREASURER = ['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.dispute.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
+    private const array TREASURER = ['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.dispute.view', 'members.person.view', 'members.personPhoto.view'];
 
     /** The queue's page. */
     private const string QUEUE = 'http://localhost/admin/queues/paymentsWithNoMember';
@@ -63,14 +63,14 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
 
     public function test_both_buttons_are_drawn_disabled_for_a_person_who_may_not_refund(): void
     {
-        $this->signInHolding(['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
 
         $page = $this->get('/admin/queues/paymentsWithNoMember')->assertOk();
 
         self::assertControlDisabled($page, 'itemRefund');
         self::assertControlDisabled($page, 'itemOutsideRefund');
-        $this->assertControlsDisabledNotLeftOut('/admin/queues/paymentsWithNoMember', [PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/paymentsWithNoMember', [PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
         });
     }

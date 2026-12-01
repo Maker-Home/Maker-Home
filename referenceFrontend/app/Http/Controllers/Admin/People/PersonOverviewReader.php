@@ -83,7 +83,7 @@ final class PersonOverviewReader implements PooledReader
     /** The sign-in sessions and personal tokens; null where they were not asked. */
     private ?AskedSignIns $askedSignIns = null;
 
-    /** The roles and certifications of the card What they can do; null where the record carries no roles. */
+    /** The roles and certifications of the card Roles; null where the record carries no roles. */
     private ?AskedPowers $askedPowers = null;
 
     /** @var ?PendingCall<ImportRun> The run a refresh started; null where it was not asked. */
@@ -94,7 +94,7 @@ final class PersonOverviewReader implements PooledReader
      * @param  CurrentPerson  $access  What the caller may do.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PersonSignIns  $signIns  The Sign-ins and tokens card.
-     * @param  PersonPowers  $powers  The card What they can do.
+     * @param  PersonPowers  $powers  The card Roles.
      * @param  PersonPictures  $pictures  The person's photo and private photo.
      * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
      */

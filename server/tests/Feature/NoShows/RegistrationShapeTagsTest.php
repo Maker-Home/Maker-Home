@@ -29,12 +29,12 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
 {
     /** What the admin who decides no-shows holds. */
     private const array DECIDING = [
-        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
     ];
 
     /** What the admin who cancels from the roster holds: not the registration's read. */
     private const array ROSTER = [
-        Permission::EventsEventRosterView, Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::EventsEventRosterView, Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
     ];
 
     public function test_each_write_is_taken_from_each_shape_its_caller_is_given_with_no_read_between(): void

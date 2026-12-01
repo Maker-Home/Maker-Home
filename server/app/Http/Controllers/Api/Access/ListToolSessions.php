@@ -23,7 +23,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the tool sessions (docs/design.md ACC-9, ACC-13, AUD-2): every session an allowed check opened at
+ * List the tool sessions (docs/design.md ACC-9, ACC-13): every session an allowed check opened at
  * a tool, open or ended, newest first by its start, each with the tool, the person, the hardware that
  * opened it, how it runs, its start and limit, and where it stands now. An admin reads it to see who used
  * a tool and for how long, and an area's steward to see their own area's tools: a caller whose holding is
@@ -32,8 +32,7 @@ use App\Support\Refusal;
  * filter by id only narrows the rows the caller reads, so a filter on nobody, on a tool that is not there or on a
  * tool the caller's holdings do not reach keeps none, the three alike. A filter on a tool shows which sessions
  * were at it, so it is taken only from a caller who may view tools somewhere: from anyone else it is refused,
- * whatever it names, naming `access.tool.view`, and counted as a security event. Each reading is recorded as a
- * sensitive read on each person it names, and on the person a filter looks up, but for the caller themselves.
+ * whatever it names, naming `access.tool.view`, and counted as a security event.
  */
 final readonly class ListToolSessions
 {
@@ -99,7 +98,7 @@ final readonly class ListToolSessions
             return $page;
         }
 
-        return new ToolSessionList($this->answers->of($page->items, $caller, $person), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ToolSessionList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

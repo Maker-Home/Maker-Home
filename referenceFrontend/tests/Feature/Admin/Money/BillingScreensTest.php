@@ -24,7 +24,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class BillingScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with billing. */
-    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view'];
+    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.membership.view', 'members.freeMonthGrant.view'];
 
     public function test_the_billing_runs_open_on_this_month_and_show_what_each_did(): void
     {
@@ -159,7 +159,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
     public function test_a_payers_billing_page_draws_its_acts_disabled_for_a_person_who_may_not_run_billing(): void
     {
-        $this->signInHolding(['money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view']);
+        $this->signInHolding(['money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.membership.view', 'members.freeMonthGrant.view']);
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
 
         $page = $this->get('/admin/people/'.A::id('payer'));
@@ -168,7 +168,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'chargeSavedMethod');
         self::assertControlDisabled($page, 'resumeRenewal');
         $page->assertDontSee('/billing/memberships/'.A::id('membership').'/bySavedMethod', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer'), [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer'), [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {
             $this->answerOtherSections(A::id('payer'));
             $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
         }, ['merge', 'giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
@@ -176,7 +176,7 @@ final class BillingScreensTest extends AdminScreenTestCase
 
     public function test_a_payers_billing_page_reads_no_membership_for_a_person_who_may_not_read_memberships(): void
     {
-        $this->signInHolding(['money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['money.billingRun.view', 'money.account.view', 'members.person.view', 'members.personPhoto.view']);
         $this->scriptPayer([B::billedThing()], ['termRefunded']);
 
         $page = $this->get('/admin/people/'.A::id('payer'))->assertOk();

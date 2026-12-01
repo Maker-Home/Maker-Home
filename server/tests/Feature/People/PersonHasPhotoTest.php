@@ -43,12 +43,12 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         $this->photo($person);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         $this->photo($minor);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $asGuardian] = $this->signedIn(person: $guardian);
 
         $this->assertTrue($this->hasPhoto($person, $admin));
         $this->assertTrue($this->hasPhoto($minor, $asGuardian));
-        $this->assertTrue($this->hasPhoto($person, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])));
+        $this->assertTrue($this->hasPhoto($person, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView])));
     }
 
     public function test_a_caller_who_would_be_refused_the_photo_is_not_told_one_exists(): void
@@ -73,8 +73,8 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         [, $asPayer] = $this->signedIn(person: $payer);
         [, $asAdult] = $this->signedIn(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $callers = ['the payer' => $asPayer, 'the adult' => $asAdult, 'a person under 18' => $asMinor, 'an admin' => $admin, 'a key' => $key];
         $compared = 0;
 
@@ -151,7 +151,7 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
      */
     private function readyCaller(): Caller
     {
-        [$admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         return $this->app->make(CallerFixture::class)->caller($admin);
     }

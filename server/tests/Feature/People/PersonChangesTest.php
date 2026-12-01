@@ -171,8 +171,8 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $updates = $this->ids->next();
         $corrects = $this->ids->next();
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([
-            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit],
-            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit],
+            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit],
+            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit],
         ]));
         $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);

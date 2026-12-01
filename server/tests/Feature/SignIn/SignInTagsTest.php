@@ -36,7 +36,7 @@ final class SignInTagsTest extends KeyActsTestCase
     use GuardedWrites;
 
     /** What the caller who reads and writes clients and sign-in addresses holds. */
-    private const array WRITER = [Permission::SystemClientView, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array WRITER = [Permission::SystemClientView, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     private RecordingSignInAddressConfirmations $confirmations;
 

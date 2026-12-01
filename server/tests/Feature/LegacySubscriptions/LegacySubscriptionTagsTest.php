@@ -35,7 +35,7 @@ final class LegacySubscriptionTagsTest extends LegacySubscriptionsTestCase
     use GuardedWrites;
 
     /** What the admin who makes each write holds. */
-    private const array ADMIN = [Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
+    private const array ADMIN = [Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
     /** @var array<string, list<array{read: string, membershipId: string}>> The records made ahead, by write, each taken once. */
     private array $made = [];

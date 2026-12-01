@@ -32,7 +32,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_an_id_check_saved_from_the_modal_redraws_the_card_and_the_head_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, self::check('drivingLicense', '-1 minute'));
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('drivingLicense', '-1 minute')], ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
@@ -125,7 +125,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_the_card_says_not_checked_and_check_id_opens_its_form_in_a_modal(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([]));
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -138,7 +138,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_one_check_that_accepted_the_legal_name_names_its_type_day_and_checker(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('drivingLicense', '-3 days')], ['legalNameLocked' => true]));
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -152,7 +152,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_several_checks_show_the_newest_and_each_earlier_one_on_its_own_line(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([
             self::check('proofOfAddress', '-1 day', 'Third Checker'),
             self::check('passport', '-40 days'),
@@ -171,7 +171,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_every_control_of_the_card_is_drawn_for_the_view_permissions_alone(): void
     {
-        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckView], function (): void {
             $this->answerOtherSections(self::OTHER);
             $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('passport', '-2 days')], [
                 'legalNameLocked' => true,
@@ -184,7 +184,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_without_the_permission_to_record_check_id_is_drawn_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([]));
 
         self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'checkIdentity');
@@ -192,7 +192,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_without_the_permission_to_view_checks_the_card_is_left_out(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => [], 'includeWaiting' => []]));
         $this->get(self::PAGE)->assertOk()->assertDontSee('identityChecksTitle', false)->assertDontSee('data-testid="checkIdentity"', false);
     }
@@ -212,7 +212,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_the_form_offers_the_legal_name_on_record_and_the_document_types(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sam Sample', 'legalName' => 'Samira Sample', 'legalNameLocked' => false]));
 
         $form = $this->get(self::FORM)->assertOk();
@@ -228,7 +228,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_saving_with_the_name_unchanged_sends_the_type_alone_with_its_key_and_says_it_was_recorded(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, self::check('drivingLicense', '-1 minute'));
         $key = str_repeat('a', 32);
 
@@ -242,7 +242,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_a_changed_name_is_sent_with_a_government_id_and_never_with_an_address_document(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, self::check('passport', '-1 minute'));
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, self::check('proofOfAddress', '-1 minute'));
 
@@ -257,7 +257,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_a_refusal_is_drawn_in_the_modal_at_the_field_it_names(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $words = "You can't change a legal name that an earlier ID check accepted. An admin can change it.";
         $this->api->answer('POST', self::PERSON.'/identityChecks', 422, self::refusal('legalNameLocked', $words, ['legalName' => $words]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => false]));
@@ -273,7 +273,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_on_a_locked_name_the_form_draws_it_disabled_and_sends_none(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersIdentityCheckCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersIdentityCheckCreate);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
@@ -295,7 +295,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_the_form_on_a_locked_name_asks_a_reason_and_sends_it_with_the_name(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersIdentityCheckView, PermissionKey::MembersIdentityCheckMineView);
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('passport', '-5 days')], ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
         $this->api->answer('PUT', self::PERSON.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Samira Newname']));
 
@@ -312,7 +312,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     public function test_the_form_draws_the_servers_refusal_of_a_missing_reason_at_the_reason(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $this->api->answer('PUT', self::PERSON.'/legalName', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why the legal name changes.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 

@@ -13,7 +13,7 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
  * A person read whole is given only with the view of people or a relationship (docs/design.md R129, SEC-10,
- * REP-7, AUD-2), for a key given an answer's own permission and not the view of people: a record that
+ * REP-7), for a key given an answer's own permission and not the view of people: a record that
  * mentions a person is read by its own permission and names them by a reference; a whole person it would
  * hand back is refused, exactly as an id that names nothing is, and a write behind it is rolled back.
  */
@@ -49,7 +49,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
 
     public function test_a_key_that_may_create_people_and_see_names_is_answered_the_person_and_their_possible_duplicates(): void
     {
-        $key = $this->key(['members.person.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $key = $this->key(['members.person.create', 'members.person.view', 'members.personPhoto.view']);
         $name = 'Made '.$this->ids->next()->value;
         $email = 'made-'.strtolower($this->ids->next()->value).'@example.org';
         $first = $this->callOperation('POST', '/api/v1/people', ['legalName' => $name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);

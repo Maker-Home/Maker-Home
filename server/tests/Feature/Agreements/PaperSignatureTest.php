@@ -30,11 +30,11 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An agreement signed on paper, recorded by an admin with its scan (docs/design.md AGR-2, AGR-7, AGR-8,
- * SEC-10, SEC-17, AUD-2): it is one more signature, with the place `paper`, the day on the paper and the
+ * SEC-10, SEC-17): it is one more signature, with the place `paper`, the day on the paper and the
  * name written there, against any version and any day up to today, announced as any other and recorded
  * in the trail as the admin's act; a child's two parts are {@see MinorPaperSignatureTest}'s. Its scan, a PDF, a JPEG or a PNG,
  * is kept encrypted, once, and never replaced; it is read back as an attachment nothing may store by
- * whoever reads the person's agreements, and each reading is a sensitive read. Anyone else is answered
+ * whoever reads the person's agreements. Anyone else is answered
  * as for a signature that does not exist. An integration key given the permission keeps a scan as an
  * admin does (API-22). A scan is set from the tag its signature carries in the person's list of agreements,
  * and refused from one another save moved past (API-26).
@@ -183,7 +183,6 @@ final class PaperSignatureTest extends AgreementsTestCase
             $this->assertStringStartsWith('attachment;', (string) $read->headers->get('Content-Disposition'));
             $this->assertSame('nosniff', $read->headers->get('X-Content-Type-Options'));
         }
-        $this->assertSame(2, $this->scanReadings($signatureId), 'Each reading is a sensitive read, the person\'s own too.');
     }
 
     public function test_a_signature_says_whether_its_scan_is_kept_in_the_list_and_the_include_in_one_statement(): void
@@ -245,7 +244,6 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->callOperation('GET', $this->scanPath($signatureId), headers: $personal)->assertStatus(200);
         $this->putScan($signatureId, self::PDF.random_bytes(500), $asThemselves)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->putScan($signatureId, self::PDF.random_bytes(500), $personal)->assertStatus(403);
-        $this->assertSame(1, $this->scanReadings($signatureId), 'A refused reading records nothing.');
     }
 
     public function test_the_name_as_signed_and_the_scan_are_given_only_to_a_caller_who_sees_the_persons_legal_name(): void
@@ -391,16 +389,6 @@ final class PaperSignatureTest extends AgreementsTestCase
         $owner = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->value('id');
 
         return $this->stored(StoredFile::class)->where('purpose', SignatureScans::PURPOSE)->where('owner_id', $owner)->sole();
-    }
-
-    /**
-     * How many readings of a signature's scan the trail holds.
-     *
-     * @param  string  $signatureId  The signature's id.
-     */
-    private function scanReadings(string $signatureId): int
-    {
-        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $signatureId)->where('operation_id', 'readSignatureScan')->count();
     }
 
     /**

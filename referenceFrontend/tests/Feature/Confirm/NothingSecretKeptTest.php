@@ -45,7 +45,7 @@ final class NothingSecretKeptTest extends AdminTestCase
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         config(['app.debug' => true]);
-        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->always('POST', '/api/v1/frontendReauthentications', 200, [

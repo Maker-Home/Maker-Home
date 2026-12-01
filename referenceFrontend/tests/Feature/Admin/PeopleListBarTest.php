@@ -37,7 +37,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     /** Every permission that shows a field of the list. */
     private const array SEES_ALL = [
-        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
+        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
         PermissionKey::MembersPlanView, PermissionKey::MoneyPaymentMethodView,
     ];
 
@@ -203,7 +203,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_an_address_that_carries_a_filter_the_caller_may_not_use_is_redirected_without_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
 
         $this->get('/admin/people?search=ada&standing=lapsed&sort=-legalName')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&sort=-legalName');
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
@@ -268,7 +268,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_the_servers_refusal_of_a_course_is_drawn_in_place_of_the_list(): void
     {
-        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You don\'t have permission to filter people by a course.'));
 
         $page = (string) $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertStatus(403)->getContent();
@@ -511,7 +511,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private function openablePerson(): void
     {
-        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
     }
 

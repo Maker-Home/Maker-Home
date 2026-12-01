@@ -188,7 +188,7 @@ final readonly class PersonalTokenService
      */
     public function pageOfEveryone(?string $personId, PageRequest $page, Caller $caller): Page|Refusal
     {
-        if ($this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::SignIn->seenWith()) === true) {
+        if ($this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Private->seenWith()) === true) {
             $tokens = $this->live();
             if ($personId !== null) {
                 $tokens->whereIn('person_id', Person::query()->select('id')->where('public_id', $personId));
@@ -204,7 +204,7 @@ final readonly class PersonalTokenService
         $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, $people);
         $shown = array_values(array_map(
             static fn (Person $person): int => $person->id,
-            array_filter($people, static fn (Person $person): bool => in_array(VisibilityClass::SignIn, $seen[$person->public_id] ?? [], true)),
+            array_filter($people, static fn (Person $person): bool => in_array(VisibilityClass::Private, $seen[$person->public_id] ?? [], true)),
         ));
 
         return $this->pageOf($this->live()->whereIn('person_id', $shown), $page);

@@ -43,7 +43,7 @@ use Illuminate\Support\Facades\DB;
 final class SettleReferralsTest extends ReferralSettlingTestCase
 {
     /** What an admin who reads referrals holds. */
-    private const array ADMIN = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
+    private const array ADMIN = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
 
     public function test_two_paid_monthly_terms_are_pending_with_the_day_it_qualifies_and_the_third_gives_free_months_once(): void
     {

@@ -43,9 +43,9 @@ use Tests\Support\People\ChargedPeople;
  * (docs/design.md MEM-13, MEM-18, PRM-10, PRM-7, MIG-25). No permission reaches past them: each refusal is
  * held for a caller given All permissions and for one given every permission a role can hold, and on a
  * key's maker's record for a key given every permission. Three tests hold what the code allows, so that no
- * change makes it stricter. And the private photo's own class, `privatePhoto`: the person sees their own, a
- * caller sees anyone's only by the permission to see a private photo, and a roster gives the private photo
- * to an instructor of the class and to such a caller, and to any other reader the photo the person gave.
+ * change makes it stricter. And the private photo, of the class `private`: the person sees their own, a
+ * caller sees anyone's only by the permission to view people, and a roster gives the private photo to an
+ * instructor of the class and to such a caller, and to any other reader the photo the person gave.
  */
 final class PrivateDetailsTest extends RegistrationsTestCase
 {
@@ -182,7 +182,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         ['guardian' => $guardian, 'minor' => $ward] = $this->people->guardianAndMinor();
         $this->privatePhoto($minor);
         $this->privatePhoto($ward);
-        $allBut = array_values(array_filter(self::everyPermissionARoleCanBeGiven(), static fn (Permission $permission): bool => $permission !== Permission::MembersPrivatePhotoView));
+        $allBut = array_values(array_filter(self::everyPermissionARoleCanBeGiven(), static fn (Permission $permission): bool => $permission !== Permission::MembersPersonView));
 
         foreach ([[$payer, $minor], [$adult, $minor], [$guardian, $ward]] as [$related, $whose]) {
             [, $as] = $this->holding($allBut, $related);
@@ -263,21 +263,11 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $this->assertNotNull($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->json('privatePhoto'));
     }
 
-    public function test_a_role_that_reads_people_without_seeing_a_private_photo_reads_neither_the_picture_nor_that_there_is_one(): void
-    {
-        $person = $this->people->person();
-        $this->privatePhoto($person);
-        [, $as] = $this->holding([Permission::MembersPersonView]);
-
-        $this->readPrivatePhoto($person, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('privatePhoto');
-    }
-
     public function test_a_role_that_sees_a_private_photo_reads_both_the_picture_and_that_there_is_one(): void
     {
         $person = $this->people->person();
         $bytes = $this->privatePhoto($person);
-        [, $as] = $this->holding([Permission::MembersPersonView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->holding([Permission::MembersPersonView]);
 
         $this->assertSame($bytes, $this->readPrivatePhoto($person, $as)->assertStatus(200)->streamedContent());
         $this->assertNotNull($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->json('privatePhoto'));
@@ -293,15 +283,15 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $instructor = $this->people->withSignIn();
         $this->teach($event, [$instructor]);
         [, $asInstructor] = $this->holding([], $instructor);
-        [, $seesIt] = $this->holding([Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPrivatePhotoView]);
-        [, $readsRoster] = $this->holding([Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
+        [, $seesIt] = $this->holding([Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
+        [, $readsRoster] = $this->holding([Permission::EventsEventRosterView, Permission::EventsEventRegistrationView]);
 
         $this->assertSame($private, $this->rosterPhoto($registration, $asInstructor)->assertStatus(200)->streamedContent());
         $this->assertSame($private, $this->rosterPhoto($registration, $seesIt)->assertStatus(200)->streamedContent());
         $this->assertSame($given, $this->rosterPhoto($registration, $readsRoster)->assertStatus(200)->streamedContent());
     }
 
-    public function test_an_instructor_reads_a_students_private_photo_and_each_read_is_recorded(): void
+    public function test_an_instructor_reads_a_students_private_photo(): void
     {
         [, $event] = $this->courseListing([]);
         $student = $this->people->person();
@@ -310,13 +300,9 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $instructor = $this->people->withSignIn();
         $this->teach($event, [$instructor]);
         [, $as] = $this->holding([], $instructor);
-        $readings = static fn (): int => DB::table('audit_entries')->where('record_public_id', $student->public_id)->where('type', 'sensitiveRead')->count();
-        $before = $readings();
 
         $this->assertSame($private, $this->readPrivatePhoto($student, $as)->assertStatus(200)->streamedContent());
-        $this->assertSame($before + 1, $readings(), 'The read of the private photo is recorded.');
         $this->assertSame($private, $this->rosterPhoto($registration, $as)->assertStatus(200)->streamedContent());
-        $this->assertSame($before + 2, $readings(), 'The read on the roster is recorded.');
     }
 
     public function test_a_key_is_refused_its_makers_date_of_birth_through_a_course_the_maker_teaches_and_takes(): void

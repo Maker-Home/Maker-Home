@@ -28,10 +28,10 @@ final readonly class AuthenticatorApp implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose app it is; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $name,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public string $name,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         private PublicId $personId,
     ) {}
 

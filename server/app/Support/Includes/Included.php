@@ -24,14 +24,4 @@ final readonly class Included
         public array $includable,
         public array $waiting,
     ) {}
-
-    /**
-     * The names of the includes given, in their order.
-     *
-     * @return list<string>
-     */
-    public function givenNames(): array
-    {
-        return array_keys($this->values);
-    }
 }

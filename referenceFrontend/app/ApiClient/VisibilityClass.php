@@ -12,12 +12,10 @@ namespace App\ApiClient;
 enum VisibilityClass: string
 {
     case Profile = 'profile';
-    case Age = 'age';
     case Account = 'account';
-    case SignIn = 'signIn';
+    case Private = 'private';
     case Roles = 'roles';
     case Messages = 'messages';
     case Admin = 'admin';
-    case PrivatePhoto = 'privatePhoto';
     case Money = 'money';
 }

@@ -75,7 +75,7 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel';
         $this->travelTo(CarbonImmutable::now()->addHours(3));
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
 
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));

@@ -11,12 +11,12 @@ use Illuminate\Log\Context\Repository;
 
 /**
  * How a request reached the records its audit entries are about, where it reached them through a course
- * (docs/design.md AUD-1, AUD-2, PRM-5, EVT-1): each course through which the caller acted on or read a
+ * (docs/design.md AUD-1, PRM-5, EVT-1): each course through which the caller acted on or read a
  * person as their instructor, noted by the permission function as it answers (a yes through a holding
- * limited to a course, or a person read as the caller's student), and named on every change entry and every
- * recorded reading the request then writes, as the one fact `throughCourses`. So an act an instructor does
- * through a course, recording an ID check, assigning a card, setting a course's field or reading a student's
- * photo, says in the trail which course it was reached through.
+ * limited to a course, or a person read as the caller's student), and named on every change entry the
+ * request then writes, as the one fact `throughCourses`. So an act an instructor does through a course,
+ * recording an ID check, assigning a card or setting a course's field, says in the trail which course it
+ * was reached through.
  *
  * It is the request's own: notes are kept under the request id, and a note for another request starts
  * afresh, so nothing of one request is named on another's entries. Only an entry written for an API

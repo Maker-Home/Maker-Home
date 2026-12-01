@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
-use App\Contracts\Activity\SensitiveActivitySource;
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Access\ToolSessionActivity;
 use App\Enums\Activity\ActivityType;
@@ -32,9 +32,9 @@ use Psr\Clock\ClockInterface;
  * them alone; the tool is given only to a caller who may see it, and the key that opened the session only
  * to a caller who may see integration keys. The person's own sessions are found by the person they name,
  * which a merge moves to the person kept (MEM-14). A line holds nothing of what was scanned. Its lines ask
- * a recent reauthentication, and asking it is a reading of the person, which the activity part records.
+ * a recent reauthentication.
  */
-final readonly class ToolSessionActivitySource implements SensitiveActivitySource
+final readonly class ToolSessionActivitySource implements ActivitySource
 {
     /**
      * @param  AccessRecords  $records  What the caller's limits reach.

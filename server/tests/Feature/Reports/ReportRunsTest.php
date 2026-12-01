@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportPeriodType;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Jobs\Reports\TellReportRun;
@@ -26,7 +25,7 @@ use Tests\ApiTestCase;
 
 /**
  * Running a report, reading its run, and the catalogue (docs/design.md REP-1, REP-2, REP-4, REP-6,
- * REP-7, REP-8, REP-9, AUD-2), through the whole API layer.
+ * REP-7, REP-8, REP-9), through the whole API layer.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -121,10 +120,10 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertStringNotContainsString($stranger->display_name, (string) $response->getContent());
     }
 
-    public function test_a_cell_of_a_class_the_caller_does_not_see_is_empty_and_the_reading_is_recorded(): void
+    public function test_a_cell_of_a_class_the_caller_does_not_see_is_empty_and_a_persons_run_is_no_export(): void
     {
         $person = $this->people->person();
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'a', 'count' => 1, 'dateOfBirth' => '1990-01-01']),
         ]);
@@ -132,11 +131,8 @@ final class ReportRunsTest extends ReportsTestCase
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $admin)->assertStatus(202);
 
         $cells = array_column((array) $response->json('result.rows.0.cells'), 'value', 'column');
-        $this->assertSame($person->display_name, $cells['name']);
-        $this->assertNull($cells['dateOfBirth'], 'A role at the members view level does not see a person\'s age.');
-        $shown = $this->stored(Export::class)->where('report_run', (string) $response->json('id'))->firstOrFail();
-        $this->assertSame([ExportPath::Shown, 1, 1], [$shown->path, $shown->row_count, $shown->people_count]);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $shown->public_id)->where('type', 'sensitiveRead')->count());
+        $this->assertNull($cells['dateOfBirth'], 'A caller who lists people and does not view them does not see a person\'s age.');
+        $this->assertSame(0, $this->stored(Export::class)->where('report_run', (string) $response->json('id'))->count());
     }
 
     public function test_a_period_is_set_beside_the_one_before_and_rows_are_grouped(): void
@@ -272,7 +268,7 @@ final class ReportRunsTest extends ReportsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_key_without_the_export_permission_is_refused_a_personal_report_and_one_with_it_leaves_an_export(): void
+    public function test_a_key_without_the_export_permission_is_refused_a_personal_report_and_one_with_it_is_answered_and_nothing_records_the_pull(): void
     {
         $person = $this->people->person();
         $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
@@ -281,12 +277,9 @@ final class ReportRunsTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $without)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $without)->json('items'), 'key'));
 
-        $exportsBefore = $this->stored(Export::class)->where('path', ExportPath::KeyPull->value)->count();
         $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $with)->assertStatus(202);
         $this->assertContains($person->public_id, array_column((array) $response->json('result.rows'), 'personId'));
-        $export = $this->stored(Export::class)->where('path', ExportPath::KeyPull->value)->where('report_run', (string) $response->json('id'))->firstOrFail();
-        $this->assertSame($exportsBefore + 1, $this->stored(Export::class)->where('path', ExportPath::KeyPull->value)->count());
-        $this->assertSame(count((array) $response->json('result.rows')), $export->row_count);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->count());
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$response->json('id'), null, $with)->assertStatus(200);
+        $this->assertSame(0, $this->stored(Export::class)->where('report_run', (string) $response->json('id'))->count(), 'Nothing records a pull.');
     }
 }

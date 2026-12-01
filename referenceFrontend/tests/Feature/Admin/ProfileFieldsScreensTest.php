@@ -96,7 +96,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_does_not_manage_fields_reads_the_list_with_new_disabled_and_new_profile_field_disabled_with_the_kits_words(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
         $page = $this->get('/admin/profileFields');
@@ -109,7 +109,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="You do not have permission for this\\." data-testid="save">Create/', $new);
         $this->assertMatchesRegularExpression('#<fieldset\s+disabled class="mh-record__fields">#', $new);
         foreach ([[self::field('skills', 'Skills')], []] as $fields) {
-            $this->assertControlsDisabledNotLeftOut('/admin/profileFields', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function () use ($fields): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/profileFields', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($fields): void {
                 $this->api->answer('GET', self::FIELDS, 200, A::list($fields));
             });
         }

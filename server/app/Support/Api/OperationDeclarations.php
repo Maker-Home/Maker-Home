@@ -270,6 +270,7 @@ final readonly class OperationDeclarations
             $found['alsoAsks'],
             $found['heldInGoodStanding'],
             $found['alsoAsksBuiltIn'],
+            $found['builtInForFewer'],
         );
     }
 
@@ -320,13 +321,13 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch, permissionKey: ?string, permissionForm: ?string, builtInFor: list<string>, builtInForEach: array<string, string>, builtInAlone: bool, alsoAsks: list<string>, heldInGoodStanding: bool, alsoAsksBuiltIn: array<string, list<string>>}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch, permissionKey: ?string, permissionForm: ?string, builtInFor: list<string>, builtInForEach: array<string, string>, builtInAlone: bool, alsoAsks: list<string>, heldInGoodStanding: bool, alsoAsksBuiltIn: array<string, list<string>>, builtInForFewer: bool}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedAnswers' => false, 'ifMatchOf' => null, 'noIfMatch' => null,
-            'permissionKey' => null, 'permissionForm' => null, 'builtInFor' => [], 'builtInForEach' => [], 'builtInAlone' => false, 'alsoAsks' => [], 'heldInGoodStanding' => false, 'alsoAsksBuiltIn' => []];
+            'permissionKey' => null, 'permissionForm' => null, 'builtInFor' => [], 'builtInForEach' => [], 'builtInAlone' => false, 'alsoAsks' => [], 'heldInGoodStanding' => false, 'builtInForFewer' => false, 'alsoAsksBuiltIn' => []];
         $namedClasses = [];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -344,9 +345,9 @@ final readonly class OperationDeclarations
             }
             $seen[$name] = true;
             match ($name) {
-                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses, $found['permissionKey'], $found['permissionForm'], $found['builtInFor'], $found['builtInForEach'], $found['builtInAlone'], $found['heldInGoodStanding']] = in_array($values[0] ?? '', PermissionRoute::FORMS, true)
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses, $found['permissionKey'], $found['permissionForm'], $found['builtInFor'], $found['builtInForEach'], $found['builtInAlone'], $found['heldInGoodStanding'], $found['builtInForFewer']] = in_array($values[0] ?? '', PermissionRoute::FORMS, true)
                     ? $this->readForm($route, $values, $found['problems'])
-                    : [...$this->readPermission($values, $found['problems']), null, [], [], false, false],
+                    : [...$this->readPermission($values, $found['problems']), null, [], [], false, false, false],
                 AlsoAsks::class => [$found['alsoAsks'], $found['alsoAsksBuiltIn']] = $this->alsoAsks($values, $found['problems']),
                 RateLimit::class => [$found['rateLimitClass'], $found['countsMarkedAnswers']] = $this->rateLimit($values, $found['problems']),
                 CheckReauthentication::class => $found['reauthentication'] = $this->one(Reauthentication::class, $values, 'reauthentication', $found['problems']),
@@ -754,10 +755,10 @@ final readonly class OperationDeclarations
      * @param  Route  $route  The route.
      * @param  list<string>  $values  The middleware's parameters: the form's word, then its parts.
      * @param  list<string>  $problems  The problems met so far.
-     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool, 5: list<VisibilityClass>, 6: ?string, 7: ?string, 8: list<string>, 9: array<string, string>, 10: bool, 11: bool}
-     *                                                                                                                                                                                    As {@see self::readPermission()}, then the form's word, whom it is built in for,
-     *                                                                                                                                                                                    the relationship to each path parameter's record, whether it is built in alone, and whether good
-     *                                                                                                                                                                                    standing gives its every-record key.
+     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool, 5: list<VisibilityClass>, 6: ?string, 7: ?string, 8: list<string>, 9: array<string, string>, 10: bool, 11: bool, 12: bool}
+     *                                                                                                                                                                                              As {@see self::readPermission()}, then the form's word, whom it is built in for,
+     *                                                                                                                                                                                              the relationship to each path parameter's record, whether it is built in alone, and whether good
+     *                                                                                                                                                                                              standing gives its every-record key.
      *
      * @param-out list<string> $problems
      */
@@ -768,7 +769,7 @@ final readonly class OperationDeclarations
         } catch (\InvalidArgumentException $failure) {
             $problems[] = 'declares its permission in a form it cannot read: '.$failure->getMessage();
 
-            return [false, null, false, false, false, [], null, null, [], [], false, false];
+            return [false, null, false, false, false, [], null, null, [], [], false, false, false];
         }
         foreach ($form->builtInFor() as $holder) {
             if (Relationship::tryFrom($holder) === null && BuiltInHolder::tryFrom($holder) === null) {
@@ -796,7 +797,7 @@ final readonly class OperationDeclarations
         } catch (\LogicException $failure) {
             $problems[] = 'declares a permission whose key cannot be worked out: '.$failure->getMessage();
 
-            return [false, null, false, false, false, [], null, null, [], [], false, false];
+            return [false, null, false, false, false, [], null, null, [], [], false, false, false];
         }
         $permission = Permission::tryFrom($key);
         $eachRecord = $form->has(PermissionRoute::EACH_RECORD);
@@ -804,7 +805,7 @@ final readonly class OperationDeclarations
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }
 
-        return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::ADDRESSES_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding()];
+        return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::ADDRESSES_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding(), $form->has(PermissionRoute::FEWER_FOR)];
     }
 
     /**

@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class RosterCourseCompletedTest extends AttendanceTestCase
 {
-    private const array ROSTER = [Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ROSTER = [Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     #[\Override]
     protected function setUp(): void

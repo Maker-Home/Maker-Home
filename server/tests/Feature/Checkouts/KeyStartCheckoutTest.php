@@ -28,7 +28,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyStartCheckoutTest extends CheckoutsTestCase
 {
     /** What a key holds to pay any invoice for its payer. */
-    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_key_starts_a_checkout_once_and_the_checkout_and_its_charge_name_the_key(): void
     {
@@ -63,7 +63,7 @@ final class KeyStartCheckoutTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [800]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [$admin, $as] = $this->signedIn(self::PAYS);
 
         $this->start($invoice, $plugin, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

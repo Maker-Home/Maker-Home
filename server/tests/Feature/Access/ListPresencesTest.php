@@ -125,31 +125,6 @@ final class ListPresencesTest extends AreasTestCase
         $this->list('since=now', $holder['headers'])->assertStatus(400);
     }
 
-    public function test_each_read_is_one_audit_entry_with_the_count_and_no_name(): void
-    {
-        $holder = $this->holder();
-        $building = $this->area($holder['headers']);
-        $person = $this->inside($building, 'Eli Sample '.bin2hex(random_bytes(3)));
-        $before = $this->rosterEntries();
-
-        $answer = $this->list('areaId='.$building, $holder['headers'])->assertStatus(200);
-
-        $entries = $this->rosterEntries();
-        $this->assertSame($before + 1, $entries, 'One entry for one read.');
-        /** @var object{actor_person_id: ?string, operation_id: ?string, changes: string, type: string} $entry */
-        $entry = DB::table('audit_entries')->where('record_type', 'buildingRoster')->orderByDesc('sequence')->first();
-        $this->assertSame([$holder['personId'], 'listPresences', 'sensitiveRead'], [$entry->actor_person_id, $entry->operation_id, $entry->type]);
-        $changes = (string) $entry->changes;
-        $this->assertStringContainsString((string) count($answer->json('items')), $changes);
-        $this->assertStringContainsString($building, $changes);
-        $this->assertStringNotContainsString($person->display_name, $changes);
-        $this->assertStringNotContainsString($person->public_id, $changes);
-
-        $auditor = $this->admin(self::everyPermissionOf([Area::System]));
-        $read = $this->callOperation('GET', '/api/v1/auditEntries?operationId=listPresences', headers: $auditor['headers'])->assertStatus(200);
-        $this->assertContains(['type' => 'buildingRoster', 'id' => null, 'name' => 'buildingRoster'], ApiTestCase::withoutTags(array_map(static fn (array $item): array => $item['record'], $read->json('items'))), 'The trail reads the entry.');
-    }
-
     /**
      * A person signed in whose role gives the permission and sees people, and every permission of access to make areas.
      *
@@ -218,14 +193,6 @@ final class ListPresencesTest extends AreasTestCase
             }
             $page = $this->list('cursor='.$next, $headers)->assertStatus(200);
         }
-    }
-
-    /**
-     * How many reads of the roster the trail holds.
-     */
-    private function rosterEntries(): int
-    {
-        return DB::table('audit_entries')->where('record_type', 'buildingRoster')->count();
     }
 
     /**

@@ -160,7 +160,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
     public function test_a_personal_token_is_given_what_its_person_is_and_a_key_what_its_permissions_give(): void
     {
         $global = $this->admin([Permission::SystemGlobalAdmin]);
-        $seeing = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $seeing = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $blind = $this->makeKey($global['headers'], [Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoker = $this->revoker();
         $adminsToken = $this->callers->withPersonalToken($revoker['person']);

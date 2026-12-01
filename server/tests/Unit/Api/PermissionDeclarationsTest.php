@@ -45,21 +45,21 @@ final class PermissionDeclarationsTest extends TestCase
         $declarations = new OperationDeclarations(new RoutePermission(FormSamples::frame(), $router));
         $also = FormSamples::add($router, 'GET', '/people/{personId}', 'People\\ReadPerson', [
             CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer], inGoodStanding: true),
-            AlsoAsks::using('members.dateOfBirth.view', 'members.legalName.edit'),
+            AlsoAsks::using('members.legalName.edit'),
         ]);
         $alone = FormSamples::add($router, 'POST', '/events/{eventId}/people/{personId}/start', 'Events\\StartClass', [
             CheckPermission::byPath(resource: 'shiftEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]),
         ]);
-        $marks = FormSamples::add($router, 'GET', '/people/{personId}/roles', 'People\\ListPersonRoles', [CheckPermission::byPath(resource: 'person', ownRecords: true, addressesPerson: [VisibilityClass::SignIn])]);
+        $marks = FormSamples::add($router, 'GET', '/people/{personId}/roles', 'People\\ListPersonRoles', [CheckPermission::byPath(resource: 'person', ownRecords: true, addressesPerson: [VisibilityClass::Private])]);
 
         $read = $declarations->read($also);
-        $this->assertSame(['members.person.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.dateOfBirth.view', 'members.legalName.edit'], 'members.person.mine.view'],
+        $this->assertSame(['members.person.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.legalName.edit'], 'members.person.mine.view'],
             [$read->permissionKey, $read->permission, $read->permissionForm, $read->builtInFor, $read->builtInForEach, $read->builtInAlone, $read->heldInGoodStanding, $read->alsoAsks, $read->builtInKey()]);
         $start = $declarations->read($alone);
         $this->assertSame(['events.shiftEntry.mine.start', null, [], ['eventId' => 'instructor', 'personId' => 'own'], true, false, 'events.shiftEntry.mine.start'],
             [$start->permissionKey, $start->permission, $start->builtInFor, $start->builtInForEach, $start->builtInAlone, $start->isPublic(), $start->builtInKey()], 'A key that is no case is still asked: the operation is not public.');
         $named = $declarations->read($marks);
-        $this->assertSame([true, true, [VisibilityClass::SignIn]], [$named->ownRecordsOnly, $named->namesPathPerson, $named->pathPersonClasses], 'Today\'s marks beside a form read back as today.');
+        $this->assertSame([true, true, [VisibilityClass::Private]], [$named->ownRecordsOnly, $named->namesPathPerson, $named->pathPersonClasses], 'Today\'s marks beside a form read back as today.');
     }
 
     public function test_each_way_of_declaring_a_form_badly_is_a_problem_of_the_route(): void
@@ -139,7 +139,7 @@ final class PermissionDeclarationsTest extends TestCase
         $this->app->forgetInstance(RoutePermission::class);
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $list = Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/sketches', ListSketches::class)
-            ->middleware([CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer], inGoodStanding: true, eachRecord: true), AlsoAsks::using('members.dateOfBirth.view'), ...$rest]);
+            ->middleware([CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer], inGoodStanding: true, eachRecord: true), AlsoAsks::using('members.dateOfBirth.edit'), ...$rest]);
         $read = Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/sketches/{sketchId}', ReadSketch::class)
             ->middleware([CheckPermission::byPath(onlyForEach: ['sketchId' => Relationship::Own]), ...$rest]);
         $remove = Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->delete('/sketches/{sketchId}', RemoveSketch::class)
@@ -148,7 +148,7 @@ final class PermissionDeclarationsTest extends TestCase
         $listed = $this->described($list);
         $this->assertSame('members.sketch.view', $listed['x-permission']);
         $this->assertSame(['for' => ['own', 'payer', 'goodStanding']], $listed['x-builtIn']);
-        $this->assertSame(['members.dateOfBirth.view'], $listed['x-alsoAsks']);
+        $this->assertSame(['members.dateOfBirth.edit'], $listed['x-alsoAsks']);
         $alone = $this->described($read);
         $this->assertArrayNotHasKey('x-permission', $alone, 'An operation built in alone asks nothing a role is given.');
         $this->assertSame(['forEach' => ['sketchId' => 'own']], $alone['x-builtIn']);

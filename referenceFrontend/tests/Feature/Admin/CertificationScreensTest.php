@@ -323,7 +323,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_granting_offers_the_certifications_granted_by_hand_and_sends_the_note_through_the_reauthentication(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
@@ -369,7 +369,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_grant_opened_from_the_certifications_page_goes_back_there(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
 
@@ -380,7 +380,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_grant_goes_back_to_its_form_in_the_apis_words(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 409, A::refusal('certificationHeld', 'They hold it already, and it is not yet due for renewal.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
@@ -393,7 +393,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_grant_refused_for_missing_requirements_grants_nothing_and_draws_the_warning_with_each_one_and_grant_anyway(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
         $this->scriptTheFormAgain($personId);
@@ -420,7 +420,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_anyway_after_the_warning_sends_the_override_with_what_was_typed_once_and_says_what_it_was_granted_without(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
         $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]);
@@ -442,7 +442,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_hand_made_first_press_carrying_the_override_sends_a_plain_grant(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
 
@@ -454,7 +454,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_warning_drawn_for_one_person_sends_no_override_for_another(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $this->drawTheWarning(A::id('ada'));
         $otherId = A::id('bo');
         $this->api->answer('POST', '/api/v1/people/'.$otherId.'/certificationHoldings', 200, self::holding('boLaser', 'bo', 'Bo Member', 'laser', 'Laser cutter', 'current'));
@@ -466,7 +466,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_anyway_offered_for_one_certification_sends_no_override_once_another_is_chosen(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLathe', 'ada', 'Ada Member', 'lathe', 'Wood lathe', 'current'));
@@ -478,7 +478,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_anyway_through_the_reauthentication_sends_the_override_both_times(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
         $grants = '/api/v1/people/'.$personId.'/certificationHoldings';
@@ -504,7 +504,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_anyway_whose_answer_is_lost_offers_it_again_with_the_same_key_and_the_same_override(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a moment.'));
@@ -527,7 +527,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_anyway_refused_to_a_caller_who_may_not_says_so_and_draws_it_disabled_with_no_way_to_send_it_again(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, A::refusal('permissionNotHeld', 'You can\'t grant past missing requirements. An admin who grants certifications through their role can.'));
@@ -546,7 +546,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_anyway_refused_for_any_other_reason_comes_back_as_a_plain_grant(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 409, A::refusal('certificationHeld', 'They hold it already, and it is not yet due for renewal.'));
@@ -562,7 +562,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_grant_refused_for_missing_requirements_that_cannot_be_read_is_shown_in_the_apis_words_with_grant_it(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
@@ -578,7 +578,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_grant_refused_for_missing_requirements_that_the_read_finds_met_is_shown_in_the_apis_words_with_grant_it(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
         $this->scriptTheFormAgain($personId, shopRulesMet: true, areaMet: true);
@@ -593,7 +593,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_warning_lists_what_the_read_gives_and_the_grant_says_what_was_in_fact_passed(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
         $this->scriptTheFormAgain($personId, areaMet: true);
@@ -799,7 +799,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_grant_opens_its_search_in_a_modal_and_a_grant_saved_there_redraws_the_holders_in_place(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.person.identify', 'members.personList.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.person.identify', 'members.personList.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create']);
         $id = A::id('laser');
         $page = 'http://localhost/admin/certifications/'.$id;
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
@@ -820,7 +820,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_access_section_redraw_its_certifications_card_in_place(): void
     {
-        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke']);
         $personId = A::id('ada');
         $page = 'http://localhost/admin/people/'.$personId;
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');

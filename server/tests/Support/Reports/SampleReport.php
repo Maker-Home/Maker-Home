@@ -121,7 +121,7 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
             new ReportColumn('name', 'Name', ReportColumnType::Text, $this->personal ? VisibilityClass::Profile : null),
             new ReportColumn('group', 'Group', ReportColumnType::Text),
             new ReportColumn('count', 'Count', ReportColumnType::Integer, totaled: true),
-            new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, $this->personal ? VisibilityClass::Age : null),
+            new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, $this->personal ? VisibilityClass::Private : null),
             ...($this->moneyTotals === null ? [] : [new ReportColumn('amount', 'Amount', ReportColumnType::Money, $this->personal ? VisibilityClass::Money : null, totaled: true)]),
         ];
     }

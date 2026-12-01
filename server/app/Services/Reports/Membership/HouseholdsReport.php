@@ -132,7 +132,7 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
     public function parameters(): array
     {
         return [
-            new ReportParameter(self::WITHOUT_DATE_OF_BIRTH, 'Only the people with no date of birth on record, with true.', ['true'], filters: VisibilityClass::Age),
+            new ReportParameter(self::WITHOUT_DATE_OF_BIRTH, 'Only the people with no date of birth on record, with true.', ['true'], filters: VisibilityClass::Private),
         ];
     }
 
@@ -149,7 +149,7 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
             new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('payer', 'Payer', ReportColumnType::Boolean, VisibilityClass::Account),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
-            new ReportColumn('dateOfBirthOnRecord', 'Date of birth on record', ReportColumnType::Boolean, VisibilityClass::Age),
+            new ReportColumn('dateOfBirthOnRecord', 'Date of birth on record', ReportColumnType::Boolean, VisibilityClass::Private),
         ];
     }
 

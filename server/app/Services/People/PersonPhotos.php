@@ -33,8 +33,7 @@ use Illuminate\Database\Query\JoinClause;
  *
  * A photo is part of its person's profile (MEM-13), so its purpose declares the class `profile`: the API
  * layer gives the file only to a caller who sees that class of the person, the person, a guardian and the
- * roles that see contact details, and answers anyone else as not found, and a key's pull of it is one
- * person exported. The website directory gives a photo by its person's own choice instead
+ * roles that see contact details, and answers anyone else as not found. The website directory gives a photo by its person's own choice instead
  * ({@see shownDownload()}), and asks no class.
  *
  * Where a person gave no photo, their Gravatar, where one is kept and given ({@see PersonGravatars}), is

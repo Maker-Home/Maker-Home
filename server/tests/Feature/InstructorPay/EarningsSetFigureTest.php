@@ -106,7 +106,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         [$event, [$teacher]] = $this->taughtClass();
         $this->setClass($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught'], $teacher);
         $meeting = $this->meetings($event)[0];
-        [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->checkedIn($event, $this->registered($event), $meeting);
         $this->workEarnings();
         $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'A check-in moves no pay by the hour.');

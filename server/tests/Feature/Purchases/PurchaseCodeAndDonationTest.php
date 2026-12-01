@@ -316,8 +316,8 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     public function test_a_weak_tag_and_any_tag_are_refused_and_a_token_and_a_key_with_the_secret_are_held_to_the_tag_as_anyone_is(): void
     {
         $people = $this->app->make(PersonFixture::class);
-        [, $token] = $this->signedInWithPersonalToken([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], KeyActorChecks::withFactor($this->app, $people));
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
+        [, $token] = $this->signedInWithPersonalToken([Permission::MembersPersonView, Permission::MembersPersonPhotoView], KeyActorChecks::withFactor($this->app, $people));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]));
 
         $this->assertWeakAndAnyRefused($this->purchaseWrites()['setPurchaseDonation'], []);
         $this->assertGuardedFor($this->purchaseWrites()['cancelPurchase'], $token, 'A personal token');

@@ -31,7 +31,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_the_section_lists_each_token_with_its_person_and_a_page_at_a_time(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $limited = ['scopes' => ['certificationsRead', 'rolePowers']] + A::personalToken('door', 'Door script', A::personSummary('other', 'Other Member'));
         $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script', A::personSummary('card', 'Card Person')), $limited], 'moreTokens'));
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/personalTokenScopes', 200, A::personalTokenScopes());
@@ -107,7 +107,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_the_section_is_drawn_saying_so_and_reads_nothing_for_an_admin_who_may_not_revoke_sign_ins(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
 
         $section = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ListIntegrationKeys::TOKENS_PARTS);
 

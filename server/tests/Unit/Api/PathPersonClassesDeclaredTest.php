@@ -11,7 +11,6 @@ use App\Http\Controllers\Api\Charges\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\ListPersonRequirements;
-use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonPhoto;
 use App\Http\Controllers\Api\People\ReadPersonPrivatePhoto;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
@@ -57,7 +56,6 @@ final class PathPersonClassesDeclaredTest extends TestCase
         SwitchMembershipBiller::class => 'refuses naming the first of the payer\'s name and money, then the holder\'s name, it does not see: classes its route declares',
         ListPersonPaymentMethods::class => 'refuses naming money, which its route declares and its text names',
         ListPersonRequirements::class => 'refuses an instructor who reached their student naming the key the read asked of them, a permission its route declares, never a class',
-        ReadPerson::class => 'records which classes the read gave; refuses nothing by them',
         ChangePerson::class => 'refuses a stated age sent by a caller not shown the age as malformed input, past the records',
         ChangePersonDateOfBirth::class => 'refuses a date of birth sent by a caller not shown the age as malformed input, past the records',
         SetPersonCourseFields::class => 'hands the classes to the setter, which takes only the fields shown; refuses nothing by them',

@@ -61,7 +61,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     public function test_a_role_that_sees_money_lists_every_line_and_approves_none(): void
     {
         [$event, [$first]] = $this->paidClass(2);
-        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $line = $this->earningsOf($event)[$first->id][0];
 
         $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id.'&status=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
@@ -184,8 +184,8 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     {
         [$event, [$first]] = $this->paidClass(1);
         $line = $this->earningsOf($event)[$first->id][0];
-        [$blind, $blindAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$seer, $seerAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [$blind, $blindAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$seer, $seerAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
         $path = '/api/v1/queues/'.QueueKey::InstructorPay->value;
         $before = (array) $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)->json('roleIds');

@@ -62,6 +62,18 @@ final class BackupsScreenTest extends SystemScreenTestCase
         $response->assertSee('There has been no full backup of the stored files yet.');
     }
 
+    public function test_an_empty_history_shows_no_backup_and_no_restore_test(): void
+    {
+        $this->signInHolding(PermissionKey::SystemBackupView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r4cc6f497863aa7c6020962c20ff98ab7"', 'status' => 'failing']);
+        $this->answer('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => null, 'stale' => true, 'lastWholeStoredFiles' => null]);
+
+        $response = $this->get('/admin/backups')->assertOk();
+
+        $response->assertSee('There has been no successful backup yet.')->assertSee('There has been no full backup of the stored files yet.')->assertSee('No restore test has been run.');
+    }
+
     public function test_a_person_the_api_refuses_sees_its_words_beside_the_health_and_no_menu_entry(): void
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);

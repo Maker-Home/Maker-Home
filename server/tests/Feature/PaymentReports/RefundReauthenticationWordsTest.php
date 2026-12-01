@@ -25,7 +25,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->give($made['person'], [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $order = $this->order();
 
         $this->assertSame(['A refund of $7.50 to Refund Payer'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
@@ -35,7 +35,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
     {
         $order = $this->order();
         $madeUp = $this->unknownId()->value;
-        foreach ([[Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], []] as $held) {
+        foreach ([[Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], []] as $held) {
             $made = $this->callers->signedIn();
             if ($held !== []) {
                 $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);

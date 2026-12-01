@@ -108,7 +108,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
 
     public function test_a_page_of_lines_is_read_in_the_same_statements_however_many_lines_it_holds(): void
     {
-        [$self] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesDocumentView, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemClientView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
+        [$self] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MessagesDocumentView, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemClientView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         [$moneyOnly] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView]);
         [$member] = $this->signedIn();
         $made = [];

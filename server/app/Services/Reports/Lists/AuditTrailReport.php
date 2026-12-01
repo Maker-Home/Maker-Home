@@ -77,7 +77,7 @@ final readonly class AuditTrailReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'Every change and recorded reading by the end of a day: when, who, through which operation, to which record, and what changed.';
+        return 'Every change by the end of a day: when, who, through which operation, to which record, and what changed.';
     }
 
     /**

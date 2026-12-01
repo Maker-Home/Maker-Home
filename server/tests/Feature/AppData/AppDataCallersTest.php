@@ -128,7 +128,7 @@ final class AppDataCallersTest extends AppDataTestCase
     public function test_every_key_alone_is_refused_for_the_missing_permission_a_links_token_by_its_scope_and_no_credential_as_such(): void
     {
         [$person, , $client] = $this->throughApp();
-        $general = KeysAlone::headers($this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]));
+        $general = KeysAlone::headers($this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]));
         [, $frontend] = $this->besideFrontendKey([]);
         $keys = ['a general key' => $general, 'a frontend\'s key' => ['MH-Integration-Key' => $frontend['MH-Integration-Key']], 'a hardware\'s key' => $this->hardwareKey()];
 

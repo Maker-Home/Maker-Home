@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
 {
     /** What an admin who sees every subscription's person holds. */
-    private const array ADMIN = [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
+    private const array ADMIN = [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
     public function test_a_caller_who_sees_some_people_is_given_their_subscriptions_alone_in_full_pages(): void
     {

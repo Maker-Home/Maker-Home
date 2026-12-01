@@ -94,7 +94,9 @@ final class StatedAgeTest extends PeopleOperationsTestCase
 
         $this->read($person, $this->signedIn($person))->assertJsonPath('statedAge', 'under18');
         $this->read($person, $this->signedIn($this->staff(self::everyPermissionOf([Area::Members]))))->assertJsonPath('statedAge', 'under18');
-        $this->read($person, $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView])))->assertJsonMissingPath('statedAge')->assertJsonMissingPath('dateOfBirth');
+        $guardian = $this->person();
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $person)));
+        $this->read($person, $this->signedIn($guardian))->assertJsonMissingPath('statedAge')->assertJsonMissingPath('dateOfBirth');
     }
 
     public function test_while_its_migration_is_pending_it_is_refused_and_a_person_reads_as_before(): void

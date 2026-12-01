@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Permission;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\ActedBy;
 use App\Support\People\NewPerson;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -51,12 +52,14 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
         }
     }
 
-    public function test_it_is_hidden_from_a_caller_who_is_not_shown_the_date_of_birth(): void
+    public function test_it_is_hidden_from_a_guardian_who_is_not_shown_the_date_of_birth(): void
     {
         $child = $this->person(12);
 
         $this->read($child, $this->signedIn($child))->assertJsonPath('under18', true);
-        $this->read($child, $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView])))->assertJsonMissingPath('under18')->assertJsonMissingPath('dateOfBirth');
+        $guardian = $this->person();
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $child)));
+        $this->read($child, $this->signedIn($guardian))->assertJsonMissingPath('under18')->assertJsonMissingPath('dateOfBirth');
     }
 
     public function test_a_list_reads_it_for_its_whole_page_in_one_statement(): void

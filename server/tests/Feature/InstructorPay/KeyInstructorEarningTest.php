@@ -44,7 +44,7 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
         $teacher = $this->people->withSignIn();
         [, $line] = $this->taughtLine($teacher, approved: false);
         $made = $this->payKey();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->approve($line, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertFalse($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->exists(), 'Nothing is approved.');
@@ -64,7 +64,7 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
         $teacher = $this->people->withSignIn();
         [$event, $line] = $this->taughtLine($teacher, 5000, approved: false);
         $made = $this->payKey();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $idempotency = 'set-'.$this->unknownId()->value;
 
         $this->setTo($line, 4000, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -113,8 +113,8 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
         $made = $this->payKey();
         $correctionId = (string) $this->setTo($line, 4500, KeysAlone::headers($made))->assertStatus(201)->json('id');
         [, $other] = $this->taughtLine($teacher, 3000);
-        [, $seeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $seen = $this->linesListed($event, $seeing);
         $this->assertSame([$made->key->public_id, $made->key->public_id], [$seen[$correctionId]['madeByIntegrationKey']['id'] ?? null, $seen[$correctionId]['approvedByIntegrationKey']['id'] ?? null]);
@@ -247,7 +247,7 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
      */
     private function payKey(): MadeKey
     {
-        return KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**

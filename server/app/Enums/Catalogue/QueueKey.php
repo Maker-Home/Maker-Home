@@ -118,7 +118,7 @@ enum QueueKey: string
     public function tells(): array
     {
         return match ($this) {
-            self::GuardianMissing => [VisibilityClass::Profile, VisibilityClass::Age],
+            self::GuardianMissing => [VisibilityClass::Profile, VisibilityClass::Private],
             self::Unreachable => [VisibilityClass::Profile],
             self::GoneQuiet, self::SystemFaults, self::SecurityEvents => [],
             // The recovery part.

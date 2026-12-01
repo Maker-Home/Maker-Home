@@ -16,18 +16,16 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\ReportRunInput;
-use App\Support\Reports\ReportView;
 use App\Support\Reports\RunRead;
 use Illuminate\Http\Request;
 
 /**
- * What the operations on runs answer (docs/design.md REP-6, REP-7, REP-8, AUD-2), in one place so each
+ * What the operations on runs answer (docs/design.md REP-6, REP-7, REP-8), in one place so each
  * operation holds no rule: a run begun, a run read, a run exported. A run is its caller's own, and
  * another caller's is refused exactly as an id of no run is refused the caller (SEC-10), asked first; a
  * run whose report the catalogue no longer holds is not found; the caller must still be able to run its report, and to be given what
  * the run was asked ({@see ReportEngine::mayRead()}); a done run's result is the caller's view of it, and
- * answering that view records its reading, as a sensitive read for a person and as an export for a key,
- * in the operation's transaction. Only a report given as a file is exported ({@see DownloadableReport}). A
+ * answering that view to a key records it as an export, in the operation's transaction. Only a report given as a file is exported ({@see DownloadableReport}). A
  * run cut at the row limit is not exported: a file is added up by whoever opens it, and the rows it lacks
  * would be missed.
  */
@@ -52,17 +50,16 @@ final readonly class ReportRunAnswers
      * @param  Caller  $caller  Who runs it.
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is run for.
-     * @param  string  $sentTo  The caller's address, where a key's pull is recorded as sent.
      * @return RunRead|Refusal As {@see ReportEngine::start()}.
      */
-    public function start(Caller $caller, ReportDefinition $definition, ReportRunInput $input, string $sentTo): RunRead|Refusal
+    public function start(Caller $caller, ReportDefinition $definition, ReportRunInput $input): RunRead|Refusal
     {
         $run = $this->engine->start($caller, $definition, $input);
         if ($run instanceof Refusal) {
             return $run;
         }
 
-        return $this->answer($caller, $definition, $run, $sentTo);
+        return $this->answer($caller, $definition, $run);
     }
 
     /**
@@ -79,7 +76,7 @@ final readonly class ReportRunAnswers
         $caller = Caller::of($request);
         $definition = $this->ownRunsReport($request, $run);
 
-        return $definition instanceof Refusal ? $definition : $this->answer($caller, $definition, $run, AddressFacts::of($request)->callerAddress());
+        return $definition instanceof Refusal ? $definition : $this->answer($caller, $definition, $run);
     }
 
     /**
@@ -148,35 +145,18 @@ final readonly class ReportRunAnswers
     }
 
     /**
-     * A run's answer: with the caller's view of its result once done, whose reading is recorded.
+     * A run's answer: with the caller's view of its result once done.
      *
      * @param  Caller  $caller  Who is answered.
      * @param  ReportDefinition  $definition  The report.
      * @param  KeptReportRun  $run  The run.
-     * @param  string  $sentTo  The caller's address.
      */
-    private function answer(Caller $caller, ReportDefinition $definition, KeptReportRun $run, string $sentTo): RunRead
+    private function answer(Caller $caller, ReportDefinition $definition, KeptReportRun $run): RunRead
     {
         if ($run->state !== ReportRunState::Done) {
             return new RunRead($run, null);
         }
-        $view = $this->engine->view($caller, $definition, $run);
-        $this->record($caller, $definition, $run, $view, $sentTo);
 
-        return new RunRead($run, $view);
-    }
-
-    /**
-     * Record the reading of a view.
-     *
-     * @param  Caller  $caller  Who read.
-     * @param  ReportDefinition  $definition  The report.
-     * @param  KeptReportRun  $run  The run.
-     * @param  ReportView  $view  What they read.
-     * @param  string  $sentTo  The caller's address.
-     */
-    private function record(Caller $caller, ReportDefinition $definition, KeptReportRun $run, ReportView $view, string $sentTo): void
-    {
-        $this->exports->recordReading($caller, $definition, $run, $view, $sentTo);
+        return new RunRead($run, $this->engine->view($caller, $definition, $run));
     }
 }

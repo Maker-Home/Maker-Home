@@ -134,7 +134,7 @@ final class KeyLeaveEventWaitlistTest extends WaitlistTestCase
      */
     private function key(array $permissions): MadeKey
     {
-        return KeysAlone::make($this->app, $this->people, [...$permissions, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return KeysAlone::make($this->app, $this->people, [...$permissions, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
     }
 
     /**

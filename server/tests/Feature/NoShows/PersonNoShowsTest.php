@@ -70,7 +70,7 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
     public function test_a_caller_without_the_permission_is_refused_and_the_person_too(): void
     {
         [$person] = $this->history();
-        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
+        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
         [, $themselves] = $this->signedIn(person: $person);
 
         $this->noShows($person, '', $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.registrationBlock.view');

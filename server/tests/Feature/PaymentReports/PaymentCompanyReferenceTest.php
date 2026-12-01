@@ -214,7 +214,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
     public function test_the_plugin_named_for_the_source_begins_no_checkout_saves_no_method_and_takes_no_admin_s_charge(): void
     {
         [$payer, $own] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $held = $this->people->person();
         $this->savedFake($held, $this->plugin);
         $checkouts = $this->stored(Checkout::class)->count();

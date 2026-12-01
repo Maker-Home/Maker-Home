@@ -186,28 +186,25 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertSame(1, preg_match('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get('MH-Request-Id')));
     }
 
-    public function test_a_persons_file_is_given_only_where_its_class_is_seen_and_a_keys_download_of_one_is_an_export(): void
+    public function test_a_persons_file_is_given_to_a_key_only_where_its_class_is_seen(): void
     {
         $seen = new SeenFilesPermissionAnswer([]);
         $this->app->instance(PermissionAnswer::class, $seen);
         $keyId = $this->app->make(PublicIdGenerator::class)->next();
         $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $keys = new RecordingKeyVerifier;
-        $this->app->instance(IntegrationKeyVerifier::class, $keys);
+        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $shown = new RecordingFieldsShown;
         $this->app->instance(FieldsShownByRole::class, $shown);
         $picture = self::PNG.random_bytes(500);
         $this->callOperationWithBody('PUT', $this->picturePath($this->owner), $picture, 'application/octet-stream', $this->asOwner)->assertStatus(200);
 
         $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame([[], []], [$keys->exports, $shown->told], 'A file not given is no export and shows nothing.');
+        $this->assertSame([], $shown->told, 'A file not given shows nothing.');
 
         $seen->seen = [VisibilityClass::Profile];
         $response = $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(200);
 
         $this->assertSame($picture, $response->streamedContent());
-        $this->assertCount(1, $keys->exports);
-        $this->assertSame([$keyId->value, 1], [$keys->exports[0]['keyId'], $keys->exports[0]['peopleCount']]);
         $this->assertSame([[$this->owner->public_id, ['profile']]], $shown->told);
     }
 

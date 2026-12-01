@@ -37,7 +37,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * The scans in a person's activity (docs/design.md ADM-2, ACC-13, SEC-8, SEC-59, AUD-2, MEM-14), through
+ * The scans in a person's activity (docs/design.md ADM-2, ACC-13, SEC-8, SEC-59, MEM-14), through
  * the whole API layer with the real source over real checks, the clock stopped: an allowed and a refused
  * line with their facts, a line at a tool and one at an area with their place and key, newest first; a
  * tool or an area the caller may not see left out; the scans held back without a reauthentication and
@@ -121,45 +121,22 @@ final class ScanActivityTest extends AreasTestCase
         }
     }
 
-    public function test_the_scans_are_held_back_without_a_reauthentication_and_each_call_that_asks_them_records_one_read(): void
+    public function test_the_scans_are_held_back_without_a_reauthentication(): void
     {
         $admin = $this->recordReader();
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($admin['headers'])['key']);
         $this->scan($this->badgeOf($person), $this->reader($admin['headers'])['key']);
-        $before = $this->readsOf($person);
         $this->reauthentications->given = false;
 
         $held = $this->activity($person, $admin['headers'])->assertStatus(200);
 
         $held->assertJsonPath('waitingOnReauthentication', ['scan'])->assertJsonPath('items', []);
         $this->assertContains('scan', (array) $held->json('offeredTypes'));
-        $this->assertSame($before, $this->readsOf($person), 'A source held back was not asked, and nothing is recorded.');
 
         $this->reauthentications->given = true;
         $shown = $this->activity($person, $admin['headers'])->assertStatus(200);
         $shown->assertJsonPath('waitingOnReauthentication', [])->assertJsonCount(2, 'items');
-        $this->assertSame($before + 1, $this->readsOf($person), 'One read a call, however many scans it gives.');
-        $this->activity($person, $admin['headers'], 'types=scan')->assertStatus(200);
-        $this->assertSame($before + 2, $this->readsOf($person), 'Each call that asks the scans is a reading.');
-        $this->activity($person, $admin['headers'], 'types=change')->assertStatus(200);
-        $this->assertSame($before + 2, $this->readsOf($person), 'A call that does not ask the scans records none.');
-        $nobody = $this->app->make(PersonFixture::class)->person();
-        $nobodyBefore = $this->readsOf($nobody);
-        $this->activity($nobody, $admin['headers'], 'types=scan')->assertStatus(200)->assertJsonPath('items', []);
-        $this->assertSame($nobodyBefore + 1, $this->readsOf($nobody), 'The look-up is the act, whatever it finds.');
-    }
-
-    public function test_the_caller_reading_their_own_scans_records_no_read(): void
-    {
-        $admin = $this->recordReader();
-        $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $admin['person']);
-        $this->scan($this->badgeOf($admin['person']), $this->reader($admin['headers'])['key']);
-        $before = $this->readsOf($admin['person']);
-
-        $this->activity($admin['person'], $admin['headers'], 'types=scan')->assertStatus(200)->assertJsonCount(1, 'items');
-
-        $this->assertSame($before, $this->readsOf($admin['person']));
     }
 
     public function test_a_caller_without_the_access_records_permission_is_given_no_scan_and_the_type_is_not_offered(): void
@@ -168,14 +145,12 @@ final class ScanActivityTest extends AreasTestCase
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($reader['headers'])['key']);
         $viewer = $this->admin([Permission::MembersPersonView, Permission::MembersActivityView]);
-        $before = $this->readsOf($person);
 
         $response = $this->activity($person, $viewer['headers'])->assertStatus(200);
 
         $this->assertNotContains('scan', (array) $response->json('offeredTypes'));
         $this->assertNotContains('scan', (array) $response->json('items.*.type'));
         $response->assertJsonPath('waitingOnReauthentication', []);
-        $this->assertSame($before, $this->readsOf($person));
     }
 
     public function test_two_pages_neither_repeat_nor_skip_and_a_page_takes_the_same_statements_whatever_its_limit(): void
@@ -267,20 +242,18 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertCount(3, (array) $this->activity($person, $admin['headers'])->json('items'));
     }
 
-    public function test_an_integration_key_that_holds_the_permissions_reads_the_scans_and_its_reading_is_recorded(): void
+    public function test_an_integration_key_that_holds_the_permissions_reads_the_scans(): void
     {
         $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::Members, Area::System]), Permission::ReportsReportRunExportPersonalData]);
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($maker['headers'])['key']);
-        $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'access.accessRecord.view', 'access.toolSession.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
-        $before = $this->readsOf($person);
+        $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'members.personPhoto.view', 'access.accessRecord.view', 'access.toolSession.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
         $this->reauthentications->given = false;
 
         $response = $this->activity($person, $this->withKey($key['key']))->assertStatus(200);
 
         $response->assertJsonCount(1, 'items')->assertJsonPath('items.0.what', 'allowed')->assertJsonPath('waitingOnReauthentication', []);
         $this->assertNotNull($response->json('items.0.byKey'));
-        $this->assertSame($before + 1, $this->readsOf($person));
     }
 
     public function test_the_access_part_adds_the_scan_source(): void
@@ -455,15 +428,5 @@ final class ScanActivityTest extends AreasTestCase
         DB::flushQueryLog();
 
         return $count;
-    }
-
-    /**
-     * How many sensitive reads the trail holds on a person.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function readsOf(Person $person): int
-    {
-        return DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
     }
 }

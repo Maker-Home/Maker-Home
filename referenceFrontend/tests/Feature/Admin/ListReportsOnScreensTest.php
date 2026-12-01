@@ -91,7 +91,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
     public function test_a_view_saved_on_the_people_list_sends_each_filter_on_a_course_and_a_coming_registration(): void
     {
-        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', ...self::RUN]);
+        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', ...self::RUN]);
         $course = A::id('courseOne');
         $address = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
         $parameters = ['registeredForCourseId' => $course, 'notCompletedCourseId' => $course, 'hasComingRegistration' => 'true'];

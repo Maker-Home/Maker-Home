@@ -270,10 +270,10 @@ final class AnswerWriterTest extends TestCase
         $this->link->keepOn($request);
 
         (new AnswerWriter($this->permissions))->write($this->holdings([new SampleAnswer($this->subject, 'Sample Person', 'a day', 'A note'), new SampleAnswer($other, 'Hidden Person', 'a day', 'A note')]), $request);
-        $this->assertSame(1, PeopleAnswered::of($request));
+        $this->assertCount(1, PeopleAnswered::classesOf($request));
 
         (new AnswerWriter($this->permissions))->write($this->holdings([new SampleAnswer($other, 'Hidden Person', 'a day', 'A note')]), $request);
-        $this->assertSame(0, PeopleAnswered::of($request));
+        $this->assertCount(0, PeopleAnswered::classesOf($request));
     }
 
     public function test_an_object_kept_from_json_stays_an_object_whatever_its_keys(): void

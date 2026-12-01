@@ -24,7 +24,7 @@ final readonly class SampleAnswer implements PersonRecordAnswer
     public function __construct(
         public PublicId $id,
         public string $name,
-        #[Visibility(VisibilityClass::Age)] public string $dateOfBirth,
+        #[Visibility(VisibilityClass::Private)] public string $dateOfBirth,
         #[Visibility(VisibilityClass::Admin)] public ?string $note,
     ) {}
 

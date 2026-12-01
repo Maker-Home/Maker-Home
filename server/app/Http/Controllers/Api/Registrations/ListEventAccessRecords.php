@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List an event's access record (docs/design.md EVT-37, EVT-39, ACC-13, AUD-2): every check made with start of a
+ * List an event's access record (docs/design.md EVT-37, EVT-39, ACC-13): every check made with start of a
  * class pass of a registration for the event, allowed or refused, an ask left out since it acted on nothing,
  * and every entry that a door was kept unlocked by itself for the event, together, newest first, each the
  * access record's entry as listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept.
@@ -24,7 +24,7 @@ use App\Support\Refusal;
  * The filter by result only narrows the entries the caller reads, since every caller of the list sees each
  * entry's result. The Access
  * log on a class's registrations page reads it when the page opens, and again for allowed or refused
- * alone. Each reading is recorded as a sensitive read on each person it names.
+ * alone.
  */
 final readonly class ListEventAccessRecords
 {

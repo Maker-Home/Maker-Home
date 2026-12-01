@@ -133,7 +133,7 @@ final class ShadowBillingTest extends BillingTestCase
         $notExpected = $this->listed($unexpected);
         $this->assertSame([[['notExpected'], null, null, null, $today]], array_map(static fn (array $item): array => [$item['differences'], $item['id'], $item['membershipId'], $item['expected'], $item['onDay']], $notExpected));
 
-        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $only = $this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&from='.$today.'&until='.MembershipTermDays::after($today, 3), headers: $as)->assertStatus(200)->json('items');
         $this->assertIsArray($only);
         $ids = array_column(array_column($only, 'payer'), 'id');
@@ -147,7 +147,7 @@ final class ShadowBillingTest extends BillingTestCase
 
         $quarterStart = CarbonImmutable::parse($today)->firstOfQuarter();
         $this->onDay($quarterStart->addMonthsNoOverflow(3)->format('Y-m-d'));
-        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $lastQuarter = $this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&datePreset=lastQuarter', headers: $as)->assertStatus(200)->json('items');
         $this->assertSame($this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&from='.$quarterStart->format('Y-m-d').'&until='.$quarterStart->addMonthsNoOverflow(3)->subDay()->format('Y-m-d'), headers: $as)->assertStatus(200)->json('items'), $lastQuarter, 'The quarter before keeps what its two days keep.');
         $this->assertContains($taxed->public_id, array_column(array_column((array) $lastQuarter, 'payer'), 'id'));
@@ -201,11 +201,11 @@ final class ShadowBillingTest extends BillingTestCase
         [$payer] = $this->sourceMember();
         $this->runJob();
         [, $unnamed] = $this->signedIn([Permission::MoneyBillerSwitchView]);
-        [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->assertSame([], $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$payer->public_id, headers: $unnamed)->assertStatus(200)->json('items'));
         $this->callOperation('GET', '/api/v1/shadowCharges', headers: $none)->assertStatus(403)->assertJsonPath('error.permission', 'money.billerSwitch.view');
-        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$payer->public_id, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', '/api/v1/shadowCharges?type=amount', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -224,7 +224,7 @@ final class ShadowBillingTest extends BillingTestCase
         $next = $billingDay->monthsAfter($today, 1);
         $this->onDay($next);
         $this->runJob();
-        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
 
         $first = $this->callOperation('GET', '/api/v1/shadowCharges?limit=1&personId='.$payer->public_id, headers: $as)->assertStatus(200);
         $this->assertSame($next, $first->json('items.0.onDay'));
@@ -317,7 +317,7 @@ final class ShadowBillingTest extends BillingTestCase
      */
     private function listed(Person $payer): array
     {
-        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $items = $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$payer->public_id, headers: $as)->assertStatus(200)->json('items');
         $this->assertIsArray($items);
 

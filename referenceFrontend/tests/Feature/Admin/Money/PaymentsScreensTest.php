@@ -584,7 +584,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_the_queue_of_payments_with_no_member_leads_each_payment_to_its_page(): void
     {
-        $this->signInHolding([...self::TREASURER, 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding([...self::TREASURER, 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', '/api/v1/queues/paymentsWithNoMember/items', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r02a14b729eda00de5eca29689255fa5b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment'), 'etag' => '"ra1482a6269c30d8d78393c88af8ae7a9"'],

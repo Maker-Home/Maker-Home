@@ -61,7 +61,7 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
         [$person, $teacher] = $this->teacherOf($course);
         $this->assertArrayHasKey('demand', $this->read($course, $teacher));
         $this->assertArrayHasKey('demand', $this->listed($course, $teacher));
-        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$person->public_id, headers: $courseAdmin)->assertStatus(204);
 

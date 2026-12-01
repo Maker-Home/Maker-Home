@@ -549,7 +549,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_schedules_name_what_each_sends_and_to_whom_and_say_which_no_longer_send(): void
     {
-        $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.role.view', 'system.plugin.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.role.view', 'system.plugin.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([
             self::schedule('mineToRole', ['madeBy' => A::id('signedIn')]),
             self::schedule('toChannel', ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => null, 'place' => ['pluginId' => A::id('chat'), 'place' => 'board-reports'], 'madeBy' => A::id('another'), 'outlivedMaker' => true]),

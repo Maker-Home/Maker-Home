@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screen for the audit trail (docs/design.md AUD-7, AUD-2). Under /admin, behind the sign-in
+ * The admin screen for the audit trail (docs/design.md AUD-7). Under /admin, behind the sign-in
  * door; the menu entry is App\Providers\AdminAuditServiceProvider's.
  */
 

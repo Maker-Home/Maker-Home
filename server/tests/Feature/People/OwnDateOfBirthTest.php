@@ -159,7 +159,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
             $answer->assertJsonMissingPath('dateOfBirth')->assertJsonMissingPath('under18');
         }
         $this->callOperation('GET', '/api/v1/people/'.$family['child']->public_id, headers: $this->headersOf($this->people->person()))->assertStatus(403);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthView]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView]);
         $this->callOperation('GET', '/api/v1/people/'.$family['child']->public_id, headers: $viewer)->assertStatus(200)->assertJsonPath('dateOfBirth', $day);
 
         $hooks = $this->personHooksOf($family['child']);
@@ -237,7 +237,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
 
     public function test_a_holder_of_the_edit_permission_is_as_before(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthEdit]);
         $other = $this->people->person();
 
         $this->send($other, $this->day(40), $as)->assertStatus(200)->assertJsonPath('dateOfBirth', $this->day(40));

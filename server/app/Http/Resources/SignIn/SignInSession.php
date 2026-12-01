@@ -26,11 +26,11 @@ final readonly class SignInSession implements PersonRecordAnswer
      * @param  PublicId  $personId  The person signed in, who names whose fields these are; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $device,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $firstSeenAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public \DateTimeInterface $lastUsedAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $current,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public string $device,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public \DateTimeInterface $firstSeenAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public \DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $current,
         private PublicId $personId,
     ) {}
 

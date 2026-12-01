@@ -188,7 +188,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
             ->assertJsonPath('neededBy', [['roleId' => $role->public_id, 'name' => $role->name]]);
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$plain->public_id, headers: $as)->assertStatus(200)->assertJsonPath('neededBy', []);
 
-        [, $steward] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $steward] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $path = '/api/v1/certificationHoldings/'.$holding->public_id;
         $tag = $this->callOperation('GET', $path, headers: $steward)->assertStatus(200)->assertJsonMissingPath('neededBy')->json('etag');
         $this->setNeeds($role, []);
@@ -200,10 +200,10 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $start = now()->toImmutable();
         $areaId = $this->app->make(AreaFixture::class)->area()->id;
         $needed = $this->carrying([], area: $this->stored(Area::class)->where('public_id', $areaId)->sole(), validityDays: self::VALIDITY_DAYS);
-        [$steward] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$steward] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->giveWithin($steward, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $areaId));
         $this->giveRole($steward, $this->roleNeeding([Permission::AccessAreaView], [$needed]));
-        [$other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingCreate]);
+        [$other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingCreate]);
         // Personal tokens, each as its person, so the calls outlast the days the test moves on.
         $asSteward = $this->callers->withPersonalToken($steward)['headers'];
         $asOther = $this->callers->withPersonalToken($other)['headers'];
@@ -225,7 +225,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
 
     public function test_a_key_does_not_grant_its_maker_a_certification_a_role_of_the_maker_s_needs(): void
     {
-        $made = $this->key([Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $maker = $this->makerOf($made);
         $needed = $this->carrying([]);
         $this->giveRole($maker, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));

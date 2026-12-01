@@ -55,7 +55,7 @@ final class OnboardingCredentialTest extends PortalTestCase
     private const string BADGE = 'MHB1.Tq8Lr2TzKc6Nv4Yb9Jd3Hs5Fx7Gm1Pa0Ue.k3Vt9Rz2Qw6Ly8Nc4Bd1Hf5Xs7Jm0Gp';
 
     /** What a person who onboards and gives cards holds. */
-    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.agreementSignature.view', 'members.identityCheck.view', 'members.identityCheck.create',
+    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.agreementSignature.view', 'members.identityCheck.view', 'members.identityCheck.create',
         'members.privatePhoto.edit', 'access.accessCard.view', 'access.accessCard.create'];
 
     /** Now: noon of today, where the organization is. */
@@ -250,7 +250,7 @@ final class OnboardingCredentialTest extends PortalTestCase
 
     public function test_the_scan_panel_goes_to_the_first_badge_step_shown_and_enabled(): void
     {
-        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.courseField.edit'], requirements: [R::credential('either', null), R::credential('badge', false)]);
+        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.courseField.edit'], requirements: [R::credential('either', null), R::credential('badge', false)]);
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);

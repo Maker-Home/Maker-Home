@@ -197,7 +197,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $made = $this->press((string) $scanned->json('id'), $this->asHardware($tablet))->assertStatus(201);
         $this->sign($made)->assertStatus(200);
         $signatureId = $this->signatureThrough($made)->public_id;
-        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $asOwn] = $this->signedIn(person: $person);
 
         $seen = $this->signatureOf($person, $asAdmin, $signatureId);
@@ -213,7 +213,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $this->newAgreement();
         $person = $this->people->withSignIn();
         [$instructor, $other] = [$this->people->withSignIn(), $this->people->withSignIn()];
-        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $read = '/api/v1/people/'.$person->public_id.'?include=agreements';
         $this->signedAtTablet($person, $instructor);
         $this->callOperation('GET', $read, headers: $asAdmin)->assertStatus(200);

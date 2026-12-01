@@ -21,7 +21,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** Everything an admin who follows failed payments does. */
-    private const array FOLLOWS = ['money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.billingRun.view'];
+    private const array FOLLOWS = ['money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'money.billingRun.view'];
 
     public function test_the_account_page_lists_the_persons_cases_and_leads_to_their_billing(): void
     {
@@ -41,7 +41,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
     public function test_the_account_page_leaves_the_cases_out_for_a_person_who_may_not_view_them(): void
     {
-        $this->signInHolding(['money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding(['money.account.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
 

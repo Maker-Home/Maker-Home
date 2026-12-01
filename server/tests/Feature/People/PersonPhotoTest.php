@@ -15,7 +15,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A person's photo through the operations (docs/design.md MEM-13, SEC-17, SEC-62, AUD-2, REP-7): kept with
+ * A person's photo through the operations (docs/design.md MEM-13, SEC-17, SEC-62, REP-7): kept with
  * its type read from its bytes and its width and height from its own header, encrypted, one at a time,
  * the one before removed with it; read back as an attachment nothing may store, by whoever sees the
  * person's profile and nobody else; removed with its file before its record; refused for a file of
@@ -153,30 +153,24 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $minor->id)->count());
     }
 
-    public function test_a_role_that_can_look_a_person_up_is_given_their_photo_with_a_sensitive_read(): void
+    public function test_a_role_that_can_look_a_person_up_and_the_person_are_given_their_photo(): void
     {
         $person = $this->people->person();
         $picture = $this->photo($person);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $asOwn] = $this->signedIn(person: $person);
 
-        $this->assertSame(0, $this->sensitiveReads($person->public_id));
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $admin)->assertStatus(200)->streamedContent());
-        $this->assertSame(1, $this->sensitiveReads($person->public_id), 'A role\'s read of another person\'s photo is one sensitive read.');
-        $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $asOwn)->assertStatus(200);
-        $this->assertSame(1, $this->sensitiveReads($person->public_id), 'A person\'s read of their own photo is none.');
+        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $asOwn)->assertStatus(200)->streamedContent());
     }
 
-    public function test_a_key_alone_that_can_look_a_person_up_reads_a_photo_and_leaves_one_export(): void
+    public function test_a_key_alone_that_can_look_a_person_up_reads_a_photo(): void
     {
         $person = $this->people->person();
         $picture = $this->photo($person);
-        $reader = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $before = $this->exports($reader['id']);
+        $reader = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $reader['headers'])->assertStatus(200)->streamedContent());
-
-        $this->assertSame($before + 1, $this->exports($reader['id']), 'A key\'s pull of a photo is one export.');
     }
 
     public function test_a_photo_removed_loses_its_file_and_then_its_record(): void
@@ -231,26 +225,6 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
 
         return ['id' => $made->key->public_id, 'headers' => ['MH-Integration-Key' => $made->text->text()]];
-    }
-
-    /**
-     * How many exports the trail records of a key.
-     *
-     * @param  string  $keyId  The key's id.
-     */
-    private function exports(string $keyId): int
-    {
-        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $keyId)->count();
-    }
-
-    /**
-     * How many sensitive reads of a person the trail records of reading their photo.
-     *
-     * @param  string  $personId  The person's id.
-     */
-    private function sensitiveReads(string $personId): int
-    {
-        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $personId)->where('operation_id', 'readPersonPhoto')->count();
     }
 
     /**

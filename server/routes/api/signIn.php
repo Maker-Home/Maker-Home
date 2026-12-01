@@ -51,7 +51,7 @@ $own = static fn (string $permission, Reauthentication $reauthentication = Reaut
 // permission (API-18, SEC-21). A caller not shown the person's sign-in, as a payer, a guardian or another
 // adult of the household is not, is answered not found on all five, as for an id that names nobody (R129).
 $revoke = static fn (): array => [
-    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: [VisibilityClass::SignIn]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: [VisibilityClass::Private]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -103,7 +103,7 @@ final class CancelWithLaterRegistrationsTest extends OnItsWayTestCase
         $alone = $this->registrations->registered($this->classOf($this->course(), 4), $member)->registrations[0];
         $seat = $this->registrations->registered($this->classOf($earlierCourse, 3), $member)->registrations[0];
         $this->register($member, $later, $as)->assertStatus(201);
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
 
         $this->cancel($alone, $as, ['cancelLater' => true])->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
         $this->cancel($seat, $asAdmin)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');

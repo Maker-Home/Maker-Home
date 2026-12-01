@@ -131,7 +131,7 @@ final class PersonPageTest extends AdminTestCase
         $agreements = ['agreements' => self::page([['etag' => '"r4849f99ed95cb13108ad93328bf0e8cd"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 1, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null,
             'signatures' => [['id' => 'SignSignSignSignSign01', 'etag' => '"r3e6627fba51ae09820b57397fee3311a"', 'personId' => self::OTHER, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'paper', 'credentialType' => null, 'nameAsSigned' => 'Sample Person', 'signedAt' => self::at('-3 days'), 'voided' => false, 'hasScan' => false, 'counts' => true]]]])];
         foreach ([false, true] as $suspended) {
-            $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function () use ($agreements, $suspended): void {
+            $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($agreements, $suspended): void {
                 $this->answerOtherSections(self::OTHER);
                 $this->withSession([CreatePerson::LOOKS_LIKE_KEY => [['id' => self::THIRD, 'name' => 'Looks Alike']]]);
                 $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
@@ -147,7 +147,7 @@ final class PersonPageTest extends AdminTestCase
                 $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
             }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
         }
-        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->answerOtherSections(self::OTHER);
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()], ...self::included(['messages' => self::page([])])]));
         }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
@@ -174,7 +174,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_edit_details_draws_the_date_of_birth_and_the_contact_details_disabled_for_a_caller_who_may_not_change_them(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersDateOfBirthView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -203,7 +203,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_person_with_no_sign_in_is_offered_add_sign_in_email(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="signsInWith">None</dd>', false)->assertSee('>Add sign-in email</a>', false);
@@ -211,7 +211,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_person_who_signs_in_reads_their_sign_in_email_on_the_sign_in_card_and_the_form_holds_no_separate_address(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'Sample@example.org', 'secondFactorSetUp' => true, 'emailConfirmed' => true]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -228,7 +228,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_form_of_a_person_who_signs_in_holds_email_for_messages_with_whether_it_is_confirmed_and_emptied_it_sends_none(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true, 'emailConfirmed' => false]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'sample@example.org', 'secondFactorSetUp' => true]));
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
@@ -254,7 +254,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_an_admin_not_given_the_sign_in_address_finds_email_with_whether_it_is_confirmed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         foreach ([true, false] as $confirmed) {
             $this->api->always('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, ['emailConfirmed' => $confirmed]), ['signInAddress' => true, 'secondFactorSetUp' => true]));
 
@@ -269,7 +269,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_sign_in_address_is_given_from_its_own_form_through_a_reauthentication_with_one_idempotency_key(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"rb07370d4ea02adb150208184f83638a5"', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
@@ -301,7 +301,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_sign_in_address_the_api_refuses_comes_back_to_its_form_in_the_modal_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'old@example.org']));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
         $form = self::PAGE.'/signInAddress/new';
@@ -316,7 +316,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_after_a_sending_whose_outcome_is_not_known_the_form_keeps_its_idempotency_key_and_otherwise_draws_a_new_one(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['newAddress' => 'This is not an email address.']));
@@ -347,7 +347,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_messages_section_reads_the_messages_with_the_person_and_shows_them_and_the_channels(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'contactPoints' => [
                 ['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => false, 'notWorkingReason' => 'bounced', 'tiedBy' => null],
@@ -377,7 +377,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_later_page_of_the_messages_reads_ten_messages_from_their_list(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
         $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
 
@@ -389,7 +389,7 @@ final class PersonPageTest extends AdminTestCase
     public function test_a_message_of_a_broadcast_names_the_broadcast_as_a_link_to_its_page(): void
     {
         // The read names a message's broadcast only to a caller who may read broadcasts.
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesBroadcastView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesBroadcastView);
         $broadcastId = 'BroadcastBroadcastBroadcastBroadcast01';
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([
             ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'broadcast' => ['id' => $broadcastId, 'etag' => '"r60f6fa42b92d807511e65af18c15b8e3"', 'name' => 'Open house <night>'], 'notificationKey' => null, 'channel' => 'email', 'sentAt' => self::at('-1 day'), 'state' => 'sent', 'test' => false],
@@ -440,7 +440,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_chat_account_is_linked_from_its_own_form_at_a_service_that_takes_links_and_a_taken_one_comes_back_to_the_form(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->always('GET', '/api/v1/chatTransports', 200, self::page([
             self::chatTransport('OtherChatOtherChatOt01', 'Another chat', true),
@@ -472,7 +472,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_where_no_chat_service_takes_a_link_the_form_says_so_and_draws_no_form(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', '/api/v1/chatTransports', 200, self::page([self::chatTransport(self::TRANSPORT, 'Sample chat', false)]));
 
@@ -484,7 +484,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_chat_account_is_unlinked_from_the_messages_tab_and_a_refusal_is_shown_there(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 404, self::refusal('notFound', 'That was not found.'));
@@ -516,7 +516,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_an_imported_person_is_brought_up_to_date_on_the_spot_and_a_run_under_way_is_refused(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'importedAt' => self::at('-2 hours')]));
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 202, self::importRun());
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 409, self::refusal('runInProgress', 'A run of this source is already under way.'));
@@ -533,7 +533,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_the_page_a_refresh_leads_to_shows_where_its_run_is_and_why_it_failed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'importedAt' => self::at('-2 days')]));
         $run = self::PERSON.'/importRefreshes/RunRunRunRunRunRunRun01';
         $this->api->answer('GET', $run, 200, self::importRun(['state' => 'running', 'startedAt' => self::at('-1 minute')]));
@@ -566,7 +566,7 @@ final class PersonPageTest extends AdminTestCase
         // The answer's moment and the one the page is held to are read from one stopped clock, so a minute
         // that turns between them changes neither.
         $this->freezeTime();
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [
             self::membership('MemberMemberMember0001', ['inChargeElsewhere' => true, 'lastBroughtAt' => self::at('-3 hours')]),
             self::membership('MemberMemberMember0002', ['inChargeElsewhere' => true, 'plan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r678bfc362b4472295f1a26e849327175"', 'name' => 'Second plan']]),
@@ -581,7 +581,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_what_recurs_for_the_person_is_shown_where_the_admin_may_see_it_and_none_is_read_otherwise(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemMineView, PermissionKey::MembersRecurringItemCreate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemMineView, PermissionKey::MembersRecurringItemCreate);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([ItemAnswers::holding('holding', 'other', 'Sample Person')]));
 
@@ -595,7 +595,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_assign_item_is_drawn_disabled_for_an_admin_who_may_not_assign_items(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemMineView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
 
@@ -604,7 +604,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_every_membership_ever_held_is_read_only_when_the_page_shows_the_ended_ones_or_a_later_page_of_them(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [self::membership('MemberMemberMember0001')], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/memberships', 200, self::page([self::membership('MemberMemberMember0002', ['endsOn' => self::on('-30 days'), 'standing' => 'ended'])], 'moreMemberships'));
         $this->api->answer('GET', self::PERSON.'/memberships', 200, self::page([self::membership('MemberMemberMember0003')]));
@@ -621,7 +621,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_membership_another_person_pays_says_who_and_no_current_membership_says_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [self::membership('MemberMemberMember0001', ['householdId' => 'HouseHouseHouseHouse01', 'person' => ['id' => self::THIRD, 'etag' => '"r15985c63e1c6cbf672432b38b80ef4cb"', 'name' => 'The Payer']])]]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => []]));
 
@@ -631,7 +631,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_an_email_address_not_confirmed_says_so_and_its_link_is_sent_again_with_one_idempotency_key(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => false]));
         $this->api->answer('POST', self::PERSON.'/sendEmailConfirmationLink', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->api->answer('POST', self::PERSON.'/sendEmailConfirmationLink', 202);
@@ -653,7 +653,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_resend_confirmation_email_is_drawn_disabled_with_why_where_the_address_is_confirmed_or_there_is_none(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => true]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['email' => null]));
 
@@ -674,7 +674,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_second_factor_reset_refused_after_its_reauthentication_is_shown_on_the_persons_page_in_the_apis_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersSecondFactorReset);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersSecondFactorReset);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
         $reset = self::PERSON.'/secondFactors/reset';
         $this->api->answer('POST', $reset, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -727,7 +727,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_resend_confirmation_email_acts_in_place_redrawing_the_head_that_holds_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => false]));
         $this->api->answer('POST', self::PERSON.'/sendEmailConfirmationLink', 202);
 
@@ -743,7 +743,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_import_now_acts_in_place_redrawing_the_import_card_with_its_run_and_a_refusal_in_the_card(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'importedAt' => self::at('-2 hours')]));
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 202, self::importRun());
         $this->api->answer('GET', self::PERSON.'/importRefreshes/RunRunRunRunRunRunRun01', 200, self::importRun());
@@ -763,7 +763,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_sign_in_address_saved_from_the_modal_redraws_the_sign_in_card_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonChangeSignInAddress);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 202);
 
@@ -793,7 +793,7 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_a_chat_account_linked_from_the_modal_and_unlinked_redraws_the_channels_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->answer('POST', self::PERSON.'/chatAccounts', 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);

@@ -35,7 +35,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
     /** What a person who keeps views and runs reports, and is shown every field of the list, holds. */
     private const array KEEPS_VIEWS = [
-        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
+        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
         PermissionKey::MembersPlanView, PermissionKey::MoneyPaymentMethodView,
         PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView,
     ];

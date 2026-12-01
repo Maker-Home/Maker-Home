@@ -10,10 +10,12 @@ use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\RandomSource;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Integrations\BackupType;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WriteGuard;
 use App\Services\Backups\BackupDestinations;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\BackupRuns;
+use App\Services\Backups\BackupStatus;
 use App\Services\Backups\RestoreTester;
 use App\Support\Backups\BackupKey;
 use App\Support\Backups\ChosenDestination;
@@ -30,7 +32,8 @@ use Tests\Support\FakeActorContext;
  * What the restore test checks in the restored database and at the destination (docs/design.md OPS-30,
  * OPS-35, AUD-6): the restored trail is the one backed up, not the live one, and ends where the copy made
  * with it ends; every copy of the trail the destination keeps is compared with the trail; a value the
- * keyring encrypted opens with the master key; and keys given by hand, typed or from a file, are the ones
+ * keyring encrypted opens with the master key; after the trail is emptied the next backup is the first, and
+ * a copy made before is refused until it is removed; and keys given by hand, typed or from a file, are the ones
  * proven.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -73,6 +76,31 @@ final class RestoreChecksTest extends BackupsTestCase
         $this->assertSame("The audit trail no longer holds the entry at place {$place}, the last one its copy holds: entries were removed from its end. The copy is {$crafted->name}.", $test->detail);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
+    }
+
+    public function test_after_the_trail_is_emptied_the_next_backup_is_the_first_and_a_copy_made_before_is_refused_until_removed(): void
+    {
+        $before = $this->app->make(BackupMaker::class)->run();
+        $this->assertSame(BackupOutcome::Succeeded, $before->outcome, (string) $before->detail);
+        $earlier = $this->app->make(BackupRuns::class)->backupInBatch($before->batch, BackupType::AuditTrail);
+        $this->assertNotNull($earlier?->name);
+        $this->travel(1)->minutes();
+
+        $this->app->make(MigrationWindow::class)->during(static fn (): mixed => (require base_path('database/migrations/2026_11_29_900701_empty_the_audit_trail.php'))->up());
+        $this->assertSame(0, DB::table('backup_runs')->count(), 'No record of a run made before is kept.');
+        $empty = $this->app->make(BackupStatus::class)->now();
+        $this->assertSame([null, null], [$empty->lastGoodBackup, $empty->lastRestoreTest]);
+        $this->writeAuditedThing();
+        $after = $this->app->make(BackupMaker::class)->run();
+        $refused = $this->app->make(RestoreTester::class)->test();
+        $this->assertTrue(unlink($this->folder.'/'.$earlier->name));
+        $passed = $this->app->make(RestoreTester::class)->test();
+
+        $this->assertSame(BackupOutcome::Succeeded, $after->outcome, (string) $after->detail);
+        $this->assertSame(BackupOutcome::Failed, $refused->outcome, (string) $refused->detail);
+        $this->assertStringEndsWith("The copy is {$earlier->name}.", (string) $refused->detail);
+        $this->assertSame(BackupOutcome::Succeeded, $passed->outcome, (string) $passed->detail);
+        $this->assertStringContainsString('The audit trail still holds the last entry of every copy of it the destination keeps (1).', (string) $passed->detail);
     }
 
     #[Group('slow')]

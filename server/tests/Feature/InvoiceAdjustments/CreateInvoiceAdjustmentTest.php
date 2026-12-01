@@ -24,7 +24,7 @@ use Tests\Feature\Ledger\LedgerTestCase;
 final class CreateInvoiceAdjustmentTest extends LedgerTestCase
 {
     /** The keys of a caller who may adjust and see the invoice, but not the payer's money. */
-    private const array WITHOUT_MONEY = [Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array WITHOUT_MONEY = [Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_an_admin_waives_part_of_a_line_and_is_answered_the_adjustment_once_for_one_key(): void
     {

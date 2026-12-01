@@ -220,14 +220,14 @@ final class PersonPageRoundsTest extends AdminTestCase
 
     public function test_the_overview_leaves_out_of_its_rounds_each_read_the_caller_may_not_make(): void
     {
-        $this->holdingAllBut(PermissionKey::MembersRecurringItemView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersSignInSessionView);
+        $this->holdingAllBut(PermissionKey::MembersRecurringItemView, PermissionKey::MembersSignInSessionView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org', 'privatePhoto' => ['takenAt' => self::at('-3 days'), 'takenBy' => null]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
         $this->api->answer('GET', self::PERSON.'/signInSessions', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
 
         $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['listSignInSessions', 'readAccount'], array_slice($this->api->sentTogether[1], 0, 2), 'The private photo is not read; the items are read by Billing alone, once the account is given.');
+        $this->assertSame(['listSignInSessions', 'readAccount'], array_slice($this->api->sentTogether[1], 0, 2), 'No private photo is on record, so none is read; the items are read by Billing alone, once the account is given.');
         $this->assertContains('listPersonRecurringItems', $this->api->sentTogether[2]);
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/personalTokens'), 'The tokens wait on the sessions, which are refused.');
     }

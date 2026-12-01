@@ -132,9 +132,10 @@ Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__
     DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::FileRefused, RefusalCode::Unavailable),
     RequireIfMatch::of('personId'),
 ]);
-// The person's own, or an admin's who sees their record; anyone else is answered not found (R129).
+// The person's own, their instructor's, or an admin's who views people: of the people who read a person, the person
+// and the student's instructor alone; a guardian and the household are refused as for a person the caller may not see (R129).
 Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Student], addressesPerson: []),
+    CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, Relationship::Student], addressesPerson: [], fewerFor: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

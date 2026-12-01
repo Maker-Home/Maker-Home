@@ -34,12 +34,12 @@ final readonly class ListedPasskey implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose passkey it is; not a field.
      */
     public function __construct(
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $name,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Format(StringFormat::Uri)] public string $origin,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public bool $worksHere,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public string $name,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Format(StringFormat::Uri)] public string $origin,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $worksHere,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         private PublicId $personId,
     ) {}
 

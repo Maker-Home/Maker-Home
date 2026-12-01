@@ -11,7 +11,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\RoleList;
 
 /**
- * The reads of the card "What they can do" that {@see PersonPowers::ask()} added to the request's pool,
+ * The reads of the card "Roles" that {@see PersonPowers::ask()} added to the request's pool,
  * with the sources they are of, from which {@see PersonPowers::drawn()} draws the lines.
  */
 final readonly class AskedPowers

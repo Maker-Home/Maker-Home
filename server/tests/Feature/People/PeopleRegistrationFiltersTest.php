@@ -25,7 +25,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class PeopleRegistrationFiltersTest extends StudentsTestCase
 {
     /** What lets a caller list every person and see standing. */
-    private const array LISTS_EVERYONE = [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView];
+    private const array LISTS_EVERYONE = [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView];
 
     #[\Override]
     protected function setUp(): void

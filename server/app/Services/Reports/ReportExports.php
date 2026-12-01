@@ -13,7 +13,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ExportPath;
 use App\Models\Reports\Export;
 use App\Models\Reports\ReportSchedule;
-use App\Services\Audit\AuditPath;
 use App\Services\Files\StoredFiles;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -28,17 +27,16 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Collection;
 
 /**
- * The one export path (docs/design.md REP-7, AUD-2, ADM-1): every way a report's rows leave the system
- * is recorded here, as an export record and as an entry of the type `exported` on the audit trail, with
- * who, what, how many rows and people, and to whom, in the transaction of the call that let them out.
+ * The one export path (docs/design.md REP-7, ADM-1): every way a report's rows leave the system is
+ * recorded here, as an export record, with who, what, how many rows and people, and to whom, in the
+ * transaction of the call that let them out.
  *
  * A download is a run's rows as the caller may see them, written as a CSV file and kept a short time
  * with its export (the purpose `reportExport`, encrypted), then answered as an attachment. Only a report
  * given as a file is downloaded ({@see DownloadableReport}), and each such report holds personal data, so
  * a download needs the permission to export personal data, which its operation declares with a
- * reauthentication each time. A key's pull of a personal
- * report's result is an export too, as is a schedule's run for the holders of a role, which names the
- * schedule, its day and its maker, and is recorded once for one schedule and day.
+ * reauthentication each time. A schedule's run for the holders of a role is an export too, which names
+ * the schedule, its day and its maker, and is recorded once for one schedule and day.
  *
  * Each export recorded announces the hook `report.exported` in its transaction, with ids and counts
  * alone, so the board is told of a person's download of personal data (D127).
@@ -52,7 +50,6 @@ final readonly class ReportExports
     public const int MAX_BYTES = 50_000_000;
 
     /**
-     * @param  AuditPath  $audit  Records each export on the trail.
      * @param  StoredFiles  $files  Keeps a download's file.
      * @param  ReportEngine  $engine  The caller's row and key.
      * @param  PermissionAnswer  $permissions  Whether a caller holds the permission to export personal data.
@@ -61,7 +58,6 @@ final readonly class ReportExports
      * @param  ReportDefinitions  $definitions  The name of an export's report.
      */
     public function __construct(
-        private AuditPath $audit,
         private StoredFiles $files,
         private ReportEngine $engine,
         private PermissionAnswer $permissions,
@@ -93,24 +89,6 @@ final readonly class ReportExports
         }
 
         return $this->files->download(self::PURPOSE, $export, $kept->public_id, $definition->key().'-'.$run->to);
-    }
-
-    /**
-     * Record the reading of a result of a report that holds personal data, once for each answer: a key's
-     * pull as an export (REP-6, PRM-12), a person's as their run shown to them, each with its entry of
-     * the type `sensitiveRead` on the trail (AUD-2). Nothing is recorded for a report that holds none.
-     *
-     * @param  Caller  $caller  Who read.
-     * @param  ReportDefinition  $definition  The report.
-     * @param  KeptReportRun  $run  The run.
-     * @param  ReportView  $view  What they read.
-     * @param  string  $sentTo  The address it went to.
-     */
-    public function recordReading(Caller $caller, ReportDefinition $definition, KeptReportRun $run, ReportView $view, string $sentTo): void
-    {
-        if ($definition->holdsPersonalData()) {
-            $this->record($caller, $definition, $run, $view, $caller->personId === null ? ExportPath::KeyPull : ExportPath::Shown, $sentTo);
-        }
     }
 
     /**
@@ -146,7 +124,6 @@ final readonly class ReportExports
                 'report_schedule' => $schedule->public_id,
                 'schedule_day' => $day,
             ]);
-            $this->audit->recordExport($export, $peopleCount, $sentTo, ['reportKey' => $definition->key(), 'rowCount' => $rowCount, 'reportScheduleId' => $schedule->public_id]);
             $this->announce($export, $maker->person?->public_id, $maker->key?->public_id);
         });
     }
@@ -196,7 +173,7 @@ final readonly class ReportExports
     }
 
     /**
-     * Write an export's record and its entry on the trail, in the call's transaction.
+     * Write an export's record, in the call's transaction.
      *
      * @param  Caller  $caller  For whom.
      * @param  ReportDefinition  $definition  The report.
@@ -219,7 +196,6 @@ final readonly class ReportExports
             'row_count' => count($view->rows),
             'people_count' => count($view->shown),
         ]);
-        $this->audit->recordExport($export, count($view->shown), $sentTo, ['reportKey' => $definition->key(), 'rowCount' => count($view->rows)]);
         $this->announce($export, $caller->personId?->value, $caller->personId === null ? $caller->integrationKeyId?->value : null);
 
         return $export;

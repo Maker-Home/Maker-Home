@@ -31,7 +31,7 @@ final class PaymentPurchaseTest extends PurchasesTestCase
 
         $payment = $this->stored(Payment::class)->where('reference', $this->checkoutOf($id)->charge_reference)->sole();
         $this->assertNotNull($this->app->make(PaymentsAwaitingDecision::class)->find($payment->publicId()), 'The refund made at once was declined, so the treasurer\'s queue holds it.');
-        [, $as] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $purchase = $this->stand($started);
 
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $as)->assertStatus(200)
@@ -51,7 +51,7 @@ final class PaymentPurchaseTest extends PurchasesTestCase
         $invoice = $this->ledgerRows->invoice($payer, [900]);
         $this->ledgerRows->pay($invoice, 900);
         $payment = $this->stored(Payment::class)->where('payer_person_id', $payer->id)->sole();
-        [, $as] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $as)->assertStatus(200)->assertJsonPath('purchase', null);
     }

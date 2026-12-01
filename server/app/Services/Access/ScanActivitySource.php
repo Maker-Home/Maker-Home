@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
-use App\Contracts\Activity\SensitiveActivitySource;
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Model;
  * holds nothing of what was scanned. Its lines ask a recent reauthentication, and asking it is a reading
  * of the person, which the activity part records.
  */
-final readonly class ScanActivitySource implements SensitiveActivitySource
+final readonly class ScanActivitySource implements ActivitySource
 {
     /**
      * @param  AccessRecords  $records  What the caller's limits reach.

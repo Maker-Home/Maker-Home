@@ -919,7 +919,7 @@
    "resource": "eventRoster",
    "action": "view",
    "words": "View rosters, with photos",
-   "sentence": "Shows each registered person's photo. A private photo is shown only with See private photo.",
+   "sentence": "Shows each registered person's photo. A private photo is shown only with View on People.",
    "meaning": "See an event's roster: who is registered and their attendance. An instructor of the class holds it for that class alone, and is given of each person only what taking attendance needs.",
    "readsPersonalData": true,
    "row": "registrations",
@@ -1204,17 +1204,6 @@
    "row": "people",
    "tick": "correctDateOfBirth"
   },
-  "members.dateOfBirth.view": {
-   "area": "members",
-   "group": "people",
-   "resource": "dateOfBirth",
-   "action": "view",
-   "words": "See a date of birth",
-   "meaning": "See a person's date of birth, with whether they are under 18. A guardian, a payer and another adult of the household never see it.",
-   "readsPersonalData": true,
-   "row": "people",
-   "tick": "seeDateOfBirth"
-  },
   "members.guardian.create": {
    "area": "members",
    "group": "people",
@@ -1434,7 +1423,7 @@
    "resource": "personPhoto",
    "action": "view",
    "words": "View people's photos",
-   "sentence": "The photo a person gave. A private photo is See private photo.",
+   "sentence": "The photo a person gave. The private photo is shown with View on People.",
    "meaning": "View people's photos",
    "readsPersonalData": true,
    "row": "people",
@@ -1449,30 +1438,6 @@
    "meaning": "Keep a person's private photo, taken by the organization in person, in place of the one before. Nothing removes one, and nobody sets their own.",
    "row": "people",
    "tick": "setPrivatePhoto"
-  },
-  "members.privatePhoto.mine.view": {
-   "area": "members",
-   "group": "people",
-   "resource": "privatePhoto",
-   "action": "view",
-   "words": "See a private photo",
-   "meaning": "See a private photo",
-   "builtIn": true,
-   "builtInFor": [
-    "own",
-    "student"
-   ]
-  },
-  "members.privatePhoto.view": {
-   "area": "members",
-   "group": "people",
-   "resource": "privatePhoto",
-   "action": "view",
-   "words": "See a private photo",
-   "meaning": "See a person's private photo, taken by the organization in person, and when and by whom it was taken. A guardian, a payer and another adult of the household never see it.",
-   "readsPersonalData": true,
-   "row": "people",
-   "tick": "seePrivatePhoto"
   },
   "members.profileField.create": {
    "area": "members",
@@ -1594,21 +1559,13 @@
    "cells": [],
    "ticks": [
     {
-     "name": "seeDateOfBirth",
-     "label": "See date of birth",
-     "heading": "Private details",
-     "permissions": [
-      "members.dateOfBirth.view"
-     ],
-     "sentence": "Shows a person's date of birth and whether they are under 18. A guardian, a payer and the household's other adults never see it."
-    },
-    {
      "name": "correctDateOfBirth",
      "label": "Correct date of birth",
+     "heading": "Private details",
      "permissions": [
       "members.dateOfBirth.edit"
      ],
-     "sentence": "Never their own. Another admin does. Needs See date of birth."
+     "sentence": "Never their own. Another admin does."
     },
     {
      "name": "correctLegalName",
@@ -1617,14 +1574,6 @@
       "members.legalName.edit"
      ],
      "sentence": "Changes a legal name, an ID-checked one with a reason. Never their own once an ID check has accepted it. Another admin does."
-    },
-    {
-     "name": "seePrivatePhoto",
-     "label": "See private photo",
-     "permissions": [
-      "members.privatePhoto.view"
-     ],
-     "sentence": "The photo kept for staff. A guardian, a payer and the household's other adults never see it."
     },
     {
      "name": "setPrivatePhoto",
@@ -1781,7 +1730,7 @@
    "area": "events",
    "group": "registrations",
    "cells": {
-    "view": "The roster shows each person's photo. A private photo is shown only with See private photo."
+    "view": "The roster shows each person's photo. A private photo is shown only with View on People."
    },
    "ticks": [
     {
@@ -1992,7 +1941,6 @@
   "members.person.view",
   "members.personList.view",
   "members.personPhoto.view",
-  "members.privatePhoto.view",
   "money.payment.create",
   "money.invoice.view",
   "money.payment.view"

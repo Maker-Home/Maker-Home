@@ -23,7 +23,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the access record (docs/design.md ACC-13, SEC-8, AUD-2, R608): every access check made with start,
+ * List the access record (docs/design.md ACC-13, SEC-8, R608): every access check made with start,
  * allowed or refused, newest first, each with the moment, the answer, the reason, whether it let in a member the
  * agreements were not asked of (MIG-24), the type of credential, and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
  * answer why someone was refused, and an area's steward to see what happened at their own area: a caller
@@ -35,8 +35,7 @@ use App\Support\Refusal;
  * see it, so the filter is taken only from a caller who may view such records somewhere, as the list of people
  * refuses a filter on a field the caller may not see: from anyone else it is refused, whatever it names,
  * naming the permission that shows it, and counted as a
- * security event. Each reading is recorded as a sensitive read on each person it names, and on the person a filter
- * looks up, whatever the page holds, but for the caller themselves. An entry that a door was kept unlocked
+ * security event. An entry that a door was kept unlocked
  * by itself for an event (EVT-39) is listed among the checks, naming no person, with until when and the
  * event, given only to a caller who may read that event. The admin's access record
  * page reads it when it opens, and again with each filter.
@@ -114,7 +113,7 @@ final readonly class ListAccessRecords
             return $page;
         }
 
-        return new AccessRecordList($this->records->answers($page->items, $caller, $person), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new AccessRecordList($this->records->answers($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

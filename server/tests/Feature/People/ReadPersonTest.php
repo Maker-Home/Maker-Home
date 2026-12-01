@@ -10,7 +10,6 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
-use App\Services\Audit\AuditChainVerifier;
 use App\Services\Notifications\DoNotSendList;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -24,8 +23,7 @@ use Tests\ApiTestCase;
  * until the child's eighteenth birthday, a child their guardians' names and contact details on their own
  * record, and a holder of a role who can look a person up every class of everyone's fields but the date of birth, which keeps
  * its own permission (D219, SEC-6); any other record is
- * refused, exactly as one that does not exist is. A holder of a role opening another person's record, with no
- * relationship to them, is recorded as a sensitive read (AUD-2).
+ * refused, exactly as one that does not exist is.
  */
 final class ReadPersonTest extends PeopleOperationsTestCase
 {
@@ -81,22 +79,20 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             ->assertStatus(200)->assertJsonPath('id', $person->public_id);
     }
 
-    public function test_an_admin_who_can_look_a_person_up_sees_the_whole_record_but_the_date_of_birth(): void
+    public function test_an_admin_who_can_look_a_person_up_sees_the_whole_record_the_date_of_birth_included(): void
     {
         $person = $this->person();
         $read = fn (Permission ...$permissions): array => (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff(array_values($permissions))))->assertStatus(200)->json();
 
         $seen = $read(Permission::MembersPersonView, Permission::MembersMembershipView);
-        $atEdit = $read(Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersDateOfBirthView);
 
         foreach (['displayName', 'legalName', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
             $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
         }
-        $this->assertArrayNotHasKey('dateOfBirth', $seen, 'The date of birth keeps a permission of its own.');
-        $this->assertArrayNotHasKey('statedAge', $seen, 'So does the age stated in its place.');
-        $this->assertArrayNotHasKey('under18', $seen, 'And whether they are under 18.');
-        $this->assertSame($person->date_of_birth, $atEdit['dateOfBirth']);
-        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($atEdit), ['dateOfBirth', 'statedAge', 'under18'])), 'The date of birth\'s permission shows no more than the record but the age.');
+        foreach (['dateOfBirth', 'statedAge', 'under18'] as $field) {
+            $this->assertArrayHasKey($field, $seen, "{$field} is seen with the rest of the private details, by the one permission.");
+        }
+        $this->assertSame($person->date_of_birth, $seen['dateOfBirth']);
     }
 
     public function test_a_payer_and_another_adult_of_the_household_see_the_account_and_no_more(): void
@@ -173,32 +169,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         }
     }
 
-    public function test_an_admin_opening_another_person_s_record_is_recorded_as_a_sensitive_read_and_no_other_reading_is(): void
-    {
-        $person = $this->person();
-        $viewer = $this->staff([Permission::MembersPersonListView, Permission::MembersPersonView]);
-        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $guardianAdmin = $payer;
-        $this->give($guardianAdmin, $this->role(self::everyPermissionOf([Area::Events])));
-
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($guardianAdmin))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId(), headers: $this->signedIn($viewer))->assertStatus(404);
-
-        $reads = DB::table('audit_entries')->where('type', 'sensitiveRead')
-            ->whereIn('record_public_id', [$person->public_id, $viewer->public_id, $minor->public_id, $payer->public_id])->get();
-        $this->assertCount(1, $reads, 'Only the admin opening another person by a role is a sensitive read.');
-        $read = $reads->first();
-        $this->assertNotNull($read);
-        $this->assertSame(['person', $person->public_id, 'read', $viewer->public_id, 'readPerson', '[]'], [
-            $read->record_type, $read->record_public_id, $read->action, $read->actor_person_id, $read->operation_id, $read->changes,
-        ]);
-        $this->assertTrue($this->app->make(AuditChainVerifier::class)->verify()->isWhole(), 'The read is chained like any other entry.');
-    }
-
-    public function test_a_payer_who_sees_more_of_a_household_adult_by_a_role_than_the_household_shows_is_recorded(): void
+    public function test_a_payer_who_holds_a_role_sees_more_of_a_household_adult_than_the_household_shows(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
         $this->give($payer, $this->role(self::everyPermissionOf([Area::Members])));
@@ -206,7 +177,6 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $answer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
 
         $this->assertSame($adult->date_of_birth, $answer->json('dateOfBirth'), 'The role shows the age class, which a payer\'s relationship does not.');
-        $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $adult->public_id)->where('operation_id', 'readPerson')->count());
     }
 
     public function test_an_undeclared_field_and_no_credential_are_refused(): void
