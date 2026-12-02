@@ -127,6 +127,9 @@ final readonly class RosterReader
             $checkIn?->etag,
             $registrant->etag,
             $registrant->pricingLevel?->name,
+            $registrant->notCompletedAt,
+            $registrant->completionNote,
+            $registrant->notCompletedBefore,
         );
     }
 }

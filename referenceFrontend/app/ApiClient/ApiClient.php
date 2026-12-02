@@ -8308,7 +8308,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person completed, a tap on the roster by an instructor of the class or an admin who takes attendance.
+     * Mark a person who came completed or Did not complete, the mark set whole on the roster by an instructor of the class or an admin who takes attendance.
      *
      * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.eventAttendance.edit.
      *
@@ -8331,7 +8331,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Clear a person's mark of completion, which a second tap does, with what it earned.
+     * Clear a person's mark, completed or Did not complete with its note, which a second tap does, with what it earned.
      *
      * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.eventAttendance.edit.
      *

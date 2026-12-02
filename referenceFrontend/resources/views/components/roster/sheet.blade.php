@@ -4,7 +4,8 @@
     marked data-mh-modal-body, which public/assets/modal.js shows in the kit's modal over the roster; with
     script off it is a page of its own, and each of its forms works as it stands.
 
-    The title is the person's `name`, and under it a line of their marks (`line`). A refusal of one of its
+    The title is the person's `name`, and under it a line of their marks (`line`), then each note of Did
+    not complete the page gives (`notes`, EVT-10), a line each. A refusal of one of its
     acts (`refusal`) is drawn under it in the server's words. Then, for a person here who brings guests,
     "Guests here: 2 of 3" (`guests`: `present`, `of`) with Fewer and More, each a PATCH to
     `guests['action']` carrying `guestsPresent` one lower or one higher, each drawn only where it has
@@ -27,6 +28,8 @@
     is false, or `guests['permitted']` is for Fewer and More, it is drawn disabled with the kit's sentence
     (<x-permitted-action>), in place of being left out. Each form also carries
     {@see \App\Services\Events\RosterActions::FROM_SHEET}, so a refusal comes back to this sheet. Last,
+    Did not complete (`notCompleted`: its form's `href`, and `permitted`), which opens the form of the note
+    in the same dialog, drawn disabled with the kit's sentence where `permitted` is false. Then
     Edit option (`option`), where the page gives where it leads, which opens the form that changes the
     person's option in the same dialog (EVT-44). Close, back to the roster (`back`). Every address and word is the page's. `testid` names the sheet;
     each act is named by its own.
@@ -37,7 +40,7 @@
 
     Classes: .mh-roster-sheet, .mh-roster-sheet__guests, .mh-roster-sheet__acts.
 --}}
-@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1, 'option' => null])
+@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1, 'option' => null, 'notes' => [], 'notCompleted' => null])
 @use('App\Services\Events\RosterActions')
 @use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -66,6 +69,9 @@
         @if (is_string($line) && $line !== '')
             <p class="mh-modal__line" data-testid="{{ $testid }}Line">{{ $line }}</p>
         @endif
+        @foreach ($notes as $note)
+            <p class="mh-modal__line" data-testid="{{ $testid }}Note">{{ $note }}</p>
+        @endforeach
     </header>
     @if ($refusal !== null)
         <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1" data-testid="{{ $testid }}Refused">
@@ -150,6 +156,9 @@
                 </x-permitted-action>
             @endforeach
         </div>
+    @endif
+    @if (is_array($notCompleted))
+        <x-button class="w-100 mt-2" :href="$notCompleted['href']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :when="($notCompleted['permitted'] ?? true) === true" :testid="$testid.'NotCompleted'">Did not complete</x-button>
     @endif
     @if ($option !== null)
         <x-button class="w-100 mt-2" :href="$option" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :testid="$testid.'ChangeOption'">Edit option</x-button>

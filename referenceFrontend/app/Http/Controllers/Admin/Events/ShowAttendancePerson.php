@@ -27,7 +27,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (`changeEvent`, an instructor's mark included), and
  * the guests only while it is not submitted. For a person waiting to sign, while the event is not
  * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
- * AGR-6), drawn disabled where the admin may not take the attendance.
+ * AGR-6), drawn disabled where the admin may not take the attendance. For a person here, Did not complete,
+ * which opens its form ({@see ShowAttendanceNotCompleted}), or its Undo once marked (EVT-10).
  */
 final readonly class ShowAttendancePerson
 {
@@ -86,6 +87,8 @@ final readonly class ShowAttendancePerson
                 'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
                 'permitted' => $managed->mayTakeAttendance === true,
             ] : null,
+            'completion' => $this->urls->route('admin.events.attendance.completion.clear', $at),
+            'notCompleted' => $this->urls->route('admin.events.attendance.notCompleted.show', $at),
         ], $editable, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin');
     }
 }

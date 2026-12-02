@@ -75,6 +75,12 @@ use Illuminate\Database\Eloquent\Model;
  *                                           registration past the requirement: on its way by a seat in
  *                                           an earlier class, or no longer (CERT-5); null until it is
  *                                           confirmed.
+ * @property ?CarbonImmutable $not_completed_at When it was marked Did not complete: the person came and did not
+ *                                              finish, and is granted nothing of the course (EVT-10); null for
+ *                                              one not so marked. Never set beside `completed_at`.
+ * @property ?string $completion_note Why the person did not complete it, and what is left to do, in the
+ *                                    instructor's words, for whoever teaches them next; set exactly where
+ *                                    `not_completed_at` is.
  * @property ?CarbonImmutable $completion_took_effect_at When its completion first took effect, so it is
  *                                                       announced once; null for one that never did.
  * @property ?int $event_walk_in_code_id The event walk-in code a registration made with a saved method was made
@@ -96,7 +102,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'no_show_excuse_reason', 'registered_by_integration_key_id'])]
+#[Fillable(['event_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'no_show_excuse_reason', 'registered_by_integration_key_id', 'not_completed_at', 'completion_note'])]
 final class Registration extends Model implements AuditedRecord, PointedHardwareRecord, RecordOfPerson, RecordRegisteredByPerson
 {
     use Audited;
@@ -114,8 +120,8 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
 
     /**
      * Each column's audit class. An admin's reason is their note for the record of the event, written
-     * for a registration and not about the person. Why a no-show was excused may say something personal,
-     * so it is sensitive (AUD-9).
+     * for a registration and not about the person. Why a no-show was excused, and why a person did not
+     * complete the class, may say something personal, so each is sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -123,10 +129,11 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'registered_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'registered_by_integration_key_id', 'not_completed_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['no_show_excuse_reason'] = AuditClass::Sensitive;
+        $classes['completion_note'] = AuditClass::Sensitive;
 
         return $classes;
     }
@@ -250,6 +257,7 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
             'address_confirmed_at' => 'immutable_datetime',
             'guest_count' => 'integer',
             'completed_at' => 'immutable_datetime',
+            'not_completed_at' => 'immutable_datetime',
             'certification_on_its_way' => 'boolean',
             'completion_took_effect_at' => 'immutable_datetime',
             'event_walk_in_code_id' => 'integer',

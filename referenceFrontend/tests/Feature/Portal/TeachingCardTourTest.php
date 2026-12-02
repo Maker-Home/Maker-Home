@@ -236,7 +236,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r0e41a869fb43266cfd3bfd6f2c5d81de"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r1066f47485bd66c0a574a4e5c1c5156e"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/timeEntries', 200, A::list([]));

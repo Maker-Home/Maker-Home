@@ -20,6 +20,7 @@ use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
+use App\Http\Resources\Registrations\NotCompletedBefore;
 use App\Http\Resources\Registrations\PricingLevelChangeOption;
 use App\Http\Resources\Registrations\Registrant;
 use App\Http\Resources\Registrations\RegistrantMoney;
@@ -55,6 +56,8 @@ use App\Support\Refusal;
 use App\Support\Registrations\MaterialsFeeKept;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 
 /**
  * The answers of the registrations part (docs/design.md EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
@@ -303,6 +306,8 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->checkedInAt,
                 $attended[$registration->id]->attendance,
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
+                $attended[$registration->id]->submitted ? $registration->not_completed_at : null,
+                $registration->completion_note,
                 $onItsWay[$registration->id]['restsOn'],
                 $heldUpGiven ? $onItsWay[$registration->id]['heldUp'] : [],
                 $noShows[$registration->id] ?? null,
@@ -523,8 +528,9 @@ final readonly class RegistrationAnswers
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $completed = $this->completedOf($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))), $caller);
         $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
+        $before = $this->notCompletedBefore($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
 
-        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -540,6 +546,9 @@ final readonly class RegistrationAnswers
                 $standing->attendance,
                 $standing->checkedInAt,
                 $registration->completed_at,
+                $registration->not_completed_at,
+                $registration->completion_note,
+                $before[$registration->person_id] ?? null,
                 array_values(array_map(static fn (ClassCertification $certification): Reference => Reference::byId($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
@@ -557,6 +566,51 @@ final readonly class RegistrationAnswers
                 Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
             );
         }, $registrations);
+    }
+
+    /**
+     * For each of some people on a class's roster, the latest earlier class of the same course they came to
+     * and were marked Did not complete in, with its note (EVT-10): one that ended before this one's last
+     * meeting ends, read for all of them in one statement, and their names in a fixed number more. Empty for
+     * a general event.
+     *
+     * @param  Event  $event  The class.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, NotCompletedBefore> By the person's row key; one with none is left out.
+     */
+    private function notCompletedBefore(Event $event, array $personKeys): array
+    {
+        if ($event->course_id === null || $personKeys === []) {
+            return [];
+        }
+        $lastEnd = static fn (Builder $query): Builder => $query->from('event_meetings')->selectRaw('max(event_meetings.ends_at)')->whereColumn('event_meetings.event_id', 'events.id');
+        $ends = EventMeeting::query()->where('event_id', $event->id)->max('ends_at');
+        $query = Registration::query()->join('events', 'events.id', '=', 'event_registrations.event_id')
+            ->where('events.course_id', $event->course_id)->where('events.id', '!=', $event->id)
+            ->whereIn('event_registrations.person_id', $personKeys)->whereNotNull('event_registrations.not_completed_at')
+            ->select(['event_registrations.person_id', 'event_registrations.event_id', 'event_registrations.completion_note'])
+            ->selectSub($lastEnd, 'ends_at')
+            ->orderByDesc('ends_at')->orderByDesc('event_registrations.id');
+        if (is_string($ends)) {
+            $query->where($lastEnd, '<', $ends);
+        }
+        $latest = [];
+        foreach ($query->toBase()->get()->all() as $row) {
+            /** @var object{person_id: int, event_id: int, completion_note: string, ends_at: ?string} $row */
+            $latest[(int) $row->person_id] ??= $row;
+        }
+        if ($latest === []) {
+            return [];
+        }
+        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (object $row): int => (int) $row->event_id, $latest))))->get()->keyBy('id');
+        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events->all())));
+        $before = [];
+        foreach ($latest as $personKey => $row) {
+            $earlier = $events->get((int) $row->event_id) ?? throw new \LogicException('A registration names an event on file.');
+            $before[$personKey] = new NotCompletedBefore(Reference::byId($earlier->publicId(), $titles[$earlier->id]), $row->ends_at === null ? null : CarbonImmutable::parse($row->ends_at), (string) $row->completion_note);
+        }
+
+        return $before;
     }
 
     /**

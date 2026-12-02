@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 /**
  * The marks of an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
  * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, how many
- * guests came, No-show and Mark completed, each with its Undo, Show code to sign and Email the link
+ * guests came, No-show, Mark completed and Did not complete, each with its Undo, Show code to sign and Email the link
  * with Close of the code (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls its one operation
  * ({@see RosterActions}) and comes back to the roster at the meeting it was pressed at
  * ({@see ShowAttendance}), with a refusal in the server's words where there is one; a refusal of a press
@@ -116,7 +116,23 @@ final readonly class AttendanceMarks
     }
 
     /**
-     * Undo Completed.
+     * Did not complete, with its note, sent from its form ({@see ShowAttendanceNotCompleted}), a refusal
+     * going back to it.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function notComplete(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        $form = $this->urls->route('admin.events.attendance.notCompleted.show', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+
+        return $this->actions->notComplete($request, $eventRegistrationId, $this->roster($eventId, $meetingId), $form);
+    }
+
+    /**
+     * Undo Completed, or Did not complete.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.

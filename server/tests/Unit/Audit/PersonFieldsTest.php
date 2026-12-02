@@ -45,7 +45,10 @@ final class PersonFieldsTest extends TestCase
             'reason' => 'a person\'s words when they appealed a no-show, which only the appeal\'s own read gives, to an admin who reads blocks, the appeal naming no person but through its registration',
             'decline_reason' => 'an admin\'s words when an appeal was declined, which only the appeal\'s own read gives, to an admin who reads blocks',
         ],
-        'App\Models\Registrations\Registration' => ['no_show_excuse_reason' => 'an admin\'s words when a no-show was excused, which only a caller who sees who is registered for every event is given, on the registration'],
+        'App\Models\Registrations\Registration' => [
+            'no_show_excuse_reason' => 'an admin\'s words when a no-show was excused, which only a caller who sees who is registered for every event is given, on the registration',
+            'completion_note' => 'an instructor\'s words when a person did not complete a class, which only a reader of the class\'s roster and a caller who sees who is registered are given, never the person',
+        ],
         'App\Models\Access\AccessRecord' => [
             'person_id' => 'who came in at a check, which only the access record\'s own read gives, under its permission, a recent reauthentication and the steward\'s limit',
             'tool_id' => 'where a check was, read as the person is',

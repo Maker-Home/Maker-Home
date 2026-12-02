@@ -41,7 +41,9 @@ use Psr\Log\LoggerInterface;
  * submission take turns and the mark reads the submission as it stands. Taking effect grants each certification earned with the class as its source,
  * through the certifications part's own grant, and the first time it takes effect for a registration it
  * announces `registration.completed` and renews each certification the person holds that the class's
- * course refreshes. What a grant refuses for one person is logged and stops nothing else.
+ * course refreshes. What a grant refuses for one person is logged and stops nothing else. A person who came
+ * and did not finish is marked Did not complete instead, with a note, and is granted nothing
+ * ({@see setIncomplete()}); a registration carries one mark or the other, never both.
  */
 final readonly class Completions
 {
@@ -125,6 +127,8 @@ final readonly class Completions
             }
             if ($locked->completed_at === null) {
                 $locked->completed_at = CarbonImmutable::instance($this->days->now());
+                $locked->not_completed_at = null;
+                $locked->completion_note = null;
                 $locked->save();
             }
             if ($event->attendance_submitted_at !== null) {
@@ -136,7 +140,49 @@ final readonly class Completions
     }
 
     /**
-     * Clear a registration's mark of completion, and what it earned. After submission it revokes nothing.
+     * Mark a registration Did not complete, with the instructor's note (EVT-10): the person came and did not
+     * finish, and is granted nothing of the course. A mark of completion it replaces is cleared with what it
+     * earned, and after submission that revokes nothing, as clearing does. Nothing is asked of the
+     * certifications, since none is granted, and a note set again replaces the note.
+     *
+     * @param  Registration  $registration  The registration the path names.
+     * @param  string  $note  Why, and what is left to do, for whoever teaches them next.
+     * @param  ActedBy  $by  Who marks it: a person, or an integration key.
+     * @param  bool  $asManager  Whether the caller manages events.
+     * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`;
+     *                              `registrationNotValid` for one not confirmed; `notCheckedIn`.
+     */
+    public function setIncomplete(Registration $registration, string $note, ActedBy $by, bool $asManager): Registration|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($registration, $note, $by, $asManager): Registration|Refusal {
+            $event = CheckIns::lockedEvent($registration->event_id);
+            $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            if ($locked->state() !== RegistrationState::Confirmed) {
+                return CheckIns::notValid('That registration is not confirmed, so it is not marked.');
+            }
+            if (! EventCheckIn::query()->where('event_registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
+                return new Refusal(RefusalCode::NotCheckedIn, 'This person is not checked in at any meeting of the class. Check them in first.', 'The registration is checked in at no meeting.');
+            }
+            foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->get()->all() as $row) {
+                $row->delete();
+            }
+            $locked->completed_at = null;
+            if ($locked->not_completed_at === null) {
+                $locked->not_completed_at = CarbonImmutable::instance($this->days->now());
+            }
+            $locked->completion_note = $note;
+            $locked->save();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Clear a registration's mark, completed or Did not complete, and what it earned. After submission it revokes nothing.
      *
      * @param  Registration  $registration  The registration the path names.
      * @param  ActedBy  $by  Who clears it: a person, or an integration key.
@@ -159,8 +205,9 @@ final readonly class Completions
     }
 
     /**
-     * Clear a registration's mark of completion and what it earned, inside the caller's transaction, with
-     * its row taken for update already: by a second tap, or because its last check-in was removed.
+     * Clear a registration's mark, completed or Did not complete, and what it earned, inside the caller's
+     * transaction, with its row taken for update already: by a second tap, or because its last check-in was
+     * removed, since either mark says the person came.
      *
      * @param  Registration  $locked  The registration, taken for update.
      */
@@ -169,8 +216,10 @@ final readonly class Completions
         foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->get()->all() as $row) {
             $row->delete();
         }
-        if ($locked->completed_at !== null) {
+        if ($locked->completed_at !== null || $locked->not_completed_at !== null) {
             $locked->completed_at = null;
+            $locked->not_completed_at = null;
+            $locked->completion_note = null;
             $locked->save();
         }
     }

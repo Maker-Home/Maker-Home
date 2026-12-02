@@ -20,7 +20,9 @@ use App\Support\PublicId;
  * One person on the roster of an event (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
  * person, where it stands and each document the event asks that they have still to sign, with who still signs it, how many guests they
  * bring, whether the roster's photo of them is given, whether they attended and when they were last
- * checked in, when the class pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, and
+ * checked in, when the class pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, or of Did not complete
+ * with its note and the note of an earlier class of the course they did not complete, which only a caller who
+ * reads the roster is given, and
  * what it rests on and what rests on it (CERT-5). An admin who reads the roster is given every
  * person. An instructor of the class is
  * given every person, and only what taking attendance needs: when the registration was made, and what it
@@ -47,6 +49,9 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed; null for not marked.
+     * @param  ?\DateTimeInterface  $notCompletedAt  When they were marked Did not complete: they came and did not finish, and are granted nothing; null for not so marked.
+     * @param  ?string  $completionNote  Why they did not complete it, and what is left to do, for whoever teaches them next; null for not so marked. Given to a caller who reads the event's roster.
+     * @param  ?NotCompletedBefore  $notCompletedBefore  The latest earlier class of the same course they were marked Did not complete in, with its note; null for none. Given to a caller who reads the event's roster.
      * @param  list<Reference>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
      * @param  list<PublicId>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
@@ -71,6 +76,9 @@ final readonly class Registrant implements ShownForRecord
         public ?Attendance $attendance,
         public ?\DateTimeInterface $checkedInAt,
         public ?\DateTimeInterface $completedAt,
+        public ?\DateTimeInterface $notCompletedAt,
+        #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView)] public ?string $completionNote,
+        #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView)] public ?NotCompletedBefore $notCompletedBefore,
         #[References('certification')] public array $earnedCertifications,
         public array $noShowMeetingIds,
         #[MayBeLeftOut] #[Derived] public ?array $restsOn = null,

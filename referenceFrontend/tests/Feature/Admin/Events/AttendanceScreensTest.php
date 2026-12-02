@@ -61,7 +61,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT,
-            'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+            'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 
@@ -184,7 +184,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
             ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
             ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
             ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
-            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
+            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
         foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
@@ -480,6 +480,24 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $form->assertSee('action="'.self::person('amy').'/completion"', false);
         $form->assertSee('<input type="hidden" name="etag" value="'.e($amy['etag']).'">', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('amy')), 'The form carries the tag of the person\'s row of the roster, and no registration is read for it.');
+    }
+
+    public function test_the_admins_sheet_offers_did_not_complete_whose_form_sends_the_note(): void
+    {
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $event = self::readable(true, null, ['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r8158af1a2cd765c2ff8032213d297e49"', 'name' => 'Router table']]]);
+        $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
+        $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
+
+        $this->get(self::person('amy'))->assertOk()->assertSee('href="'.self::person('amy').'/didNotComplete"', false);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([$amy]));
+        $form = $this->get(self::person('amy').'/didNotComplete');
+        self::assertAdminPage($form);
+        $form->assertSeeTextInOrder(['Did not complete', 'Amy Arrived', 'Note for whoever teaches them next', 'Save'])->assertSee('<input type="hidden" name="etag" value="'.e($amy['etag']).'">', false);
+
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, ['etag' => '"r592d2149f714d41ee98d16aa86cd0a55"', ...$amy, 'notCompletedAt' => A::MOMENT, 'completionNote' => 'Needs the router part again.']);
+        $this->from(self::person('amy').'/didNotComplete')->put(self::person('amy').'/didNotComplete', ['etag' => $amy['etag'], 'note' => 'Needs the router part again.'])->assertRedirect(self::roster());
+        $this->assertSame(['status' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
     public function test_a_person_who_arrived_and_waits_to_sign_is_shown_so_on_the_admins_roster(): void

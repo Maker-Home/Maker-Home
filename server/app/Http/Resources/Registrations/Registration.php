@@ -28,7 +28,7 @@ use App\Support\PublicId;
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event and when
  * it starts, the person and who registered them, a person or an integration key, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
- * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
+ * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, or did not complete it, with the instructor's note to a caller who sees who is registered (EVT-10), what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, as is what is owed back of one canceled with its event and not refunded yet, who registered them only to one who may see that person, and the integration key that registered
  * them only to one who may see integration keys. Where a person registered and paid it for someone else, it
@@ -63,6 +63,8 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
      * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed, once the class's attendance is submitted; null before that, and for one not marked.
+     * @param  ?\DateTimeInterface  $notCompletedAt  When they were marked Did not complete, once the class's attendance is submitted: they came and did not finish, and are granted nothing (EVT-10); null before that, and for one not so marked.
+     * @param  ?string  $completionNote  Why they did not complete it, and what is left to do, in the instructor's words, once it is marked; null for one not so marked. Given to a caller who sees who is registered for the event, and never to its person.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
      * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does, and for a caller who reaches it only as the person who registered it.
      * @param  ?RegistrationNoShow  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
@@ -103,6 +105,8 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         #[AlwaysPresent] public ?\DateTimeInterface $checkedInAt,
         #[AlwaysPresent] public ?Attendance $attendance,
         #[AlwaysPresent] public ?\DateTimeInterface $completedAt,
+        #[AlwaysPresent] public ?\DateTimeInterface $notCompletedAt,
+        #[ShownWith(Permission::EventsEventRegistrationView)] public ?string $completionNote,
         #[AlwaysPresent] #[Derived] public array $restsOn,
         #[AlwaysPresent] #[Derived] public array $heldUp,
         #[AlwaysPresent] public ?RegistrationNoShow $noShow,

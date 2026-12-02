@@ -398,7 +398,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
      */
     private function mark(Registration $registration, array $as, ?array $certificationIds = null): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $certificationIds === null ? [] : ['certificationIds' => $certificationIds], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $certificationIds === null ? ['status' => 'completed'] : ['status' => 'completed', 'certificationIds' => $certificationIds], $as);
     }
 
     /**

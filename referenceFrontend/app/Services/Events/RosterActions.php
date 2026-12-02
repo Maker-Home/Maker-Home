@@ -9,6 +9,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\ChangeEventCheckInRequest;
 use App\ApiClient\CheckInRegistrationRequest;
 use App\ApiClient\CheckInToSign;
+use App\ApiClient\CompletionStatus;
 use App\ApiClient\EventCheckIn;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
@@ -108,6 +109,18 @@ final readonly class RosterActions
 
     /** Completed, as the sentence that it was set names it. */
     public const string MARK_COMPLETED = 'completed';
+
+    /** Did not complete, as the sentence that it was set names it. */
+    public const string MARK_NOT_COMPLETED = 'as not completing the class';
+
+    /** The form field of Did not complete's note. */
+    public const string NOTE = 'note';
+
+    /** The form field of an undo that says which mark it takes back. */
+    public const string UNDOING = 'undoing';
+
+    /** The value of {@see self::UNDOING} for an undo of Did not complete. */
+    public const string UNDOING_NOT_COMPLETED = 'notCompleted';
 
     /** How many random bytes a scan's idempotency key is made of. */
     private const int KEY_BYTES = 16;
@@ -401,7 +414,7 @@ final readonly class RosterActions
         if ($etag === null) {
             return $this->untagged($request, 'setRegistrationCompletion', self::form('completion', $registrationId), $chosen !== null && $formAt !== null ? $formAt : $backTo);
         }
-        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest($chosen ?? Omitted::Field), $etag);
+        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Completed, $chosen ?? Omitted::Field), $etag);
 
         if ($answer instanceof Refusal && $chosen !== null && $formAt !== null) {
             return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
@@ -412,7 +425,35 @@ final readonly class RosterActions
     }
 
     /**
-     * Undo Completed (`clearRegistrationCompletion`).
+     * Mark a person Did not complete, with the note the form carries (`setRegistrationCompletion` with
+     * `status` `incomplete`, EVT-10), sent from its form ({@see RosterCompletion::notCompletedPage()}). A
+     * refusal goes back to the form, with the note as it was typed.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $registrationId  The registration.
+     * @param  string  $backTo  The page's address.
+     * @param  string  $formAt  The address of the form.
+     */
+    public function notComplete(Request $request, string $registrationId, string $backTo, string $formAt): RedirectResponse
+    {
+        $form = self::form('notCompleted', $registrationId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->untagged($request, 'setRegistrationCompletion', $form, $formAt);
+        }
+        $note = $request->request->get(self::NOTE);
+        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Incomplete, note: is_string($note) ? $note : ''), $etag);
+        if ($answer instanceof Refusal) {
+            return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', $form, $formAt);
+        }
+
+        return $this->after($request, $answer, 'setRegistrationCompletion', $form, $backTo, null,
+            static fn (Registrant $marked): string => self::markedLine($marked->person->name, self::MARK_NOT_COMPLETED, true));
+    }
+
+    /**
+     * Undo Completed, or Did not complete where the form says that is what it undoes ({@see self::UNDOING})
+     * (`clearRegistrationCompletion`).
      *
      * @param  Request  $request  The form.
      * @param  string  $registrationId  The registration.
@@ -424,9 +465,10 @@ final readonly class RosterActions
         if ($etag === null) {
             return $this->untagged($request, 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo);
         }
+        $mark = $request->request->get(self::UNDOING) === self::UNDOING_NOT_COMPLETED ? self::MARK_NOT_COMPLETED : self::MARK_COMPLETED;
 
         return $this->after($request, $this->api->clearRegistrationCompletion($registrationId, $etag), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
-            static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, self::MARK_COMPLETED, false));
+            static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, $mark, false));
     }
 
     /**

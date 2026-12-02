@@ -2,7 +2,8 @@
     The Registrations card of the Registrations section of a person's page (EVT-7, EVT-8): each registration of the person's,
     the newest first, with its event, linked to the admin's page of it, and the guests it brings; when the
     event starts, or "No date yet"; when it was made; its status, with the moment of a cancel under it; and
-    the person's attendance: completed, attended or a no-show. $registrations is the page of
+    the person's attendance: completed, Did not complete with the instructor's note where the server gives it
+    (EVT-10), attended or a no-show. $registrations is the page of
     listPersonEventRegistrations, ten at a time with the pager in the foot, a ShownRefusal where it was
     refused, or null where the caller may not read the person's registrations, which draws no card. The acts
     on a registration are on its event's page. The card is the part personRegistrations, drawn empty where
@@ -54,6 +55,11 @@
                         <td data-testid="registrationAttendance">
                             @if ($registration->completedAt !== null)
                                 Completed
+                            @elseif ($registration->notCompletedAt !== null || $registration->completionNote !== null)
+                                {{ \App\Support\Portal\AttendanceWords::NOT_COMPLETED }}
+                                @if ($registration->completionNote !== null)
+                                    <div class="text-secondary small" data-testid="registrationCompletionNote">{{ $registration->completionNote }}</div>
+                                @endif
                             @elseif ($value($registration->attendance) === 'attended')
                                 Attended
                             @elseif ($value($registration->attendance) === 'noShow')

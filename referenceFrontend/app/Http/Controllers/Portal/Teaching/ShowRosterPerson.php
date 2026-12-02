@@ -9,13 +9,16 @@ use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Registrations\OptionChangePlace;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Events\RosterActions;
 use App\Services\Events\RosterSheet;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
+use App\Support\Portal\RosterScreens;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -29,7 +32,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * kit's sentence, in place of being left out, and once its attendance is submitted the sheet shows
  * them the marks with no act. For a person waiting to sign, while the class is not
  * canceled and its attendance not submitted, Email the link (`portal.teaching.signatureRequests`, AGR-6),
- * drawn disabled the same way.
+ * drawn disabled the same way. Where the roster offers Mark completed, a person here is offered Did not
+ * complete, which opens its form ({@see ShowMarkNotCompleted}), or its Undo once marked (EVT-10).
  */
 final readonly class ShowRosterPerson
 {
@@ -40,6 +44,8 @@ final readonly class ShowRosterPerson
      * @param  PortalAnswers  $answers  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The roster's routes.
      * @param  IdempotencyKeys  $keys  The key Send carries.
+     * @param  ClockInterface  $clock  Now, which says whether the last meeting has started.
+     * @param  RosterScreens  $screens  The screen of each roster type, which says whether it marks completion.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -48,6 +54,8 @@ final readonly class ShowRosterPerson
         private PortalAnswers $answers,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
+        private ClockInterface $clock,
+        private RosterScreens $screens,
     ) {}
 
     /**
@@ -75,6 +83,8 @@ final readonly class ShowRosterPerson
         $open = $event->attendanceSubmittedAt === null;
         $signs = $open && $event->cancellation === null;
         $permitted = $event->yours?->mayTakeAttendance === true;
+        // Did not complete is offered where Mark completed is: the last meeting has started, the class grants a certification, and its screen marks completion.
+        $completes = RosterActions::submittable($event, \DateTimeImmutable::createFromInterface($this->clock->now())) && ($event->grantedCertifications ?? []) !== [] && $this->screens->for($event->rosterType)->offersCompletion();
 
         return $this->sheet->page($eventId, $meetingId, $eventRegistrationId, fn (RosterLine $line): array => [
             'checkIn' => $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),
@@ -85,6 +95,8 @@ final readonly class ShowRosterPerson
                 'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
                 'permitted' => $permitted,
             ] : null,
+            'completion' => $completes ? $this->urls->route('portal.teaching.completion.clear', $at) : null,
+            'notCompleted' => $completes ? $this->urls->route('portal.teaching.notCompleted.show', $at) : null,
         ], $permitted || $open, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal', $permitted,
             // Change option, for a class of several options whose attendance is not submitted (EVT-44).
             $open && $event->severalPricingLevels === true ? $this->urls->route('portal.registrations.option', ['eventRegistrationId' => $eventRegistrationId, OptionChangePlace::FIELD => OptionChangePlace::Teaching->value]) : null);

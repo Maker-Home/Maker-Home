@@ -21,7 +21,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Arrived
  * and not checked in, waiting to sign or with nothing left: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they
  * bring guests and the count may still change, Late and Left early, each drawn pressed while set and
- * sending the value it would change to, and Undo check-in. For a person waiting, above Undo, Email the link,
+ * sending the value it would change to, and Undo check-in; and, where the page marks completion, Did not
+ * complete, which opens its form in the same dialog, or its Undo once marked, with the note under the line
+ * and the note of an earlier class of the course the person did not complete (EVT-10). For a person waiting, above Undo, Email the link,
  * where the page gives where it sends ({@see self::email()}). Every act is one of the forms the row's marks
  * always posted to ({@see RosterActions}), at the addresses the page gives; this works nothing out of the
  * server's rules. Where the page says the person may not take the attendance, each act and each step of
@@ -55,7 +57,7 @@ final readonly class RosterSheet
      * @param  string  $eventId  The event.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $registrationId  The registration.
-     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, permitted: bool}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it and the key each of its forms carries, by the form's name.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, permitted: bool}, completion?: ?string, notCompleted?: ?string}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it and the key each of its forms carries, by the form's name, and, where the page marks completion, the address Undo of Did not complete sends to and the form of Did not complete.
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
@@ -90,7 +92,7 @@ final readonly class RosterSheet
             'back' => $back,
             'readRefused' => $readRefused,
             'sheet' => $line === null || $at === null ? null : [
-                ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted),
+                ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted, $at['completion'] ?? null, $at['notCompleted'] ?? null),
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['keyFor'], $email['permitted'], $faults),
                 'option' => $option,
             ],
@@ -109,9 +111,11 @@ final readonly class RosterSheet
      * @param  string  $back  The roster.
      * @param  ?ShownRefusal  $refusal  A refusal of one of its acts, in the server's words.
      * @param  bool  $permitted  Whether the person may take the attendance; where not, each act and each step of the guests is drawn disabled.
-     * @return array{name: string, line: string, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, permitted: bool, pressed?: bool, etag?: ?string, tagForm?: string}>, guests: ?array{present: int, of: int, action: string, permitted: bool, etag: ?string, tagForm: string}, back: string, refusal: ?ShownRefusal} Each act on the check-in, and the guests, with its version tag and the name its refusal gives the form ({@see RecordTags::forForm()}).
+     * @param  ?string  $completion  The address of the person's mark of completion, which Undo of Did not complete sends to; null where the page does not mark completion.
+     * @param  ?string  $notCompletedForm  The form of Did not complete, offered for a person here who is not so marked; null where the page does not mark completion.
+     * @return array{name: string, line: string, notes: list<string>, acts: list<array{words: string, action: string, method: string, fields: array<string, string>, testid: string, permitted: bool, pressed?: bool, etag?: ?string, tagForm?: string}>, guests: ?array{present: int, of: int, action: string, permitted: bool, etag: ?string, tagForm: string}, back: string, refusal: ?ShownRefusal, notCompleted: ?array{href: string, permitted: bool}} Each act on the check-in, and the guests, with its version tag and the name its refusal gives the form ({@see RecordTags::forForm()}); the notes of Did not complete under the line; and Did not complete, a link to its form.
      */
-    public function of(RosterLine $line, ?string $checkIn, string $noShow, bool $editable, bool $guestsChange, string $back, ?ShownRefusal $refusal = null, bool $permitted = true): array
+    public function of(RosterLine $line, ?string $checkIn, string $noShow, bool $editable, bool $guestsChange, string $back, ?ShownRefusal $refusal = null, bool $permitted = true, ?string $completion = null, ?string $notCompletedForm = null): array
     {
         $here = $line->checkedInAt !== null;
         $waiting = ! $here && $line->arrived;
@@ -128,11 +132,40 @@ final readonly class RosterSheet
                 ? ['words' => 'Undo no-show', 'action' => $noShow, 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoNoShow', 'permitted' => $permitted]
                 : ['words' => 'No-show', 'action' => $noShow, 'method' => 'PUT', 'fields' => [], 'testid' => 'NoShow', 'permitted' => $permitted];
         }
+        // Did not complete (EVT-10): its form for a person here not so marked, its Undo for one who is.
+        $marksCompletion = $editable && $here && $completion !== null;
+        if ($marksCompletion && $line->notCompletedAt !== null) {
+            $acts[] = ['words' => 'Undo Did not complete', 'action' => $completion, 'method' => 'DELETE', 'fields' => [RosterActions::UNDOING => RosterActions::UNDOING_NOT_COMPLETED], 'testid' => 'UndoNotCompleted', 'permitted' => $permitted, 'etag' => $line->registrationTag, 'tagForm' => RosterActions::form('completion', $line->registrationId)];
+        }
+        $notCompleted = $marksCompletion && $line->notCompletedAt === null && $notCompletedForm !== null ? ['href' => $notCompletedForm, 'permitted' => $permitted] : null;
         $guests = $editable && $here && $checkIn !== null && $guestsChange && $line->guests > 0
             ? ['present' => max(0, min($line->guests, $line->guestsPresent ?? $line->guests)), 'of' => $line->guests, 'action' => $checkIn, 'permitted' => $permitted, 'etag' => $line->checkInTag, 'tagForm' => $checkInForm]
             : null;
 
-        return ['name' => $line->name, 'line' => $this->line($line), 'acts' => $acts, 'guests' => $guests, 'back' => $back, 'refusal' => $refusal];
+        return ['name' => $line->name, 'line' => $this->line($line), 'notes' => $this->notes($line), 'acts' => $acts, 'guests' => $guests, 'back' => $back, 'refusal' => $refusal, 'notCompleted' => $notCompleted];
+    }
+
+    /**
+     * The notes of Did not complete under the line (EVT-10), each where the server gives it: this class's,
+     * "Did not complete {day}: {note}", and the latest earlier class's of the course, "Did not complete
+     * {class}, {day}: {note}", for whoever teaches them now.
+     *
+     * @param  RosterLine  $line  The person.
+     * @return list<string>
+     */
+    private function notes(RosterLine $line): array
+    {
+        $zone = $this->organization->zone();
+        $notes = [];
+        if ($line->notCompletedAt !== null && $line->completionNote !== null) {
+            $notes[] = 'Did not complete '.$line->notCompletedAt->setTimezone($zone)->format('D j M').': '.$line->completionNote;
+        }
+        $before = $line->notCompletedBefore;
+        if ($before !== null) {
+            $notes[] = 'Did not complete '.$before->event->name.($before->endsAt === null ? '' : ', '.$before->endsAt->setTimezone($zone)->format('D j M Y')).': '.$before->note;
+        }
+
+        return $notes;
     }
 
     /**
@@ -175,7 +208,8 @@ final readonly class RosterSheet
     }
 
     /**
-     * The line of a person's marks under their name: where they stand at the meeting, and Completed. A
+     * The line of a person's marks under their name: where they stand at the meeting, and Completed, or Did
+     * not complete where its note is not given, which says it otherwise ({@see self::notes()}). A
      * person waiting reads what is left ({@see RosterLine::waitingLine()}); one who arrived with nothing
      * left is not here yet, until a second Check in checks them in.
      *
@@ -189,7 +223,7 @@ final readonly class RosterSheet
             $line->noShow => 'No-show.',
             default => 'Not here yet.',
         };
-        $marks = array_keys(array_filter(['Late.' => $line->late, 'Left early.' => $line->leftEarly, 'Completed.' => $line->completed]));
+        $marks = array_keys(array_filter(['Late.' => $line->late, 'Left early.' => $line->leftEarly, 'Completed.' => $line->completed, 'Did not complete.' => $line->notCompletedAt !== null && $line->completionNote === null]));
 
         return implode(' ', [$said, ...($line->checkedInAt !== null ? $marks : array_diff($marks, ['Late.', 'Left early.']))]);
     }

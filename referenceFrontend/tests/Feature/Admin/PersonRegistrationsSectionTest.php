@@ -54,7 +54,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([
             self::registration('RegRegRegRegRegRegReg1', 'Laser basics', ['completedAt' => self::at('-1 hour'), 'attendance' => 'attended', 'guestCount' => 2]),
-            self::registration('RegRegRegRegRegRegReg2', 'Welding basics', ['attendance' => 'attended']),
+            self::registration('RegRegRegRegRegRegReg2', 'Welding basics', ['attendance' => 'attended', 'notCompletedAt' => self::at('-1 hour'), 'completionNote' => 'Left before the hands-on part.']),
             self::registration('RegRegRegRegRegRegReg3', 'Wood shop', ['attendance' => 'noShow']),
             self::registration('RegRegRegRegRegRegReg4', 'Open house', ['state' => 'awaitingPayment', 'confirmedAt' => null, 'eventStartsAt' => null]),
             self::registration('RegRegRegRegRegRegReg5', 'Soldering', ['state' => 'canceled', 'canceledAt' => self::at('-3 days')]),
@@ -69,7 +69,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
         $this->assertStringContainsString('eventRegistrations,noShows', $this->api->callsTo('GET', self::PERSON)[0]['query']['include']);
         $page->assertSeeInOrder(['data-testid="sectionRegistrations"', 'data-testid="registrations"', 'Event', 'Starts', 'Registered', 'Status', 'Attendance',
             'Laser basics', '+2 guests', 'Confirmed', 'Completed',
-            'Welding basics', 'Confirmed', 'Attended',
+            'Welding basics', 'Confirmed', 'Did not complete', 'Left before the hands-on part.',
             'Wood shop', 'Confirmed', 'No-show',
             'Open house', 'No date yet', 'Awaiting payment',
             'Soldering', 'Canceled', '<time',
@@ -191,7 +191,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
             'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'event' => ['id' => self::EVENT, 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => $title], 'eventStartsAt' => self::at('+7 days'), 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => self::at('-7 days'), 'confirmedAt' => self::at('-7 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
-            'mayCancel' => true, 'mayCancelUntil' => self::at('+7 days'), 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'mayCancel' => true, 'mayCancelUntil' => self::at('+7 days'), 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
             ...$fields,
         ];
     }

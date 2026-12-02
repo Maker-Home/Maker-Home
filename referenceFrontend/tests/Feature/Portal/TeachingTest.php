@@ -111,7 +111,7 @@ final class TeachingTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r9e5ea0774cafba493242eb7c0b664d97"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 
@@ -286,7 +286,7 @@ final class TeachingTest extends PortalTestCase
             ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
             ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.$meeting, 200, $registrant, null],
             ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.$meeting, 200, $registrant, null],
-            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
+            ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
         foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
@@ -417,7 +417,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])));
     }
 
-    public function test_my_registrations_says_checked_in_completed_and_no_show_where_the_registration_answers_them(): void
+    public function test_my_registrations_says_checked_in_completed_did_not_complete_and_no_show_where_the_registration_answers_them(): void
     {
         $this->signInTeaching(false);
         $registration = static fn (string $word, string $title, array $fields): array => [
@@ -425,16 +425,17 @@ final class TeachingTest extends PortalTestCase
             'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r292c012f736a6fd09ef98b0a512a3693"', 'name' => $title], 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null, 'createdAt' => A::MOMENT,
             'confirmedAt' => null, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null,
-            'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, ...$fields,
+            'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null, ...$fields,
         ];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             $registration('came', 'A class attended', ['checkedInAt' => $this->now->setTime(18, 2)->format(C::MOMENT), 'attendance' => 'attended', 'completedAt' => A::MOMENT]),
             $registration('missed', 'A class missed', ['attendance' => 'noShow']),
+            $registration('unfinished', 'A class not finished', ['attendance' => 'attended', 'notCompletedAt' => A::MOMENT]),
         ]));
 
         $this->get('/portal/registrations')->assertOk()
-            ->assertSeeTextInOrder(['A class attended', 'Registered', 'Checked in 6:02 PM', 'Completed', 'A class missed', 'Registered', 'No-show']);
+            ->assertSeeTextInOrder(['A class attended', 'Registered', 'Checked in 6:02 PM', 'Completed', 'A class missed', 'Registered', 'No-show', 'A class not finished', 'Did not complete']);
     }
 
     /**
@@ -612,7 +613,7 @@ final class TeachingTest extends PortalTestCase
         $meeting = A::id(self::CLASS_WORD.'m0');
         $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
-        $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('cat', 'Cat Completed', ['etag' => '"r5d395e3d6f537c018c803c83bf3b98e7"', 'attendance' => 'attended', 'completedAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => $granted]), self::registrant('dan', 'Dan Coming')];
+        $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('cat', 'Cat Completed', ['etag' => '"r5d395e3d6f537c018c803c83bf3b98e7"', 'attendance' => 'attended', 'completedAt' => A::MOMENT, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => $granted]), self::registrant('dan', 'Dan Coming')];
         $checkIns = [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('cat', 'Cat Completed', $meeting)];
 
         // Each route gives its answers in order and then keeps giving the last.
@@ -638,7 +639,7 @@ final class TeachingTest extends PortalTestCase
         $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"r98f1733a8e92ec0ace5edbf87a755df0"', 'name' => 'Table saw']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
-        $cat = self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [$granted[1]]]);
+        $cat = self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [$granted[1]]]);
         $this->scriptRoster($event, [$amy, $cat], [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('cat', 'Cat Completed', $meeting)]);
 
         $roster = $this->get(self::card())->assertOk();
@@ -657,7 +658,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $amy);
         $this->from(self::person('amy').'/completion')->put(self::person('amy').'/completion', ['etag' => '', 'certificationIds' => ['', A::id('saw')]])->assertRedirect(self::card());
 
-        $this->assertSame(['certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
+        $this->assertSame(['status' => 'completed', 'certificationIds' => [A::id('saw')]], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
     public function test_a_refused_mark_is_shown_in_its_row_in_the_servers_words_with_the_roster_as_it_stands(): void
@@ -827,7 +828,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame([], self::controlsLeftOut($all, $fewer), 'Each act of the sheet is drawn, disabled, for a person who may not take the attendance.');
         $script(false);
         $sheet = $this->get(self::person('amy'))->assertOk();
-        foreach (['rosterSheetGuestsFewer', 'rosterSheetGuestsMore', 'rosterSheetLate', 'rosterSheetLeftEarly', 'rosterSheetUndoCheckIn'] as $testid) {
+        foreach (['rosterSheetGuestsFewer', 'rosterSheetGuestsMore', 'rosterSheetLate', 'rosterSheetLeftEarly', 'rosterSheetUndoCheckIn', 'rosterSheetNotCompleted'] as $testid) {
             self::assertControlDisabled($sheet, $testid);
         }
         $sheet->assertDontSee('name="fromSheet"', false);
@@ -935,7 +936,7 @@ final class TeachingTest extends PortalTestCase
         $meeting = A::id(self::CLASS_WORD.'m0');
         $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
-        $done = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => $granted]);
+        $done = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => $granted]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $done);
         $this->scriptRoster($event, [$done], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
@@ -990,5 +991,55 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame('BUTTON', $button->tagName);
         $this->assertTrue($button->hasAttribute('disabled'));
         $this->assertSame(ShowCourseText::ONLY_INSTRUCTORS, $button->getAttribute('title'));
+    }
+
+    public function test_did_not_complete_opens_its_form_from_the_sheet_and_sends_the_note(): void
+    {
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
+        $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
+        $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
+
+        $this->get(self::person('amy'))->assertOk()
+            ->assertSee('href="'.self::person('amy').'/didNotComplete" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterSheetNotCompleted">Did not complete</a>', false);
+        $this->get(self::person('amy').'/didNotComplete')->assertOk()
+            ->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Did not complete', 'Amy Arrived', 'Note for whoever teaches them next: why, and what is left to do', 'Cancel', 'Save']);
+
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, ['etag' => '"r5f90c9eaabb53a01b0082e82f7993458"', ...$amy, 'notCompletedAt' => A::MOMENT, 'completionNote' => 'Needs the router part again.']);
+        $this->from(self::person('amy').'/didNotComplete')->put(self::person('amy').'/didNotComplete', ['etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'note' => 'Needs the router part again.'])
+            ->assertRedirect(self::card())->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is marked as not completing the class.');
+
+        $this->assertSame(['status' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
+    }
+
+    public function test_a_person_marked_did_not_complete_reads_so_on_the_row_with_the_note_and_undo_on_the_sheet_and_an_earlier_note_shows_on_a_later_class(): void
+    {
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
+        $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
+        $earlier = ['event' => ['id' => A::id('earlierClass'), 'etag' => '"r2ae9fdeec76eaae25a88f428cc7e582b"', 'name' => 'Woodshop basics'], 'endsAt' => $this->now->subDays(14)->setTime(21, 0)->format(C::MOMENT), 'note' => 'Left before the router practice.'];
+        $people = [
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'notCompletedAt' => $this->now->setTime(18, 20)->format(C::MOMENT), 'completionNote' => 'Needs the router part again.']),
+            self::registrant('bob', 'Bob Back', ['attendance' => 'attended', 'notCompletedBefore' => $earlier]),
+        ];
+        $checkIns = [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('bob', 'Bob Back', $meeting)];
+
+        $this->scriptRoster($event, $people, $checkIns);
+        $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Amy Arrived', 'Did not complete', 'Mark completed', 'Bob Back', 'Did not complete before', 'Mark completed']);
+
+        $this->scriptRoster($event, $people, $checkIns);
+        $amy = $this->get(self::person('amy'))->assertOk()->assertSeeTextInOrder(['Amy Arrived', 'Did not complete '.$this->now->format('D j M').': Needs the router part again.', 'Undo Did not complete']);
+        $amy->assertSee('name="undoing" value="notCompleted"', false)->assertDontSee('data-testid="rosterSheetNotCompleted"', false);
+        $this->scriptRoster($event, $people, $checkIns);
+        $this->get(self::person('bob'))->assertOk()->assertSeeText('Did not complete Woodshop basics, '.$this->now->subDays(14)->format('D j M Y').': Left before the router practice.');
+
+        $this->api->answer('DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, ['etag' => '"rca63e16d80e69da21164d86e1fc4eb35"', ...$people[0], 'notCompletedAt' => null, 'completionNote' => null]);
+        $this->from(self::person('amy'))->delete(self::person('amy').'/completion', ['etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'undoing' => 'notCompleted', 'fromSheet' => '1'])
+            ->assertRedirect(self::card())->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is no longer marked as not completing the class.');
     }
 }

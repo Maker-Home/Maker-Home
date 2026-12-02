@@ -33,8 +33,9 @@ use App\Support\Refusal;
  * weeks, the latest before the last with two people confirmed or more, taught by the first sample
  * member who signs in, put on its course's list of instructors first, has each person
  * confirmed checked in at its first meeting, the first of them late, but the last, who is marked a
- * no-show; each person checked in is marked completed, given first what they lack of the joined lists of
- * what the course grants ({@see SampleRequirements}; CERT-15), and its attendance is submitted by the sample
+ * no-show; each person checked in is given what they lack of the joined lists of what the course grants
+ * ({@see SampleRequirements}; CERT-15) and marked completed, but the second of three or more, whom the
+ * teacher marks Did not complete with a note (EVT-10); and its attendance is submitted by the sample
  * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
  * the instructors chapter leaves it. Only the set's own classes are taken, and one that names nobody
  * yet but the set's class instructor is passed over where its course is retired, since a retired course takes no new instructor. Once
@@ -45,6 +46,9 @@ final readonly class AttendanceSamples implements SampleChapter
 {
     /** The roster number of the sample member who teaches it. */
     private const int TEACHER = 0;
+
+    /** The teacher's note on the person who came and did not finish. */
+    private const string NOTE = 'Left before the hands-on part. Needs to do the practice cuts again before the next class.';
 
     /** The fewest people confirmed for the class, so one comes late and one is a no-show. */
     private const int FEWEST = 2;
@@ -156,7 +160,14 @@ final readonly class AttendanceSamples implements SampleChapter
             if ($done instanceof EventCheckIn && $done->checked_in_at !== null) {
                 $made += $this->sampleRequirements->before((new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail(), $granted, $context->admin()) ?? 0;
             }
-            if ($done instanceof EventCheckIn && $done->checked_in_at !== null && ! $this->completions->set($registration, null, ActedBy::person($context->admin()), true) instanceof Refusal) {
+            if (! $done instanceof EventCheckIn || $done->checked_in_at === null) {
+                continue;
+            }
+            // The second of three or more came and did not finish, with the teacher's note (EVT-10).
+            $marked = $place === 1 && count($confirmed) > 2
+                ? $this->completions->setIncomplete($registration, self::NOTE, ActedBy::person($teacher), false)
+                : $this->completions->set($registration, null, ActedBy::person($context->admin()), true);
+            if (! $marked instanceof Refusal) {
                 $made++;
             }
         }

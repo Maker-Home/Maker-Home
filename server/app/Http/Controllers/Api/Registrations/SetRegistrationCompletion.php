@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
+use App\Enums\EventGround\CompletionStatus;
 use App\Http\Requests\Registrations\SetRegistrationCompletionRequest;
 use App\Http\Resources\Registrations\Registrant;
 use App\Models\Registrations\Registration;
@@ -18,8 +19,10 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Mark a person completed (docs/design.md EVT-10, CERT-3), a tap on the roster by an instructor of the
- * class or an admin who takes attendance: a registration confirmed and checked in at a meeting, with the
+ * Mark a person who came completed or Did not complete (docs/design.md EVT-10, CERT-3), the mark set whole
+ * on the roster by an instructor of the class or an admin who takes attendance: a registration confirmed
+ * and checked in at a meeting. Did not complete carries a note for whoever teaches them next, and grants
+ * nothing; it asks nothing of the certifications. Completed carries the
  * certifications its course grants that the person earned, all of them where none is named. A mark is
  * refused while the person does not meet every requirement of each certification the class's course grants,
  * whatever it names (CERT-15, EVT-10), so the instructor is told at the mark. A person the
@@ -52,11 +55,11 @@ final readonly class SetRegistrationCompletion
     /**
      * Mark it.
      *
-     * @param  SetRegistrationCompletionRequest  $request  What was earned.
+     * @param  SetRegistrationCompletionRequest  $request  The mark: completed with what was earned, or incomplete with its note.
      * @param  Registration  $eventRegistrationId  The registration the path names.
      * @return Registrant|Refusal A refusal: `permissionMissing` for a person the caller is not given;
      *                            `ownRegistration`; `attendanceSubmitted`; `registrationNotValid`;
-     *                            `notCheckedIn`; `unknownReference` naming the certification;
+     *                            `notCheckedIn`; for completed, `unknownReference` naming the certification and
      *                            `requirementsNotMet` naming each certification the course grants whose
      *                            requirements the person does not meet, with what is missing;
      *                            `unavailable` for a key while the update that keeps it has not run.
@@ -77,7 +80,10 @@ final readonly class SetRegistrationCompletion
         if ($withheld !== null) {
             return $withheld;
         }
-        $marked = $this->completions->set($eventRegistrationId, $request->certificationIds(), $by, $this->reach->manages($caller, $event));
+        $manages = $this->reach->manages($caller, $event);
+        $marked = $request->status() === CompletionStatus::Incomplete
+            ? $this->completions->setIncomplete($eventRegistrationId, $request->note(), $by, $manages)
+            : $this->completions->set($eventRegistrationId, $request->certificationIds(), $by, $manages);
 
         return $marked instanceof Refusal ? $marked : $this->answers->registrants($event, [$marked], $this->reach->whole($caller), $caller)[0];
     }

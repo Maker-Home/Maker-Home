@@ -216,7 +216,7 @@
   "setPersonLegalName": {"legalName": "Holders legalName"},
   "setPersonProfileFields": {"values": [{"fieldKey": "pronouns", "value": "they/them"}, {"fieldKey": "yearsMaking", "value": 7.5}, {"fieldKey": "wantsToTeach", "value": true}, {"fieldKey": "interests", "value": ["Wood shop", "Electronics"]}, {"fieldKey": "hamCallSign", "value": null}]},
   "setRecurringItemBiller": {"billedBy": "here", "paidThrough": "2099-01-01"},
-  "setRegistrationCompletion": {"certificationIds": ["@certificationId"]},
+  "setRegistrationCompletion": {"status": "completed", "certificationIds": ["@certificationId"]},
   "setSetting": {"value": 60},
   "setToolAgeLines": {"ageLines": [{"fromAge": 0, "line": "notAtAll"}, {"fromAge": 16, "line": "withGuardian"}]},
   "setToolRequirements": {"certificationIds": ["@certificationId"]},

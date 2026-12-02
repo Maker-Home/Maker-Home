@@ -139,7 +139,7 @@ final class CompletionTagTest extends AttendanceTestCase
      */
     private function mark(Registration $registration, string $method, array $headers): TestResponse
     {
-        return $this->callOperation($method, '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $method === 'PUT' ? [] : null, $headers);
+        return $this->callOperation($method, '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $method === 'PUT' ? ['status' => 'completed'] : null, $headers);
     }
 
     /**

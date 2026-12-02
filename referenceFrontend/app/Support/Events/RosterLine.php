@@ -6,6 +6,7 @@ namespace App\Support\Events;
 
 use App\ApiClient\AgreementSigner;
 use App\ApiClient\CheckInToSign;
+use App\ApiClient\NotCompletedBefore;
 
 /**
  * One person on a roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10, CERT-15), as the server answers
@@ -45,6 +46,9 @@ final readonly class RosterLine
      *                                    registrations gives it, which Mark completed and its undoing send
      *                                    back; null where none is given.
      * @param  ?string  $level  The name of the pricing level they registered as, which the roster shows where the event offers several (EVT-43); null for none named.
+     * @param  ?\DateTimeImmutable  $notCompletedAt  When they were marked Did not complete (EVT-10); null for not so marked.
+     * @param  ?string  $completionNote  The note left with Did not complete, where the server gives it; null otherwise.
+     * @param  ?NotCompletedBefore  $notCompletedBefore  The latest earlier class of the course they were marked Did not complete in, with its note, where the server gives it; null otherwise.
      */
     public function __construct(
         public string $registrationId,
@@ -70,6 +74,9 @@ final readonly class RosterLine
         public ?string $checkInTag = null,
         public ?string $registrationTag = null,
         public ?string $level = null,
+        public ?\DateTimeImmutable $notCompletedAt = null,
+        public ?string $completionNote = null,
+        public ?NotCompletedBefore $notCompletedBefore = null,
     ) {}
 
     /**

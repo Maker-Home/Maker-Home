@@ -103,7 +103,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
         $row = static fn (string $word, string $name, string $state, bool $pass): array => [
             'id' => A::id($word),
             'etag' => '"re22ef82f8e4f2597493e9ec338468d7c"', 'person' => A::personSummary($word.'Person', $name), 'state' => $state, 'toSign' => [],
-            'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => $pass ? A::MOMENT : null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => $pass ? A::MOMENT : null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
@@ -126,7 +126,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
             'id' => A::id('first'),
             'etag' => '"rfdfb6b529b2b34853814aed70cd6ddf1"', 'event' => ['id' => self::EVENT, 'etag' => '"r57c702a7a5244f7c346d007ad05c52c2"', 'name' => 'Safety class one'], 'person' => A::personSummary('firstPerson', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => A::MOMENT, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => A::MOMENT, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

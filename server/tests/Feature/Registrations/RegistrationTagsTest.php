@@ -119,10 +119,10 @@ final class RegistrationTagsTest extends AttendanceTestCase
             'cancelEventRegistration' => fn (): array => $ofRegistration($next(), 'POST', '/cancel', ['reason' => 'The person asked.'], false),
             // A mark of completion answers the roster's row, a shape of the registration other than the read a
             // client of the admin finds first; that it answers the row's new tag is held by CompletionTagTest.
-            'setRegistrationCompletion' => fn (): array => $ofRegistration($checkedIn()[0], 'PUT', '/completion', [], false),
+            'setRegistrationCompletion' => fn (): array => $ofRegistration($checkedIn()[0], 'PUT', '/completion', ['status' => 'completed'], false),
             'clearRegistrationCompletion' => function () use ($checkedIn, $ofRegistration, $as): array {
                 [$registration] = $checkedIn();
-                $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(200);
+                $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200);
 
                 return $ofRegistration($registration, 'DELETE', '/completion', null, false);
             },

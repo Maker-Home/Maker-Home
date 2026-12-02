@@ -11,12 +11,15 @@ use App\ApiClient\RegistrationNoShow;
 
 /**
  * How a person's own registration says they came (docs/design.md POR-8, EVT-9, EVT-10, EVT-21): "Checked
- * in 6:02 PM", "Completed" and "No-show", each only where the registration answers it; a no-show an admin
+ * in 6:02 PM", "Completed" or "Did not complete", and "No-show", each only where the registration answers it; a no-show an admin
  * excused reads "Excused" in its place. The admin's list of
  * an event's registrations says the same words of each ({@see self::ofRegistrant()}).
  */
 final class AttendanceWords
 {
+    /** What a registration marked Did not complete says (EVT-10); its note is never among the words. */
+    public const string NOT_COMPLETED = 'Did not complete';
+
     /**
      * The words, in that order; none where the registration answers none.
      *
@@ -32,6 +35,9 @@ final class AttendanceWords
         }
         if ($registration->completedAt !== null) {
             $words[] = 'Completed';
+        }
+        if ($registration->notCompletedAt !== null) {
+            $words[] = self::NOT_COMPLETED;
         }
         if ($registration->attendance === Attendance::NoShow) {
             $words[] = $registration->noShow === null ? 'No-show' : self::noShow($registration->noShow);
@@ -53,7 +59,7 @@ final class AttendanceWords
 
     /**
      * The same words of a registration as an event's list of registrations answers it: "Checked in
-     * 6:02 PM", "Completed" and "No-show", in that order. Where the person attended with no time of a
+     * 6:02 PM", "Completed" or "Did not complete", and "No-show", in that order. Where the person attended with no time of a
      * check-in answered, "Checked in" stands alone.
      *
      * @param  Registrant  $registrant  The registration, as the event's list answers it.
@@ -70,6 +76,9 @@ final class AttendanceWords
         }
         if ($registrant->completedAt !== null) {
             $words[] = 'Completed';
+        }
+        if ($registrant->notCompletedAt !== null) {
+            $words[] = self::NOT_COMPLETED;
         }
         if ($registrant->attendance === Attendance::NoShow) {
             $words[] = 'No-show';

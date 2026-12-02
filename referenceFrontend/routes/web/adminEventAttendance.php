@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\Events\AttendanceMarks;
 use App\Http\Controllers\Admin\Events\CorrectTimeEntry;
 use App\Http\Controllers\Admin\Events\ShowAttendance;
 use App\Http\Controllers\Admin\Events\ShowAttendanceCompletion;
+use App\Http\Controllers\Admin\Events\ShowAttendanceNotCompleted;
 use App\Http\Controllers\Admin\Events\ShowAttendancePerson;
 use App\Http\Controllers\Admin\Events\ShowCorrectTimeEntry;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
@@ -44,6 +45,8 @@ Route::prefix('admin/events/{eventId}/attendance')->middleware([RequireSignIn::A
     Route::get($person.'/completion', ShowAttendanceCompletion::class)->where($registration)->name('.completion.show');
     Route::put($person.'/completion', [AttendanceMarks::class, 'complete'])->where($registration)->name('.completion');
     Route::delete($person.'/completion', [AttendanceMarks::class, 'clearCompletion'])->where($registration)->name('.completion.clear');
+    Route::get($person.'/didNotComplete', ShowAttendanceNotCompleted::class)->where($registration)->name('.notCompleted.show');
+    Route::put($person.'/didNotComplete', [AttendanceMarks::class, 'notComplete'])->where($registration)->name('.notCompleted');
     Route::post('/meetings/{meetingId}/attendanceSubmission', [AttendanceMarks::class, 'submit'])->where($meeting)->name('.submit');
     Route::get('/meetings/{meetingId}/timeEntries/{personId}', ShowCorrectTimeEntry::class)->where($timeEntry)->name('.timeEntry');
     Route::put('/meetings/{meetingId}/timeEntries/{personId}', CorrectTimeEntry::class)->where($timeEntry)->name('.timeEntry.correct');
