@@ -2,7 +2,7 @@
 
 /*
  * The operations of the reports tag (docs/design.md REP-1 to REP-9, ADM-1): the catalogue of reports,
- * running one for any day or period, reading a run, the file of the voting roll and of the accounting
+ * the file of the voting roll and of the accounting
  * export, saved views and schedules. Loaded under
  * /api/v1 in the api group.
  */
@@ -18,15 +18,12 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Reports\ChangeSavedView;
 use App\Http\Controllers\Api\Reports\CreateReportSchedule;
 use App\Http\Controllers\Api\Reports\CreateSavedView;
-use App\Http\Controllers\Api\Reports\ExportPersonalReportRun;
 use App\Http\Controllers\Api\Reports\ListReports;
 use App\Http\Controllers\Api\Reports\ListReportSchedules;
 use App\Http\Controllers\Api\Reports\ListSavedViews;
 use App\Http\Controllers\Api\Reports\ReadReport;
-use App\Http\Controllers\Api\Reports\ReadReportRun;
 use App\Http\Controllers\Api\Reports\RemoveReportSchedule;
 use App\Http\Controllers\Api\Reports\RemoveSavedView;
-use App\Http\Controllers\Api\Reports\RunReport;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -58,22 +55,6 @@ Route::get('/reports', [ListReports::class, '__invoke'])->middleware($admin(Chec
 Route::get('/reports/{reportKey}', [ReadReport::class, '__invoke'])->middleware([
     ...$admin(CheckPermission::byPath()),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
-]);
-Route::post('/reports/{reportKey}/runs', [RunReport::class, '__invoke'])->middleware([
-    ...$admin(CheckPermission::byPath(resource: 'reportRun')), AlsoAsks::using('access.accessRecord.view', 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.event.view', 'money.instructorEarning.view', 'money.instructorEarning.mine.view', 'money.instructorPayment.view', 'money.instructorPayment.mine.view', 'members.recurringItem.view', 'members.item.edit', 'money.payment.view', 'members.itemUnit.view', 'money.outsideSale.view', 'money.reconciliation.view', 'money.recoveryCase.view', 'access.toolSession.view', 'access.tool.view', 'members.agreementSignature.view', 'members.agreementSignature.mine.view', 'events.eventRegistration.view', 'members.membership.view', 'system.queue.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view', 'access.area.view', 'access.hardware.view', 'system.auditEntry.view', 'system.role.view', 'system.role.mine.view', 'certifications.certification.view', 'events.courseInstructor.view', 'events.course.view', 'events.course.mine.view', 'system.integrationKey.view', 'money.invoice.view', 'money.paymentMethod.view', 'money.paymentMethod.mine.view', 'members.personList.view', 'members.personList.mine.view', 'members.person.view', 'messages.broadcast.view', 'messages.mailingList.view', 'messages.message.view', 'messages.message.mine.view', 'money.accountingExport.view', 'money.billingRun.view', 'money.taxTable.view', 'system.securityEvent.view', 'system.job.view', 'system.pluginFault.view', 'money.billerSwitch.view'),
-    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
-    // A light report's run is done when it is answered; a heavy one's is read later (REP-8).
-    AnswerStatus::using(202),
-    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
-]);
-Route::get('/reportRuns/{reportRunId}', [ReadReportRun::class, '__invoke'])->middleware([
-    ...$admin(CheckPermission::byPath()),
-    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
-]);
-Route::post('/reportRuns/{reportRunId}/exportPersonalData', [ExportPersonalReportRun::class, '__invoke'])->middleware([
-    ...$admin(CheckPermission::byPath(), Reauthentication::Recent),
-    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
-    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 
 Route::get('/savedViews', [ListSavedViews::class, '__invoke'])->middleware($ownViews(CheckPermission::byPath(onlyFor: [Relationship::Own], ownRecords: true)));

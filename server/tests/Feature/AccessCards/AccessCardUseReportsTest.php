@@ -11,7 +11,7 @@ use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\Reports\RunReportRequest;
+use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\People\Person;

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\RateLimits;
 
 use App\Enums\Catalogue\Permission;
+use App\Http\Requests\BlockedAddresses\BlockAddressRequest;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Requests\RateLimits\BlockAddressRequest;
 use App\Models\RateLimits\BlockedAddress;
 use App\Services\Audit\MigrationWindow;
 use App\Services\RateLimits\BlockedAddresses;

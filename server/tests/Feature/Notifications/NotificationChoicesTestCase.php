@@ -13,7 +13,7 @@ use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
 use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
-use App\Http\Requests\Messages\GiveTextConsentRequest;
+use App\Http\Requests\TextConsents\GiveTextConsentRequest;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;

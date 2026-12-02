@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\InstructorPay\SetCoursePayArrangementRequest;
-use App\Http\Requests\InstructorPay\SetEventPayArrangementRequest;
+use App\Http\Requests\PayArrangements\SetCoursePayArrangementRequest;
+use App\Http\Requests\PayArrangements\SetEventPayArrangementRequest;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;

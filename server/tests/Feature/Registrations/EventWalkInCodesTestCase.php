@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Events\EventAudience;
+use App\Http\Requests\EventPurchases\StartEventPurchaseRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Purchases\ReadPurchaseRequest;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
-use App\Http\Requests\Registrations\StartEventPurchaseRequest;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;

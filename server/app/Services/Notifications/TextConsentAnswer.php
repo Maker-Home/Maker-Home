@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Messages\ReadPersonTextConsent;
+use App\Http\Controllers\Api\TextConsents\ReadPersonTextConsent;
 use App\Http\Resources\Messages\NotificationTextConsent;
 use App\Models\People\Person;
 use App\Support\Api\Caller;

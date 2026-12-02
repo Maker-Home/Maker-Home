@@ -388,20 +388,6 @@ final class ApiPool
     }
 
     /**
-     * Read an invitation to take a place on a plan.
-     *
-     * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, built in for scopeSubject.
-     *
-     * @param  string  $membershipInvitationId  The membership invitation's id.
-     * @return PendingCall<MembershipInvitation>
-     */
-    public function readMembershipInvitation(string $membershipInvitationId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readMembershipInvitation', strtr('/api/v1/membershipInvitations/{membershipInvitationId}', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], [],
-            static fn (Response $response): MembershipInvitation => MembershipInvitation::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * List and search memberships.
      *
      * `GET /api/v1/memberships`, permission members.membership.view.
@@ -599,6 +585,20 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readPlanNeighbors', strtr('/api/v1/plans/{planId}/neighbors', ['{planId}' => rawurlencode((string) $planId)]), [], [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read an invitation to take a place on a plan.
+     *
+     * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, built in for scopeSubject.
+     *
+     * @param  string  $membershipInvitationId  The membership invitation's id.
+     * @return PendingCall<MembershipInvitation>
+     */
+    public function readMembershipInvitation(string $membershipInvitationId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readMembershipInvitation', strtr('/api/v1/membershipInvitations/{membershipInvitationId}', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], [],
+            static fn (Response $response): MembershipInvitation => MembershipInvitation::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -1636,6 +1636,33 @@ final class ApiPool
     }
 
     /**
+     * Read where a discount code stands in the list of discount codes.
+     *
+     * `GET /api/v1/discountCodes/{discountCodeId}/neighbors`, permission money.discountCode.view.
+     *
+     * @param  string  $discountCodeId  The discount code's id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readDiscountCodeNeighbors(string $discountCodeId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readDiscountCodeNeighbors', strtr('/api/v1/discountCodes/{discountCodeId}/neighbors', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read the tax table.
+     *
+     * `GET /api/v1/taxTable`, permission money.taxTable.view.
+     *
+     * @return PendingCall<TaxTable>
+     */
+    public function readTaxTable(): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readTaxTable', '/api/v1/taxTable', [], [],
+            static fn (Response $response): TaxTable => TaxTable::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List a discount code's claims.
      *
      * `GET /api/v1/discountCodes/{discountCodeId}/claims`, permission money.discountCodeClaim.view.
@@ -1665,33 +1692,6 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listDiscountCodeClaims', strtr('/api/v1/discountCodes/{discountCodeId}/claims', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), $query, [],
             static fn (Response $response): DiscountCodeClaimList => DiscountCodeClaimList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read where a discount code stands in the list of discount codes.
-     *
-     * `GET /api/v1/discountCodes/{discountCodeId}/neighbors`, permission money.discountCode.view.
-     *
-     * @param  string  $discountCodeId  The discount code's id.
-     * @return PendingCall<ListNeighbors>
-     */
-    public function readDiscountCodeNeighbors(string $discountCodeId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readDiscountCodeNeighbors', strtr('/api/v1/discountCodes/{discountCodeId}/neighbors', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], [],
-            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read the tax table.
-     *
-     * `GET /api/v1/taxTable`, permission money.taxTable.view.
-     *
-     * @return PendingCall<TaxTable>
-     */
-    public function readTaxTable(): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readTaxTable', '/api/v1/taxTable', [], [],
-            static fn (Response $response): TaxTable => TaxTable::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3343,34 +3343,6 @@ final class ApiPool
     }
 
     /**
-     * List the messages about a registration, the newest first.
-     *
-     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/messages`, permission events.eventRegistrationMessage.view.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<RegistrationMessageList>
-     */
-    public function listEventRegistrationMessages(string $eventRegistrationId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventRegistrationMessages', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/messages', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), $query, [],
-            static fn (Response $response): RegistrationMessageList => RegistrationMessageList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * Read the photo of a person registered for an event, as the roster shows it.
      *
      * `GET /api/v1/eventRegistrations/{eventRegistrationId}/photo`, permission events.eventRoster.view.
@@ -3382,20 +3354,6 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readEventRegistrationPhoto', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/photo', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], [],
             static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
-    }
-
-    /**
-     * Read a place on an event's waitlist.
-     *
-     * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.eventWaitlistEntry.view.
-     *
-     * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
-     * @return PendingCall<WaitlistEntry>
-     */
-    public function readEventWaitlistEntry(string $eventWaitlistEntryId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readEventWaitlistEntry', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], [],
-            static fn (Response $response): WaitlistEntry => WaitlistEntry::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3499,38 +3457,6 @@ final class ApiPool
     }
 
     /**
-     * List the purchases of seats at an event, for admins.
-     *
-     * `GET /api/v1/events/{eventId}/purchases`, permission events.eventPurchase.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<PurchaseList>
-     */
-    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventPurchases', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): PurchaseList => PurchaseList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * Find a person registered for a class by their name as it is typed at check-in.
      *
      * `GET /api/v1/events/{eventId}/registrationSearch`, permission events.eventRegistrationSearch.view.
@@ -3605,38 +3531,6 @@ final class ApiPool
     }
 
     /**
-     * List the places on an event's waitlist, for admins.
-     *
-     * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.eventWaitlistEntry.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  WaitlistEntryState|null  $state  Only places in this state.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<WaitlistEntryList>
-     */
-    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventWaitlistEntries', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): WaitlistEntryList => WaitlistEntryList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * List an event's walk-in codes, newest first, each with where it stands, who made it and the registrations made with it once used.
      *
      * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.eventRoster.view.
@@ -3701,6 +3595,104 @@ final class ApiPool
     }
 
     /**
+     * Read a signature request.
+     *
+     * `GET /api/v1/signatureRequests/{signatureRequestId}`, public.
+     *
+     * @param  string  $signatureRequestId  The signature request's id.
+     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the class's roster.
+     * @return PendingCall<SignatureRequest>
+     */
+    public function readSignatureRequest(string $signatureRequestId, ?string $secret = null): PendingCall
+    {
+        $query = [];
+        if ($secret !== null) {
+            $query['secret'] = $secret;
+        }
+
+        return $this->waiting[] = new PendingCall('readSignatureRequest', strtr('/api/v1/signatureRequests/{signatureRequestId}', ['{signatureRequestId}' => rawurlencode((string) $signatureRequestId)]), $query, [],
+            static fn (Response $response): SignatureRequest => SignatureRequest::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the purchases of seats at an event, for admins.
+     *
+     * `GET /api/v1/events/{eventId}/purchases`, permission events.eventPurchase.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PurchaseList>
+     */
+    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listEventPurchases', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
+            static fn (Response $response): PurchaseList => PurchaseList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a place on an event's waitlist.
+     *
+     * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.eventWaitlistEntry.view.
+     *
+     * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
+     * @return PendingCall<WaitlistEntry>
+     */
+    public function readEventWaitlistEntry(string $eventWaitlistEntryId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readEventWaitlistEntry', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], [],
+            static fn (Response $response): WaitlistEntry => WaitlistEntry::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the places on an event's waitlist, for admins.
+     *
+     * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.eventWaitlistEntry.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  WaitlistEntryState|null  $state  Only places in this state.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<WaitlistEntryList>
+     */
+    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listEventWaitlistEntries', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
+            static fn (Response $response): WaitlistEntryList => WaitlistEntryList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List a person's places on waitlists, newest first, in one state or all.
      *
      * `GET /api/v1/people/{personId}/eventWaitlistEntries`, permission events.eventWaitlistEntry.view.
@@ -3733,23 +3725,31 @@ final class ApiPool
     }
 
     /**
-     * Read a signature request.
+     * List the messages about a registration, the newest first.
      *
-     * `GET /api/v1/signatureRequests/{signatureRequestId}`, public.
+     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/messages`, permission events.eventRegistrationMessage.view.
      *
-     * @param  string  $signatureRequestId  The signature request's id.
-     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the class's roster.
-     * @return PendingCall<SignatureRequest>
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<RegistrationMessageList>
      */
-    public function readSignatureRequest(string $signatureRequestId, ?string $secret = null): PendingCall
+    public function listEventRegistrationMessages(string $eventRegistrationId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($secret !== null) {
-            $query['secret'] = $secret;
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('readSignatureRequest', strtr('/api/v1/signatureRequests/{signatureRequestId}', ['{signatureRequestId}' => rawurlencode((string) $signatureRequestId)]), $query, [],
-            static fn (Response $response): SignatureRequest => SignatureRequest::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listEventRegistrationMessages', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/messages', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), $query, [],
+            static fn (Response $response): RegistrationMessageList => RegistrationMessageList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -5799,20 +5799,6 @@ final class ApiPool
     }
 
     /**
-     * Read a run of a report.
-     *
-     * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.reportRun.view.
-     *
-     * @param  string  $reportRunId  The report run's id.
-     * @return PendingCall<ReportRun>
-     */
-    public function readReportRun(string $reportRunId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readReportRun', strtr('/api/v1/reportRuns/{reportRunId}', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], [],
-            static fn (Response $response): ReportRun => ReportRun::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * List the reports sent on a schedule, the oldest first.
      *
      * `GET /api/v1/reportSchedules`, permission reports.reportSchedule.view.
@@ -5899,6 +5885,20 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listSavedViews', '/api/v1/savedViews', $query, [],
             static fn (Response $response): SavedViewList => SavedViewList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a run of a report.
+     *
+     * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.reportRun.view.
+     *
+     * @param  string  $reportRunId  The report run's id.
+     * @return PendingCall<ReportRun>
+     */
+    public function readReportRun(string $reportRunId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readReportRun', strtr('/api/v1/reportRuns/{reportRunId}', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], [],
+            static fn (Response $response): ReportRun => ReportRun::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -6873,33 +6873,6 @@ final class ApiPool
     }
 
     /**
-     * List the blocked addresses.
-     *
-     * `GET /api/v1/blockedAddresses`, permission system.blockedAddress.view.
-     *
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<BlockedAddressList>
-     */
-    public function listBlockedAddresses(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listBlockedAddresses', '/api/v1/blockedAddresses', $query, [],
-            static fn (Response $response): BlockedAddressList => BlockedAddressList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * See what is being limited.
      *
      * `GET /api/v1/rateLimitHits`, permission system.securityEvent.view.
@@ -6942,6 +6915,33 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readSecurityEvent', strtr('/api/v1/securityEvents/{securityEventId}', ['{securityEventId}' => rawurlencode((string) $securityEventId)]), [], [],
             static fn (Response $response): SecurityEvent => SecurityEvent::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the blocked addresses.
+     *
+     * `GET /api/v1/blockedAddresses`, permission system.blockedAddress.view.
+     *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<BlockedAddressList>
+     */
+    public function listBlockedAddresses(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listBlockedAddresses', '/api/v1/blockedAddresses', $query, [],
+            static fn (Response $response): BlockedAddressList => BlockedAddressList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

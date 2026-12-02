@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
-use App\Http\Requests\Reports\RunReportRequest;
+use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\MailingLists\MailingList;
 use App\Models\Notifications\Message;

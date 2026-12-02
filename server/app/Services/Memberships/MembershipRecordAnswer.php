@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Memberships\ChangeMembershipPlan;
+use App\Http\Controllers\Api\MembershipPlanChanges\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Models\Memberships\Membership;

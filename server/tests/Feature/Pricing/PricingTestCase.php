@@ -6,11 +6,11 @@ namespace Tests\Feature\Pricing;
 
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\RateLimits\FailureLimit;
+use App\Http\Requests\DiscountCodeClaims\ListDiscountCodeClaimsRequest;
 use App\Http\Requests\Pricing\AddTaxRateRequest;
 use App\Http\Requests\Pricing\ChangeDiscountCodeRequest;
 use App\Http\Requests\Pricing\ChangeTaxClassRequest;
 use App\Http\Requests\Pricing\CreateDiscountCodeRequest;
-use App\Http\Requests\Pricing\ListDiscountCodeClaimsRequest;
 use App\Http\Requests\Pricing\QuotePriceRequest;
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
 use App\Http\Requests\Pricing\SetLineTypeTaxClassRequest;

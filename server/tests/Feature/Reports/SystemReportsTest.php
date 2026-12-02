@@ -6,7 +6,7 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginFaultType;
-use App\Http\Requests\Reports\RunReportRequest;
+use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Services\Integrations\PluginFaults;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\Memberships\MembershipDays;

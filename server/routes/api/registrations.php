@@ -2,15 +2,15 @@
 
 /*
  * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1,
- * R524): registering for an event and canceling, sending a new class pass, buying seats as a purchase, the
+ * R524): registering for an event and canceling, sending a new class pass, the
  * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
  * registration's address, who is registered for an event, and taking a class's attendance: checking
  * people in, marking no-shows and who completed, and submitting it (EVT-9, EVT-10); and the event walk-in
  * codes an instructor makes to let a person in at the door (EVT-40); and a person acknowledging the warning
  * for a missed class (EVT-21); an event's access records (EVT-37), a class's check-in tablets (HW-11), and
  * the requests for a signature that a tablet makes from a credential scanned at it (HW-12), which are a
- * class's check-in; changing a registration's pricing level (EVT-44); and the messages about a registration
- * between its person's side and its class's instructors (EVT-46). Loaded under /api/v1 in the api group.
+ * class's check-in; and changing a registration's pricing level (EVT-44).
+ * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -21,9 +21,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\Registrations\AcceptWaitlistOffer;
 use App\Http\Controllers\Api\Registrations\AcknowledgeNoShow;
-use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
 use App\Http\Controllers\Api\Registrations\ChangeEventCheckIn;
 use App\Http\Controllers\Api\Registrations\ChangeEventRegistrationPricingLevel;
@@ -34,24 +32,17 @@ use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
 use App\Http\Controllers\Api\Registrations\CreateEventWalkInCode;
 use App\Http\Controllers\Api\Registrations\CreateHardwareSignatureRequest;
 use App\Http\Controllers\Api\Registrations\CreateSignatureRequest;
-use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
-use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
 use App\Http\Controllers\Api\Registrations\ListEventAccessRecords;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
 use App\Http\Controllers\Api\Registrations\ListEventCheckInTablets;
-use App\Http\Controllers\Api\Registrations\ListEventPurchases;
-use App\Http\Controllers\Api\Registrations\ListEventRegistrationMessages;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListEventSignatureRequests;
-use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListEventWalkInCodes;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
-use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\PointCheckInTablet;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
-use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\ReadEventWalkInCode;
 use App\Http\Controllers\Api\Registrations\ReadSignatureRequest;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
@@ -60,10 +51,8 @@ use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
 use App\Http\Controllers\Api\Registrations\SearchEventRegistrations;
-use App\Http\Controllers\Api\Registrations\SendRegistrationMessage;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
-use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
@@ -115,29 +104,6 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancel', [CancelEventRegi
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
     RequireIfMatch::of('eventRegistrationId'),
-]);
-// The messages about a registration (EVT-46), one thread between its person's side and the instructors named
-// on its class. The person, a guardian, whoever registered and paid for them, the link that manages it, and an
-// instructor named on the class until its time for messages passes, read and write it; an admin who manages
-// events writes to both sides. A repeat with the same key writes one message.
-Route::post('/eventRegistrations/{eventRegistrationId}/messages', [SendRegistrationMessage::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventRegistrationMessage', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject, Relationship::Instructor]), AlsoAsks::using('events.eventRegistrationMessage.mine.create'),
-    // Counted at the door by the messages a person wrote, the portal's and their replies alike.
-    RateLimit::using(RateLimitClass::RegistrationMessage),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
-    DeclareRefusals::using(RefusalCode::RegistrationNotValid, RefusalCode::MessagingClosed, RefusalCode::OverLimit),
-    KeepIdempotency::class,
-    // A repeat sent without a key would write the message, and tell its recipients, twice.
-    RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-Route::get('/eventRegistrations/{eventRegistrationId}/messages', [ListEventRegistrationMessages::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventRegistrationMessage', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject, Relationship::Instructor]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
 ]);
 // A change of the pricing level (EVT-44): by the person, their guardian or whoever registered and paid for them,
 // until the time the event sets; by an admin who manages events, and an instructor of the class, until attendance
@@ -215,84 +181,6 @@ Route::post('/eventRegistrations/{eventRegistrationId}/confirmAddress', [Confirm
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmRegistrationAddressLink),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
-]);
-// Public: a caller nobody signed in buys seats, and a member pays with a card not saved (R524). The email
-// typed is counted by the operation under the count every message to a typed address shares (SEC-14),
-// since a signed-in caller types none.
-Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.event.view', 'events.eventRegistration.mine.create'),
-    RateLimit::using(RateLimitClass::PublicWriting),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::NotInGoodStanding, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PricingLevelSoldOut, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-// The holds of seats at an event, which an admin sees and lets go (SEC-13). A purchase names nobody.
-Route::get('/events/{eventId}/purchases', [ListEventPurchases::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventPurchase'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-// A purchase of another event's is not found, as an id that names nothing.
-Route::delete('/events/{eventId}/purchases/{purchaseId}', [CancelEventPurchase::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventPurchase'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::PaymentUnderWay),
-    RequireIfMatch::none(NoIfMatch::SetMember),
-]);
-// Public: a person signed in, or a caller nobody signed in who sends an address, joins a full event's
-// waitlist. The email typed is counted by the operation, as for buying seats (SEC-14).
-Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.event.view'),
-    RateLimit::using(RateLimitClass::PublicWriting),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-// A place's link reaches that one place: read, left, and its offered seat taken (SEC-32).
-Route::get('/eventWaitlistEntries/{eventWaitlistEntryId}', [ReadEventWaitlistEntry::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
-]);
-Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlist::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
-    DeclareRefusals::using(RefusalCode::Unavailable),
-    RequireIfMatch::of('eventWaitlistEntryId'),
-]);
-Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWaitlistOffer::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'waitlistPurchase', alsoFor: [Relationship::Own, Relationship::ScopeSubject]), AlsoAsks::using('events.eventRegistration.mine.create'),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
-    DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::NotInGoodStanding, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PricingLevelSoldOut, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-Route::get('/events/{eventId}/waitlistEntries', [ListEventWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventWaitlistEntry'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject], addressesPerson: []),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
 ]);
 // Checking a person in, by an instructor of the class, an admin who checks people in to any class, or a
 // check-in tablet pointed at the class (EVT-9, HW-11). A tap on a name or a scan of a code, counted in a

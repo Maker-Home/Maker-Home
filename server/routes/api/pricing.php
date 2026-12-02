@@ -16,13 +16,11 @@ use App\Http\Controllers\Api\Pricing\AddTaxRate;
 use App\Http\Controllers\Api\Pricing\ChangeDiscountCode;
 use App\Http\Controllers\Api\Pricing\ChangeTaxClass;
 use App\Http\Controllers\Api\Pricing\CreateDiscountCode;
-use App\Http\Controllers\Api\Pricing\ListDiscountCodeClaims;
 use App\Http\Controllers\Api\Pricing\ListDiscountCodes;
 use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCodeNeighbors;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
-use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
 use App\Http\Controllers\Api\Pricing\SetCourseTaxClass;
 use App\Http\Controllers\Api\Pricing\SetEventTaxClass;
 use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
@@ -122,12 +120,6 @@ Route::get('/discountCodes/{discountCodeId}/neighbors', [ReadDiscountCodeNeighbo
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/discountCodes/{discountCodeId}/claims', [ListDiscountCodeClaims::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'discountCodeClaim'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
 Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
@@ -135,13 +127,6 @@ Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__i
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('discountCodeId'),
-]);
-Route::delete('/discountCodeClaims/{discountCodeClaimId}', [ReleaseDiscountCodeClaim::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/quotePrice', [QuotePrice::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('events.eventRegistration.mine.create'),

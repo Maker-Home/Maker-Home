@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
+use App\Http\Controllers\Api\EventWaitlistEntries\ReadEventWaitlistEntry;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventWaitlistEntry;

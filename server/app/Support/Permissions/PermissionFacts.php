@@ -734,7 +734,7 @@ final readonly class PermissionFacts
         ['tag' => 'areas', 'label' => 'Out of service', 'permissions' => ['access.area.takeOutOfService', 'access.area.returnToService'], 'sentence' => ''],
         ['tag' => 'documents', 'label' => 'Signing', 'permissions' => ['messages.documentSigning.edit', 'messages.documentSigning.delete'], 'sentence' => ''],
         ['tag' => 'broadcasts', 'label' => 'Send', 'permissions' => ['messages.broadcast.send', 'messages.broadcast.cancelSend'], 'sentence' => ''],
-        ['tag' => 'reports', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key or a scheduled report that carries personal data.'],
+        ['tag' => 'reportRuns', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key or a scheduled report that carries personal data.'],
         ['tag' => 'integrationKeys', 'label' => 'Replace', 'permissions' => ['system.integrationKey.replace'], 'sentence' => ''],
         ['tag' => 'plugins', 'label' => 'Change settings', 'permissions' => ['system.pluginSetting.edit'], 'sentence' => ''],
         ['tag' => 'plugins', 'label' => 'Enable', 'permissions' => ['system.plugin.enable', 'system.plugin.disable'], 'sentence' => ''],
@@ -751,13 +751,7 @@ final readonly class PermissionFacts
      *
      * @var array<string, string>
      */
-    public const array COLUMNS = [
-        'events.eventArea.view' => 'create',
-        'messages.chatChannel.view' => 'create',
-        'messages.chatTransport.view' => 'create',
-        'members.importRefresh.view' => 'create',
-        'members.signatureRequest.view' => 'create',
-    ];
+    public const array COLUMNS = [];
 
     /**
      * The sentence of a cell, by `<row name>.<column>`.

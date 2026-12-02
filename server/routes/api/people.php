@@ -3,7 +3,7 @@
 /*
  * The operations of the people tag (docs/design.md MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15,
  * SEC-10, API-5): the roll, one person's record, corrections under a role, likely duplicates and merges,
- * suspension, guardians and the household; a person brought up to date from the old member system and how
+ * suspension and the household; a person brought up to date from the old member system and how
  * that went (MIG-6), what a person still needs before a certification is granted to them (CERT-15), and the
  * link that confirms the address a person's messages go to (MEM-21), each of which reads a person. Loaded
  * under /api/v1 in the api group.
@@ -17,7 +17,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\People\AddGuardian;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\CreatePerson;
@@ -32,7 +31,6 @@ use App\Http\Controllers\Api\People\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\RefreshPersonFromImport;
 use App\Http\Controllers\Api\People\ReinstatePerson;
-use App\Http\Controllers\Api\People\RemoveGuardian;
 use App\Http\Controllers\Api\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
@@ -49,13 +47,6 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $admin = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
-    $permission,
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using($reauthentication),
-    CheckScope::using(TokenScope::Everything),
-];
-// An operation about the person its path names that answers no record of them (R129).
-$naming = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
     $permission,
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using($reauthentication),
@@ -154,13 +145,6 @@ Route::post('/people/{personId}/reinstate', [ReinstatePerson::class, '__invoke']
     DeclareRefusals::using(RefusalCode::Unavailable),
     RequireIfMatch::of('personId'),
 ]);
-Route::post('/people/{personId}/guardians', [AddGuardian::class, '__invoke'])->middleware([
-    ...$naming(CheckPermission::byPath(addressesPerson: [])),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
-    KeepIdempotency::class,
-    RequireIfMatch::none(NoIfMatch::SetMember),
-]);
-Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(CheckPermission::byPath(addressesPerson: [])), RequireIfMatch::none(NoIfMatch::SetMember)]);
 Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'importRefresh', addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),

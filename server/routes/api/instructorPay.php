@@ -1,9 +1,8 @@
 <?php
 
 /*
- * The operations of the instructor pay tag (docs/design.md INS-3): how the instructors of a course's
- * classes, and of one class, are paid, and each instructor's share of a class. Setting one is a permission
- * of its own, which the events role and the treasurer start with. The
+ * The operations of the instructor pay tag (docs/design.md INS-2 to INS-7). How the instructors of a
+ * course's classes, and of one class, are paid is set in the pay arrangements tag; the
  * arrangements are read on a course and on a class, by a caller who sees money or may set them. What each
  * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
  * money lists every line and a person their own, and the treasurer approves a line or sets the figure an
@@ -17,7 +16,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -25,7 +23,6 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
-use App\Http\Controllers\Api\InstructorPay\ClearEventPayArrangement;
 use App\Http\Controllers\Api\InstructorPay\CorrectInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\CorrectTimeEntry;
 use App\Http\Controllers\Api\InstructorPay\ListInstructorEarnings;
@@ -37,8 +34,6 @@ use App\Http\Controllers\Api\InstructorPay\ListPersonTaughtEvents;
 use App\Http\Controllers\Api\InstructorPay\ReadInstructorPayment;
 use App\Http\Controllers\Api\InstructorPay\ReadPersonInstructorPay;
 use App\Http\Controllers\Api\InstructorPay\RecordInstructorPayment;
-use App\Http\Controllers\Api\InstructorPay\SetCoursePayArrangement;
-use App\Http\Controllers\Api\InstructorPay\SetEventPayArrangement;
 use App\Http\Controllers\Api\InstructorPay\VoidInstructorPayment;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -51,32 +46,6 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-Route::put('/courses/{courseId}/payArrangement', [SetCoursePayArrangement::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused),
-    RequireIfMatch::of('courseId'),
-]);
-// A class's arrangement changes no more once it is canceled, nor once its attendance is submitted, but for
-// one set of a class submitted with none set.
-Route::put('/events/{eventId}/payArrangement', [SetEventPayArrangement::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted),
-    RequireIfMatch::of('eventId'),
-]);
-Route::delete('/events/{eventId}/payArrangement', [ClearEventPayArrangement::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted),
-    RequireIfMatch::of('eventId'),
-]);
 // Every line, for a role that sees money; a person reads their own through the list of their own.
 Route::get('/instructorEarnings', [ListInstructorEarnings::class, '__invoke'])->middleware([
     CheckPermission::byPath(),

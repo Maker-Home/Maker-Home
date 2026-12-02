@@ -2,8 +2,8 @@
 
 /*
  * The operations of the billing tag (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27, D197): one payer's
- * account, the renewals expected and what each billing run did, an account billed now for what is due
- * today, a membership that renews by invoice, and a renewal resumed that a term given back held. Loaded
+ * account, the renewals expected and what each billing run did, and an account billed now for what is due
+ * today. Loaded
  * under /api/v1 in the api group.
  *
  * chargeAccountNow charges a saved method by a hand that is not its payer's, so beside its own permission
@@ -13,7 +13,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -21,12 +20,9 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Billing\ChargeAccountNow;
-use App\Http\Controllers\Api\Billing\ClearRenewalByInvoice;
 use App\Http\Controllers\Api\Billing\ListBillingRuns;
 use App\Http\Controllers\Api\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Api\Billing\ReadAccount;
-use App\Http\Controllers\Api\Billing\ResumeRenewal;
-use App\Http\Controllers\Api\Billing\SetRenewalByInvoice;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -69,26 +65,4 @@ Route::post('/people/{personId}/account/chargeDue', [ChargeAccountNow::class, '_
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
-]);
-Route::put('/memberships/{membershipId}/renewalByInvoice', [SetRenewalByInvoice::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipRenewal'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('membershipId'),
-]);
-Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInvoice::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipRenewal'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('membershipId'),
-]);
-Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipRenewal'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::Unavailable),
-    RequireIfMatch::of('membershipId'),
 ]);

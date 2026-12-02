@@ -7,7 +7,7 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
-use App\Http\Requests\Reports\RunReportRequest;
+use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Reports\ReportQuery;

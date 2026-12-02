@@ -1631,53 +1631,53 @@ Admins are not all permitted the same things, and what a member may do depends o
 
   **Board member** (147 permissions)
 
-  - Members: People VCED + Correct date of birth, Correct legal name, Set private photo, Merge, Suspend, Identify · Profile fields CED · ID checks VC · Memberships VCD + Assign, Cancel, End · Plans V · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V
-  - Money: Invoices V · Payments V · Pricing V · Charges V · Billing V · Payment recovery V · Refunds V · Disputes and reports V · Legacy subscriptions V · Billing switch V · Instructor pay V
-  - Events: Courses V · Events V · Event listings V · Registrations V · Class requests V · Teaching offers V · Instructor applications V · No-shows V + Decide · Closures V · Time entries V
+  - Members: People VCE + Correct date of birth, Correct legal name, Set private photo, Merge, Suspend, Identify · Profile fields CED · Guardians CD · ID checks VC · Memberships V + Assign, Cancel, End · Plans V · People on a plan CD · Plan changes CD · Invitations D · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V
+  - Money: Invoices V · Payments V · Pricing V · Discount code claims V · Charges V · Billing V · Payment recovery V · Refunds V · Disputes and reports V · Legacy subscriptions V · Billing switch V · Instructor pay V
+  - Events: Courses V · Events V½[event.view] · Event listings V · Registrations V · Event purchases V · Waitlist entries V · Registration messages V · Class requests V · Teaching offers V · Instructor applications V · No-shows V + Decide · Closures V · Time entries V
   - Certifications: Certifications V · Certification holdings V
   - Access: Access records V · Access cards V · Badges V · Hardware V · Tools V · Areas V
-  - Messages and documents: Notifications VCED · Mailing lists VCE · Documents VCED + Signing · Broadcasts VCED + Send · Announcements CED · Directory syncs VCED
-  - Reports: Reports VC + Export personal data · Report schedules VCD · Metrics V
+  - Messages and documents: Notifications VE · Chat accounts CD · Text consents VD · Mailing lists VCE · Documents VCED + Signing · Broadcasts VCED + Send · Announcements CED · Directory syncs VCED
+  - Reports: Reports V · Report schedules VCD · Report runs VC + Export personal data · Metrics V
 
   **Membership** (141 permissions)
 
-  - Members: People VCED + Correct date of birth, Correct legal name, Set private photo, Merge, Identify · Profile fields CED · ID checks VC · Memberships VCD + Assign, Cancel, End · Plans V · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V · Sign-in  + Change sign-in address
-  - Money: Invoices V · Payments VC · Pricing V · Charges V + Charge saved method, Settle by hand · Checkouts C · Billing V · Payment recovery VED + Hold, Close · Refunds V · Disputes and reports VE · Legacy subscriptions V + Assign held payment · Billing switch V · Instructor pay V
-  - Events: Courses V · Events V · Event listings V · Registrations V · Class requests V · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
+  - Members: People VCE + Correct date of birth, Correct legal name, Set private photo, Merge, Identify · Profile fields CED · Guardians CD · ID checks VC · Memberships V + Assign, Cancel, End · Plans V · People on a plan CD · Plan changes CD · Invitations D · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V · Sign-in  + Change sign-in address
+  - Money: Invoices V · Payments VC · Pricing V · Discount code claims V · Charges V + Charge saved method, Settle by hand · Checkouts C · Billing V · Payment recovery VE + Hold, Close · Grace extensions ED · Refunds V · Disputes and reports VE · Legacy subscriptions V + Assign held payment · Billing switch V · Instructor pay V
+  - Events: Courses V · Events V½[event.view] · Event listings V · Registrations V · Event purchases V · Waitlist entries V · Registration messages V · Class requests V · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
   - Certifications: Certifications V · Certification holdings VC
   - Access: Access records V · Access cards VCD · Badges VD · Hardware V · Tools V · Areas V
-  - Messages and documents: Notifications VCD · Mailing lists V · Documents V + Signing · Broadcasts VCED + Send · Announcements CED · Directory syncs V
-  - Reports: Reports VC · Metrics V
+  - Messages and documents: Notifications V · Chat accounts CD · Text consents VD · Mailing lists V · Documents V + Signing · Broadcasts VCED + Send · Announcements CED · Directory syncs V½[directorySync.view]
+  - Reports: Reports V · Report runs VC · Metrics V
 
   **Treasurer** (102 permissions)
 
-  - Members: People V + Identify · ID checks V · Memberships V · Plans VCE · Agreements V · Items CE · Item units V · Recurring items V · Item waitlists V · Referrals V · Activity V
-  - Money: Invoices VC · Invoice adjustments C · Payments VCE + Release credit · Credit payouts VC + Confirm payout · Pricing VCED · Charges V + Charge saved method, Settle by hand · Checkouts C · Billing VED + Charge now · Payment recovery VED + Hold, Close · Refunds VC + Confirm refund, Settle refund · Disputes and reports VE + Accounting export · Legacy subscriptions VCE + Assign held payment, End · Billing switch V + Record handed over methods, Switch biller · Instructor pay VCED + Approve earnings, Correct time, Void payment
-  - Events: Courses V · Events V · Event listings V · Registrations V · Class requests V · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
-  - Reports: Reports VC · Metrics V
+  - Members: People V½[person.view, personList.view, personPhoto.view] + Identify · ID checks V · Memberships V · Plans VCE · Agreements V½[agreementSignature.view] · Items CE · Item units V · Recurring items V · Item waitlists V · Referrals V · Activity V
+  - Money: Invoices VC · Invoice adjustments C · Payments VCE + Release credit · Credit payouts VC + Confirm payout · Pricing VCE · Discount code claims VD · Charges V + Charge saved method, Settle by hand · Checkouts C · Billing V + Charge now · Renewals ED · Payment recovery VE + Hold, Close · Grace extensions ED · Refunds VC + Confirm refund, Settle refund · Disputes and reports VE + Accounting export · Legacy subscriptions VCE + Assign held payment, End · Billing switch V + Record handed over methods, Switch biller · Instructor pay VC + Approve earnings, Correct time, Void payment · Pay arrangements ED
+  - Events: Courses V · Events V½[event.view] · Event listings V · Registrations V · Event purchases V · Waitlist entries V · Registration messages V · Class requests V · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
+  - Reports: Reports V · Report runs VC · Metrics V
 
   **Events** (144 permissions)
 
-  - Members: People V + Identify · ID checks V · Memberships V · Plans V · Agreements V · Item units V · Recurring items V · Item waitlists V · Referrals V · Activity V
-  - Money: Invoices V · Payments VC · Pricing V · Charges V + Charge saved method, Settle by hand · Checkouts C · Billing V · Payment recovery VED + Hold, Close · Refunds V · Disputes and reports VE · Legacy subscriptions V + Assign held payment · Billing switch V · Instructor pay VED
-  - Events: Event categories CED · Courses VCED · Events VCE + Publish, Cancel, Message, Repeat · Event listings VE · Registrations VCD + Cancel, Change option, Reissue pass · Check-in VCED + Submit attendance · Class requests VED · Teaching offers V + Decide · Instructor applications V + Decide · Event change requests V + Decide · No-shows V · Closures VC + Lift · Time entries V
+  - Members: People V½[person.view, personList.view, personPhoto.view] + Identify · ID checks V · Memberships V · Plans V · Agreements V½[agreementSignature.view] · Item units V · Recurring items V · Item waitlists V · Referrals V · Activity V
+  - Money: Invoices V · Payments VC · Pricing V · Discount code claims V · Charges V + Charge saved method, Settle by hand · Checkouts C · Billing V · Payment recovery VE + Hold, Close · Grace extensions ED · Refunds V · Disputes and reports VE · Legacy subscriptions V + Assign held payment · Billing switch V · Instructor pay V · Pay arrangements ED
+  - Events: Event categories CED · Courses VCED · Events VCE + Publish, Cancel, Message, Repeat · Event listings VE · Registrations VC + Cancel, Change option, Reissue pass · Check-in VCED + Submit attendance · Event purchases VD · Waitlist entries VD · Registration messages VC · Waitlist purchases C · Class requests VED · Teaching offers V + Decide · Instructor applications V + Decide · Event change requests V + Decide · No-shows V · Closures VC + Lift · Time entries V
   - Certifications: Certifications V · Certification holdings V
-  - Messages and documents: Notifications VCD · Mailing lists V · Documents V · Broadcasts VCED + Send · Announcements CED · Directory syncs V
-  - Reports: Reports VC · Metrics V
+  - Messages and documents: Notifications V · Chat accounts CD · Text consents VD · Mailing lists V · Documents V · Broadcasts VCED + Send · Announcements CED · Directory syncs V½[directorySync.view]
+  - Reports: Reports V · Report runs VC · Metrics V
 
   **Communications** (70 permissions)
 
-  - Members: People V + Identify · ID checks V · Memberships V · Plans V · Agreements V · Item units V · Recurring items V · Item waitlists V · Referrals V · Activity V
-  - Events: Courses V · Events V · Event listings V · Registrations V · Class requests V · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
-  - Messages and documents: Notifications VCED · Mailing lists VCE · Documents VCED · Broadcasts VCED + Send · Announcements CED · Directory syncs VCED
-  - Reports: Reports VC · Metrics V
+  - Members: People V½[person.view, personList.view, personPhoto.view] + Identify · ID checks V · Memberships V · Plans V · Agreements V½[agreementSignature.view] · Item units V · Recurring items V · Item waitlists V · Referrals V · Activity V
+  - Events: Courses V · Events V½[event.view] · Event listings V · Registrations V · Event purchases V · Waitlist entries V · Registration messages V · Class requests V · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
+  - Messages and documents: Notifications VE · Chat accounts CD · Text consents VD · Mailing lists VCE · Documents VCED · Broadcasts VCED + Send · Announcements CED · Directory syncs VCED
+  - Reports: Reports V · Report runs VC · Metrics V
 
   **Employee** (88 permissions)
 
-  - Members: People VC½[person.create, importRefresh.create, importRefresh.view] + Correct date of birth, Set private photo, Identify · ID checks VC · Memberships VCD + Cancel · Plans V · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V
+  - Members: People VC + Correct date of birth, Set private photo, Identify · ID checks VC · Memberships V + Cancel · Plans V · People on a plan CD · Plan changes CD · Invitations D · Agreements VCE · Item units VCED · Recurring items VC · Item waitlists VD · Referrals V · Activity V
   - Access: Access cards VC
-  - Money: Invoices V · Payments V · Pricing V · Charges V · Billing V · Payment recovery V · Refunds V · Disputes and reports V · Legacy subscriptions V · Billing switch V · Instructor pay V
-  - Events: Courses V · Events V · Event listings V · Registrations V · Check-in VCED + Submit attendance · Class requests VED · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
+  - Money: Invoices V · Payments V · Pricing V · Discount code claims V · Charges V · Billing V · Payment recovery V · Refunds V · Disputes and reports V · Legacy subscriptions V · Billing switch V · Instructor pay V
+  - Events: Courses V · Events V½[event.view] · Event listings V · Registrations V · Check-in VCED + Submit attendance · Event purchases V · Waitlist entries V · Registration messages V · Class requests VED · Teaching offers V · Instructor applications V · No-shows V · Closures V · Time entries V
 
   A Shop steward, for their own area, is proposed in the same terms and no role is made for it: every permission of certifications and of access but those of an access card, revoking a badge enrollment and who is in the building; in messages what the Membership role holds there; and in members, events and reports the View cells that the Treasurer holds.
 

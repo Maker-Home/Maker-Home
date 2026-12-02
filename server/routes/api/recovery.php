@@ -4,8 +4,7 @@
  * The operations of the recovery tag (docs/design.md PAY-21 to PAY-26, PAY-35, SEC-32): a case of a
  * failed payment, read by its payer or through the link its messages carry, and closed by an admin; the
  * cases across people, and what admins do to follow one through: its notes and logged contacts, its
- * messages, a hold and a reminder; the cases a person pays for; and an admin's extension of a membership's grace,
- * which is recovery's work. Loaded under /api/v1 in the api group.
+ * messages, a hold and a reminder; and the cases a person pays for. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -18,9 +17,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Recovery\AddRecoveryCaseNote;
-use App\Http\Controllers\Api\Recovery\ClearGraceExtension;
 use App\Http\Controllers\Api\Recovery\CloseRecoveryCase;
-use App\Http\Controllers\Api\Recovery\ExtendGrace;
 use App\Http\Controllers\Api\Recovery\HoldRecoveryCase;
 use App\Http\Controllers\Api\Recovery\ListPersonRecoveryCases;
 use App\Http\Controllers\Api\Recovery\ListRecoveryCaseMessages;
@@ -131,22 +128,4 @@ Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, 
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-]);
-// Extending the grace of one membership (PAY-26): an admin working a case of a failed payment moves the day
-// it lapses, with a reason, and names themselves or the key on it; a clearing puts the plan's grace back.
-Route::put('/memberships/{membershipId}/graceExtension', [ExtendGrace::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::MembershipEnded, RefusalCode::NotInGrace, RefusalCode::OwnRecord, RefusalCode::Unavailable),
-    RequireIfMatch::of('membershipId'),
-]);
-Route::delete('/memberships/{membershipId}/graceExtension', [ClearGraceExtension::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NoGraceExtension, RefusalCode::MembershipEnded, RefusalCode::OwnRecord, RefusalCode::Unavailable),
-    RequireIfMatch::of('membershipId'),
 ]);
