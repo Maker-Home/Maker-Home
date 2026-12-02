@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\CheckInToSign;
+use App\ApiClient\EventInclude;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
@@ -15,6 +17,7 @@ use App\ApiClient\RegistrationState;
 use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
 
@@ -22,7 +25,8 @@ use App\Support\Api\ShownRefusal;
  * Who is registered for an event, for the admins' page of it (docs/design.md ADM-1, EVT-3,
  * `listEventRegistrations`): each person by name, how their registration stands and what the event asks
  * that they still have to sign, the first registered first, canceled ones included, a page at a
- * time. It is read only for a person who may call `listEventRegistrations`; the page draws Add a person,
+ * time: the first from the event's read, which names it as an include (`registrations`, API-25), and a later one
+ * from the list. It is drawn only for a person who may call `listEventRegistrations`; the page draws Add a person,
  * Cancel and Send a new pass (EVT-33) each by the operation it calls. The server leaves out a person the admin may not be given.
  * A canceled registration whose money is not refunded yet says how much, led to the payment it is owed on for an
  * admin who may read payments ({@see refundOwed()}).
@@ -47,8 +51,8 @@ final readonly class EventRegistrants
     ) {}
 
     /**
-     * The page of the registrations, added to the request's pool, as {@see of()} reads it; null where the
-     * admin may not list them.
+     * A later page of the registrations, added to the request's pool, as {@see of()} reads it; null for the
+     * first, which the event's read gives, and where the admin may not list them.
      *
      * @param  string  $eventId  The event.
      * @param  ?string  $cursor  The page's cursor; null for the first.
@@ -57,24 +61,28 @@ final readonly class EventRegistrants
      */
     public function ask(string $eventId, ?string $cursor, array $relationships = []): ?PendingCall
     {
-        return $this->person->mayCallAs('listEventRegistrations', $relationships) ? $this->pool->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true) : null;
+        return $cursor !== null && $this->person->mayCallAs('listEventRegistrations', $relationships) ? $this->pool->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true) : null;
     }
 
     /**
-     * The list for the page, where the admin may see it; `shown` is false where the card is not drawn.
+     * The list for the page, where the admin may see it; `shown` is false where the card is not drawn. The first
+     * page is the event's include; a later one is the list's.
      *
-     * @param  string  $eventId  The event.
+     * @param  CalendarEvent  $event  The event, read with its registrations included.
      * @param  ?string  $cursor  The page's cursor; null for the first.
      * @param  list<Relationship>  $relationships  What the admin is to the event, as its read names them: its instructor reads its roster.
-     * @param  ?PendingCall<RegistrantList>  $asked  The page, asked with the same arguments ({@see ask()}); null to read it here.
+     * @param  ?PendingCall<RegistrantList>  $asked  A later page, asked with the same arguments ({@see ask()}); null to read it here.
      * @return array{shown: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
      */
-    public function of(string $eventId, ?string $cursor, array $relationships = [], ?PendingCall $asked = null): array
+    public function of(CalendarEvent $event, ?string $cursor, array $relationships = [], ?PendingCall $asked = null): array
     {
         if (! $this->person->mayCallAs('listEventRegistrations', $relationships)) {
             return ['shown' => false, 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
-        $list = ($asked ?? $this->pool->listEventRegistrations($eventId, $cursor, self::PAGE, returnTotalSize: true))->answer();
+        $list = $cursor === null ? $this->first($event) : ($asked ?? $this->pool->listEventRegistrations($event->id, $cursor, self::PAGE, returnTotalSize: true))->answer();
+        if ($list instanceof ShownRefusal) {
+            return ['shown' => true, 'paymentOf' => [], 'list' => null, 'refused' => $list];
+        }
         $paymentOf = [];
         if (! $list instanceof Refusal && $this->person->mayCall('readPayment')) {
             foreach ($list->items as $registrant) {
@@ -90,6 +98,19 @@ final readonly class EventRegistrants
             'list' => $list instanceof Refusal ? null : $list,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listEventRegistrations') : null,
         ];
+    }
+
+    /**
+     * The first page of the registrations, as the event's read gave it; why it was not given where the admin may
+     * be given it, as the card draws a refusal in its place.
+     *
+     * @param  CalendarEvent  $event  The event, read with its registrations included.
+     */
+    private function first(CalendarEvent $event): RegistrantList|ShownRefusal
+    {
+        return $event->included->registrations
+            ?? IncludeStatus::of($event->includable, $event->includeWaiting, EventInclude::Registrations)?->shown()
+            ?? IncludeStatus::Failed->shown();
     }
 
     /**

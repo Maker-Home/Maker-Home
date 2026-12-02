@@ -13,7 +13,6 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonInclude;
-use App\ApiClient\RecurringItemList;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
@@ -28,9 +27,9 @@ use Psr\Log\LoggerInterface;
  * in use ({@see CurrentPerson}), their own record as `readPerson` answers it, with the fields their
  * relationship to it lets them see, with their memberships not ended and what they owe and have in
  * credit, which that record carries, and whether they are current in each agreement as
- * `listPersonAgreements` answers it. A page that draws the agreements, or the recurring items, beside the
- * record says so before it asks for the record ({@see self::drawsAgreements()},
- * {@see self::drawsRecurringItems()}), and the record is then read with them included, in one call.
+ * `listPersonAgreements` answers it. A page that draws a list of the person's beside the record, such as the
+ * agreements or the recurring items, says so before it asks for the record ({@see self::draws()}), and the
+ * record is then read with them included, in one call ({@see self::included()}).
  *
  * One instance serves one request, so each answer is asked for once in a request and never kept past it.
  * Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the log
@@ -54,11 +53,8 @@ final class PortalPerson implements PooledReader
     /** The agreements, once read. */
     private PersonAgreementList|Refusal|null $agreements = null;
 
-    /** Whether the page draws the agreements beside the record, so the record is read with them. */
-    private bool $drawsAgreements = false;
-
-    /** Whether the page draws the recurring items beside the record, so the record is read with them. */
-    private bool $drawsRecurringItems = false;
+    /** @var list<PersonInclude> The lists the page draws beside the record, so the record is read with them. */
+    private array $draws = [];
 
     /** @var ?PendingCall<Person> readPerson added to the request's pool; null where it was not. */
     private ?PendingCall $pending = null;
@@ -80,9 +76,8 @@ final class PortalPerson implements PooledReader
 
     /**
      * Ask for the person's own record in the request's pool, once, where it has not been read and the read
-     * of who is calling names the person; with the agreements and the recurring items included where the
-     * page said it draws them ({@see self::drawsAgreements()}, {@see self::drawsRecurringItems()}), which it
-     * says first.
+     * of who is calling names the person; with the lists included that the page said it draws
+     * ({@see self::draws()}), which it says first.
      */
     #[\Override]
     public function ask(): void
@@ -113,33 +108,30 @@ final class PortalPerson implements PooledReader
     }
 
     /**
-     * Say that the page draws the agreements beside the record, before the record is first asked for:
-     * the record is then read with the agreements included, and {@see self::agreements()} answers them
-     * from it, in one call.
+     * Say that the page draws some of the person's lists beside the record, before the record is first asked
+     * for: the record is then read with them included, in one call, and {@see self::included()} answers each
+     * from it; {@see self::agreements()} answers the agreements so.
+     *
+     * @param  PersonInclude  ...$includes  The lists.
      */
-    public function drawsAgreements(): void
+    public function draws(PersonInclude ...$includes): void
     {
-        $this->drawsAgreements = true;
+        foreach ($includes as $include) {
+            if (! in_array($include, $this->draws, true)) {
+                $this->draws[] = $include;
+            }
+        }
     }
 
     /**
-     * Say that the page draws the person's recurring items beside the record, before the record is first
-     * asked for: the record is then read with them included, and {@see self::recurringItems()} answers them
-     * from it, in one call.
-     */
-    public function drawsRecurringItems(): void
-    {
-        $this->drawsRecurringItems = true;
-    }
-
-    /**
-     * The includes the record is read with, by name with a comma between; null for none.
+     * The includes the record is read with, by name with a comma between, in the order the API declares
+     * them; null for none.
      */
     private function includes(): ?string
     {
-        $named = array_merge($this->drawsAgreements ? [PersonInclude::Agreements->value] : [], $this->drawsRecurringItems ? [PersonInclude::RecurringItems->value] : []);
+        $named = array_values(array_filter(PersonInclude::cases(), fn (PersonInclude $include): bool => in_array($include, $this->draws, true)));
 
-        return $named === [] ? null : implode(',', $named);
+        return $named === [] ? null : implode(',', array_map(static fn (PersonInclude $include): string => $include->value, $named));
     }
 
     /**
@@ -208,7 +200,7 @@ final class PortalPerson implements PooledReader
             return $this->agreements;
         }
         $this->agreementsRead = true;
-        $record = $this->drawsAgreements ? $this->record() : null;
+        $record = in_array(PersonInclude::Agreements, $this->draws, true) ? $this->record() : null;
         if ($record instanceof Person && $record->included?->agreements !== null) {
             $this->agreements = $record->included->agreements;
 
@@ -237,23 +229,30 @@ final class PortalPerson implements PooledReader
     }
 
     /**
-     * The person's recurring items as the record gave them, where the page draws them beside it
-     * ({@see self::drawsRecurringItems()}): the first page of the list, or `unexpected` where they were
-     * offered and not given; null where the page does not draw them beside the record, or the record did not
-     * offer them, so they are read from their list.
+     * One of the person's lists as the record gave it, where the page draws it beside the record
+     * ({@see self::draws()}): its first page, or `unexpected` where it was offered and not given; null where the
+     * page does not draw it beside the record, nobody is signed in, the record was refused, or it was not
+     * offered, so the person may not be given it.
+     *
+     * @template T of object
+     *
+     * @param  PersonInclude  $include  The list.
+     * @param  class-string<T>  $type  The answer of its list, which the include is.
+     * @return T|Refusal|null
      */
-    public function recurringItems(): RecurringItemList|Refusal|null
+    public function included(PersonInclude $include, string $type): ?object
     {
-        $record = $this->drawsRecurringItems ? $this->record() : null;
+        $record = in_array($include, $this->draws, true) ? $this->record() : null;
         if (! $record instanceof Person) {
             return null;
         }
-        if ($record->included?->recurringItems !== null) {
-            return $record->included->recurringItems;
+        $given = $record->included === null ? null : (get_object_vars($record->included)[$include->value] ?? null);
+        if ($given instanceof $type) {
+            return $given;
         }
 
         // It may be given and was not: the server could not read it just now.
-        return self::offered($record, PersonInclude::RecurringItems) ? PortalRefusals::unreadable() : null;
+        return self::offered($record, $include) ? PortalRefusals::unreadable() : null;
     }
 
     /**

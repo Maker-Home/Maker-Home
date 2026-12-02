@@ -31,7 +31,8 @@ interface RecordInclude
 
     /**
      * The permissions that give it, asked of the caller for the record, either one answering: for a list, its
-     * list's own, the every-record key first and its mine twin where a relationship gives it.
+     * list's own, the every-record key first and its mine twin where a relationship gives it; none for a list that
+     * is public, which its read's own gate and {@see GivenToSome} decide.
      *
      * @return list<Permission>
      */
@@ -44,9 +45,10 @@ interface RecordInclude
     public function reauthentication(): Reauthentication;
 
     /**
-     * The scopes of a person's token that include it: for a list, its list's own.
+     * The scopes of a person's token that include it: for a list, its list's own; none for a public one, which asks
+     * no scope.
      *
-     * @return non-empty-list<TokenScope>
+     * @return list<TokenScope>
      */
     public function scopes(): array;
 

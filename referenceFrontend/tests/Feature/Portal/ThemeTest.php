@@ -149,7 +149,8 @@ final class ThemeTest extends PortalTestCase
 
         self::assertShownIn($next, 'light', 'light');
         $next->assertCookieMissing(ThemeChoice::COOKIE);
-        $this->assertCount(1, $this->api->callsTo('GET', $this->appData()), 'The app data is read once a sign-in.');
+        $this->assertSame([], $this->api->callsTo('GET', $this->appData()), 'The app data comes with the read of who is calling, and is never read alone.');
+        $this->assertSame('appData', $this->api->callsTo('GET', '/api/v1/tokens/current')[0]['query']['include'] ?? null);
     }
 
     public function test_a_person_with_no_kept_choice_keeps_the_cookies_and_a_kept_word_that_is_not_a_theme_is_no_choice(): void

@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Items;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Items\ItemInclude;
 use App\Enums\Items\ItemTakenBy;
 use App\Models\Files\StoredFile;
 use App\Models\Items\Item as ItemRecord;
 use App\Models\Items\ItemPicture as ItemPictureRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\Items\IncludedWith;
 use App\Support\PublicId;
 
@@ -61,6 +65,9 @@ final readonly class Item
      *                                                  what they are included with, in the order the rows
      *                                                  were made, only those offered; empty where none are.
      *                                                  Given only to a caller who may manage items.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<ItemInclude>  $includable  Every include this caller may be given for this item, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<ItemInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -81,7 +88,38 @@ final readonly class Item
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[ShownWith(Permission::MembersItemEdit)] public ?array $includedUnits = null,
+        /** @var array<string, object> */
+        #[IncludeDependent(ItemInclude::class)] public ?array $included = null,
+        /** @var list<ItemInclude> */
+        #[IncludeDependent(ItemInclude::class)] public ?array $includable = null,
+        /** @var list<ItemInclude> */
+        #[IncludeDependent(ItemInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The item with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of an item among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<ItemInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof ItemInclude));
+    }
 
     /**
      * The answer for an item.

@@ -13,6 +13,7 @@ use App\ApiClient\IdentityCheckList;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\ProfileField;
 use App\ApiClient\ProfileFieldList;
 use App\ApiClient\ProfileFieldVisibility;
@@ -60,8 +61,8 @@ use Illuminate\Http\Response;
  * pictures up from Gravatar (`gravatarEnabled`), Use my Gravatar, ticked from `useGravatar`; under it their
  * private photo, the one the organization took, where their record says it has one (`privatePhoto`, read by
  * `readPersonPrivatePhoto`), to look at alone (MEM-13, MEM-18). A refusal of either picture's read is drawn in
- * the card. Where an ID check accepted the legal name (MEM-13), the person's own checks are read for the day
- * of the check that accepted it, which the locked field names. The date of birth is given once, by its own
+ * the card. Where an ID check accepted the legal name (MEM-13), the person's own checks, which their record is
+ * read with, give the day of the check that accepted it, which the locked field names. The date of birth is given once, by its own
  * form in the modal ({@see ShowDateOfBirthForm}), and is never a field Save sends. The form carries the
  * values it was drawn with, so a Save sends only where something was typed otherwise, and, where a later call
  * was refused after an earlier one saved, the line that says so ({@see SeveralCallSave}).
@@ -75,7 +76,7 @@ use Illuminate\Http\Response;
  * which comes back here, and where a newer version asks them to sign again by a day (AGR-3), that day while
  * they are still current, or that they must sign again once it has come, with each signature they gave,
  * newest first, as a link to the page that shows the text of the version signed and when (POR-9, D297);
- * the certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
+ * the certifications they hold (POR-9, the record's include of `listPersonCertificationHoldings`), each with when it ends, those
  * that have stopped counting below, muted, a link to the refresher course where one may be renewed now and
  * what the person also loses when it runs out ({@see CertificationLines}); their guardians; their children.
  * Where a list is refused, its section says so in the server's words.
@@ -150,8 +151,9 @@ final readonly class ShowProfile
      */
     public function __invoke(Request $request): Response
     {
-        // The page draws the agreements beside the record, so they come with it in one call.
-        $this->person->drawsAgreements();
+        // The page draws the agreements, the certifications and the ID check that accepted the legal name beside
+        // the record, so they come with it in one call.
+        $this->person->draws(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings);
         $record = $this->person->record();
         if (! $record instanceof Person) {
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', 'Profile');
@@ -160,7 +162,7 @@ final readonly class ShowProfile
         $agreements = $this->person->agreements();
         $photo = $record->hasPhoto === true ? $this->pool->readPersonPhoto($record->id)->answer() : null;
         $privatePhoto = $record->privatePhoto !== null ? $this->pool->readPersonPrivatePhoto($record->id)->answer() : null;
-        $certifications = $this->pool->listPersonCertificationHoldings($record->id)->answer();
+        $certifications = $this->person->included(PersonInclude::CertificationHoldings, CertificationHoldingList::class);
         $fields = $this->pool->listProfileFields(null, self::FIELDS_READ)->answer();
         $signsIn = $record->signInAddress !== null;
 
@@ -238,8 +240,8 @@ final readonly class ShowProfile
     }
 
     /**
-     * The day, in the organization's time zone, of the ID check that accepted the person's legal name:
-     * null where it is not locked, or their checks could not be read.
+     * The day, in the organization's time zone, of the ID check that accepted the person's legal name, from the
+     * checks their record was read with: null where it is not locked, or their checks were not given.
      *
      * @param  Person  $record  The person's own record.
      */
@@ -248,7 +250,7 @@ final readonly class ShowProfile
         if ($record->legalNameLocked !== true) {
             return null;
         }
-        $checks = $this->pool->listIdentityChecks($record->id)->answer();
+        $checks = $this->person->included(PersonInclude::IdentityChecks, IdentityCheckList::class);
 
         return $checks instanceof IdentityCheckList
             ? IdentityDocuments::accepting($record, $checks->items)?->checkedAt->setTimezone($this->time->zone())->format('j M Y')

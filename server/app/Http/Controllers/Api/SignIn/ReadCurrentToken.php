@@ -14,13 +14,14 @@ use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
+use App\Http\Requests\SignIn\ReadCurrentTokenRequest;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SignIn\CurrentToken;
 use App\Http\Resources\SignIn\FactorProof;
+use App\Services\Includes\IncludeReader;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\SignIn\CurrentAccessToken;
-use Illuminate\Http\Request;
 
 /**
  * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21, R580): who it
@@ -37,6 +38,10 @@ use Illuminate\Http\Request;
  * Its largest cost is a fixed number of statements, the same for a person with one role and with
  * twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach, whether they may schedule
  * a class, their place in a household and their picture are each read once.
+ *
+ * A caller names in `include` what to give beside it (API-25, API-27, R577): what the app the token was issued
+ * through keeps about the person (`appData`), as readAppData answers it. The answer then carries `included`,
+ * `includable` and `includeWaiting`; without `include` the token alone is answered.
  */
 final readonly class ReadCurrentToken
 {
@@ -50,6 +55,7 @@ final readonly class ReadCurrentToken
      * @param  Households  $households  Whether the person is on a family account.
      * @param  MembershipStandings  $standings  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
+     * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -61,16 +67,17 @@ final readonly class ReadCurrentToken
         private Households $households,
         private MembershipStandings $standings,
         private PersonPhotoFiles $photos,
+        private IncludeReader $includes,
     ) {}
 
     /**
      * The token in use.
      *
-     * @param  Request  $request  The call, which carries its token.
+     * @param  ReadCurrentTokenRequest  $request  The call, which carries its token, and the includes named.
      *
      * @throws \LogicException When no token came, which the permission step never lets through.
      */
-    public function __invoke(Request $request): CurrentToken
+    public function __invoke(ReadCurrentTokenRequest $request): CurrentToken
     {
         $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.mine.view is for a person: the permission step refuses a call without a token.');
         $session = $token->session;
@@ -90,7 +97,7 @@ final readonly class ReadCurrentToken
         $person = $session->signedInPerson();
         $photo = $this->photos->givenPhotos([$person->id])[$person->id] ?? null;
 
-        return new CurrentToken(
+        $current = new CurrentToken(
             Reference::of($person),
             $this->signIns->of($person)?->value,
             $this->held->heldApartFromRecords(Caller::of($request)),
@@ -110,5 +117,7 @@ final readonly class ReadCurrentToken
             $photo !== null,
             $photo?->keptAt,
         );
+
+        return $request->sentInclude() ? $current->withIncluded($this->includes->read(Caller::of($request), $person, $person->publicId(), $request->includes())) : $current;
     }
 }

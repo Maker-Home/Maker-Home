@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Documents\DocumentLocks;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Documents\DocumentInclude;
 use App\Services\Documents\AttachedDocumentsTables;
 use App\Services\Documents\DocumentFileNameAnswer;
 use App\Services\Documents\DocumentFileNamePathResolver;
@@ -24,6 +26,8 @@ use App\Services\Documents\DocumentSearchSource;
 use App\Services\Documents\DocumentSigningColumns;
 use App\Services\Documents\DocumentVersionPathResolver;
 use App\Services\Documents\DocumentVersionPdfs;
+use App\Services\Documents\DocumentVersionsInclude;
+use App\Services\Includes\RecordIncludes;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Documents\DocumentFileName;
@@ -66,6 +70,7 @@ final class DocumentsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(DocumentInclude::Versions, fn (): RecordInclude => $this->app->make(DocumentVersionsInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Documents, fn (): SearchSource => $this->app->make(DocumentSearchSource::class));
 
         $this->app->make(FilePurposes::class)->declare(DocumentFiles::purpose());

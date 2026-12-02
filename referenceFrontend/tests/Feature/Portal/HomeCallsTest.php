@@ -35,7 +35,7 @@ final class HomeCallsTest extends PortalTestCase
         $first = ['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listEventCategories', 'readPerson'];
         $second = ['listEvents', 'listAreaBusyTimes'];
         $firstCalls = [
-            'GET /api/v1/tokens/current',
+            'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
             'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,standing',
             'GET /api/v1/announcements limit,status',

@@ -6,12 +6,15 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
+use App\ApiClient\DocumentInclude;
 use App\ApiClient\DocumentVersionList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\IncludeStatus;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Response;
 
@@ -76,14 +79,16 @@ final readonly class DocumentScreen
 
     /**
      * One document as its page reads it (readDocument), for a person the screen opens for or one the
-     * document says may change it, as {@see self::opened()} answers, with a page of its versions
-     * (listDocumentVersions) read in the same round, a refusal of that list given as it came. Where the
-     * screen does not open and the person's role could not let them write it, nothing is read.
+     * document says may change it, as {@see self::opened()} answers, with a page of its versions: the first is
+     * the read's include of them (`versions`, the first page of listDocumentVersions, API-25), and a later one is
+     * read from the list in the same round, a refusal of that list given as it came, and an include not given as
+     * the card draws it. Where the screen does not open and the person's role could not let them write it,
+     * nothing is read.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $title  The screen's title.
      * @param  ?string  $cursor  The cursor of the page of the versions; null for the first.
-     * @return array{Document, DocumentVersionList|Refusal}|Response
+     * @return array{Document, DocumentVersionList|Refusal|ShownRefusal}|Response
      */
     public function openedWithVersions(string $documentId, string $title, ?string $cursor): array|Response
     {
@@ -92,12 +97,15 @@ final readonly class DocumentScreen
             return $unopened;
         }
         $this->organization->ask();
-        $documentAsked = $this->pool->readDocument($documentId);
-        $versionsAsked = $this->pool->listDocumentVersions($documentId, $cursor, returnTotalSize: true);
+        $documentAsked = $this->pool->readDocument($documentId, $cursor === null ? DocumentInclude::Versions->value : null);
+        $versionsAsked = $cursor === null ? null : $this->pool->listDocumentVersions($documentId, $cursor, returnTotalSize: true);
         $this->pool->send();
         $document = $this->decided($documentAsked->answer(), $title, $unopened);
+        if (! $document instanceof Document) {
+            return $document;
+        }
 
-        return $document instanceof Document ? [$document, $versionsAsked->answer()] : $document;
+        return [$document, $versionsAsked?->answer() ?? $document->included->versions ?? (IncludeStatus::of($document->includable, $document->includeWaiting, DocumentInclude::Versions) ?? IncludeStatus::Failed)->shown()];
     }
 
     /**

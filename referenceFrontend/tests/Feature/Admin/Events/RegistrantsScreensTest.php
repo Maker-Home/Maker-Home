@@ -11,6 +11,7 @@ use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
+use Tests\Support\CallsMade;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
@@ -23,6 +24,8 @@ use Tests\Support\PricingLevelAnswers;
  */
 final class RegistrantsScreensTest extends EventsScreenTestCase
 {
+    use CallsMade;
+
     public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_what_is_left_to_sign_and_the_actions_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView);
@@ -31,6 +34,19 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
+        $this->assertSame([
+            'GET /api/v1/tokens/current include',
+            'GET /api/v1/organization',
+            'GET /api/v1/events/EventEventEventEvent01 include',
+            'GET /api/v1/courses/CourseCourseCourseCo01',
+            'GET /api/v1/eventCategories limit',
+            'GET /api/v1/courses limit',
+            'GET /api/v1/eventPublishers limit',
+            'GET /api/v1/events/EventEventEventEvent01/accessRecords limit,returnTotalSize',
+            'GET /api/v1/events/EventEventEventEvent01/purchases limit',
+            'GET /api/v1/events/EventEventEventEvent01/checkInTablets',
+            'GET /api/v1/events/EventEventEventEvent01/waitlistEntries limit',
+        ], $this->callsMade(), 'The first page of the registrations comes with the event.');
         $page->assertSeeInOrder(['Who is registered', 'Guests', 'To sign', 'Sample Member', 'Registered', '2', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>', 'Second Person', 'Waiting for payment', 'data-testid="registrantToSign" data-label="To sign">Liability waiver, Laser safety rules</td>', 'Gone Person', 'Canceled', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>'], false);
         self::assertControlDisabled($page, 'addRegistrant');
         self::assertControlDisabled($page, 'cancelRegistrant');
@@ -40,7 +56,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rb350c5b64119194441de0ba49c0900ca"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
-        $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations')[0]['query']['limit']);
+        $this->assertSame('registrations', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT)[0]['query']['include'] ?? null, 'The first page of the registrations comes with the event.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations'), 'No list is read for the first page.');
     }
 
     public function test_an_admin_who_may_manage_them_is_offered_add_a_person_and_cancel_on_each_not_canceled(): void

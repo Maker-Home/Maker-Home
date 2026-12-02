@@ -6,14 +6,15 @@ namespace App\Http\Controllers\Api\Items;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
+use App\Http\Requests\Items\ReadItemRequest;
 use App\Http\Resources\Items\Item;
 use App\Models\Items\Item as ItemRecord;
+use App\Services\Includes\IncludeReader;
 use App\Services\Items\ItemAnswers;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Items\ItemBuyer;
 use App\Support\Refusal;
-use Illuminate\Http\Request;
 
 /**
  * Read an extra item (docs/design.md SVC-1, SVC-2, SVC-3): the terms it is offered on and their
@@ -23,27 +24,34 @@ use Illuminate\Http\Request;
  * any item, with every term it is or was
  * offered on and the tax class its lines are set apart in. Each price offered says what the checkout of a
  * purchase at it will ask, for the person signed in, or for a visitor where nobody is.
+ *
+ * A caller names in `include` what to give beside it (API-25, R577, R579): its numbered units and the entries on
+ * its waitlist, each the first page of its own list under the item, which goes on from the page's `nextCursor`.
+ * The answer then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is
+ * left out, and the call is never refused for it.
  */
 final readonly class ReadItem
 {
     /**
      * @param  ItemAnswers  $answers  The answer, and whether the caller is answered whole.
      * @param  PersonRecords  $people  The person signed in, whom each price's checkout is answered for.
+     * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
         private ItemAnswers $answers,
         private PersonRecords $people,
+        private IncludeReader $includes,
     ) {}
 
     /**
      * The item.
      *
-     * @param  Request  $request  The call, for who is calling.
+     * @param  ReadItemRequest  $request  The includes named, and the caller.
      * @param  ItemRecord  $itemId  The item the path names.
      * @return Item|Refusal A refusal with code `permissionMissing` naming `members.item.edit` for an item not
      *                      offered, to a caller who may not manage items.
      */
-    public function __invoke(Request $request, ItemRecord $itemId): Item|Refusal
+    public function __invoke(ReadItemRequest $request, ItemRecord $itemId): Item|Refusal
     {
         $caller = Caller::of($request);
         $whole = $this->answers->wholeFor($caller);
@@ -52,6 +60,8 @@ final readonly class ReadItem
         }
         $signedIn = $caller->signedInPersonId();
 
-        return $this->answers->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)));
+        $item = $this->answers->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)));
+
+        return $request->sentInclude() ? $item->withIncluded($this->includes->read($caller, $itemId, $itemId->publicId(), $request->includes())) : $item;
     }
 }

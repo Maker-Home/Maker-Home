@@ -274,7 +274,7 @@ final readonly class ContractGenerator
             foreach ($includes as $include) {
                 $entry = [
                     'type' => $include->continuedBy() === null ? 'object' : 'list',
-                    'permission' => $include->permissions()[0]->value,
+                    'permission' => ($include->permissions()[0] ?? null)->value ?? 'public',
                     'reauthentication' => $include->reauthentication()->value,
                     'scopes' => array_map(static fn (\BackedEnum $scope): string => (string) $scope->value, $include->scopes()),
                     'statements' => $include->statements(),

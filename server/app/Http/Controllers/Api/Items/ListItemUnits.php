@@ -7,8 +7,7 @@ namespace App\Http\Controllers\Api\Items;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Items\ItemUnitList;
 use App\Models\Items\Item;
-use App\Services\Items\ItemAnswers;
-use App\Services\Items\ItemUnits;
+use App\Services\Items\ItemUnitsInclude;
 use App\Support\Refusal;
 
 /**
@@ -19,13 +18,9 @@ use App\Support\Refusal;
 final readonly class ListItemUnits
 {
     /**
-     * @param  ItemUnits  $units  The units.
-     * @param  ItemAnswers  $answers  The answer for each.
+     * @param  ItemUnitsInclude  $units  The pages of the units, as the item's include reads its first.
      */
-    public function __construct(
-        private ItemUnits $units,
-        private ItemAnswers $answers,
-    ) {}
+    public function __construct(private ItemUnitsInclude $units) {}
 
     /**
      * One page of the units.
@@ -36,11 +31,6 @@ final readonly class ListItemUnits
      */
     public function __invoke(PagedListRequest $request, Item $itemId): ItemUnitList|Refusal
     {
-        $page = $this->units->page($itemId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return new ItemUnitList($this->answers->units($itemId, $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return $this->units->page($itemId, $request->page());
     }
 }

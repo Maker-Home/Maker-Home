@@ -300,6 +300,7 @@ final class OperationReauthentications
         'changeCourseText' => Reauthentication::None,
         'listRosterTypes' => Reauthentication::None,
         'scheduleClass' => Reauthentication::None,
+        'listCourseEvents' => Reauthentication::None,
         'listEventAreas' => Reauthentication::None,
         'listEvents' => Reauthentication::None,
         'createEvent' => Reauthentication::None,

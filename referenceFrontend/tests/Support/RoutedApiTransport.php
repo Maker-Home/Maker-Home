@@ -262,6 +262,25 @@ final class RoutedApiTransport implements ApiTransport
     }
 
     /**
+     * The paths an answer is scripted for under one method.
+     *
+     * @param  string  $method  The HTTP method.
+     * @return list<string>
+     */
+    #[\Override]
+    private function scriptedPaths(string $method): array
+    {
+        $paths = [];
+        foreach ([...array_keys($this->answers), ...array_keys($this->fallbacks)] as $key) {
+            if (str_starts_with($key, $method.' ')) {
+                $paths[] = substr($key, strlen($method) + 1);
+            }
+        }
+
+        return array_values(array_unique($paths));
+    }
+
+    /**
      * The answer of a route, taken: the next of those scripted, the last kept, or else its fallback; null
      * where nothing is scripted for it.
      *

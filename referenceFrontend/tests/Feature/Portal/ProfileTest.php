@@ -10,6 +10,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CallsMade;
 use Tests\Support\InPlace;
 
 /**
@@ -24,6 +25,8 @@ use Tests\Support\InPlace;
  */
 final class ProfileTest extends PortalTestCase
 {
+    use CallsMade;
+
     /** The header the modal's script sends a form with. */
     private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
 
@@ -643,14 +646,23 @@ final class ProfileTest extends PortalTestCase
         $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Agreements', 'The member system gave a response this page cannot read. Try again in a minute.']);
     }
 
-    public function test_the_profile_reads_the_record_with_its_agreements_and_never_calls_the_list(): void
+    public function test_the_profile_reads_the_record_with_its_agreements_certifications_and_id_checks_and_never_calls_their_lists(): void
     {
         $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true)]));
 
         $this->get('/portal/profile')->assertOk()->assertSee('Liability waiver:');
+        $this->assertSame([
+            'GET /api/v1/tokens/current include',
+            'GET /api/v1/people/signedInxxxxxxxxxxxxxx include',
+            'GET /api/v1/organization',
+            'GET /api/v1/people/signedInxxxxxxxxxxxxxx/recoveryCases limit,standing',
+            'GET /api/v1/profileFields limit',
+        ], $this->callsMade(), 'The agreements, the certifications and the ID checks come with the record.');
 
-        $this->assertSame([['include' => 'agreements']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'query'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'));
+        $this->assertSame([['include' => 'agreements,identityChecks,certificationHoldings']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'query'));
+        foreach (['agreements', 'identityChecks', 'certificationHoldings'] as $list) {
+            $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/'.$list), "The {$list} come with the record.");
+        }
     }
 
     /**

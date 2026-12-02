@@ -22,6 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\People\PeopleOperationsTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Includes\RecordPermissionsByKey;
+use Tests\Support\Includes\SampleGivenToSomeInclude;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleIncludedObject;
 use Tests\Support\Includes\SampleRecordInclude;
@@ -108,6 +109,20 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
         $this->assertSame([[SampleInclude::Third], ['third'], []], [$included->includable, array_keys($included->values), $included->waiting], 'The class not shown leaves both out of everything.');
         $this->assertSame(0, $sessions->given + $tokens->given, 'Neither is asked.');
         $this->assertSame(1, $this->held->classesAsked, 'The classes are asked once a call.');
+    }
+
+    public function test_one_not_for_this_caller_is_in_nothing_is_not_asked_and_logs_no_fault(): void
+    {
+        $this->held->hold(Permission::MembersPersonListView);
+        $this->held->hold(Permission::MembersPersonView);
+        $notGiven = new SampleGivenToSomeInclude($this->sample(SampleInclude::First, Permission::MembersPersonListView), false);
+        $given = new SampleGivenToSomeInclude($this->sample(SampleInclude::Second, Permission::MembersPersonView), true);
+
+        $included = $this->read([$notGiven, $given], [SampleInclude::First, SampleInclude::Second]);
+
+        $this->assertSame([[SampleInclude::Second], ['second'], []], [$included->includable, array_keys($included->values), $included->waiting], 'One not for this caller is in nothing, as a class not shown is.');
+        $this->assertSame(0, $notGiven->sample->given, 'It is not asked to give.');
+        $this->assertSame([], $this->log->entries(), 'No fault is logged.');
     }
 
     public function test_one_not_named_is_offered_and_not_asked(): void

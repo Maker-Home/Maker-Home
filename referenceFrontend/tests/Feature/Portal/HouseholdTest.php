@@ -9,6 +9,7 @@ use App\Support\Portal\PortalRefusals;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CallsMade;
 use Tests\Support\ItemAnswers as S;
 use Tests\Support\PricingLevelAnswers;
 
@@ -19,6 +20,8 @@ use Tests\Support\PricingLevelAnswers;
  */
 final class HouseholdTest extends PortalTestCase
 {
+    use CallsMade;
+
     /**
      * The household, as a person's record carries it: the payer, another adult, a child and the signed-in
      * person among them, wherever the test puts them.
@@ -196,8 +199,18 @@ final class HouseholdTest extends PortalTestCase
             ->assertDontSeeText('Sample past class')->assertDontSeeText('Sample dropped class')
             ->assertSee('href="http://localhost/portal/household"', false);
         $pages = $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations');
-        $this->assertCount(2, $pages, 'Every page of the registrations is read.');
-        $this->assertSame('nextPage', $pages[1]['query']['cursor'] ?? null);
+        $this->assertSame([
+            'GET /api/v1/tokens/current include',
+            'GET /api/v1/people/signedInxxxxxxxxxxxxxx',
+            'GET /api/v1/organization',
+            'GET /api/v1/people/signedInxxxxxxxxxxxxxx/recoveryCases limit,standing',
+            'GET /api/v1/people/childxxxxxxxxxxxxxxxxx include',
+            'GET /api/v1/people/childxxxxxxxxxxxxxxxxx/eventRegistrations cursor,limit',
+        ], $this->callsMade(), 'What recurs and the first page of the registrations come with the person; the next page is read from the list.');
+        $this->assertCount(1, $pages, 'Every page of the registrations is read: the first with the person, the next from the list.');
+        $this->assertSame('nextPage', $pages[0]['query']['cursor'] ?? null);
+        $this->assertSame('recurringItems,eventRegistrations', $this->api->callsTo('GET', '/api/v1/people/'.$child)[0]['query']['include'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/recurringItems'), 'What recurs comes with the person.');
     }
 
     public function test_an_adult_is_offered_cancel_on_a_registration_they_made_for_another_behind_a_box_that_says_what_is_given_back(): void
@@ -251,7 +264,7 @@ final class HouseholdTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('stranger')));
     }
 
-    public function test_a_list_the_api_refuses_on_a_persons_page_says_so_in_its_place_and_the_rest_is_drawn(): void
+    public function test_a_list_the_person_s_read_could_not_give_on_a_persons_page_says_so_in_its_place_and_the_rest_is_drawn(): void
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
         $adult = A::id('adult');
@@ -262,7 +275,7 @@ final class HouseholdTest extends PortalTestCase
         $page = $this->get('/portal/household/people/'.$adult);
 
         self::assertPortalPage($page);
-        $page->assertSeeText('No membership')->assertSeeText('The member system is busy. Try again in a minute.')
+        $page->assertSeeText('No membership')->assertSeeText('The member system gave a response this page cannot read. Try again in a minute.')
             ->assertSeeText('Sample Adult is not registered for anything upcoming.');
     }
 }

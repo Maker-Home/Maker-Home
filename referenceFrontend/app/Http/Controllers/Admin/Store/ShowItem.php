@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\Item;
+use App\ApiClient\ItemInclude;
 use App\ApiClient\ItemUnitList;
 use App\ApiClient\ItemWaitlistEntry;
-use App\ApiClient\ItemWaitlistEntryList;
 use App\ApiClient\ItemWaitlistEntryState;
 use App\ApiClient\PendingCall;
 use App\ApiClient\RecurringItem;
@@ -19,6 +20,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -55,8 +57,9 @@ use Illuminate\Http\Response;
  * who may not call changeItem, the tax class also for one who may not set it. After them, the cards of other
  * records: Pictures, its pictures in order, from the item's own answer, each small with Make first and Remove,
  * and Add picture in the card's head, which opens its form ({@see ShowAddItemPicture}) in a modal; Units, for
- * an item with numbered units and a person who may see them: a page of its units, retired ones among them
- * (listItemUnits), by its own cursor ({@see UNITS_CURSOR}), each number leading to the unit's page, which steps
+ * an item with numbered units and a person who may see them: a page of its units, retired ones among them, the
+ * first from the item's read, which names it as an include (`units`, API-25), and a later one from listItemUnits
+ * by its own cursor ({@see UNITS_CURSOR}), each number leading to the unit's page, which steps
  * through them ({@see UnitList}), with where it is, whether it is free, held or retired, and who holds a held
  * one, which is the recurring item whose unit was not yet found empty, read for a person who may list
  * recurring items (listRecurringItems for the item, to the end of its pages, unfiltered), and Add a unit in the
@@ -64,7 +67,8 @@ use Illuminate\Http\Response;
  * ({@see ItemRecurringList}), a page at a time by the kit's cursor, each person leading to the recurring item's
  * page, which steps through them, under the list's bar (Views, Status, Included, Billed by, Apply); an address
  * the list's reader had to mend is answered with a redirect to it before anything is read; Waitlist, for an
- * item with numbered units and the same person: the entries still waiting or offered (listItemWaitlistEntries).
+ * item with numbered units and the same person: the entries still waiting or offered, from the first page of
+ * listItemWaitlistEntries, which the item's read gives as an include (`waitlistEntries`).
  * The page renews (<x-record-head renews>): the cards' presses redraw their own cards, and the open form takes
  * the item's new tag where what it holds is as drawn.
  *
@@ -146,7 +150,7 @@ final readonly class ShowItem
         $bar = null;
         // Who is calling, alone; then the item, and its recurring items with what their bar reads, together with the organization.
         $this->access->token();
-        $askedItem = $this->pool->readItem($itemId);
+        $askedItem = $this->pool->readItem($itemId, ItemInclude::Units->value.','.ItemInclude::WaitlistEntries->value);
         if ($lists) {
             $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, [ItemRecurringList::PARAMETER => $itemId]));
             $view = FormInput::query($request, ListDeclaration::VIEW);
@@ -171,18 +175,22 @@ final readonly class ShowItem
         $fieldsOpen = $this->access->mayCall('changeItem');
         // Once the item is given, its units and what its form offers, together; then its holders.
         $cursor = FormInput::query($request, self::UNITS_CURSOR);
-        $askedUnits = $item->numbered && $this->access->mayCall('listItemUnits') ? $this->pool->listItemUnits($itemId, $cursor, returnTotalSize: true) : null;
+        $unitsDrawn = $item->numbered && $this->access->mayCall('listItemUnits');
+        // The first page of the units is the item's include; a later one is asked of the list.
+        $askedUnits = $unitsDrawn && $cursor !== null ? $this->pool->listItemUnits($itemId, $cursor, returnTotalSize: true) : null;
         // Where no holder is read for the units, the page of the holders goes in this round too.
-        $askedRecurring = $askedUnits === null && $query instanceof ListQuery ? $this->recurringList->ask($query) : null;
+        $askedRecurring = ! $unitsDrawn && $query instanceof ListQuery ? $this->recurringList->ask($query) : null;
         $choices = $this->choices->read($item, $fieldsOpen);
         $units = null;
         if ($askedUnits !== null) {
             $read = $askedUnits->answer();
             $units = $read instanceof ItemUnitList ? $read : $this->refusals->forPerson($read, 'listItemUnits');
+        } elseif ($unitsDrawn) {
+            $units = $item->included->units ?? self::notIncluded($item, ItemInclude::Units);
         }
         $every = $lists && $units !== null ? $this->recurring($itemId) : null;
         $recurring = $query instanceof ListQuery ? $this->recurringPage($query, $askedRecurring) : null;
-        $waitlist = $item->numbered && $this->access->mayCall('listItemWaitlistEntries') ? $this->waitlist($itemId) : null;
+        $waitlist = $item->numbered && $this->access->mayCall('listItemWaitlistEntries') ? $this->waitlist($item) : null;
         $kept = RecordTags::keptFromSending($request, ChangeItem::FORM);
         $drawn = static fn (string $field, string $read): string => $kept && is_string($request->old($field)) ? $request->old($field) : $read;
         $unitList = $this->lists->named(UnitList::ROUTE, UnitList::OPERATION);
@@ -323,18 +331,30 @@ final readonly class ShowItem
     }
 
     /**
-     * The item's waitlist entries still waiting or offered, from the first page of its entries.
+     * The item's waitlist entries still waiting or offered, from the first page of its entries, which its read
+     * gave.
      *
-     * @param  string  $itemId  The item's id.
-     * @return list<ItemWaitlistEntry>|ShownRefusal The entries; the refusal of their list.
+     * @param  Item  $item  The item, read with its entries included.
+     * @return list<ItemWaitlistEntry>|ShownRefusal The entries; why they were not given.
      */
-    private function waitlist(string $itemId): array|ShownRefusal
+    private function waitlist(Item $item): array|ShownRefusal
     {
-        $page = $this->pool->listItemWaitlistEntries($itemId, null, null, self::READ)->answer();
-        if (! $page instanceof ItemWaitlistEntryList) {
-            return $this->refusals->forPerson($page, 'listItemWaitlistEntries');
+        $page = $item->included?->waitlistEntries;
+        if ($page === null) {
+            return self::notIncluded($item, ItemInclude::WaitlistEntries);
         }
 
         return array_values(array_filter($page->items, static fn (ItemWaitlistEntry $entry): bool => in_array($entry->state, [ItemWaitlistEntryState::Waiting, ItemWaitlistEntryState::Offered], true)));
+    }
+
+    /**
+     * Why an include the item's read was asked for was not given, as a card draws a refusal in its place.
+     *
+     * @param  Item  $item  The item as read.
+     * @param  ItemInclude  $include  The include.
+     */
+    private static function notIncluded(Item $item, ItemInclude $include): ShownRefusal
+    {
+        return (IncludeStatus::of($item->includable, $item->includeWaiting, $include) ?? IncludeStatus::Failed)->shown();
     }
 }

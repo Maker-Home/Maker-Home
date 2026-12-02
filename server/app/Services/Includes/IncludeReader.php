@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Includes;
 
+use App\Contracts\Includes\GivenToSome;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PermissionAnswer;
@@ -32,7 +33,10 @@ use Psr\Log\LoggerInterface;
  * none of its scopes, or a narrowed token whose choice does not include reading its permission's area, leaves
  * it out too ({@see TokenChoice}); a key alone consults no scope. It may then be given, and one not
  * named stops there. One that asks a recent reauthentication waits for it where the caller has not given one for
- * the read and the record, which is asked once a call. The rest are given.
+ * the read and the record, which is asked once a call. The rest are given. One that is not for every caller its
+ * permission reaches ({@see GivenToSome}) and answers that this caller is not given it is left out of everything
+ * before that, with no fault logged. One whose list is public declares no permission and no scope: the read's own
+ * gate decides, and {@see GivenToSome} where its list refuses some callers in its own code.
  *
  * An include reads and never writes, and that is held: each is asked under a savepoint inside the
  * caller's transaction, which is rolled back whatever it answers. One that throws, or answers a refusal,
@@ -77,7 +81,9 @@ final readonly class IncludeReader
         $seen = null;
         foreach ($read === null ? [] : $this->includes->of($read) as $include) {
             $name = $include->name();
-            $held = $this->permissions->forRecord($caller, $include->permissions(), $record);
+            // An include whose list is public declares no permission: its read's own gate decides, and no scope is asked.
+            $public = $include->permissions() === [];
+            $held = $public ? true : $this->permissions->forRecord($caller, $include->permissions(), $record);
             if ($held instanceof Refusal) {
                 if ($held->code === RefusalCode::SecondFactorNeeded && TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                     $includable[] = $name;
@@ -88,7 +94,7 @@ final readonly class IncludeReader
 
                 continue;
             }
-            if (! TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
+            if (! $public && ! TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                 continue;
             }
             $class = $include->namesClass();
@@ -100,6 +106,9 @@ final readonly class IncludeReader
                 if (! in_array($class, $seen, true)) {
                     continue;
                 }
+            }
+            if ($include instanceof GivenToSome && ! $include->givenTo($record, $caller)) {
+                continue;
             }
             $includable[] = $name;
             if (! in_array($name, $named, true)) {

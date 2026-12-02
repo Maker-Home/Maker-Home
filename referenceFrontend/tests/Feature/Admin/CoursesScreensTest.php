@@ -20,6 +20,7 @@ use Dom\HTMLDocument;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CallsMade;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
@@ -33,6 +34,8 @@ use Tests\Support\PricingLevelAnswers;
  */
 final class CoursesScreensTest extends AdminScreenTestCase
 {
+    use CallsMade;
+
     /** The key of a form row's id, which names the level the row keeps: a field of the form, no record. */
     private const string ROW_ID = 'id';
 
@@ -275,7 +278,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/courses/'.A::id('members'), [PermissionKey::EventsCourseView], function (): void {
             $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
             $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
-            $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+            $this->api->fallback('GET', $this->coursePath('members').'/events', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
@@ -297,7 +300,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, 'events.event.view', 'events.eventPublisher.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', $this->coursePath('members').'/events', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/courses/'.A::id('members'))->assertOk(), 'scheduleClass');
     }
@@ -935,13 +938,24 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'events.event.view', 'events.eventPublisher.view', 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.edit', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
+        $this->api->answer('GET', $this->coursePath('members').'/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
 
         $page = $this->get('/admin/courses/'.A::id('members'));
 
         $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/events/'.'EventEventEventEvent01'.'"', false);
+        $this->assertSame([
+            'GET /api/v1/tokens/current include',
+            'GET /api/v1/organization',
+            'GET /api/v1/courses/membersxxxxxxxxxxxxxxx include',
+            'GET /api/v1/courses/membersxxxxxxxxxxxxxxx/instructors limit,returnTotalSize',
+            'GET /api/v1/eventCategories limit',
+            'GET /api/v1/rosterTypes',
+            'GET /api/v1/profileFields limit',
+            'GET /api/v1/documents limit',
+        ], $this->callsMade(), 'The page opens with eight calls: the coming classes come with the course.');
         $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-testid="scheduleClass">Schedule a class</a>', false);
-        $this->assertSame(['state' => 'draft,published,private,canceled', 'courseId' => A::id('members'), 'limit' => '20'], array_diff_key($this->api->callsTo('GET', '/api/v1/events')[0]['query'], ['from' => true]));
+        $this->assertSame('events', $this->api->callsTo('GET', $this->coursePath('members'))[0]['query']['include'] ?? null, 'The coming classes come with the course.');
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/events'), ...$this->api->callsTo('GET', $this->coursePath('members').'/events')], 'No list of classes is read.');
     }
 
     public function test_the_edit_form_is_drawn_from_the_course_and_sends_only_what_was_typed_otherwise(): void

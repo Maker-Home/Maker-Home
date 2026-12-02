@@ -7,6 +7,7 @@ namespace App\Services\Admin;
 use App\ApiClient\ApiClient;
 use App\ApiClient\BuiltInHolder;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\CurrentTokenInclude;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\Reference;
@@ -60,7 +61,9 @@ final class CurrentPerson
     ) {}
 
     /**
-     * What the API holds about the token in use (`readCurrentToken`): whose it is and its sign-in session.
+     * What the API holds about the token in use (`readCurrentToken`): whose it is and its sign-in session, with
+     * what this frontend keeps about the person included (`appData`, docs/design.md API-27), so the frame's theme
+     * and tours come with it in the one call.
      *
      * @return CurrentToken|Refusal|null Null when nobody is signed in or the answer cannot be read.
      */
@@ -74,7 +77,7 @@ final class CurrentPerson
             return null;
         }
         try {
-            $this->token = $this->api->readCurrentToken();
+            $this->token = $this->api->readCurrentToken(CurrentTokenInclude::AppData->value);
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The token in use could not be read', ['reason' => $failure->getMessage()]);
         }

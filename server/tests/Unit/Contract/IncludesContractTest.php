@@ -7,16 +7,26 @@ namespace Tests\Unit\Contract;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Courses\CourseInclude;
+use App\Enums\Documents\DocumentInclude;
+use App\Enums\Events\EventInclude;
+use App\Enums\Items\ItemInclude;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
+use App\Enums\SignIn\CurrentTokenInclude;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\AppData\AppDataInclude;
 use App\Services\Badges\BadgeEnrollmentsInclude;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
+use App\Services\Documents\DocumentVersionsInclude;
+use App\Services\Events\CourseEventsInclude;
 use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\Includes\RecordIncludes;
+use App\Services\Items\ItemUnitsInclude;
+use App\Services\Items\ItemWaitlistEntriesInclude;
 use App\Services\Items\PersonRecurringItemsInclude;
 use App\Services\Ledger\AccountInvoicesInclude;
 use App\Services\Ledger\AccountPaymentsInclude;
@@ -24,6 +34,7 @@ use App\Services\NoShows\PersonNoShowsInclude;
 use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
+use App\Services\Registrations\EventRegistrationsInclude;
 use App\Services\Registrations\PersonEventRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\SignIn\PersonalTokensInclude;
@@ -102,6 +113,34 @@ final class IncludesContractTest extends TestCase
         }
     }
 
+    public function test_the_reads_of_an_event_a_course_an_item_a_document_and_who_is_calling_carry_their_includes(): void
+    {
+        $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
+        $reads = [
+            '/api/v1/events/{eventId}' => ['calendarEventIncluded', ['registrations' => ['listEventRegistrations', 50, 'registrantList']]],
+            '/api/v1/courses/{courseId}' => ['courseIncluded', ['events' => ['listCourseEvents', 20, 'calendarEventList']]],
+            '/api/v1/items/{itemId}' => ['itemIncluded', ['units' => ['listItemUnits', 50, 'itemUnitList'], 'waitlistEntries' => ['listItemWaitlistEntries', 200, 'itemWaitlistEntryList']]],
+            '/api/v1/documents/{documentId}' => ['documentIncluded', ['versions' => ['listDocumentVersions', 50, 'documentVersionList']]],
+        ];
+        $schemas = $contract['components']['schemas'] ?? [];
+        $this->assertIsArray($schemas);
+
+        foreach ($reads as $path => [$schema, $includes]) {
+            $read = $contract['paths'][$path]['get'] ?? null;
+            $this->assertIsArray($read, $path);
+            $this->assertSame(array_keys($includes), array_keys((array) ($read['x-includable'] ?? null)), $path);
+            $this->assertSame(array_column($includes, 0), array_column((array) $read['x-includable'], 'continuedBy'), $path);
+            $this->assertSame(array_column($includes, 1), array_column((array) $read['x-includable'], 'size'), $path);
+            $this->assertContains('include', array_column((array) ($read['parameters'] ?? []), 'name'), $path);
+            $this->assertSame(array_map(static fn (array $include): array => ['$ref' => '#/components/schemas/'.$include[2]], $includes), $schemas[$schema]['properties'] ?? null, $path);
+        }
+        $this->assertSame(['public', []], [$contract['paths']['/api/v1/documents/{documentId}']['get']['x-includable']['versions']['permission'] ?? null, $contract['paths']['/api/v1/documents/{documentId}']['get']['x-includable']['versions']['scopes'] ?? null], 'An include of a public list is public and asks no scope.');
+        $current = $contract['paths']['/api/v1/tokens/current']['get'] ?? null;
+        $this->assertIsArray($current);
+        $this->assertSame(['type' => 'object', 'permission' => 'members.appData.mine.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 2], $current['x-includable']['appData'] ?? null, 'Who is calling carries the app data as one object.');
+        $this->assertSame(['appData' => ['$ref' => '#/components/schemas/appData']], $schemas['currentTokenIncluded']['properties'] ?? null);
+    }
+
     public function test_an_object_include_is_its_resource_whole_and_has_no_size_and_no_list(): void
     {
         $includes = new RecordIncludes;
@@ -114,6 +153,7 @@ final class IncludesContractTest extends TestCase
         $this->addPersonListIncludes($includes);
         $this->addCaseIncludes($includes);
         $this->addAccountIncludes($includes);
+        $this->addRecordIncludes($includes);
         $this->app->instance(RecordIncludes::class, $includes);
 
         $contract = $this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame);
@@ -147,7 +187,7 @@ final class IncludesContractTest extends TestCase
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');
-        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readEvent: it takes include, and no include is added for it', 'readCourse: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
     }
 
     /**
@@ -163,6 +203,22 @@ final class IncludesContractTest extends TestCase
         $includes->add(PersonInclude::BadgeEnrollments, fn (): RecordInclude => $this->app->make(BadgeEnrollmentsInclude::class));
         $includes->add(PersonInclude::EventRegistrations, fn (): RecordInclude => $this->app->make(PersonEventRegistrationsInclude::class));
         $includes->add(PersonInclude::NoShows, fn (): RecordInclude => $this->app->make(PersonNoShowsInclude::class));
+    }
+
+    /**
+     * Add the includes of an event's, a course's, an item's and a document's reads, and of the read of who is calling, as their
+     * parts add them.
+     *
+     * @param  RecordIncludes  $includes  The includes.
+     */
+    private function addRecordIncludes(RecordIncludes $includes): void
+    {
+        $includes->add(EventInclude::Registrations, fn (): RecordInclude => $this->app->make(EventRegistrationsInclude::class));
+        $includes->add(CourseInclude::Events, fn (): RecordInclude => $this->app->make(CourseEventsInclude::class));
+        $includes->add(ItemInclude::Units, fn (): RecordInclude => $this->app->make(ItemUnitsInclude::class));
+        $includes->add(ItemInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(ItemWaitlistEntriesInclude::class));
+        $includes->add(CurrentTokenInclude::AppData, fn (): RecordInclude => $this->app->make(AppDataInclude::class));
+        $includes->add(DocumentInclude::Versions, fn (): RecordInclude => $this->app->make(DocumentVersionsInclude::class));
     }
 
     /**

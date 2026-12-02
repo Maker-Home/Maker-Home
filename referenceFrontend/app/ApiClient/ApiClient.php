@@ -1918,12 +1918,17 @@ final readonly class ApiClient
      * `GET /api/v1/items/{itemId}`, public.
      *
      * @param  string  $itemId  The item's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `units,waitlistEntries`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readItem(string $itemId): Item|Refusal
+    public function readItem(string $itemId, ?string $include = null): Item|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}', ['{itemId}' => rawurlencode((string) $itemId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}', ['{itemId}' => rawurlencode((string) $itemId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3603,11 +3608,17 @@ final readonly class ApiClient
      *
      * `GET /api/v1/tokens/current`, built in for own.
      *
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `appData`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readCurrentToken(): CurrentToken|Refusal
+    public function readCurrentToken(?string $include = null): CurrentToken|Refusal
     {
-        $response = $this->transport->send('GET', '/api/v1/tokens/current', [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', '/api/v1/tokens/current', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6980,12 +6991,17 @@ final readonly class ApiClient
      * `GET /api/v1/courses/{courseId}`, permission events.course.view.
      *
      * @param  string  $courseId  The course's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `events`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readCourse(string $courseId): Course|Refusal
+    public function readCourse(string $courseId, ?string $include = null): Course|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7317,6 +7333,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List a course's coming classes.
+     *
+     * `GET /api/v1/courses/{courseId}/events`, permission events.event.view.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCourseEvents(string $courseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CalendarEventList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/events', ['{courseId}' => rawurlencode((string) $courseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEventList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the areas an event can be held in.
      *
      * `GET /api/v1/eventAreas`, permission events.eventArea.view.
@@ -7474,12 +7522,17 @@ final readonly class ApiClient
      * `GET /api/v1/events/{eventId}`, public.
      *
      * @param  string  $eventId  The event's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `registrations`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readEvent(string $eventId): CalendarEvent|Refusal
+    public function readEvent(string $eventId, ?string $include = null): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13095,12 +13148,17 @@ final readonly class ApiClient
      * `GET /api/v1/documents/{documentId}`, public.
      *
      * @param  string  $documentId  The document's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `versions`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readDocument(string $documentId): Document|Refusal
+    public function readDocument(string $documentId, ?string $include = null): Document|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

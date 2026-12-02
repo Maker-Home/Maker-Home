@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Items\ItemInclude;
 use App\Jobs\Items\OfferItemUnits;
+use App\Services\Includes\RecordIncludes;
+use App\Services\Items\ItemWaitlistEntriesInclude;
 use App\Services\Items\ItemWaitlistEntryRecordAnswer;
 use App\Services\Items\ItemWaitlistNotices;
 use App\Services\Items\ItemWaitlistPathResolver;
@@ -37,6 +41,7 @@ final class ItemWaitlistsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(ItemInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(ItemWaitlistEntriesInclude::class));
         $this->app->make(PathRecords::class)->register('itemWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(ItemWaitlistPathResolver::class));
         $this->app->make(PathRecords::class)->registerAnswer(ItemWaitlistEntryRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemWaitlistEntryRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ItemWaitlistReferenceHolder::class));

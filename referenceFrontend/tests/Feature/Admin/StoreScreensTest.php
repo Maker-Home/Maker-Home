@@ -607,7 +607,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/recurringItems', 503, A::refusal('unavailable', 'The recurring items cannot be read now.'));
         $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 503, A::refusal('unavailable', 'The waitlist cannot be read now.'));
 
-        $this->get('/admin/store/'.$toteId)->assertOk()->assertSeeInOrder(['Units', 'No units yet.', 'Recurring', 'The recurring items cannot be read now.', 'Waitlist', 'The waitlist cannot be read now.']);
+        $this->get('/admin/store/'.$toteId)->assertOk()->assertSeeInOrder(['Units', 'No units yet.', 'Recurring', 'The recurring items cannot be read now.', 'Waitlist', 'This could not be read just now.']);
     }
 
     public function test_adding_a_unit_sends_its_number_and_where_it_is_and_goes_back_to_the_item(): void

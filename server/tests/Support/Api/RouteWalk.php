@@ -672,7 +672,7 @@ final readonly class RouteWalk
 
     /**
      * What is wrong with the includes of the reads among some routes (R577, R578): only a GET of one
-     * record, or of the one part a record has (its path that record's and one segment more, answering no list),
+     * record, by its id or as `current`, or of the one part a record has (its path that record's and one segment more, answering no list),
      * takes `include`; a list include is continued by a list under its read's path, or for the read of a part
      * under the path of the record that has it, that asks the same permission, reauthentication and scopes as
      * the include; and the private classes of the person that list names are asked of the caller by the read
@@ -700,7 +700,7 @@ final readonly class RouteWalk
             if (! $reads && ! self::requestTakesInclude($declared->controller)) {
                 continue;
             }
-            $ofRecord = preg_match('/\{[^}]+\}$/', $declared->path) === 1;
+            $ofRecord = preg_match('/(\{[^}]+\}|\/current)$/', $declared->path) === 1;
             $ofPart = ! $ofRecord && preg_match('/\{[^}]+\}\/[A-Za-z]+$/', $declared->path) === 1 && ! self::answersList(new \ReflectionMethod($declared->controller, '__invoke'));
             if ($declared->method !== 'GET' || (! $ofRecord && ! $ofPart)) {
                 $findings[] = "{$id}: takes include, and only a GET of one record does";

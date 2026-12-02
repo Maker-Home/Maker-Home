@@ -66,8 +66,7 @@ final class ThemeChoiceTest extends TestCase
 
     public function test_the_kept_choice_wins_over_the_cookie_once_a_sign_in_and_is_written_to_the_cookie(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
-        $this->api->answer('GET', self::APP_DATA, 200, $this->appData(['theme' => 'light']));
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['theme' => 'light'])));
 
         $choice = $this->choice(signedIn: true, cookie: 'dark');
 
@@ -76,13 +75,12 @@ final class ThemeChoiceTest extends TestCase
         $this->assertSame(['light'], array_map(static fn (Cookie $cookie): ?string => $cookie->getValue(), $this->cookies->getQueuedCookies()));
         $this->assertTrue($this->session->get(ThemeChoice::CHECKED));
         $this->assertSame(Theme::Dark, $this->choice(signedIn: true, cookie: 'dark')->shown(), 'A later page goes by the cookie.');
-        $this->assertCount(1, $this->api->callsTo('GET', self::APP_DATA));
+        $this->assertSame([], $this->api->callsTo('GET', self::APP_DATA), 'The app data comes with the read of who is calling.');
     }
 
     public function test_a_kept_word_that_is_not_a_theme_leaves_the_cookies_choice(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
-        $this->api->answer('GET', self::APP_DATA, 200, $this->appData(['theme' => 7]));
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['theme' => 7])));
 
         $this->assertSame(Theme::Auto, $this->choice(signedIn: true, cookie: 'auto')->shown());
         $this->assertSame([], $this->cookies->getQueuedCookies());
@@ -104,6 +102,17 @@ final class ThemeChoiceTest extends TestCase
         $this->assertCount(1, $queued);
         $this->assertSame([ThemeChoice::COOKIE, 'auto', true, true, 'lax', '/', $this->now->getTimestamp() + ThemeChoice::COOKIE_SECONDS], [$queued[0]->getName(), $queued[0]->getValue(), $queued[0]->isSecure(), $queued[0]->isHttpOnly(), $queued[0]->getSameSite(), $queued[0]->getPath(), $queued[0]->getExpiresTime()]);
         $this->assertSame([], $this->api->callsTo('GET', self::APP_DATA), 'A choice reads nothing.');
+    }
+
+    /**
+     * The read of who is calling, as the API answers it with this frontend's app data included.
+     *
+     * @param  array<string, mixed>  $appData  The app data's answer.
+     * @return array<string, mixed>
+     */
+    private function tokenWith(array $appData): array
+    {
+        return ['etag' => '"r685bb8a8a6f75001dc3cdc46f9d72adf"', ...A::currentToken(self::PERSON_ID, 'SessionId0000000000001'), 'included' => ['appData' => $appData], 'includable' => ['appData'], 'includeWaiting' => []];
     }
 
     /**

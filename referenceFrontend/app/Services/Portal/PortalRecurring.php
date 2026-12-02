@@ -7,6 +7,7 @@ namespace App\Services\Portal;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\PendingCall;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
@@ -21,7 +22,7 @@ use App\Support\Portal\StoreWords;
  * the signed-in person's recurring items not ended, from `listPersonRecurringItems`, or the API's refusal
  * in its own words. The Store, the Membership page and the Payments page draw the card, and the Store's
  * controller asks for it as its page opens. A page that reads the person's record with the items included
- * ({@see PortalPerson::drawsRecurringItems()}) draws them from the record and makes no call of the list. One instance serves one request, so the list is asked for once
+ * ({@see PortalPerson::draws()}) draws them from the record and makes no call of the list. One instance serves one request, so the list is asked for once
  * in a request and never kept past it.
  */
 final class PortalRecurring implements PooledReader
@@ -54,11 +55,11 @@ final class PortalRecurring implements PooledReader
 
     /**
      * Say, before the person's record is asked for, that the items are read with it, so no call of the
-     * list is made ({@see PortalPerson::drawsRecurringItems()}).
+     * list is made ({@see PortalPerson::draws()}).
      */
     public function askWithRecord(): void
     {
-        $this->person->drawsRecurringItems();
+        $this->person->draws(PersonInclude::RecurringItems);
     }
 
     /**
@@ -111,7 +112,7 @@ final class PortalRecurring implements PooledReader
 
             return;
         }
-        $listed = $this->person->recurringItems();
+        $listed = $this->person->included(PersonInclude::RecurringItems, RecurringItemList::class);
         if ($listed === null) {
             $this->ask();
             $listed = $this->asked?->answer() ?? $this->pool->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT)->answer();

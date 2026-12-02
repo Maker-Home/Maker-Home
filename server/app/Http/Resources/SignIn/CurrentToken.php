@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SignIn;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
+use App\Enums\SignIn\CurrentTokenInclude;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\References;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -49,6 +53,9 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      * @param  bool  $hasPhoto  Whether the person has a picture, the photo they gave or their Gravatar, the one readPersonPhoto gives them, so the header shows it. As the person's own read gives it to them. Worked out when asked.
      * @param  ?\DateTimeInterface  $photoKeptAt  When the picture on file now was kept, so an address of it changes when it does; null where they have none. As the person's own read gives it to them. Worked out when asked.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<CurrentTokenInclude>  $includable  Every include this caller may be given for this token, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<CurrentTokenInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[References('person')] public Reference $person,
@@ -69,7 +76,38 @@ final readonly class CurrentToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $member,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $hasPhoto,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $photoKeptAt,
+        /** @var array<string, object> */
+        #[Visibility(VisibilityClass::Private)] #[IncludeDependent(CurrentTokenInclude::class)] public ?array $included = null,
+        /** @var list<CurrentTokenInclude> */
+        #[Visibility(VisibilityClass::Private)] #[IncludeDependent(CurrentTokenInclude::class)] public ?array $includable = null,
+        /** @var list<CurrentTokenInclude> */
+        #[Visibility(VisibilityClass::Private)] #[IncludeDependent(CurrentTokenInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The token with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a token among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<CurrentTokenInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof CurrentTokenInclude));
+    }
 
     /**
      * The person the token stands for.

@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Documents;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Documents\DocumentBodyFormat;
+use App\Enums\Documents\DocumentInclude;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -61,6 +65,9 @@ final readonly class Document
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  ?list<Reference>  $courses  The courses it goes with, by name. Given by the read alone.
      * @param  ?list<Reference>  $certifications  The certifications it goes with, by name. Given by the read alone.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<DocumentInclude>  $includable  Every include this caller may be given for this document, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<DocumentInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -86,5 +93,36 @@ final readonly class Document
         #[ReadAlone] #[References('course')] public ?array $courses = null,
         /** @var list<Reference> The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone. */
         #[ReadAlone] #[References('certification')] public ?array $certifications = null,
+        /** @var array<string, object> */
+        #[IncludeDependent(DocumentInclude::class)] public ?array $included = null,
+        /** @var list<DocumentInclude> */
+        #[IncludeDependent(DocumentInclude::class)] public ?array $includable = null,
+        /** @var list<DocumentInclude> */
+        #[IncludeDependent(DocumentInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The document with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a document among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<DocumentInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof DocumentInclude));
+    }
 }

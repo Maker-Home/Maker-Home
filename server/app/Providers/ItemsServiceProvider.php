@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Enums\Items\ItemInclude;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Items\ItemPathResolver;
 use App\Services\Items\ItemPicturePathResolver;
 use App\Services\Items\ItemPictures;
@@ -15,6 +18,7 @@ use App\Services\Items\ItemQuotes;
 use App\Services\Items\ItemRecordAnswer;
 use App\Services\Items\ItemUnitPathResolver;
 use App\Services\Items\ItemUnitRecordAnswer;
+use App\Services\Items\ItemUnitsInclude;
 use App\Support\Api\PathRecords;
 use App\Support\Files\FilePurposes;
 use App\Support\Items\NoUnitsHeld;
@@ -52,6 +56,7 @@ final class ItemsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(ItemInclude::Units, fn (): RecordInclude => $this->app->make(ItemUnitsInclude::class));
         $things = $this->app->make(QuotableThings::class);
         $things->add(InvoiceLineType::ItemTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->dueItem($ask));
         $things->add(InvoiceLineType::Fee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->onceDueItem($ask));

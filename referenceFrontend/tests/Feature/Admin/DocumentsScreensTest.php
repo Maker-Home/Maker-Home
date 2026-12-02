@@ -741,8 +741,10 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'/versions/1').'"', $versions);
         $this->assertStringContainsString('href="'.url('/admin/people/'.A::id('writer')).'"', $versions);
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'?cursor=moreVersions').'" rel="next" data-testid="nextPage" data-mh-target="'.ShowDocument::VERSIONS.'"', $versions);
-        $this->assertSame([['readOrganization', 'readDocument', 'listDocumentVersions'], ['listPlans', 'listRoles', 'listCertifications']], $this->api->sentTogether,
-            'The document and its versions are read in one round, and the lists Who can read it is chosen from in the next.');
+        $this->assertSame([['readOrganization', 'readDocument'], ['listPlans', 'listRoles', 'listCertifications']], $this->api->sentTogether,
+            'The document is read with its versions included, and the lists Who can read it is chosen from in the next round.');
+        $this->assertSame('versions', $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page'))[0]['query']['include'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page').'/versions'), 'No list is read for the first page.');
     }
 
     public function test_the_versions_pager_reads_a_later_page_on_the_pages_own_address(): void
@@ -767,7 +769,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->get('/admin/documents/'.A::id('page').'/versions')->assertNotFound();
     }
 
-    public function test_a_refusal_of_the_versions_is_said_in_their_card_and_the_overview_stands(): void
+    public function test_versions_not_given_are_said_in_their_card_and_the_overview_stands(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
@@ -777,7 +779,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('The member system is busy. Try again in a moment.', InPlace::part($html, ShowDocument::VERSIONS));
+        $this->assertStringContainsString('This could not be read just now.', InPlace::part($html, ShowDocument::VERSIONS), 'Offered and not given, the include is said in its card.');
         $this->assertStringContainsString('data-testid="pageBody"', $html);
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\CourseInclude;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
 use App\Http\Controllers\Admin\ClassDemand\ExpiringDemand;
@@ -18,20 +19,17 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\Events\EventStates;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
-use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/courses/{courseId}`: one course (docs/design.md EVT-1, EVT-5, AGE-4, R570, readCourse),
@@ -55,8 +53,8 @@ use Psr\Clock\ClockInterface;
  * call of the save was refused, the page says that the other changes were saved ({@see SeveralCallSave}).
  *
  * Under the form stand the cards that are records of their own, which act in place apart from Save:
- * its coming classes, each a link to its page (listEvents for the course, from today), for a person who
- * holds what readEventNeighbors asks, which listEvents asks to answer every state, and, on a course not
+ * its coming classes, each a link to its page, which the course's read gives as an include (`events`, the first
+ * page of listCourseEvents, API-25), for a person who may call listCourseEvents, and, on a course not
  * retired, Schedule a class, drawn disabled for one who may not call `createEvent`; its demand, where the
  * API gives it; its instructors ({@see CourseInstructorCard}), each added and removed one at a time, an add
  * granting a certification and asking a reauthentication; and the directory syncs of the people who
@@ -67,9 +65,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ShowCourse
 {
-    /** The most coming classes the page lists. */
-    public const int MOST_CLASSES = 20;
-
     /** The parts the save and Delete redraw (public/assets/parts.js): the head, and everything under it, the form among it. */
     public const string WHOLE = 'courseHead courseBody';
 
@@ -84,9 +79,7 @@ final readonly class ShowCourse
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
-     * @param  OrganizationTime  $organization  Today, where the organization is, and its currency.
-     * @param  ClockInterface  $clock  Now.
-     * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
+     * @param  OrganizationTime  $organization  The organization's currency.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
      * @param  CourseDirectorySyncCard  $channel  The Synced course directory card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
@@ -107,8 +100,6 @@ final readonly class ShowCourse
         private AdminAnswers $pages,
         private Factory $views,
         private OrganizationTime $organization,
-        private ClockInterface $clock,
-        private RefusalsForPeople $refusals,
         private CourseInstructorCard $instructors,
         private CourseDirectorySyncCard $channel,
         private ExpiringDemand $expiring,
@@ -137,7 +128,7 @@ final readonly class ShowCourse
             return $unopened;
         }
         $this->access->token();
-        $course = $this->pool->readCourse($courseId)->answer();
+        $course = $this->pool->readCourse($courseId, CourseInclude::Events->value)->answer();
         if ($course instanceof Refusal) {
             return $this->pages->refusedPage($course, 'readCourse', 'Course');
         }
@@ -155,17 +146,9 @@ final readonly class ShowCourse
         $askedTaxTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
         $askedDocuments = $this->documents->askFirstPage();
         $askedItems = $this->items->askFirstPage($this->pool);
-        $classes = null;
-        if ($this->access->mayCall('readEventNeighbors')) {
-            $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone())->format('Y-m-d');
-            $unlisted = $this->pages->unlessRoleRefusal('readEventNeighbors');
-            $listed = $unlisted ?? $this->pool->listEvents(from: $today, state: EventStates::every(), courseId: $courseId, limit: self::MOST_CLASSES)->answer();
-            $classes = match (true) {
-                $listed instanceof ShownRefusal => $listed,
-                $listed instanceof Refusal => $this->refusals->forPerson($listed, 'listEvents'),
-                default => $listed->items,
-            };
-        }
+        $classes = $this->access->mayCall('listCourseEvents')
+            ? $course->included->events->items ?? IncludeStatus::of($course->includable, $course->includeWaiting, CourseInclude::Events)?->shown() ?? $this->pages->unlessRoleRefusal('listCourseEvents') ?? IncludeStatus::Failed->shown()
+            : null;
         $pay = $this->pay->ofCourse($course);
 
         return new Response($this->views->make('admin.courses.show', [

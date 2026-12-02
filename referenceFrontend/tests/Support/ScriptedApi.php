@@ -248,6 +248,25 @@ final class ScriptedApi implements ApiTransport
     }
 
     /**
+     * The paths an answer is scripted for under one method.
+     *
+     * @param  string  $method  The HTTP method.
+     * @return list<string>
+     */
+    #[\Override]
+    private function scriptedPaths(string $method): array
+    {
+        $paths = [];
+        foreach ([...array_keys($this->once), ...array_keys($this->always)] as $key) {
+            if (str_starts_with($key, $method.' ')) {
+                $paths[] = substr($key, strlen($method) + 1);
+            }
+        }
+
+        return array_values(array_unique($paths));
+    }
+
+    /**
      * The answer waiting for a method and path, taken: one scripted once, in order, or else the one given
      * every time; null where nothing is scripted.
      *

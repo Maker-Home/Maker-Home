@@ -6,14 +6,26 @@ namespace Tests\Feature\Includes;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Includes\RecordInclude;
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\PermissionAnswer;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Billing\AccountInclude;
+use App\Enums\Courses\CourseInclude;
 use App\Enums\CredentialType;
+use App\Enums\Documents\DocumentInclude;
+use App\Enums\Events\EventInclude;
+use App\Enums\Items\ItemInclude;
 use App\Enums\People\PersonInclude;
 use App\Models\Badges\BadgeEnrollment;
+use App\Models\Courses\Course;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
+use App\Models\Events\Event;
+use App\Models\Items\Item;
+use App\Models\Items\ItemUnit;
+use App\Models\Items\ItemWaitlistEntry;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -47,7 +59,8 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * lists (docs/design.md API-25, R577, R578, SEC-48, PAY-32): read for the person of the sample set with the most
  * of that list's records, each include is given to an admin as the list's own first page at the include's size,
  * with the cursor the list goes on from and the list's total, and is read in no more statements than it states.
- * Every other include of a person's read and of a case's read carries its list's total too.
+ * So is each include of an event's, a course's, an item's and a document's read, for the record with the most of its list's
+ * records. Every other include of a person's read and of a case's read carries its list's total too.
  *
  * Its test loads the sample set, which takes seconds, so it is in the group slow, which the default run leaves
  * out and a landing runs: `mh test phpunit integration --group slow`.
@@ -106,6 +119,36 @@ final class ListIncludesTest extends ApiTestCase
         }
     }
 
+    public function test_each_include_of_an_event_a_course_an_item_and_a_document_is_its_lists_first_page_and_costs_no_more_than_it_states(): void
+    {
+        $headers = $this->loaded();
+        $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
+        $caller = $this->asSystem(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
+        $includes = $this->app->make(RecordIncludes::class);
+        $cases = [
+            [EventInclude::Registrations, $this->recordWithMost(Event::class, Registration::class, 'event_id'), '/api/v1/events/'],
+            [CourseInclude::Events, $this->recordWithMost(Course::class, Event::class, 'course_id'), '/api/v1/courses/'],
+            [ItemInclude::Units, $this->recordWithMost(Item::class, ItemUnit::class, 'item_id'), '/api/v1/items/'],
+            [ItemInclude::WaitlistEntries, $this->recordWithMost(Item::class, ItemWaitlistEntry::class, 'item_id'), '/api/v1/items/'],
+            [DocumentInclude::Versions, $this->recordWithMost(Document::class, DocumentVersion::class, 'document_id'), '/api/v1/documents/'],
+        ];
+
+        foreach ($cases as [$name, $record, $path]) {
+            $include = $this->includeOf($includes, $name);
+            $value = (string) $name->value;
+            $read = $path.$record->getAttribute('public_id');
+            $statements = $this->statementsOf(fn (): object => $include->give($record, $caller));
+            $answer = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
+            $list = $this->callOperation('GET', $read.'/'.$value.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
+
+            $this->assertSame($list->json('items'), $answer->json('included.'.$value.'.items'), "{$value} is its list's first page.");
+            $this->assertSame($list->json('nextCursor'), $answer->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
+            $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$answer->json('included.'.$value.'.totalSize'), $answer->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
+            $this->assertLessThanOrEqual($include->statements(), $statements, "{$value} runs no more than it states.");
+            $this->assertGreaterThan(0, $statements, "{$value} was measured.");
+        }
+    }
+
     public function test_each_other_include_of_a_person_and_of_a_case_carries_its_lists_total(): void
     {
         $headers = $this->loaded();
@@ -131,9 +174,9 @@ final class ListIncludesTest extends ApiTestCase
      * The include of a name, as the application adds it.
      *
      * @param  RecordIncludes  $includes  Every read's includes.
-     * @param  PersonInclude|AccountInclude  $name  Its name.
+     * @param  RecordIncludeName  $name  Its name.
      */
-    private function includeOf(RecordIncludes $includes, PersonInclude|AccountInclude $name): RecordInclude
+    private function includeOf(RecordIncludes $includes, RecordIncludeName $name): RecordInclude
     {
         foreach ($includes->of($name::read()) as $include) {
             if ($include->name() === $name) {
@@ -154,6 +197,23 @@ final class ListIncludesTest extends ApiTestCase
         $key = (new $model)->newQuery()->toBase()->select($column)->groupBy($column)->orderByRaw('count(*) desc')->orderBy($column)->value($column);
 
         return (new Person)->newQuery()->whereKey($key)->sole();
+    }
+
+    /**
+     * The record with the most rows of a table that names it, the first such where several tie.
+     *
+     * @template TRecord of Model
+     *
+     * @param  class-string<TRecord>  $record  The record's model.
+     * @param  class-string<Model>  $model  The table's model.
+     * @param  string  $column  The column that names the record.
+     * @return TRecord
+     */
+    private function recordWithMost(string $record, string $model, string $column): Model
+    {
+        $key = (new $model)->newQuery()->toBase()->whereNotNull($column)->select($column)->groupBy($column)->orderByRaw('count(*) desc')->orderBy($column)->value($column);
+
+        return (new $record)->newQuery()->whereKey($key)->sole();
     }
 
     /**

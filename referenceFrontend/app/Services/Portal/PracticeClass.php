@@ -163,7 +163,7 @@ final readonly class PracticeClass
             registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)), rosterType: 'standard',
             attendanceSubmittedAt: $this->submittedAt(), maySubmitAttendance: null, teachingClosedAt: null, pendingChangeRequest: null, picture: null, documents: null, links: null, inRun: null,
             state: null, private: null, onlineLink: null, lengthSeconds: null, recordedAt: null, createdAt: null, publishedAt: null, firstOfRunId: null, runEndsOn: null, recurrence: null,
-            access: null, waitlistModeOwn: null, instructorsNotCertified: null, mayTakeAttendance: null, payArrangement: null, listings: null, ranges: null, taxClasses: null, itemIds: null,
+            access: null, waitlistModeOwn: null, instructorsNotCertified: null, mayTakeAttendance: null, payArrangement: null, listings: null, ranges: null, taxClasses: null, itemIds: null, included: null, includable: null, includeWaiting: null,
         );
     }
 

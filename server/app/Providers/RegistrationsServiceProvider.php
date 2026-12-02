@@ -22,6 +22,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Events\EventInclude;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\People\PersonInclude;
@@ -53,6 +54,7 @@ use App\Services\Registrations\ClassPassResolver;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
+use App\Services\Registrations\EventRegistrationsInclude;
 use App\Services\Registrations\EventWalkInCodeColumns;
 use App\Services\Registrations\EventWalkInCodePathResolver;
 use App\Services\Registrations\EventWalkInCodeReferenceHolder;
@@ -175,6 +177,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(EventInclude::Registrations, fn (): RecordInclude => $this->app->make(EventRegistrationsInclude::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::EventRegistrations, fn (): RecordInclude => $this->app->make(PersonEventRegistrationsInclude::class));
         $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys), 1);

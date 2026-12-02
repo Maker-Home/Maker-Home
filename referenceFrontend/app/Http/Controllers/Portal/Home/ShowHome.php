@@ -10,6 +10,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\Standing;
@@ -152,7 +153,7 @@ final readonly class ShowHome
         $this->moments->ask();
         $this->announcements->ask();
         $this->calendar->askCategories();
-        $this->person->drawsAgreements();
+        $this->person->draws(PersonInclude::Agreements);
         $this->person->ask();
         $this->pool->send();
         // Round 2, what needs round 1's answers.

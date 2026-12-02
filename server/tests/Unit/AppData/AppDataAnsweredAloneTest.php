@@ -9,9 +9,9 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * What an app keeps is answered by its own two operations alone (docs/design.md API-27): no other
- * operation's answer and no other schema carries the schema `appData`, so no read of a person, list or
- * include can grow to give it. The committed file is read, which other tests hold to what the code
+ * What an app keeps is answered by its own two operations, and given beside the read of who is calling by its
+ * include alone (docs/design.md API-27): no other operation's answer and no other schema but that read's map of
+ * includes carries the schema `appData`, so no other read of a person, list or include can grow to give it. The committed file is read, which other tests hold to what the code
  * generates.
  *
  * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
@@ -23,7 +23,7 @@ final class AppDataAnsweredAloneTest extends TestCase
     /** The reference to the schema. */
     private const string REFERENCE = '#/components/schemas/appData';
 
-    public function test_only_the_read_and_the_change_of_app_data_answer_its_schema(): void
+    public function test_only_the_read_and_the_change_of_app_data_answer_its_schema_and_only_the_include_of_who_is_calling_holds_it(): void
     {
         $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
         $operations = [];
@@ -42,7 +42,7 @@ final class AppDataAnsweredAloneTest extends TestCase
         }
 
         $this->assertEqualsCanonicalizing(['readAppData', 'changeAppData'], $operations);
-        $this->assertSame([], $schemas, 'No other schema holds it.');
+        $this->assertSame(['currentTokenIncluded'], $schemas, 'No other schema holds it.');
     }
 
     /**

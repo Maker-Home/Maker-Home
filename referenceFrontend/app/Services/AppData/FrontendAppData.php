@@ -7,6 +7,7 @@ namespace App\Services\AppData;
 use App\ApiClient\ApiClient;
 use App\ApiClient\AppData;
 use App\ApiClient\ChangeAppDataRequest;
+use App\ApiClient\CurrentToken;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Support\FrontendWiring;
@@ -18,21 +19,15 @@ use Psr\Log\LoggerInterface;
  * JSON object, which holds the guided tours taken (App\Services\Tours\ToursTaken) and the theme chosen
  * (App\Services\Theme\ThemeChoice), each under a key of its own.
  *
- * It is read once a request, the first time something asks (`readAppData`, with the frontend's own
- * client id), and never on a request that asks nothing. Nobody signed in, a refusal, a server that is
- * away and an answer that cannot be read are each "unknown" (null). Each write names its own keys alone
+ * It comes with the read of who is calling, which names it as an include (`readCurrentToken` with
+ * `include=appData`), so no call reads it alone. Nobody signed in, a refusal, a server that is away, an
+ * include not given and an answer that cannot be read are each "unknown" (null). Each write names its own keys alone
  * (`changeAppData`, a merge), so a write of one key never undoes another. One instance serves one
  * request.
  */
 #[Scoped]
 final class FrontendAppData
 {
-    /** Whether the app data has been read in this request. */
-    private bool $read = false;
-
-    /** The app data as read; null where it is unknown. */
-    private ?\stdClass $data = null;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  Who is signed in.
@@ -47,30 +42,15 @@ final class FrontendAppData
     ) {}
 
     /**
-     * The app data, read once a request.
+     * The app data, as the read of who is calling gave it.
      *
-     * @return ?\stdClass Null where nobody is signed in, the read was refused, or its answer could not be read.
+     * @return ?\stdClass Null where nobody is signed in, the read was refused, or the app data was not given.
      */
     public function data(): ?\stdClass
     {
-        if ($this->read) {
-            return $this->data;
-        }
-        $this->read = true;
-        $personId = $this->person->id();
-        if ($personId === null) {
-            return null;
-        }
-        try {
-            $read = $this->api->readAppData($personId, $this->wiring->clientId());
-        } catch (UnexpectedAnswer $failure) {
-            $this->log->warning('The app data could not be read', ['reason' => $failure->getMessage()]);
+        $token = $this->person->token();
 
-            return null;
-        }
-        $this->data = $read instanceof AppData ? $read->data : null;
-
-        return $this->data;
+        return $token instanceof CurrentToken ? $token->included?->appData?->data : null;
     }
 
     /**

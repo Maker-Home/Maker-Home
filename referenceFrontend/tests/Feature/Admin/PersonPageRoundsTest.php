@@ -74,7 +74,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&refreshRun='.self::RUN.'&messagesCursor=pageTwo')->assertOk();
 
         $this->assertSame([
-            'GET /api/v1/tokens/current',
+            'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
             'GET '.self::PERSON.' include',
             'GET '.self::PERSON.'/memberships returnTotalSize',
@@ -113,7 +113,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk();
 
         $this->assertSame([
-            'GET /api/v1/tokens/current',
+            'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
             'GET '.self::PERSON.' include',
             'GET /api/v1/profileFields limit',
@@ -185,7 +185,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $html = (string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent();
 
         $me = '/api/v1/people/'.self::ME;
-        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET '.$me.' include', ...self::RELATIONSHIP_READS], $this->made(), 'The person themselves opens what the record is theirs for, and nothing else is read.');
+        $this->assertSame(['GET /api/v1/tokens/current include', 'GET /api/v1/organization', 'GET '.$me.' include', ...self::RELATIONSHIP_READS], $this->made(), 'The person themselves opens what the record is theirs for, and nothing else is read.');
         $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::BILLING), 'Their own billing opens to them by relationship.');
         $this->assertStringContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::ACTIVITY), 'No relationship gives the activity.');
     }
@@ -215,7 +215,7 @@ final class PersonPageRoundsTest extends AdminTestCase
 
         $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&messagesCursor=pageTwo')->assertNotFound();
 
-        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET '.self::PERSON.' include'], $this->made(), 'Nothing about a person is read before the person is given.');
+        $this->assertSame(['GET /api/v1/tokens/current include', 'GET /api/v1/organization', 'GET '.self::PERSON.' include'], $this->made(), 'Nothing about a person is read before the person is given.');
         $this->assertSame([['readOrganization', 'readPerson']], $this->api->sentTogether);
     }
 

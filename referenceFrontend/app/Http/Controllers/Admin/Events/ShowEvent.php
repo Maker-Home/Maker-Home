@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\EventInclude;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventState;
 use App\ApiClient\Refusal;
@@ -169,7 +170,7 @@ final readonly class ShowEvent
             return $unopened;
         }
         $this->person->token();
-        $event = $this->pool->readEvent($eventId)->answer();
+        $event = $this->pool->readEvent($eventId, EventInclude::Registrations->value)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', 'Event');
         }
@@ -190,7 +191,7 @@ final readonly class ShowEvent
         $drawn = $this->reader->drawn();
         $open = $this->open->of($event, $drawn['pay']);
 
-        $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships, $askedRegistrants);
+        $registrants = $this->registrants->of($event, FormInput::query($request, EventRegistrants::CURSOR), $relationships, $askedRegistrants);
         $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request, $askedAccessLog) : null;
         if ($accessLog instanceof RedirectResponse) {
             return $accessLog;

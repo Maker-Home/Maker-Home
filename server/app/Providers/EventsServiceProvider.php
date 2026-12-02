@@ -8,6 +8,7 @@ use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
@@ -15,11 +16,13 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Courses\CourseInclude;
 use App\Jobs\Events\MakeRecurringEvents;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\Courses\CoursePictures;
 use App\Services\EventGround\EventAreas;
 use App\Services\Events\ClassScheduledNotice;
+use App\Services\Events\CourseEventsInclude;
 use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventMetrics;
@@ -31,6 +34,7 @@ use App\Services\Events\EventRecordAnswer;
 use App\Services\Events\EventsSearchSource;
 use App\Services\Events\EventUnlocks;
 use App\Services\Files\StoredFiles;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Metrics\MetricSources;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
@@ -100,6 +104,7 @@ final class EventsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(CourseInclude::Events, fn (): RecordInclude => $this->app->make(CourseEventsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (EventsSettings::declarations() as $declaration) {
             $settings->declare($declaration);

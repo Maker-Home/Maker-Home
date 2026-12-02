@@ -305,6 +305,7 @@ final class OperationPermissions
         'changeCourseText' => ['permission' => PermissionKey::EventsCourseTextEdit, 'public' => false, 'for' => [Relationship::CourseInstructor], 'forEach' => [], 'alsoAsks' => []],
         'listRosterTypes' => ['permission' => PermissionKey::EventsCourseView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'scheduleClass' => ['permission' => null, 'public' => false, 'for' => [Relationship::CourseInstructor], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventView]],
+        'listCourseEvents' => ['permission' => PermissionKey::EventsEventView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listEventAreas' => ['permission' => PermissionKey::EventsEventAreaView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listEvents' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsEventView, PermissionKey::EventsEventMineView]],
         'createEvent' => ['permission' => PermissionKey::EventsEventCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

@@ -33,6 +33,8 @@ final readonly class Item
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  list<ItemIncludedUnit>|null  $includedUnits  The units of it included without charge, each with what they are included with, in the order the rows were made, only those offered; empty where none are. Given only to a caller who may manage items.
+     * @param  list<ItemInclude|string>|null  $includable
+     * @param  list<ItemInclude|string>|null  $includeWaiting
      */
     public function __construct(
         public string $id,
@@ -54,6 +56,9 @@ final readonly class Item
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
         public ?array $includedUnits,
+        public ?ItemIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -85,6 +90,9 @@ final readonly class Item
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             includedUnits: ($data['includedUnits'] ?? null) === null ? null : array_map(static fn (mixed $item): ItemIncludedUnit => ItemIncludedUnit::fromArray(Decode::asObject($item)), Decode::asList($data['includedUnits'] ?? null)),
+            included: ($data['included'] ?? null) === null ? null : ItemIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): ItemInclude|string => Decode::caseOrValue(ItemInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): ItemInclude|string => Decode::caseOrValue(ItemInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -115,6 +123,9 @@ final readonly class Item
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['includedUnits'] = $this->includedUnits === null ? null : array_map(static fn (ItemIncludedUnit $item): array => $item->toArray(), $this->includedUnits);
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (ItemInclude|string $item): string => ($item instanceof ItemInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (ItemInclude|string $item): string => ($item instanceof ItemInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

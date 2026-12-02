@@ -32,6 +32,8 @@ final readonly class Document
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  list<Reference>|null  $courses  The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone.
      * @param  list<Reference>|null  $certifications  The certifications it goes with, by name: a tool's procedure goes with its certification. Given by the read alone.
+     * @param  list<DocumentInclude|string>|null  $includable
+     * @param  list<DocumentInclude|string>|null  $includeWaiting
      */
     public function __construct(
         public string $id,
@@ -52,6 +54,9 @@ final readonly class Document
         public ?array $files,
         public ?array $courses,
         public ?array $certifications,
+        public ?DocumentIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -82,6 +87,9 @@ final readonly class Document
             files: ($data['files'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentFile => DocumentFile::fromArray(Decode::asObject($item)), Decode::asList($data['files'] ?? null)),
             courses: ($data['courses'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['courses'] ?? null)),
             certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
+            included: ($data['included'] ?? null) === null ? null : DocumentIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentInclude|string => Decode::caseOrValue(DocumentInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentInclude|string => Decode::caseOrValue(DocumentInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -111,6 +119,9 @@ final readonly class Document
         $fields['files'] = $this->files === null ? null : array_map(static fn (DocumentFile $item): array => $item->toArray(), $this->files);
         $fields['courses'] = $this->courses === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->courses);
         $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (DocumentInclude|string $item): string => ($item instanceof DocumentInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (DocumentInclude|string $item): string => ($item instanceof DocumentInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

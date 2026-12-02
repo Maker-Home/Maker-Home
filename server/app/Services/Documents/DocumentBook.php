@@ -666,7 +666,7 @@ final readonly class DocumentBook
     public function refusalToReadVersions(Request $request, Document $document): ?Refusal
     {
         $caller = Caller::of($request);
-        if ($document->mustBeSigned() || $this->readsEvery($caller) || $this->mayChange($caller, $document)) {
+        if ($this->readsVersions($caller, $document)) {
             return null;
         }
         if ($caller->logName() !== 'nobody') {
@@ -676,6 +676,19 @@ final readonly class DocumentBook
         }
 
         return RecordPermissions::notPermitted($request, Permission::MessagesDocumentView);
+    }
+
+    /**
+     * Whether the caller reads a document's versions (CNT-4, AGR-1): anyone reads those of a document that must be
+     * signed; those of any other, a caller who reads every document or a steward who writes it. The one rule the list
+     * of versions refuses by ({@see refusalToReadVersions()}) and its include answers by.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Document  $document  The document.
+     */
+    public function readsVersions(Caller $caller, Document $document): bool
+    {
+        return $document->mustBeSigned() || $this->readsEvery($caller) || $this->mayChange($caller, $document);
     }
 
     /**

@@ -6,14 +6,15 @@ namespace App\Http\Controllers\Api\Calendar;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
+use App\Http\Requests\Calendar\ReadEventRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
+use App\Services\Includes\IncludeReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
-use Illuminate\Http\Request;
 
 /**
  * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16, R402, ADM-1, API-25): the event as the
@@ -32,6 +33,10 @@ use Illuminate\Http\Request;
  * organization's, its instructors not certified to teach it, whether they may take its attendance, where it
  * is posted, and, to one who sees money or reads the tax table, how its instructors are paid and which of
  * its lines are set apart in a tax class. No other caller is given any of these, an online link included.
+ *
+ * A caller names in `include` what to give beside it (API-25, R577, R579): who is registered for it, the first
+ * page of its roster, which listEventRegistrations goes on from. The answer then carries `included`, `includable`
+ * and `includeWaiting`. An include the caller may not be given is left out, and the call is never refused for it.
  */
 final readonly class ReadEvent
 {
@@ -39,22 +44,24 @@ final readonly class ReadEvent
      * @param  EventAnswers  $answers  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRecords  $people  The person signed in.
+     * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
         private EventAnswers $answers,
         private EventAudiences $audiences,
         private PersonRecords $people,
+        private IncludeReader $includes,
     ) {}
 
     /**
      * The event.
      *
-     * @param  Request  $request  The request, which names the caller.
+     * @param  ReadEventRequest  $request  The includes named, and the caller.
      * @param  Event  $eventId  The event the path names.
      * @return CalendarEvent|Refusal A refusal with code `permissionMissing` naming `events.event.view` for a draft or a
      *                               private event, to a caller who does not read every event.
      */
-    public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal
+    public function __invoke(ReadEventRequest $request, Event $eventId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
         $everyEvent = $this->audiences->readsEveryEvent($caller);
@@ -68,6 +75,8 @@ final readonly class ReadEvent
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        return $this->answers->calendar([$eventId], $viewer, $person, byId: true, asking: $caller, everyEvent: $everyEvent, withOthers: true)[0];
+        $event = $this->answers->calendar([$eventId], $viewer, $person, byId: true, asking: $caller, everyEvent: $everyEvent, withOthers: true)[0];
+
+        return $request->sentInclude() ? $event->withIncluded($this->includes->read($caller, $eventId, $eventId->publicId(), $request->includes())) : $event;
     }
 }

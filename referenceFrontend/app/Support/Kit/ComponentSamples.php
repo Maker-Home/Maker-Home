@@ -121,9 +121,9 @@ final readonly class ComponentSamples
         return [
             new Item('sampleItemWithPicture1', self::sampleTag('sampleItemWithPicture1'), 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, null, true, true,
                 [$price('sampleItemPriceMonthly', ItemPriceTerm::Monthly, 500), $price('sampleItemPriceYearly1', ItemPriceTerm::Yearly, 5000)],
-                [new ItemPicture('sampleItemPicture00001', StoredFileType::Png, 0, 400, 300)], 40, 39, 0, $at, $at, null),
+                [new ItemPicture('sampleItemPicture00001', StoredFileType::Png, 0, 400, 300)], 40, 39, 0, $at, $at, null, null, null, null),
             new Item('sampleItemNoPicture001', self::sampleTag('sampleItemNoPicture001'), 'Sample fund', null, true, false, ItemTakenBy::Anyone, 0, null, true, true,
-                [$price('sampleItemPriceAnyOnce', ItemPriceTerm::Once, null)], [], null, null, null, $at, $at, null),
+                [$price('sampleItemPriceAnyOnce', ItemPriceTerm::Once, null)], [], null, null, null, $at, $at, null, null, null, null),
         ];
     }
 

@@ -18,6 +18,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CallsMade;
 use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
@@ -35,6 +36,8 @@ use Tests\Support\ItemAnswers as S;
  */
 final class StorePageTest extends AdminScreenTestCase
 {
+    use CallsMade;
+
     /** The item's tag as the page is drawn with it. */
     private const string TAG = '"re02f687e672d832ab93a10a88ae55fe3"';
 
@@ -97,6 +100,17 @@ final class StorePageTest extends AdminScreenTestCase
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
+        $this->assertSame([
+            'GET /api/v1/tokens/current include',
+            'GET /api/v1/organization',
+            'GET /api/v1/items/totexxxxxxxxxxxxxxxxxx include',
+            'GET /api/v1/savedViews limit,mine,reportKey',
+            'GET /api/v1/items/totexxxxxxxxxxxxxxxxxx/neighbors',
+            'GET /api/v1/taxTable',
+            'GET /api/v1/plans limit',
+            'GET /api/v1/recurringItems itemId,limit',
+            'GET /api/v1/recurringItems itemId,returnTotalSize',
+        ], $this->callsMade(), 'The units and the waitlist come with the item.');
 
         $head = InPlace::part($html, ShowItem::HEAD);
         $this->assertStringContainsString('href="/admin/store" title="Back to the list" data-testid="back"', $head);

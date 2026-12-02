@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Documents;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Documents\DocumentVersionList;
 use App\Models\Documents\Document;
-use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentVersionsInclude;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
@@ -19,12 +19,12 @@ use App\Support\Refusal;
 final readonly class ListDocumentVersions
 {
     /**
-     * @param  DocumentBook  $book  The documents and their versions.
-     * @param  DocumentAnswers  $answers  The answer for each.
+     * @param  DocumentBook  $book  Who reads a document's versions.
+     * @param  DocumentVersionsInclude  $versions  The pages of the versions, as the document's include reads its first.
      */
     public function __construct(
         private DocumentBook $book,
-        private DocumentAnswers $answers,
+        private DocumentVersionsInclude $versions,
     ) {}
 
     /**
@@ -43,8 +43,7 @@ final readonly class ListDocumentVersions
         if ($refused !== null) {
             return $refused;
         }
-        $versions = $this->book->versions($document, $request->page());
 
-        return $versions instanceof Refusal ? $versions : new DocumentVersionList($this->answers->versions($document, $versions->items), $versions->nextCursor, $versions->previousCursor, $versions->totalSize, $versions->totalSizeIsMore);
+        return $this->versions->page($document, $request->page());
     }
 }

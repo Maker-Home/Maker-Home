@@ -730,11 +730,17 @@ final class ApiPool
      * `GET /api/v1/items/{itemId}`, public.
      *
      * @param  string  $itemId  The item's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `units,waitlistEntries`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Item>
      */
-    public function readItem(string $itemId): PendingCall
+    public function readItem(string $itemId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readItem', strtr('/api/v1/items/{itemId}', ['{itemId}' => rawurlencode((string) $itemId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readItem', strtr('/api/v1/items/{itemId}', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
             static fn (Response $response): Item => Item::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -1283,11 +1289,17 @@ final class ApiPool
      *
      * `GET /api/v1/tokens/current`, built in for own.
      *
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `appData`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<CurrentToken>
      */
-    public function readCurrentToken(): PendingCall
+    public function readCurrentToken(?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readCurrentToken', '/api/v1/tokens/current', [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readCurrentToken', '/api/v1/tokens/current', $query, [],
             static fn (Response $response): CurrentToken => CurrentToken::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -2788,11 +2800,17 @@ final class ApiPool
      * `GET /api/v1/courses/{courseId}`, permission events.course.view.
      *
      * @param  string  $courseId  The course's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `events`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Course>
      */
-    public function readCourse(string $courseId): PendingCall
+    public function readCourse(string $courseId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readCourse', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readCourse', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
             static fn (Response $response): Course => Course::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -2894,6 +2912,34 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('listRosterTypes', '/api/v1/rosterTypes', [], [],
             static fn (Response $response): RosterTypeList => RosterTypeList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a course's coming classes.
+     *
+     * `GET /api/v1/courses/{courseId}/events`, permission events.event.view.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<CalendarEventList>
+     */
+    public function listCourseEvents(string $courseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listCourseEvents', strtr('/api/v1/courses/{courseId}/events', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
+            static fn (Response $response): CalendarEventList => CalendarEventList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3024,11 +3070,17 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}`, public.
      *
      * @param  string  $eventId  The event's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `registrations`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<CalendarEvent>
      */
-    public function readEvent(string $eventId): PendingCall
+    public function readEvent(string $eventId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readEvent', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readEvent', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
             static fn (Response $response): CalendarEvent => CalendarEvent::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -5317,11 +5369,17 @@ final class ApiPool
      * `GET /api/v1/documents/{documentId}`, public.
      *
      * @param  string  $documentId  The document's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `versions`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Document>
      */
-    public function readDocument(string $documentId): PendingCall
+    public function readDocument(string $documentId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readDocument', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readDocument', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), $query, [],
             static fn (Response $response): Document => Document::fromArray(Decode::asObject($response->object())), $this);
     }
 

@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Portal\Household;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
+use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
@@ -30,15 +32,17 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /portal/household/people/{personId}`: one person on the signed-in person's family account, as an
  * adult on it sees them (docs/design.md PRM-15, D142): their standing, plan and last paid day from their
- * record (`readPerson`); what recurs for them now, from `listPersonRecurringItems`; and the registrations
- * they have coming, from `listPersonEventRegistrations`. The page is offered only for a person the
+ * record (`readPerson`), read with two includes (API-25): what recurs for them now, the first page of
+ * `listPersonRecurringItems`, and their registrations, the first page of `listPersonEventRegistrations`, from
+ * which the registrations they have coming are drawn. The page is offered only for a person the
  * signed-in person's own record names on their household; anyone else is refused as the API refuses a
  * person not reached, and the API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
  * the account is refused to anyone but themselves, and the page is that refusal.
  *
  * A registration is coming while it is not canceled and its event's first meeting has not started, or the
  * event has none yet: a registration names no later meeting, so a class of several meetings that is under
- * way is not shown. Every page of the registrations is read, oldest first, up to {@see self::MOST_PAGES}.
+ * way is not shown. Every page of the registrations is read, newest first, up to {@see self::MOST_PAGES}: the
+ * first from the record's include, and the others from the list, from the include's cursor.
  *
  * A registration the signed-in person made for this person (`registeredBy`) offers Cancel while the server
  * says it may be canceled (`mayCancel`) and it is not waiting for its payment (docs/design.md EVT-7,
@@ -51,10 +55,7 @@ final readonly class ShowHouseholdPerson
     /** The page's title where the person is not known. */
     public const string TITLE = 'Family account';
 
-    /** How many of the person's holdings are read: one page, more than are kept. */
-    public const int HOLDINGS_READ = 50;
-
-    /** How many registrations a page of them holds: the largest page. */
+    /** How many registrations a page of them after the first holds: the largest page. */
     public const int REGISTRATIONS_PAGE = 200;
 
     /** The most pages of registrations read for one page. */
@@ -98,12 +99,12 @@ final readonly class ShowHouseholdPerson
         if (! self::onTheAccount($record, $personId)) {
             return $this->answers->refusedPage(PortalRefusals::notOnTheAccount(), 'readPerson', self::TITLE);
         }
-        $shown = $this->pool->readPerson($personId)->answer();
+        $shown = $this->pool->readPerson($personId, PersonInclude::RecurringItems->value.','.PersonInclude::EventRegistrations->value)->answer();
         if ($shown instanceof Refusal) {
             return $this->answers->refusedPage($shown, 'readPerson', self::TITLE);
         }
-        $holdings = $this->pool->listPersonRecurringItems($personId, null, self::HOLDINGS_READ)->answer();
-        $registrations = $this->coming($personId);
+        $holdings = $shown->included->recurringItems ?? PortalRefusals::unreadable();
+        $registrations = $this->coming($personId, $shown->included?->eventRegistrations);
         $cancels = is_array($registrations) ? $this->cancels($request, $registrations, $record->id, $personId === $record->id ? null : $shown->displayName) : [];
 
         return new Response($this->views->make('portal.household.person', [
@@ -171,15 +172,16 @@ final readonly class ShowHouseholdPerson
      * The person's registrations that are coming, the soonest first and those with no meeting yet last.
      *
      * @param  string  $personId  The person.
+     * @param  ?RegistrationList  $first  The first page, as the person's read gave it; null where it was not given.
      * @return list<Registration>|ShownRefusal
      */
-    private function coming(string $personId): array|ShownRefusal
+    private function coming(string $personId, ?RegistrationList $first): array|ShownRefusal
     {
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $coming = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->pool->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE)->answer();
+            $list = $page === 0 ? ($first ?? PortalRefusals::unreadable()) : $this->pool->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE)->answer();
             if ($list instanceof Refusal) {
                 return $this->refusals->forPerson($list, 'listPersonEventRegistrations');
             }

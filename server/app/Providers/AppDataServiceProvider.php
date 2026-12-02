@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\SignIn\CurrentTokenInclude;
+use App\Services\AppData\AppDataInclude;
 use App\Services\AppData\AppDataReferenceHolder;
 use App\Services\AppData\AppDataService;
+use App\Services\Includes\RecordIncludes;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,6 +36,7 @@ final class AppDataServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(CurrentTokenInclude::AppData, fn (): RecordInclude => $this->app->make(AppDataInclude::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AppDataReferenceHolder::class));
     }
 }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Courses;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Courses\CourseInclude;
 use App\Enums\Courses\RosterScope;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\ClassRequests\ClassSummary;
@@ -16,10 +18,12 @@ use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Http\Resources\Reference;
 use App\Models\Courses\Course as CourseRecord;
 use App\Support\Contract\Derived;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -95,6 +99,9 @@ final readonly class Course implements ShownForRecord
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7).
      * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<CourseInclude>  $includable  Every include this caller may be given for this course, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<CourseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -132,7 +139,38 @@ final readonly class Course implements ShownForRecord
         public ?int $pricingLevelChangeHoursBefore = null,
         public array $itemIds = [],
         public bool $keepsMaterialsFee = false,
+        /** @var array<string, object> */
+        #[IncludeDependent(CourseInclude::class)] public ?array $included = null,
+        /** @var list<CourseInclude> */
+        #[IncludeDependent(CourseInclude::class)] public ?array $includable = null,
+        /** @var list<CourseInclude> */
+        #[IncludeDependent(CourseInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The course with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a course among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<CourseInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof CourseInclude));
+    }
 
     /**
      * The course, which the permission of the fields shown with one is asked of.

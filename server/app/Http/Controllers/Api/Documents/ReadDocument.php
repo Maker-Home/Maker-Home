@@ -6,15 +6,16 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Documents\ReadDocumentRequest;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
+use App\Services\Includes\IncludeReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
-use Illuminate\Http\Request;
 
 /**
  * Read a document (docs/design.md CNT-1, CNT-2, API-25): the portal's page of a document, and the admin's, as it
@@ -28,29 +29,35 @@ use Illuminate\Http\Request;
  * caller who reads every document, and anyone else is refused naming the permission to read every document.
  * An id that names no document is not found. Whether its audience can still be chosen
  * is given only to a caller who reads every document.
+ *
+ * A caller names in `include` what to give beside it (API-25, R577, R579): its versions, the first page of
+ * listDocumentVersions, given to a caller who reads them. The answer then carries `included`, `includable` and
+ * `includeWaiting`; without `include` the document alone is answered.
  */
 final readonly class ReadDocument
 {
     /**
      * @param  DocumentBook  $book  Whether the caller may read it.
      * @param  DocumentAnswers  $answers  The answer.
+     * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
         private DocumentBook $book,
         private DocumentAnswers $answers,
+        private IncludeReader $includes,
     ) {}
 
     /**
      * The document.
      *
-     * @param  Request  $request  The request, which names the caller.
+     * @param  ReadDocumentRequest  $request  The includes named, and the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `permissionMissing` naming `messages.document.view` for
      *                                a retired document to a caller who does not read every document, `scopeExcludes`
      *                                for a document for a set to a token that carries no roles, or
      *                                `audienceExcludes` naming the set to a caller outside it.
      */
-    public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
+    public function __invoke(ReadDocumentRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
         $caller = Caller::of($request);
         $document = DocumentForAudience::documentOf($documentId);
@@ -61,6 +68,8 @@ final readonly class ReadDocument
             return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
         }
 
-        return $this->answers->one($caller, $document, $current);
+        $answer = $this->answers->one($caller, $document, $current);
+
+        return $request->sentInclude() ? $answer->withIncluded($this->includes->read($caller, $document, $document->publicId(), $request->includes())) : $answer;
     }
 }

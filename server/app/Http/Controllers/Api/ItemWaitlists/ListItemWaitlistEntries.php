@@ -10,8 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\ItemWaitlists\ListItemWaitlistEntriesRequest;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntryList;
 use App\Models\Items\Item;
-use App\Services\Items\ItemWaitlistAnswers;
-use App\Services\Items\ItemWaitlistReader;
+use App\Services\Items\ItemWaitlistEntriesInclude;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -29,15 +28,13 @@ use App\Support\Refusal;
 final readonly class ListItemWaitlistEntries
 {
     /**
-     * @param  ItemWaitlistReader  $reader  The entries.
-     * @param  ItemWaitlistAnswers  $answers  The answer for each.
+     * @param  ItemWaitlistEntriesInclude  $entries  The pages of the entries, as the item's include reads its first.
      * @param  PermissionAnswer  $permissions  Whether the caller sees a person's account for everyone, as a filter asks.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private ItemWaitlistReader $reader,
-        private ItemWaitlistAnswers $answers,
+        private ItemWaitlistEntriesInclude $entries,
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
@@ -67,11 +64,7 @@ final readonly class ListItemWaitlistEntries
                 return $everyone;
             }
         }
-        $page = $this->reader->page($itemId, null, $request->state(), $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
 
-        return new ItemWaitlistEntryList($this->answers->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return $this->entries->page($itemId, $request->state(), $request->page(), $caller);
     }
 }

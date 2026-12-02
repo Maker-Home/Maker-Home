@@ -33,6 +33,8 @@ final readonly class CurrentToken
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      * @param  bool  $hasPhoto  Whether the person has a picture, the photo they gave or their Gravatar, the one readPersonPhoto gives them, so the header shows it. As the person's own read gives it to them. Worked out when asked.
      * @param  \DateTimeImmutable|null  $photoKeptAt  When the picture on file now was kept, so an address of it changes when it does; null where they have none. As the person's own read gives it to them. Worked out when asked.
+     * @param  list<CurrentTokenInclude|string>|null  $includable
+     * @param  list<CurrentTokenInclude|string>|null  $includeWaiting
      */
     public function __construct(
         public string $etag,
@@ -54,6 +56,9 @@ final readonly class CurrentToken
         public bool $member,
         public bool $hasPhoto,
         public ?\DateTimeImmutable $photoKeptAt,
+        public ?CurrentTokenIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -85,6 +90,9 @@ final readonly class CurrentToken
             member: Decode::asBool(Decode::field($data, 'member')),
             hasPhoto: Decode::asBool(Decode::field($data, 'hasPhoto')),
             photoKeptAt: (Decode::field($data, 'photoKeptAt')) === null ? null : Decode::asMoment(Decode::field($data, 'photoKeptAt')),
+            included: ($data['included'] ?? null) === null ? null : CurrentTokenIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): CurrentTokenInclude|string => Decode::caseOrValue(CurrentTokenInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): CurrentTokenInclude|string => Decode::caseOrValue(CurrentTokenInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -115,6 +123,9 @@ final readonly class CurrentToken
         $fields['member'] = $this->member;
         $fields['hasPhoto'] = $this->hasPhoto;
         $fields['photoKeptAt'] = $this->photoKeptAt === null ? null : Decode::moment($this->photoKeptAt);
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (CurrentTokenInclude|string $item): string => ($item instanceof CurrentTokenInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (CurrentTokenInclude|string $item): string => ($item instanceof CurrentTokenInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

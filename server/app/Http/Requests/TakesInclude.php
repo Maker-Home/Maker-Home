@@ -82,6 +82,13 @@ trait TakesInclude
         $named = explode(',', $sent);
         $enum = static::includeNames();
 
-        return array_values(array_filter($enum::cases(), static fn (RecordIncludeName $case): bool => in_array((string) $case->value, $named, true)));
+        $includes = [];
+        foreach ($enum::cases() as $case) {
+            if (in_array((string) $case->value, $named, true)) {
+                $includes[] = $case;
+            }
+        }
+
+        return $includes;
     }
 }

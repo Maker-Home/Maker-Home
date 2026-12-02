@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Events\EventInclude;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
@@ -27,10 +29,12 @@ use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Http\Resources\Reference;
 use App\Services\Events\EventAudiences;
 use App\Support\Contract\Derived;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -131,6 +135,9 @@ final readonly class CalendarEvent
      * @param  ?list<EventListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
      * @param  ?EventRangeCounts  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
      * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<EventInclude>  $includable  Every include this caller may be given for this event, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<EventInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -206,5 +213,36 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?array $itemIds = null,
         /** @var ?bool Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee: its course's for a class, its own for a general event; set only where that time is (EVT-7). Left out of the short answer. */
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
+        /** @var array<string, object> */
+        #[IncludeDependent(EventInclude::class)] public ?array $included = null,
+        /** @var list<EventInclude> */
+        #[IncludeDependent(EventInclude::class)] public ?array $includable = null,
+        /** @var list<EventInclude> */
+        #[IncludeDependent(EventInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The event with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of an event among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<EventInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof EventInclude));
+    }
 }

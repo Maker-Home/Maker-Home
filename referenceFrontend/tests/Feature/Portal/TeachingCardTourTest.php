@@ -159,7 +159,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
         $this->assertStringContainsString('data-mh-tour-offer="teachingCard" data-mh-tour-version="1" data-mh-tour-taken="1" data-testid="tourOffer"', $html);
         $this->assertStringContainsString('data-mh-tour-again="teachingCard" data-mh-tour-version="1" data-mh-tour-taken="1" data-testid="tourAgain"', $html);
-        $this->assertCount(1, $this->api->callsTo('GET', $this->appData()));
+        $this->assertSame([], $this->api->callsTo('GET', $this->appData()), 'The app data comes with the read of who is calling.');
     }
 
     public function test_a_tour_the_person_has_not_taken_is_drawn_as_none_taken(): void
@@ -173,13 +173,12 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-tour-taken="0" data-testid="tour"', $html);
     }
 
-    public function test_the_tour_is_drawn_as_unknown_where_the_read_is_refused_the_member_system_is_away_or_the_answer_cannot_be_read(): void
+    public function test_the_tour_is_drawn_as_unknown_where_the_app_data_is_refused_or_the_member_system_is_away(): void
     {
         $this->readAppData();
         foreach ([
             'refused' => fn (): mixed => $this->api->answer('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.mine.view')),
             'away' => fn (): mixed => $this->api->answer('GET', $this->appData(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.')),
-            'unreadable' => fn (): mixed => $this->api->answerOutsideTheContract('GET', $this->appData(), 200, ['etag' => '"r161d08eda0697b8983c407997eb8749a"', 'data' => 'not an object']),
         ] as $case => $script) {
             $this->drawAfresh();
             $this->signInTeaching();
