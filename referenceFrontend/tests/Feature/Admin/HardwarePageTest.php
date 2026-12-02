@@ -188,8 +188,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame('settings[allowedSays]:quickReply', $quickReply->getAttribute('data-mh-enabled-when'), 'The kit\'s script enables it as the select changes.');
         $speech = self::element($html, '[data-testid="hardwareSettingUsedallowedSpeech"]');
         $this->assertTrue($speech->hasAttribute('disabled'), 'Drawn disabled while the governing select holds another choice.');
-        $this->assertStringContainsString('Used only where When allowed, the camera is Speech.', $speech->textContent ?? '');
-        $this->assertStringContainsString('Used only where When refused, the camera is Quick reply.', self::element($html, '[data-testid="hardwareSettingUsedrefusedQuickReply"]')->textContent ?? '');
+        $this->assertStringContainsString('Used only when "When someone is let in, the camera" is set to "Speaks words".', $speech->textContent ?? '');
+        $this->assertStringContainsString('Used only when "When someone is turned away, the camera" is set to "Plays a quick reply".', self::element($html, '[data-testid="hardwareSettingUsedrefusedQuickReply"]')->textContent ?? '');
 
         $fields = self::fieldsOf($html);
         $fields['settings']['address'] = '192.0.2.1';

@@ -36,6 +36,9 @@ final readonly class CameraReader implements HardwareTypeDefinition
     /** What the camera may say: nothing, a message recorded on it, or words spoken through it. */
     private const array SAYS = ['nothing', 'quickReply', 'speech'];
 
+    /** The words of each of those, as the form draws them. */
+    private const array SAYS_WORDS = ['Does nothing', 'Plays a quick reply', 'Speaks words'];
+
     /** The choice that plays a message recorded on the camera. */
     private const string QUICK_REPLY = 'quickReply';
 
@@ -166,12 +169,12 @@ final readonly class CameraReader implements HardwareTypeDefinition
             new HardwareSetting('decodeFrames', HardwareSettingType::Choice, false, 'all', 'Frames decoded', 'Key frames only costs far less processing on a large stream, and reads a code only as often as the camera sends a key frame, usually every second or two.', choices: ['all', 'keyFramesOnly'], choiceLabels: ['Every frame', 'Key frames only']),
             new HardwareSetting('door', HardwareSettingType::Hardware, true, null, 'Door to open', 'The hardware whose door opens when a code is allowed. Left empty, nothing opens.', format: 'hardware that holds a lock'),
             new HardwareSetting('openSeconds', HardwareSettingType::Integer, false, 10, 'Open for (seconds)', ranges: [[5, 60]]),
-            new HardwareSetting('allowedSays', HardwareSettingType::Choice, false, 'nothing', 'When allowed, the camera', choices: self::SAYS),
-            new HardwareSetting('allowedQuickReply', HardwareSettingType::Integer, true, null, 'Allowed quick reply', 'The number of the message recorded on the camera.', ranges: [[0, 99]], usedWhen: ['setting' => 'allowedSays', 'choices' => [self::QUICK_REPLY]]),
-            new HardwareSetting('allowedSpeech', HardwareSettingType::Text, true, null, 'Allowed words', 'Spoken through the camera, such as Welcome.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters', usedWhen: ['setting' => 'allowedSays', 'choices' => [self::SPEECH]]),
-            new HardwareSetting('refusedSays', HardwareSettingType::Choice, false, 'nothing', 'When refused, the camera', choices: self::SAYS),
-            new HardwareSetting('refusedQuickReply', HardwareSettingType::Integer, true, null, 'Refused quick reply', 'The number of the message recorded on the camera.', ranges: [[0, 99]], usedWhen: ['setting' => 'refusedSays', 'choices' => [self::QUICK_REPLY]]),
-            new HardwareSetting('refusedSpeech', HardwareSettingType::Text, true, null, 'Refused words', 'Spoken through the camera, such as Not allowed.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters', usedWhen: ['setting' => 'refusedSays', 'choices' => [self::SPEECH]]),
+            new HardwareSetting('allowedSays', HardwareSettingType::Choice, false, 'nothing', 'When someone is let in, the camera', 'What the camera does when the check lets the person in.', choices: self::SAYS, choiceLabels: self::SAYS_WORDS),
+            new HardwareSetting('allowedQuickReply', HardwareSettingType::Integer, true, null, 'Quick reply when let in', 'The number of the message recorded on the camera that plays when someone is let in.', ranges: [[0, 99]], usedWhen: ['setting' => 'allowedSays', 'choices' => [self::QUICK_REPLY]]),
+            new HardwareSetting('allowedSpeech', HardwareSettingType::Text, true, null, 'Words when let in', 'Spoken through the camera when someone is let in, such as Welcome.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters', usedWhen: ['setting' => 'allowedSays', 'choices' => [self::SPEECH]]),
+            new HardwareSetting('refusedSays', HardwareSettingType::Choice, false, 'nothing', 'When someone is turned away, the camera', 'What the camera does when the check turns the person away.', choices: self::SAYS, choiceLabels: self::SAYS_WORDS),
+            new HardwareSetting('refusedQuickReply', HardwareSettingType::Integer, true, null, 'Quick reply when turned away', 'The number of the message recorded on the camera that plays when someone is turned away.', ranges: [[0, 99]], usedWhen: ['setting' => 'refusedSays', 'choices' => [self::QUICK_REPLY]]),
+            new HardwareSetting('refusedSpeech', HardwareSettingType::Text, true, null, 'Words when turned away', 'Spoken through the camera when someone is turned away, such as Sorry, you can\'t come in now.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters', usedWhen: ['setting' => 'refusedSays', 'choices' => [self::SPEECH]]),
         ];
     }
 

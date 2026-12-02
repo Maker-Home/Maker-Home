@@ -260,7 +260,7 @@ final readonly class HardwareSettingFields
         }
         $choices = array_map(static fn (string $choice): string => $governing['choiceLabels'][$choice] ?? Words::of($choice), $when['choices']);
 
-        return 'Used only where '.$governing['label'].' is '.implode(' or ', $choices).'.';
+        return 'Used only when "'.$governing['label'].'" is set to '.implode(' or ', array_map(static fn (string $words): string => '"'.$words.'"', $choices)).'.';
     }
 
     /**
