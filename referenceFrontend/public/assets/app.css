@@ -909,6 +909,113 @@ details.mh-dropdown .mh-confirm-action > summary::-webkit-details-marker {
     display: none;
 }
 
+/*
+ * Below the kit's small breakpoint an open dropdown's list is a sheet from the foot of the screen: the same
+ * element, moved by these rules alone, so everything in it works as it does in the popover. It is titled
+ * with its button's words (data-mh-sheet-title, written by the component), its lines are a thumb's height,
+ * and it scrolls inside itself. The backdrop is the <details> element's own ::before, so a press on it
+ * reaches that element, which public/assets/menu.js closes, and it shares the sheet's stacking context in
+ * the header, the record head or the list bar alike. The button stays above the backdrop, so a press on it
+ * closes the sheet with script off, where there is no Cancel. The header dims itself when the sheet is
+ * drawn below it, the Feedback and Back to the top buttons are hidden, and the page does not scroll. A
+ * sample of the kit's component page stands in its box at every width.
+ */
+@media (width < 36rem) {
+    details.mh-dropdown[open]:not(.mh-kit-sample *)::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1039;
+        background: rgba(0, 0, 0, 0.4);
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > summary {
+        position: relative;
+        z-index: 1040;
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu {
+        position: fixed;
+        inset: auto 0 0 0;
+        z-index: 1040;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        max-height: 70vh;
+        margin: 0;
+        padding: 0 0 max(0.75rem, env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 0;
+        border-radius: var(--mh-radius-panel) var(--mh-radius-panel) 0 0;
+        background: var(--tblr-bg-surface);
+        box-shadow: var(--mh-shadow-dialog);
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu:has(> .mh-bar__range) {
+        max-height: 70vh;
+    }
+
+    /* On a development site the sheet stands on the development bar's strip, which stays above it. */
+    body.mh-devbar-on details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu {
+        bottom: var(--mh-devbar-strip, 2.25rem);
+    }
+
+    /* The handle bar, then the title. */
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu::before {
+        content: attr(data-mh-sheet-title);
+        display: block;
+        padding: 1.4rem 1.25rem 0.6rem;
+        background: linear-gradient(var(--mh-line), var(--mh-line)) center 0.6rem / 2.5rem 0.25rem no-repeat;
+        color: var(--tblr-body-color);
+        font-weight: 600;
+        text-align: center;
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) .dropdown-item,
+    details.mh-dropdown[open]:not(.mh-kit-sample *) .mh-bar__choice:not(.mh-bar__range *) {
+        padding: 0.8rem 1.25rem;
+        border-radius: 0;
+        font-size: 1rem;
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) .dropdown-header {
+        padding: 0.8rem 1.25rem 0.3rem;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+
+    /* Cancel, which the script adds at the foot of the sheet. */
+    .mh-dropdown__cancel {
+        display: block;
+        width: calc(100% - 2.5rem);
+        margin: 0.5rem 1.25rem 0;
+        padding: 0.7rem 1rem;
+        border: 1px solid var(--mh-line);
+        border-radius: var(--mh-radius);
+        background: var(--mh-raised);
+        color: var(--tblr-body-color);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    body:has(details.mh-dropdown[open]:not(.mh-kit-sample *)) {
+        overflow: hidden;
+    }
+
+    body:has(details.mh-dropdown[open]:not(.mh-kit-sample *)) .mh-header:not(:has(details.mh-dropdown[open]))::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+    }
+
+    body:has(details.mh-dropdown[open]:not(.mh-kit-sample *)) .mh-feedback-button,
+    body:has(details.mh-dropdown[open]:not(.mh-kit-sample *)) .mh-up {
+        display: none;
+    }
+}
+
 /* ---------- The account menu ---------- */
 
 /* The account menu's button: the person's round mark and their name, in a pill with a line round it. */

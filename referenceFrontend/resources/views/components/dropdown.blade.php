@@ -5,7 +5,9 @@
     element of the class `dropdown mh-dropdown`, so it opens and closes with script off: a press, Enter or
     Space on its button opens it, and each line is a link or a form. With script, public/assets/menu.js
     closes it on Escape, which gives the focus back to its button, on a press outside it, and when another
-    opens. It is a list that is shown and hidden, not an ARIA menu: Tab moves through what it holds.
+    opens. It is a list that is shown and hidden, not an ARIA menu: Tab moves through what it holds. Below
+    the kit's small breakpoint the same list is a sheet from the foot of the screen over a backdrop, titled
+    with the button's words (`data-mh-sheet-title`), and menu.js adds Cancel at its foot.
 
     Its <summary> is drawn as the kit's button: `variant`, a case of App\Enums\ButtonVariant or its value,
     `small` and `icon` as <x-button> takes them, the words (`label`) and a chevron after them. `hideLabel`
@@ -35,7 +37,7 @@
 @endphp
 <details @class(['dropdown', 'mh-dropdown', 'mh-dropdown--end' => $align === 'end']){!! $marks !!}>
     <summary class="{{ $classes }}"@if ($current) aria-current="true"@endif>@if ($toggled){{ $toggle }}<span class="visually-hidden">{{ $label }}</span>@elseif ($hideLabel)@if ($icon !== null)<x-icon :name="$icon" />@endif<span class="visually-hidden">{{ $label }}</span>@elseif ($icon !== null)<x-icon :name="$icon" />{{ $label }}<x-icon name="chevron-down" />@else{{ $label }}<x-icon name="chevron-down" />@endif</summary>
-    <div class="dropdown-menu">
+    <div class="dropdown-menu" data-mh-sheet-title="{{ $label }}">
         {{ $slot }}
     </div>
 </details>

@@ -33,7 +33,7 @@ final class KitDropdownTest extends TestCase
             BLADE);
 
         $this->assertStringStartsWith('<details class="dropdown mh-dropdown mh-dropdown--end" data-testid="more">', $html, 'Closed, it lines its list up with its right edge.');
-        $this->assertMatchesRegularExpression('#<summary class="btn btn-outline-primary btn-sm">More<svg[^>]*icon-tabler-chevron-down[^>]*>.*?</svg>\s*</summary>\s*<div class="dropdown-menu">#s', $html, 'Its button is the kit\'s, the words then the chevron.');
+        $this->assertMatchesRegularExpression('#<summary class="btn btn-outline-primary btn-sm">More<svg[^>]*icon-tabler-chevron-down[^>]*>.*?</svg>\s*</summary>\s*<div class="dropdown-menu" data-mh-sheet-title="More">#s', $html, 'Its button is the kit\'s, the words then the chevron, and its list carries the words as its title on a phone.');
         $this->assertStringContainsString('<div class="dropdown-header">This record</div>', $html);
         $this->assertStringContainsString('<a class="dropdown-item" href="/events/new" data-mh-modal data-mh-target="eventsList" data-mh-page data-testid="duplicate">Duplicate</a>', $html);
         $this->assertStringContainsString('<form method="post" action="/events/send"><button type="submit" class="dropdown-item" data-testid="send" name="again" value="1">Send again</button>', $html, 'A line without an address sends the form it stands in.');
@@ -52,6 +52,7 @@ final class KitDropdownTest extends TestCase
 
         $this->assertStringStartsWith('<details class="dropdown mh-dropdown" open data-testid="views">', $asked);
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $asked);
+        $this->assertStringContainsString('<div class="dropdown-menu" data-mh-sheet-title="Views">', $asked, 'The list is titled with the button\'s words.');
         $this->assertStringContainsString('<a class="dropdown-item active" href="/people" aria-current="true">Lapsed</a>', $asked, 'The line chosen is marked.');
         $this->assertStringStartsWith('<details class="dropdown mh-dropdown mh-dropdown--end" open>', $refused, 'A refusal that comes back with its box open is seen with script off.');
         $this->assertStringStartsWith('<details class="dropdown mh-dropdown">', $closedBox);

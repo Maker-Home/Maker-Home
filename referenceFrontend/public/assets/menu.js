@@ -4,7 +4,10 @@
 // top of a wide screen are each a <details> element, which opens and closes with script off; this only
 // closes one when it is left: on Escape, which gives the focus back to its button, on a press anywhere
 // outside it, and when another opens, and it keeps a dropdown button's list on the screen. A group down the side, or in the phone's sheet, opens in place and
-// is left as it is. It loads nothing and keeps nothing.
+// is left as it is. Below the kit's small breakpoint a dropdown button's list is a sheet from the foot of
+// the screen, which the stylesheet draws: this adds Cancel at its foot while it is open, and closes it on a
+// press on its backdrop, which is the <details> element itself, on a press on one of its lines, and when
+// the screen turns past the breakpoint. It loads nothing and keeps nothing.
 'use strict';
 
 (() => {
@@ -14,6 +17,15 @@
     /** The width from which the top menu stands in the header, as the stylesheet has it. */
     const WIDE = window.matchMedia('(min-width: 62rem)');
 
+    /** The width below which a dropdown button's list is a sheet, the kit's small breakpoint, as the stylesheet has it. */
+    const PHONE = window.matchMedia('(width < 36rem)');
+
+    /** The dropdown buttons whose list is a sheet on a phone: all but a sample of the kit's component page. */
+    const SHEET = 'details.mh-dropdown:not(.mh-kit-sample *)';
+
+    /** The class of the Cancel this adds to a sheet. */
+    const CANCEL = 'mh-dropdown__cancel';
+
     /**
      * The lists that are open and drop down now.
      *
@@ -22,6 +34,27 @@
     const openLists = () => Array.from(document.querySelectorAll(DROPPING)).filter(
         (list) => list.open && (!list.classList.contains('mh-menu__group') || WIDE.matches),
     );
+
+    /**
+     * Whether a list is drawn as a sheet now.
+     *
+     * @param {HTMLDetailsElement} list
+     * @returns {boolean}
+     */
+    const isSheet = (list) => PHONE.matches && list.matches(SHEET);
+
+    /**
+     * Close a list and, where the focus was inside it, give the focus back to its button.
+     *
+     * @param {HTMLDetailsElement} list
+     */
+    const close = (list) => {
+        const inside = list.contains(document.activeElement);
+        list.open = false;
+        if (inside) {
+            list.querySelector(':scope > summary')?.focus();
+        }
+    };
 
     /** The class that lines a dropdown button's list up with the right edge of its button. */
     const END = 'mh-dropdown--end';
@@ -47,36 +80,95 @@
         }
     };
 
+    /**
+     * Add Cancel at the foot of a sheet just opened, and title a list a script drew without its title with
+     * its button's words.
+     *
+     * @param {HTMLDetailsElement} opened
+     */
+    const addCancel = (opened) => {
+        const list = opened.querySelector(':scope > .dropdown-menu');
+        if (!(list instanceof HTMLElement) || list.querySelector(`:scope > .${CANCEL}`) !== null) {
+            return;
+        }
+        if (!list.hasAttribute('data-mh-sheet-title')) {
+            const words = opened.querySelector(':scope > summary')?.textContent ?? '';
+            list.setAttribute('data-mh-sheet-title', words.replace(/\s+/g, ' ').trim());
+        }
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = CANCEL;
+        cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', () => {
+            opened.open = false;
+            opened.querySelector(':scope > summary')?.focus();
+        });
+        list.append(cancel);
+    };
+
+    /**
+     * Whether a press inside a sheet is on one of its lines, which closes it: a link, or a button that is
+     * a line of the list, not a line that asks first (its box opens in the sheet), not one that is
+     * disabled, and not a control the list holds, as the theme's buttons, which act in place.
+     *
+     * @param {HTMLDetailsElement} list
+     * @param {Element} target
+     * @returns {boolean}
+     */
+    const onLine = (list, target) => {
+        const line = target.closest('a[href], button.dropdown-item');
+        return line instanceof HTMLElement
+            && line.closest('details.mh-dropdown') === list
+            && !line.matches('[disabled], [aria-disabled="true"]');
+    };
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
             return;
         }
         for (const list of openLists()) {
-            list.open = false;
-            if (list.contains(document.activeElement)) {
-                list.querySelector('summary')?.focus();
-            }
+            close(list);
         }
     });
 
     document.addEventListener('click', (event) => {
         for (const list of openLists()) {
-            if (!(event.target instanceof Node) || !list.contains(event.target)) {
+            if (!(event.target instanceof Element) || !list.contains(event.target)) {
+                list.open = false;
+            } else if (event.target === list) {
+                close(list);
+            } else if (isSheet(list) && onLine(list, event.target)) {
                 list.open = false;
             }
         }
     });
 
     document.addEventListener('toggle', (event) => {
-        const opened = event.target;
-        if (!(opened instanceof HTMLDetailsElement) || !opened.open || !opened.matches(DROPPING)) {
+        const toggled = event.target;
+        if (!(toggled instanceof HTMLDetailsElement) || !toggled.matches(DROPPING)) {
+            return;
+        }
+        if (!toggled.open) {
+            toggled.querySelector(`:scope > .dropdown-menu > .${CANCEL}`)?.remove();
             return;
         }
         for (const list of openLists()) {
-            if (list !== opened) {
+            if (list !== toggled) {
                 list.open = false;
             }
         }
-        fit(opened);
+        if (isSheet(toggled)) {
+            addCancel(toggled);
+        } else {
+            fit(toggled);
+        }
     }, true);
+
+    PHONE.addEventListener('change', () => {
+        for (const list of document.querySelectorAll(`${SHEET}[open]`)) {
+            if (list instanceof HTMLDetailsElement) {
+                list.open = false;
+            }
+        }
+    });
 })();
