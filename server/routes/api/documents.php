@@ -3,20 +3,18 @@
 /*
  * The operations of the documents tag (docs/design.md CNT-1 to CNT-7): one list, one read and one read of a
  * file, which anyone may call and which answer each caller the documents they may read (API-25); and the
- * versions of every document, which the admins who read every document read, and the documents the admins who
- * manage documents make, publish versions of, change, retire and attach files to; and whether a document must
+ * versions of every document, with each version's PDF and files, which whoever may read the document reads, and
+ * one version its signer too; and the documents the admins who manage documents make, publish versions of, change, retire and attach files to; and whether a document must
  * be signed, which the admins who manage agreements set, and who alone write a document that must be signed
  * (CNT-7, AGR-1). Each write that changes a document or acts on the text a person read takes the document's
  * version tag in If-Match (API-26); making one, and adding a file to its set of files or taking one from it,
- * take none. A personal token reads no
- * document for a set: it carries none of its person's roles (API-18), and a document for everyone needs no
- * token at all.
+ * take none. A personal token reads a document as its person does (API-18), and a document for everyone
+ * needs no token at all.
  * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -34,6 +32,7 @@ use App\Http\Controllers\Api\Documents\ReadDocument;
 use App\Http\Controllers\Api\Documents\ReadDocumentFile;
 use App\Http\Controllers\Api\Documents\ReadDocumentNeighbors;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersion;
+use App\Http\Controllers\Api\Documents\ReadDocumentVersionFile;
 use App\Http\Controllers\Api\Documents\ReadDocumentVersionPdf;
 use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Api\Documents\RetireDocument;
@@ -89,7 +88,7 @@ Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::DocumentRetired),
     RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->middleware([
@@ -113,7 +112,7 @@ Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentF
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned, RefusalCode::DocumentIsLink, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired, RefusalCode::DocumentIsLink, RefusalCode::Unavailable),
     // A file put at a name the document has replaces what was shown, and takes the document's tag (API-26).
     RequireIfMatch::of('documentFileName'),
 ]);
@@ -131,7 +130,7 @@ Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__inv
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentNotSignable, RefusalCode::DocumentIsLink, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentIsLink, RefusalCode::AudienceExcludes, RefusalCode::ScopeExcludes, RefusalCode::Unavailable),
     RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '__invoke'])->middleware([
@@ -142,14 +141,14 @@ Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '
     DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentIsPdf, RefusalCode::DocumentInUse),
     RequireIfMatch::of('documentId'),
 ]);
-// Every version of an agreement is read by anyone, as what people sign; any other document's by a caller who
-// reads every document, and the controller refuses anyone else naming that permission (CNT-4, AGR-1).
+// A document's versions are read by whoever may read the document now, and the controller refuses anyone else as
+// reading the document refuses them (CNT-4, AGR-1).
 Route::get('/documents/{documentId}/versions', [ListDocumentVersions::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
 ]);
 Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'documentVersion', alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
@@ -163,12 +162,13 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     AnswerStatus::using(201),
     RequireIfMatch::of('documentId'),
 ]);
+// One version is read by whoever reads the document's versions, and by a person who signed it (CNT-4, CNT-7, AGR-1).
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocumentVersion::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
 ]);
 // A version given as a PDF is read by whoever reads the version, and by nobody else (AGR-1, AGR-2).
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}/pdf', [ReadDocumentVersionPdf::class, '__invoke'])->middleware([
@@ -176,5 +176,13 @@ Route::get('/documents/{documentId}/versions/{documentVersionNumber}/pdf', [Read
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
+]);
+// A file as a version held it is read by whoever reads the version, and by nobody else (CNT-4, SEC-10).
+Route::get('/documents/{documentId}/versions/{documentVersionNumber}/files/{documentFileId}', [ReadDocumentVersionFile::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::Unavailable),
 ]);

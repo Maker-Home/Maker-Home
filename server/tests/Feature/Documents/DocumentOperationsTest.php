@@ -250,7 +250,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $id = (string) $put->json('id');
         $this->putFile($names.'hall.png', $second, $this->withTagOf('/api/v1/documents/'.$document->public_id, $as))->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('sizeBytes', strlen($second));
         $this->assertSame($second, $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$id)->streamedContent());
-        $this->assertSame(1, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'The file it replaced is removed.');
+        $this->assertSame(2, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'The file it replaced stays with the version that held it.');
 
         $this->putFile($names.'program.bin', "MZ\x90\x00\x03\x00\x00\x00".random_bytes(200), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $markup = $this->putFile($names.'notes.html', '<html><script>alert(1)</script></html>', $as)->assertStatus(200)->assertJsonPath('type', 'text');
@@ -264,10 +264,10 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('DELETE', $path.$id, headers: $as)->assertStatus(204);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$id)->assertStatus(404);
         $this->assertSame(0, $this->rowsOf('document_files', $document->id));
-        $this->assertSame(0, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count());
+        $this->assertSame(3, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'What a version held stays with it.');
     }
 
-    public function test_retiring_a_document_removes_its_files_keeps_its_versions_and_shows_it_to_nobody(): void
+    public function test_retiring_a_document_takes_its_files_off_keeps_its_versions_and_shows_it_to_nobody(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -282,7 +282,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('retiredAt', $retired->json('retiredAt'));
         $this->callOperation('DELETE', '/api/v1/documents/'.$open->public_id, headers: $this->withTagOf('/api/v1/documents/'.$open->public_id, $as))->assertStatus(200);
 
-        $this->assertSame(0, DB::table('stored_files')->where('purpose', 'documentFile')->whereIn('owner_id', [$document->id, $open->id])->count());
+        $this->assertSame(0, DB::table('document_files')->whereIn('document_id', [$document->id, $open->id])->count());
+        $this->assertSame(2, DB::table('stored_files')->where('purpose', 'documentFile')->whereIn('owner_id', [$document->id, $open->id])->count(), 'What a version held stays with it.');
         $this->callOperation('GET', $path, headers: $good)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/documents/'.$open->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $good));
@@ -304,7 +305,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('POST', '/api/v1/documents', $create, [...$member, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['inMenu' => false], $this->withTagOf('/api/v1/documents/'.$document->public_id, $member))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $this->withTagOf('/api/v1/documents/'.$document->public_id, $member))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->putFile('/api/v1/documents/'.$document->public_id.'/fileNames/a.png', $this->picture(), $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(1, $this->rowsOf('document_versions', $document->id));
@@ -449,8 +450,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
         }
         $this->assertSame(0, $this->refusalsCounted($lapsedMember));
 
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame(1, $this->refusalsCounted($lapsedMember), 'A permission refused is still counted.');
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->assertSame(0, $this->refusalsCounted($lapsedMember), 'Its versions are refused as the document is.');
     }
 
     public function test_the_list_of_a_callers_documents_asks_once_for_each_audience_and_not_once_for_each_document(): void

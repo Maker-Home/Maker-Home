@@ -127,30 +127,6 @@ final readonly class AuditReader
     }
 
     /**
-     * Whether one ordinary field of some records ever held a value: whether any entry of theirs, under any of
-     * the types the trail has named them by, changed it to or from a value that is not empty. The history a
-     * part reads of what a record no longer keeps, such as whether a document was ever for a set of people.
-     * One query answers for every record asked.
-     *
-     * @param  list<string>  $recordTypes  The types the records were named by, as entries name them.
-     * @param  list<string>  $publicIds  The records' public ids.
-     * @param  string  $field  The field, as entries name it (`audienceSet`).
-     */
-    public function everHeld(array $recordTypes, array $publicIds, string $field): bool
-    {
-        if ($recordTypes === [] || $publicIds === []) {
-            return false;
-        }
-
-        return $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
-            ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
-            ->whereIn('record_type', $recordTypes)->whereIn('record_public_id', $publicIds)
-            ->whereRaw("change->>'field' = ?", [$field])
-            ->whereRaw("(change->>'before' IS NOT NULL OR change->>'after' IS NOT NULL)")
-            ->exists();
-    }
-
-    /**
      * What one field of some records of one type referred to when each was made: the history a part reads
      * of a record that is gone by the time it hears of the change, such as the registration a check-in
      * removed was of. A reference is matched as the entry keeps it, by the public id of the record referred

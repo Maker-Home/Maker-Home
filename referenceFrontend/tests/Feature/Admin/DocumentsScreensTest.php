@@ -672,7 +672,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('rules.pdf', $files);
         $this->assertSame(1, substr_count($files, 'data-testid="removeFile"'));
         $this->assertStringContainsString('Version 4, saved', InPlace::part($removed, 'documentVersionLine'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The file was removed. Its bytes are not kept.</div>', $removed);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The file was removed.</div>', $removed);
         $this->assertMatchesRegularExpression('#You may not manage documents\..*data-testid="pageFile"#s', InPlace::part($refused, 'documentFiles'), 'The refusal stands in the files\' card, above the rows.');
         $this->assertStringNotContainsString('data-mh-notice', InPlace::part($refused, 'documentFiles'));
     }
@@ -702,6 +702,18 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('action="'.url('/admin/documents/'.A::id('page')).'" data-mh-page >', $html);
     }
 
+    public function test_a_file_as_a_version_held_it_is_given_through_the_version_as_an_attachment(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/versions/2/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nold map", 'image/png', 'map.png');
+
+        $picture = $this->get('/admin/documents/'.A::id('page').'/versions/2/files/'.A::id('mapFile'));
+
+        $picture->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Disposition', 'attachment; filename="map.png"');
+        $this->assertSame("\x89PNG\r\n\x1a\nold map", $picture->getContent());
+        $this->assertStringContainsString('no-store', (string) $picture->headers->get('Cache-Control'));
+    }
+
     public function test_a_file_is_given_as_an_attachment_and_never_as_a_page(): void
     {
         $this->signInHolding(self::MANAGER);
@@ -721,7 +733,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([
-            self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900, 'bytesKept' => false]]]),
+            self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900]]]),
             self::version(2, ['madeByPersonId' => null, 'madeByIntegrationKey' => ['id' => A::id('key'), 'etag' => '"r563acde3a50074ecdd337f66c5bcf70c"', 'name' => 'Sample Key']]),
         ], 'moreVersions'));
 
@@ -783,13 +795,13 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="pageBody"', $html);
     }
 
-    public function test_a_version_is_read_only_and_says_which_bytes_are_not_kept(): void
+    public function test_a_version_is_read_only_and_draws_every_file_it_held_through_the_version(): void
     {
         $this->signInHolding(self::MANAGER);
         $body = '![old map](file:'.A::id('mapFile').') and [rules](file:'.A::id('rulesFile').")\n";
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, self::version(2, ['body' => $body, 'files' => [
-            ['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900, 'bytesKept' => true],
-            ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 2500000, 'bytesKept' => false],
+            ['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900],
+            ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 2500000],
         ]]));
 
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
@@ -800,9 +812,11 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['Back to Versions', 'Previous result: Version 1', 'Next result: Version 3', '2 of 3', 'Sample shop rules, version 2', 'Saved', 'the person who made it']);
         $page->assertDontSee('Shown to');
-        $this->assertStringContainsString('![old map](file:'.A::id('mapFile').')', $html, 'A picture whose bytes are not kept shows as typed.');
-        $this->assertStringContainsString('<a href="'.url('/admin/documents/'.A::id('page').'/files/'.A::id('rulesFile')).'" download>rules</a>', $html);
-        $page->assertSeeInOrder(['rules.pdf', 'PDF document', '900 bytes', 'map.png', 'Not kept: it was replaced or removed since.', 'PNG picture', '2.5 MB']);
+        $versionFiles = url('/admin/documents/'.A::id('page').'/versions/2/files');
+        $this->assertStringContainsString('<img class="img-fluid rounded" src="'.$versionFiles.'/'.A::id('mapFile').'" alt="old map">', $html, 'A picture is drawn as the version held it.');
+        $this->assertStringContainsString('<a href="'.$versionFiles.'/'.A::id('rulesFile').'" download>rules</a>', $html);
+        $this->assertStringNotContainsString('/admin/documents/'.A::id('page').'/files/', $html, 'Nothing of the version is fetched from the document as it stands.');
+        $page->assertSeeInOrder(['rules.pdf', 'PDF document', '900 bytes', 'map.png', 'PNG picture', '2.5 MB']);
         $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions/1').'"', false)->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions/3').'"', false);
         $page->assertSee('href="'.url('/admin/documents/'.A::id('page')).'#documentVersions"', false);
         foreach (['<form', 'data-mh-modal '] as $offer) {

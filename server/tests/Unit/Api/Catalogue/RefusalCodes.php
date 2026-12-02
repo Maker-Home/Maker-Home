@@ -114,8 +114,6 @@ final class RefusalCodes
         'audienceExcludes' => 403,
         'fileRefused' => 422,
         'documentRetired' => 409,
-        'documentNotSignable' => 409,
-        'documentSigned' => 409,
         'documentNotAgreement' => 409,
         'documentIsPdf' => 409,
         'documentIsLink' => 409,

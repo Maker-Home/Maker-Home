@@ -11,7 +11,6 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Documents\DocumentBook;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -20,7 +19,6 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\RateLimits\RateLimitSettings;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,8 +71,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
                     if ($holds === 'lapsed') {
                         $this->assertSame([403, 'secondFactorNeeded', null], self::outcome($response), $cell);
                     } elseif (in_array($needed, $holds, true)) {
-                        $expected = in_array($operation, ['addFile', 'changeAudience'], true) && $signed ? [409, 'documentSigned', null] : [self::TAKEN[$operation], null, null];
-                        $this->assertSame($expected, self::outcome($response), $cell);
+                        $this->assertSame([self::TAKEN[$operation], null, null], self::outcome($response), $cell);
                     } else {
                         // A caller who holds neither is refused before the document is asked, for the permission the operation declares.
                         $named = $writtenBy === 'writer' && ! in_array($own, $holds, true) ? $own : $needed;
@@ -95,11 +92,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
 
         foreach (self::OPERATIONS as $operation => $writtenBy) {
             foreach ([true, false] as $signed) {
-                $expected = match (true) {
-                    in_array($operation, ['addFile', 'changeAudience'], true) && $signed => [409, 'documentSigned', null],
-                    default => [self::TAKEN[$operation], null, null],
-                };
-                $this->assertSame($expected, self::outcome($this->write($operation, $this->documentFor($operation, $signed), $narrowed)), "{$operation} on ".($signed ? 'an agreement' : 'a document'));
+                $this->assertSame([self::TAKEN[$operation], null, null], self::outcome($this->write($operation, $this->documentFor($operation, $signed), $narrowed)), "{$operation} on ".($signed ? 'an agreement' : 'a document'));
             }
         }
     }
@@ -215,11 +208,8 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         if ($operation !== 'removeFile') {
             return [$signed ? $this->documents->agreement() : $this->documents->document(), null];
         }
-        $document = $this->documents->document();
+        $document = $signed ? $this->documents->agreement() : $this->documents->document();
         [$file] = $this->documents->file($document);
-        if ($signed) {
-            $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('documents')->where('id', $document->id)->update(['signing' => true]));
-        }
 
         return [$document, $file->public_id];
     }

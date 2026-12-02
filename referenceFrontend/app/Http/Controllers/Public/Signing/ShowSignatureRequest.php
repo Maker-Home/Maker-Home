@@ -17,6 +17,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\AgreementTick;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionFiles;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -156,7 +157,9 @@ final readonly class ShowSignatureRequest
 
         return $this->page([
             ...$values,
-            'text' => VersionBody::of($agreement->body, $agreement->bodyFormat, [], $agreement->pdf === null ? null : VersionPdf::of($agreement->documentId, $agreement->versionNumber, $agreement->title, $agreement->pdf, true)),
+            'text' => VersionBody::of($agreement->body, $agreement->bodyFormat, VersionFiles::ids($agreement->files), $agreement->pdf === null ? null : VersionPdf::of($agreement->documentId, $agreement->versionNumber, $agreement->title, $agreement->pdf, true)),
+            'files' => VersionFiles::byId($agreement->files),
+            'address' => VersionFiles::address($agreement->documentId, $agreement->versionNumber),
             'signForm' => [
                 'action' => $place->sign,
                 'documentId' => $agreement->documentId,
@@ -344,6 +347,8 @@ final readonly class ShowSignatureRequest
             'done' => null,
             'readRefusal' => null,
             'text' => null,
+            'files' => [],
+            'address' => null,
             'signForm' => null,
             'textLinks' => true,
             self::NAME_AUTOCOMPLETE => 'name',

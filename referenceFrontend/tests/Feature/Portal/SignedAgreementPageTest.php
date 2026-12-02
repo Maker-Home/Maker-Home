@@ -66,6 +66,19 @@ final class SignedAgreementPageTest extends PortalTestCase
         $this->assertStringNotContainsString('<form', $main, 'The page signs nothing.');
     }
 
+    public function test_a_version_signed_draws_its_own_files_through_the_version(): void
+    {
+        $this->signInAsMember();
+        $this->standing([self::signature('older', 1)]);
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '![the bench](file:'.A::id('benchFile').")\n", 'markdown', [
+            'files' => [['id' => A::id('benchFile'), 'name' => 'bench.png', 'type' => 'png', 'sizeBytes' => 900]],
+        ]));
+
+        $main = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('older'))->assertOk()->getContent());
+
+        $this->assertStringContainsString('<img class="img-fluid rounded" src="/documents/'.A::id('liabilityWaiver').'/versions/1/files/'.A::id('benchFile').'" alt="the bench">', $main, 'The picture is drawn as the version held it.');
+    }
+
     public function test_a_guardians_signature_and_a_voided_one_are_said_as_such(): void
     {
         $this->signInAsMember();

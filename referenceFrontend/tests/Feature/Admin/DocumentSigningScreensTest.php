@@ -147,10 +147,10 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertDoesNotMatchRegularExpression('#<input[^>]*id="documentSigned"[^>]*checked#', $form, 'It must be signed starts off.');
         $this->assertStringContainsString('<fieldset class="mb-0" data-testid="signingGroup">', $form, 'The group is open to a person who manages agreements.');
         $this->assertStringContainsString("# Rules\n- one\n</textarea>", $form, 'The text stands in the editor as it was written.');
-        $this->assertStringNotContainsString(ShowDocument::READ_BY_EVERYONE, $html);
+        $this->assertStringContainsString('People who can read it will be asked to sign it.', $form);
     }
 
-    public function test_an_agreement_draws_its_terms_as_fields_its_text_as_typed_with_publish_version_and_add_file_disabled_and_why(): void
+    public function test_an_agreement_draws_its_terms_as_fields_its_text_as_typed_with_publish_version_and_who_can_read_it_and_add_file_open(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
@@ -165,10 +165,8 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="publishVersion">Publish version 4</a>', $form);
         $this->assertStringContainsString('<p class="mb-0">- not a list</p>', $form, 'A version kept as typed reads no mark.');
         $this->assertStringNotContainsString('<li>', $form);
-        $this->assertStringContainsString('data-testid="audience">Everyone.</p>', $form);
-        $this->assertStringContainsString(ShowDocument::READ_BY_EVERYONE, $form);
-        InPlace::assertDisabledIn(InPlace::part($html, 'documentFiles'), 'addFile', ShowDocument::NO_FILES);
-        $this->assertStringContainsString(ShowDocument::NO_FILES, InPlace::part($html, 'documentFiles'));
+        $this->assertStringContainsString('<fieldset class="mb-0" data-testid="audienceGroup">', $form, 'Who can read an agreement is chosen as on any document.');
+        $this->assertMatchesRegularExpression('#<a [^>]*data-testid="addFile"#', InPlace::part($html, 'documentFiles'), 'Add file is open on an agreement.');
     }
 
     public function test_one_holding_no_membership_whose_signatures_never_run_out_draws_both_so(): void

@@ -82,8 +82,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     }
 
     /**
-     * An agreement as the API gives it: read by everyone, holding a membership from a day, a signature
-     * counting a year.
+     * An agreement as the API gives it: for everyone, holding a membership from a day, a signature counting a
+     * year.
      *
      * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
      * @return array<string, mixed>
@@ -385,8 +385,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertNotNull(self::dom($link)->querySelector('input[name="linkAddress"][value="https://example.org/guide"]'), 'A link\'s web address is a field.');
         $this->assertNull(self::dom($link)->querySelector('[data-testid="documentSigning"]'), 'A link is never signed.');
         $this->assertSame('', trim(InPlace::part($link, 'documentFiles') === '<div id="documentFiles" data-mh-part=""></div>' ? '' : 'drawn'), 'A link\'s files part is drawn empty.');
-        $this->assertStringContainsString('Everyone.', $agreement);
-        $this->assertStringContainsString(ShowDocument::NO_FILES, InPlace::part($agreement, 'documentFiles'));
+        $this->assertNotNull(self::dom($agreement)->querySelector('[data-testid="audienceGroup"]'), 'Who can read an agreement is chosen as on any document.');
+        $this->assertStringContainsString('No file yet.', InPlace::part($agreement, 'documentFiles'), 'An agreement holds files as any document does.');
         $this->assertNull(self::dom($text)->querySelector('#documentForm form, #documentForm [data-testid="confirmAction"]'), 'No form stands inside the page\'s form.');
     }
 
@@ -394,14 +394,14 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::BOTH);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
 
         $this->get(self::page())->assertOk()->assertSee('Sample steward');
         $chosen = count($this->api->callsTo('GET', '/api/v1/roles'));
         $this->get(self::page())->assertOk();
 
         $this->assertSame(1, $chosen, 'Who can read a text is drawn to choose from, so its lists are read.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/roles'), 'Who can read an agreement is text, so nothing more is read.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/roles'), 'Who can read it, drawn disabled, names the one it is for, so nothing more is read.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/plans'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications'));
     }
@@ -467,12 +467,12 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertNotNull(self::dom($html)->querySelector('[data-testid="openCurrentVersion"]'));
     }
 
-    public function test_ticking_must_be_signed_on_a_document_that_holds_a_file_is_refused_at_the_tick_and_nothing_is_saved(): void
+    public function test_ticking_must_be_signed_refused_by_the_server_is_refused_at_the_tick_and_nothing_is_saved(): void
     {
         $this->signInHolding(self::BOTH);
-        $words = 'A document that holds files cannot be signed. Remove its files first.';
+        $words = 'This document is deleted, so it is changed no more.';
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['audience' => null]));
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentNotSignable', $words));
+        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentRetired', $words));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['audience' => null]));
 
         $this->patch(self::page(), self::sent(['audience' => 'everyone', 'signing' => '1']))->assertRedirect(self::page());
@@ -567,7 +567,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['etag' => self::SIGNED]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['etag' => self::SIGNED]));
 
-        $this->patch(self::page(), self::sent(['title' => 'Typed before it became an agreement']))->assertRedirect(self::page());
+        $this->patch(self::page(), self::sent(['title' => 'Typed before it became an agreement', 'audience' => 'everyone']))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->getContent();
 
         $this->assertNull(session('admin.done'), 'It is not answered as no change.');

@@ -15,10 +15,12 @@ use Tests\ApiTestCase;
 /**
  * Whether a document must be signed (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6): an admin who manages agreements
  * turns it on with its terms and clears it; holding memberships follows an agreement's rule in the organization's
- * days; only a document for everyone that holds no file can be one; while it is on, who may read it is not
- * changed and it takes no file; a version of it may require everyone to sign again by a day after today, which
+ * days; a document for a set of people, or one that holds files, now or before, is made one as any other, and an
+ * agreement's audience and files change as on any document; a version of it may require everyone to sign again by
+ * a day after today, which
  * the version keeps; and every caller is told whether a document must be signed, and may list those that must or
- * need not. A manager of agreements is asked a document's tag only where they may read it (API-26).
+ * need not. A manager of agreements is asked a document's tag only where they may read it (API-26), and turns
+ * signing on only over a document they may read.
  * Signatures and who is current are not here: no signature names a document yet.
  */
 final class DocumentSigningTest extends SignedDocumentsTestCase
@@ -73,25 +75,28 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $this->assertFalse($this->stored(Document::class)->whereKey($this->documents->document()->id)->sole()->signing);
     }
 
-    public function test_a_document_for_a_set_of_people_or_with_a_file_cannot_be_signed_and_a_retired_one_is_changed_no_more(): void
+    public function test_a_document_for_a_set_of_people_with_a_file_or_once_either_is_made_one_that_must_be_signed_and_a_retired_one_is_changed_no_more(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentView]);
+        [, $manager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $forMembers = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $withFile = $this->documents->document();
         $this->documents->file($withFile);
+        $once = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $this->callOperation('PATCH', self::pathOf($once), ['audience' => null], $this->withTagOf(self::pathOf($once), $manager))->assertStatus(200);
+        [$file] = $this->documents->file($once);
+        $this->callOperation('DELETE', self::pathOf($once).'/files/'.$file->public_id, headers: $manager)->assertStatus(204);
         $retired = $this->documents->document();
-        [, $manager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $this->callOperation('DELETE', self::pathOf($retired), headers: $this->withTagOf(self::pathOf($retired), $manager))->assertStatus(200);
-        $terms = ['holdsMemberships' => true, 'signatureLifetimeDays' => null];
+        $terms = ['holdsMemberships' => false, 'signatureLifetimeDays' => null];
 
-        $this->setSigning($forMembers, $terms, $as)->assertStatus(409)->assertJsonPath('error.code', 'documentNotSignable')
-            ->assertJsonPath('error.message', 'Only a document that everyone can read can be signed. Change who can read it to everyone first.');
-        $this->setSigning($withFile, $terms, $as)->assertStatus(409)->assertJsonPath('error.code', 'documentNotSignable')
-            ->assertJsonPath('error.message', 'A document with files can\'t be signed. Remove its files first.');
+        $this->setSigning($forMembers, $terms, $as)->assertStatus(200)->assertJsonPath('audience.set', 'goodStanding')->assertJsonPath('signing.signatureLifetimeDays', null);
+        $this->setSigning($withFile, $terms, $as)->assertStatus(200)->assertJsonCount(1, 'files');
+        $this->setSigning($once, $terms, $as)->assertStatus(200);
         $this->setSigning($retired, $terms, $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->callOperation('DELETE', self::pathOf($retired).'/signing', headers: $this->withTagOf(self::pathOf($retired), $as))->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
 
-        $this->assertSame([false, false, false], $this->stored(Document::class)->whereKey([$forMembers->id, $withFile->id, $retired->id])->orderBy('id')->pluck('signing')->all());
+        $this->assertSame([true, true, true, false], $this->stored(Document::class)->whereKey([$forMembers->id, $withFile->id, $once->id, $retired->id])->orderBy('id')->pluck('signing')->all());
     }
 
     public function test_an_agreement_manager_is_asked_no_tag_of_a_document_they_cannot_read_and_is_of_one_they_can(): void
@@ -106,7 +111,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $terms = ['holdsMemberships' => true, 'signatureLifetimeDays' => null];
 
         foreach ([$otherTag, '*'] as $wrong) {
-            $this->setSigning($forMembers, $terms, [...$as, 'If-Match' => $wrong])->assertStatus(409)->assertJsonPath('error.code', 'documentNotSignable');
+            $this->setSigning($forMembers, $terms, [...$as, 'If-Match' => $wrong])->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
             $this->setSigning($retired, $terms, [...$as, 'If-Match' => $wrong])->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
             $this->callOperation('DELETE', self::pathOf($retired).'/signing', headers: [...$as, 'If-Match' => $wrong])->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         }
@@ -116,25 +121,6 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $this->callOperation('DELETE', self::pathOf($readable).'/signing', headers: $stale)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
 
         $this->assertTrue($this->stored(Document::class)->whereKey($readable->id)->sole()->signing, 'Signing was never cleared.');
-    }
-
-    public function test_a_document_once_for_fewer_people_or_once_with_a_file_is_never_made_one_that_must_be_signed(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        [, $manager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $once = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $this->callOperation('PATCH', self::pathOf($once), ['audience' => null], $this->withTagOf(self::pathOf($once), $manager))->assertStatus(200)->assertJsonPath('audience', null);
-        $hadFile = $this->documents->document();
-        [$file] = $this->documents->file($hadFile);
-        $this->callOperation('DELETE', self::pathOf($hadFile).'/files/'.$file->public_id, headers: $manager)->assertStatus(204);
-        $terms = ['holdsMemberships' => false, 'signatureLifetimeDays' => null];
-        $words = 'This document was once for fewer people or held files, and every version of an agreement can be read by anyone. Make a new document for the agreement.';
-
-        foreach ([$once, $hadFile] as $document) {
-            $this->setSigning($document, $terms, $as)->assertStatus(409)->assertJsonPath('error.code', 'documentNotSignable')->assertJsonPath('error.message', $words);
-        }
-
-        $this->assertSame([false, false], $this->stored(Document::class)->whereKey([$once->id, $hadFile->id])->orderBy('id')->pluck('signing')->all());
     }
 
     public function test_the_same_terms_twice_leave_one_state_and_one_audit_entry_for_the_change(): void
@@ -166,21 +152,22 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $this->assertSame($before, $this->entriesOf($plain), 'Nothing is written for a document not signed.');
     }
 
-    public function test_an_agreements_audience_is_not_changed_and_it_takes_no_file_while_its_place_in_the_menu_is(): void
+    public function test_an_agreements_audience_and_files_change_as_on_any_document_and_its_place_in_the_menu_too(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $document = $this->documents->agreement();
 
-        $this->callOperation('PATCH', self::pathOf($document), ['audience' => ['set' => 'goodStanding']], $this->withTagOf(self::pathOf($document), $as))->assertStatus(409)
-            ->assertJsonPath('error.code', 'documentSigned')->assertJsonPath('error.message', 'You can\'t change who can read an agreement. Everyone reads it.');
-        $this->callOperation('PATCH', self::pathOf($document), ['audience' => null, 'inMenu' => false], $this->withTagOf(self::pathOf($document), $as))->assertStatus(409)->assertJsonPath('error.code', 'documentSigned');
-        $this->putFile(self::pathOf($document).'/fileNames/rules.png', $this->picture(), $as)->assertStatus(409)
-            ->assertJsonPath('error.code', 'documentSigned')->assertJsonPath('error.message', 'You can\'t add a file to an agreement.');
-        $this->callOperation('PATCH', self::pathOf($document), ['inMenu' => false], $this->withTagOf(self::pathOf($document), $as))->assertStatus(200)->assertJsonPath('inMenu', false)->assertJsonPath('audience', null);
+        $this->callOperation('PATCH', self::pathOf($document), ['audience' => ['set' => 'goodStanding']], $this->withTagOf(self::pathOf($document), $as))->assertStatus(200)
+            ->assertJsonPath('audience.set', 'goodStanding');
+        $this->putFile(self::pathOf($document).'/fileNames/rules.png', $this->picture(), $as)->assertStatus(200)->assertJsonPath('name', 'rules.png');
+        $map = (string) $this->putFile(self::pathOf($document).'/fileNames/map.png', $this->picture(), $as)->assertStatus(200)->json('id');
+        $this->callOperation('DELETE', self::pathOf($document).'/files/'.$map, headers: $as)->assertStatus(204);
+        $this->callOperation('PATCH', self::pathOf($document), ['audience' => null, 'inMenu' => false], $this->withTagOf(self::pathOf($document), $as))->assertStatus(200)
+            ->assertJsonPath('inMenu', false)->assertJsonPath('audience', null);
 
         $stored = $this->stored(Document::class)->whereKey($document->id)->sole();
-        $this->assertSame([null, false], [$stored->audience_set, $stored->in_menu]);
-        $this->assertSame(0, $this->rowsOf('document_files', $document->id));
+        $this->assertSame([null, false, true], [$stored->audience_set, $stored->in_menu, $stored->signing]);
+        $this->assertSame(1, $this->rowsOf('document_files', $document->id));
     }
 
     public function test_a_version_of_an_agreement_keeps_its_day_to_sign_again_by_from_the_last_moment_of_a_day(): void

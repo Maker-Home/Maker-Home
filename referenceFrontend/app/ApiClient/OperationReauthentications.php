@@ -531,6 +531,7 @@ final class OperationReauthentications
         'listDocumentVersions' => Reauthentication::None,
         'publishDocumentVersion' => Reauthentication::None,
         'readDocumentVersion' => Reauthentication::None,
+        'readDocumentVersionFile' => Reauthentication::None,
         'readDocumentVersionPdf' => Reauthentication::None,
         'listBroadcasts' => Reauthentication::None,
         'createBroadcast' => Reauthentication::None,

@@ -56,6 +56,7 @@ final readonly class SignAgreement
      * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `documentId` or
      *                                    `versionNumber` for an agreement or a version that is not on file;
      *                                    `versionNotCurrent` for a version that is not the current one;
+     *                                    `audienceExcludes` naming the set for a person the agreement is not for;
      *                                    `guardianNeeded` for a guardian not on record for the person;
      *                                    `alreadySigned` for a part, the person's own or a guardian's,
      *                                    that counts already by this version of an agreement whose

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\DocumentVersion;
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseAgreement;
 use App\ApiClient\PurchaseState;
@@ -16,6 +17,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionFiles;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -102,10 +104,10 @@ final readonly class ShowPurchaseAgreement
                 throw new NotFoundHttpException;
             }
 
-            return $this->page($request, $eventId, $purchaseId, $asked, $purchase->agreements, null, $back, $shown);
+            return $this->page($request, $eventId, $purchaseId, $asked, $purchase->agreements, null, $back, $shown, null);
         }
 
-        return $this->page($request, $eventId, $purchaseId, $asked, $purchase->agreements, VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)), $back, null);
+        return $this->page($request, $eventId, $purchaseId, $asked, $purchase->agreements, VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)), $back, null, $version);
     }
 
     /**
@@ -139,8 +141,9 @@ final readonly class ShowPurchaseAgreement
      * @param  ?VersionBody  $text  The version's text, drawn as that version is drawn; null where it could not be read.
      * @param  string  $back  The event's page.
      * @param  ?ShownRefusal  $readRefusal  Why the text could not be read; null where it was.
+     * @param  ?DocumentVersion  $version  The version, whose files its text draws; null where it could not be read.
      */
-    private function page(Request $request, string $eventId, string $purchaseId, PurchaseAgreement $asked, array $agreements, ?VersionBody $text, string $back, ?ShownRefusal $readRefusal): Response
+    private function page(Request $request, string $eventId, string $purchaseId, PurchaseAgreement $asked, array $agreements, ?VersionBody $text, string $back, ?ShownRefusal $readRefusal, ?DocumentVersion $version): Response
     {
         return new Response($this->views->make('public.events.purchaseAgreement', [
             'title' => $asked->title !== '' ? $asked->title : self::PLAIN_TITLE,
@@ -148,6 +151,8 @@ final readonly class ShowPurchaseAgreement
             'forChild' => $asked->attendee > 0,
             'signed' => $asked->signed,
             'text' => $text,
+            'files' => $version === null ? [] : VersionFiles::byId($version->files),
+            'address' => $version === null ? null : VersionFiles::address($version->documentId, $version->number),
             'readRefusal' => $readRefusal,
             'back' => $back,
             'backLabel' => self::BACK_LABEL,

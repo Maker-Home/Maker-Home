@@ -4,30 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Enums\SignIn\SinglePurposeLinkSubject;
-use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Documents\Document;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Documents\DocumentBook;
-use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
-use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
-use App\Support\Seams\SinglePurposeLinkTypes;
-use App\Support\SignIn\LinkSubject;
-use App\Support\SignIn\LinkSubjects;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -447,40 +438,6 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     private function idsOf(array $documents): array
     {
         return array_map(static fn (Document $document): string => $document->public_id, $documents);
-    }
-
-    /**
-     * An integration key given some permissions by the key part itself, for a permission no admin's role holds
-     * for every record and so cannot hand on through the operation.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that presents it.
-     */
-    private function keyMadeAlone(array $permissions): array
-    {
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, $permissions, null, null, $this->ids->next()));
-
-        return ['MH-Integration-Key' => $made->text->text()];
-    }
-
-    /**
-     * The headers of a single-purpose link's token, a token that carries no roles, whose person is a member.
-     *
-     * @param  Person  $person  The person the link names.
-     * @return array<string, string>
-     */
-    private function linkToken(Person $person): array
-    {
-        $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
-        $this->app->forgetInstance(SinglePurposeLinkService::class);
-        $this->app->forgetInstance(SinglePurposeLinks::class);
-        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $person->public_id ? new LinkSubject($person, $person) : null);
-        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
-        $this->assertIsString($secret);
-
-        return ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
     }
 
     /**

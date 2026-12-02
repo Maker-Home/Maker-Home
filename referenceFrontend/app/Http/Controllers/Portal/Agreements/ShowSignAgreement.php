@@ -21,6 +21,7 @@ use App\Support\Admin\MembershipWords;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionFiles;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -139,7 +140,9 @@ final readonly class ShowSignAgreement
 
         return new Response($this->views->make('portal.agreements.sign', [
             'title' => $version->title,
-            'text' => VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
+            'text' => VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
+            'files' => VersionFiles::byId($version->files),
+            'address' => VersionFiles::address($version->documentId, $version->number),
             'signedOn' => $ahead ? null : $signedOn,
             'signAhead' => $ahead ? ['signedOn' => $signedOn, 'by' => MembershipWords::day($standing->signAgainBy)] : null,
             'minor' => $minor,

@@ -362,7 +362,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"re4ab574e544cd0688b99d4f43a347e40"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['documentId' => A::id('liability'), 'versionNumber' => 1, 'title' => 'Liability agreement', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null], 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => A::id('liability'), 'versionNumber' => 1, 'title' => 'Liability agreement', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rf663c5f0090a15c1fe0052d024119071"', 'title' => 'Woodshop basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'toSign' => []],
             'eventCheckInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,

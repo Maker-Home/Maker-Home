@@ -17,11 +17,13 @@ use App\Support\Api\InputRecords;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Documents\DocumentForAudience;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * The agreements, read from the documents (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6): an agreement is a
@@ -180,6 +182,25 @@ final readonly class AgreementDocuments
 
         /** @var Page<Document>|Refusal */
         return $this->pager->page($query->orderBy('current_title')->orderBy('documents.id'), $page);
+    }
+
+    /**
+     * Whether a person signed a version, for themselves or as the guardian who signed for a child (CNT-7): the one
+     * statement that opens a version to its signer for as long as the signature is on record, whoever the document
+     * is for now.
+     *
+     * @param  DocumentVersion  $version  The version.
+     * @param  PublicId  $personId  The person, by their public id.
+     */
+    public function signedBy(DocumentVersion $version, PublicId $personId): bool
+    {
+        return $this->connections->connection()->table('agreement_signatures')
+            ->join('people', static function (JoinClause $signer): void {
+                $signer->on('people.id', '=', 'agreement_signatures.person_id')->orOn('people.id', '=', 'agreement_signatures.guardian_person_id');
+            })
+            ->where('agreement_signatures.document_version_id', $version->id)
+            ->where('people.public_id', $personId->value)
+            ->exists();
     }
 
     /**

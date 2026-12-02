@@ -5474,6 +5474,22 @@ final class ApiPool
     }
 
     /**
+     * Fetch a file as a version of a document held it.
+     *
+     * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}/files/{documentFileId}`, public.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentVersionNumber  The number of a version of the document, from 1.
+     * @param  string  $documentFileId  The document file's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readDocumentVersionFile(string $documentId, string $documentVersionNumber, string $documentFileId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readDocumentVersionFile', strtr('/api/v1/documents/{documentId}/versions/{documentVersionNumber}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentVersionNumber}' => rawurlencode((string) $documentVersionNumber), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
      * Fetch the PDF of a version of a document given as one.
      *
      * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}/pdf`, public.

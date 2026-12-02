@@ -5,14 +5,23 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Enums\Agreements\AgreementSignatureVoidReason;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
+use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Documents\DocumentChange;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\DocumentFixture;
 use Database\Fixtures\SignedAgreementFixture;
@@ -22,8 +31,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * Agreements as documents that must be signed (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6, D183): the five
  * operations of agreements themselves are gone, so each, and a repeat of one with a key kept from before,
- * is answered as a path the API does not have; anyone reads every version of an agreement, as what people
- * sign, and the versions of any other document only a caller who reads every document; a new version of
+ * is answered as a path the API does not have; whoever may read an agreement reads every version of it, as
+ * any document's; an agreement for a set of people is signed only for the people in it, on every path a
+ * signature takes, a guardian's for a child included; a new version of
  * an agreement takes the next number, leaves the earlier as it was and its signers current, and is
  * announced; an agreement that holds memberships or that an area lists is not retired, and one retired asks
  * nobody while what was signed stays on the record; and once anyone has signed it, a voided signature among
@@ -31,6 +41,35 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class AgreementOperationsTest extends AgreementsTestCase
 {
+    public function test_an_agreement_for_a_set_is_signed_only_for_the_people_in_it_on_every_path_a_guardians_for_a_child_included(): void
+    {
+        $agreement = $this->agreement(holdsMemberships: false);
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $holder = $this->fixture->inGoodStanding()->person_id;
+        $member = $this->stored(Person::class)->whereKey($holder)->sole();
+        [, $asMember] = $this->signedIn(person: $member);
+        [$outsider, $asOutsider] = $this->signedIn();
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
+        [, $asGuardian] = $this->signedIn(person: $guardian);
+        [, $asRecorder] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
+        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
+
+        $this->callOperation('POST', "/api/v1/people/{$outsider->public_id}/agreementSignatures", $body, $asOutsider)->assertStatus(403)
+            ->assertJsonPath('error.code', 'audienceExcludes')->assertJsonPath('error.audience.set', 'goodStanding');
+        $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $asGuardian)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->callOperation('POST', "/api/v1/people/{$outsider->public_id}/paperSignatures", [...$body, 'signedOn' => $this->app->make(MembershipDays::class)->today()], $asRecorder)
+            ->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        foreach (AgreementSigningPlace::cases() as $place) {
+            $refused = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $outsider, 'Sample Signer', $place)));
+            $this->assertInstanceOf(Refusal::class, $refused, $place->value);
+            $this->assertSame(RefusalCode::AudienceExcludes, $refused->code, $place->value);
+        }
+        $this->callOperation('POST', "/api/v1/people/{$member->public_id}/agreementSignatures", $body, $asMember)->assertStatus(201);
+
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$outsider->id, $minor->id])->count());
+        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count());
+    }
+
     public function test_the_operations_of_agreements_themselves_answer_not_found_and_so_does_a_repeat_with_a_kept_key(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
@@ -54,11 +93,11 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertSame('A sample agreement', $this->currentOf($agreement)->title);
     }
 
-    public function test_anyone_reads_every_version_of_an_agreement_and_only_a_reader_of_every_document_the_versions_of_another(): void
+    public function test_anyone_reads_every_version_of_an_agreement_for_everyone_and_the_versions_of_a_document_for_a_set_are_read_as_it_is(): void
     {
         $agreement = $this->agreement();
         $this->book->publish($agreement, 'The second text.');
-        $other = $this->app->make(DocumentFixture::class)->document();
+        $other = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [, $member] = $this->signedIn();
         [, $viewAll] = $this->signedIn([Permission::MessagesDocumentView]);
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]));
@@ -74,8 +113,8 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $viewAll)->assertStatus(200);
         $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $viewAll)->assertStatus(200)->assertJsonPath('bodyFormat', 'markdown');
         foreach ([$member, []] as $headers) {
-            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.view');
-            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.view');
+            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         }
         [$author, $asAuthor] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $this->publishText($agreement, 'The third text.', $asAuthor)->assertStatus(201);

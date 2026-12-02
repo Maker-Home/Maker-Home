@@ -43,9 +43,8 @@ final readonly class AddDocumentFile
      * @param  DocumentFileName  $documentFileName  The name the path puts it at.
      * @return DocumentFile|Refusal A refusal with code `fileRefused` for a file of a type a document does not take,
      *                              too large or empty; `requestTooLarge` for a body past what one request may
-     *                              carry; `documentRetired` for a retired document; `documentSigned` for a document
-     *                              that must be signed, which takes no file; `documentIsLink` for a link, which
-     *                              takes none either; `unavailable` when no storage plugin
+     *                              carry; `documentRetired` for a retired document; `documentIsLink` for a link,
+     *                              which takes no file; `unavailable` when no storage plugin
      *                              can take it now, when fewer bytes arrived than the call stated, or for a key
      *                              while a version cannot keep it.
      */

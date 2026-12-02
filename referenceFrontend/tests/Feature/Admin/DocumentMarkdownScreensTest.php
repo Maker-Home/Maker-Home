@@ -42,7 +42,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/documents/'.A::id('page'));
 
         self::assertAdminPage($page);
-        self::assertMarkdownDrawn((string) $page->getContent(), '/admin/documents/');
+        self::assertMarkdownDrawn((string) $page->getContent(), '/admin/documents/'.A::id('page').'/files/');
     }
 
     public function test_a_version_page_draws_a_text_in_markdown_through_the_one_component(): void
@@ -50,13 +50,13 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
             'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
-            'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'bytesKept' => true]]]);
+            'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900]]]);
 
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 503, ['error' => ['code' => 'unavailable', 'message' => 'Later.', 'devMessage' => 'Down.', 'fields' => (object) []]]);
         $page = $this->get('/admin/documents/'.A::id('page').'/versions/2');
 
         self::assertAdminPage($page);
-        self::assertMarkdownDrawn((string) $page->getContent(), '/admin/documents/');
+        self::assertMarkdownDrawn((string) $page->getContent(), '/admin/documents/'.A::id('page').'/versions/2/files/');
     }
 
     public function test_preview_of_an_edit_of_a_document_in_markdown_draws_it_as_markdown(): void
@@ -71,7 +71,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         $page->assertOk();
         $html = (string) $page->getContent();
         $this->assertStringContainsString('data-testid="pagePreview"', $html);
-        self::assertMarkdownDrawn($html, '/admin/documents/');
+        self::assertMarkdownDrawn($html, '/admin/documents/'.A::id('page').'/files/');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
@@ -100,7 +100,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
      * Asserts that the text of {@see self::body()} is drawn as Markdown, every value escaped.
      *
      * @param  string  $html  The page.
-     * @param  string  $files  The path the page's files are drawn from, before the document's id.
+     * @param  string  $files  The path the page's files are drawn from, before the file's id.
      */
     public static function assertMarkdownDrawn(string $html, string $files): void
     {
@@ -111,7 +111,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         self::assertStringContainsString('<hr>', $html);
         self::assertStringContainsString('&lt;script&gt;alert(&#039;typed&#039;)&lt;/script&gt; [this](javascript:alert(1))', $html, 'A script and a link of another scheme show as typed.');
         self::assertStringNotContainsString("<script>alert('typed')", $html);
-        self::assertStringContainsString('<img class="img-fluid rounded" src="'.url($files.A::id('page').'/files/'.A::id('mapFile')).'" alt="the map">', $html);
+        self::assertStringContainsString('<img class="img-fluid rounded" src="'.url($files.A::id('mapFile')).'" alt="the map">', $html);
     }
 
     /**

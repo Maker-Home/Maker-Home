@@ -156,7 +156,7 @@ final readonly class DocumentScreen
     /**
      * Which of the fields of the document's page are open to the person (ShowDocument, ChangeDocument), each false on a deleted document, which the server
      * changes no more: `publish`, the title and the text, or the title and the web address, never an
-     * agreement's (`yours.mayPublish`); `audience`, who can read it, never an agreement's
+     * agreement's (`yours.mayPublish`); `audience`, who can read it, an agreement's as any document's
      * (`yours.mayChange`); `menu`, the menu's tick (`yours.mayChange` and roles that manage the document);
      * `set`, signing's terms and putting the tick on (setDocumentSigning); `clear`, taking the tick off an
      * agreement (clearDocumentSigning). A link is never signed.
@@ -172,7 +172,7 @@ final readonly class DocumentScreen
 
         return [
             'publish' => $open && ! $agreement && $document->yours->mayPublish,
-            'audience' => $open && ! $agreement && $document->yours->mayChange,
+            'audience' => $open && $document->yours->mayChange,
             'menu' => $open && $document->yours->mayChange && $this->managesIt($document),
             'set' => $signable && $this->person->mayCall('setDocumentSigning'),
             'clear' => $signable && $agreement && $this->person->mayCall('clearDocumentSigning'),
@@ -197,7 +197,7 @@ final readonly class DocumentScreen
 
         return [
             'publish' => $open && ! $agreement && ! $document->yours->mayPublish,
-            'audience' => $open && ! $agreement && ! $document->yours->mayChange,
+            'audience' => $open && ! $document->yours->mayChange,
             'menu' => $open && (! $document->yours->mayChange || $this->person->knownNotPermitted($agreement ? 'setDocumentSigning' : 'changeDocument')),
             'set' => $signable && $this->person->knownNotPermitted('setDocumentSigning'),
             'clear' => $signable && $agreement && $this->person->knownNotPermitted('clearDocumentSigning'),

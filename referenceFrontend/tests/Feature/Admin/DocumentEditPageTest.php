@@ -270,22 +270,21 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->assertSame(['The document was saved.', 'The document was saved.', 'Nothing was changed.'], [$menuAlone, $audienceAlone, session('admin.done')]);
     }
 
-    public function test_who_can_read_an_agreement_posted_by_hand_and_a_missing_audience_are_not_sent(): void
+    public function test_who_can_read_an_agreement_is_sent_as_any_documents_and_a_missing_audience_is_not_sent(): void
     {
         $this->signInHolding([...self::MANAGER, 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $agreement = self::document(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365]]);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, $agreement);
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::PUBLISHED]));
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
 
         $this->patch(self::page(), self::sent(['audience' => 'roleHolders', 'roleId' => A::id('steward'), 'inMenu' => '0']))->assertRedirect(self::page());
-        $agreementSaved = session('admin.done');
         $missing = self::sent(['inMenu' => '0']);
         unset($missing['audience']);
         $this->patch(self::page(), $missing)->assertRedirect(self::page());
 
-        $this->assertSame([['inMenu' => false]], array_column($this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'body'), 'Neither the agreement\'s audience nor the missing one is sent, never read as everyone.');
-        $this->assertSame('Nothing was changed.', $agreementSaved);
+        $this->assertSame([['audience' => ['set' => 'roleHolders', 'recordId' => A::id('steward')]], ['inMenu' => false]], array_column($this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'body'), 'An agreement\'s audience is sent, and a missing one is never read as everyone.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 

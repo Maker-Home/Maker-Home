@@ -382,18 +382,6 @@ enum RefusalCode: string
     /** The document is retired, so it is changed no more and takes no file (CNT-4). */
     case DocumentRetired = 'documentRetired';
 
-    /**
-     * The document cannot be made one that must be signed: it is for fewer than everyone, or it holds files
-     * (CNT-7, AGR-1).
-     */
-    case DocumentNotSignable = 'documentNotSignable';
-
-    /**
-     * The document must be signed, an agreement, so who may read it is not changed and it takes no file (CNT-7,
-     * AGR-1).
-     */
-    case DocumentSigned = 'documentSigned';
-
     /** A version given as a PDF is taken only by a document that must be signed, an agreement (AGR-1, CNT-7). */
     case DocumentNotAgreement = 'documentNotAgreement';
 
@@ -1178,8 +1166,6 @@ enum RefusalCode: string
             self::AudienceExcludes => RefusalType::Forbidden,
             self::FileRefused => RefusalType::Rule,
             self::DocumentRetired,
-            self::DocumentNotSignable,
-            self::DocumentSigned,
             self::DocumentNotAgreement,
             self::DocumentIsPdf,
             self::DocumentIsLink,

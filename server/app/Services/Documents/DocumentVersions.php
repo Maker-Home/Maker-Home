@@ -26,9 +26,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * document that must be signed may keep the day by which everyone who signed an earlier one signs it again. Who may read the document and whether it is listed are the document's and in
  * no version, and are read here too, so that a database whose migration that moves the audience onto the
  * document is pending is read as it was: there the audience is the newest version's, each new version carries
- * it on, and every document is listed ({@see DocumentInMenuColumn}). The bytes of a file are kept only while
- * the document as it stands holds them, so a version that lists a file since replaced or removed says that
- * its bytes are not kept. A version is written by the document's own writers, {@see DocumentBook} and
+ * it on, and every document is listed ({@see DocumentInMenuColumn}). A version keeps its files whole: each names
+ * the stored file that holds its bytes, which stays for as long as a version lists it, so a file since replaced
+ * or removed is still read through every version that held it. A version is written by the document's own writers, {@see DocumentBook} and
  * {@see DocumentFiles}, under the lock on its document that each takes, so two changes at once are numbered one
  * after the other and neither is lost.
  */
@@ -167,7 +167,7 @@ final readonly class DocumentVersions
                 'name' => $file->name,
                 'file_type' => $stored->file_type,
                 'size_bytes' => $stored->size_bytes,
-                'stored_file' => $stored->public_id,
+                'stored_file_id' => $stored->id,
             ]))->save();
         }
 
@@ -194,6 +194,18 @@ final readonly class DocumentVersions
         }
 
         return $held;
+    }
+
+    /**
+     * One file a version held, by the id the file had on the document, which the version's body names it by; null
+     * for an id that names no file of it.
+     *
+     * @param  DocumentVersion  $version  The version.
+     * @param  string  $documentFileId  The id, exactly as sent.
+     */
+    public function fileOf(DocumentVersion $version, string $documentFileId): ?DocumentVersionFile
+    {
+        return DocumentVersionFile::query()->where('document_version_id', $version->id)->where('document_file', $documentFileId)->first();
     }
 
     /**

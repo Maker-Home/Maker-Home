@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * version tag the call before it answered, the first with the tag the form holds ({@see SeveralCallSave}):
  *
  * 1. The tick It must be signed taken off an agreement (clearDocumentSigning), where it was drawn open
- *    (clearDocumentSigning) and came back off, first, since an agreement is not given another audience.
+ *    (clearDocumentSigning) and came back off, first.
  * 2. Its title and text, or its title and web address, published as its next version
  *    (publishDocumentVersion), with the idempotency key the form carries, so a second press publishes no
  *    second version. Never on an agreement, whose next version is published on a page of its own
@@ -43,8 +43,8 @@ use Illuminate\Http\Request;
  * 3. Who can read it and whether it is in the menu (changeDocument), one call with each only where it
  *    changed, which writes no version. A plan, a role or a certification chosen with none named is refused
  *    before anything is sent.
- * 4. The tick put on, or its terms changed (setDocumentSigning), last, since a document for fewer than
- *    everyone or one that holds files cannot be made one that must be signed: whether it holds a membership
+ * 4. The tick put on, or its terms changed (setDocumentSigning), last, so people are asked to sign the
+ *    document as it then stands, for whoever then can read it: whether it holds a membership
  *    until it is signed, and how many days a signature counts, from the question whether signatures expire
  *    ({@see AgreementInput}). A yes with no whole number is refused on its field before anything is sent.
  *    Calls 1 and 4 are never both sent.

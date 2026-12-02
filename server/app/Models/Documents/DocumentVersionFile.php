@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Enums\Files\StoredFileType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Files\StoredFile;
 use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentVersions;
 use App\Support\Audit\AuditPathViolation;
@@ -21,10 +22,10 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One file a version of a document held when it was made (docs/design.md CNT-4): the document file it was, by its
- * public id, the name it was put at, its type and its size, and the stored file that held its bytes then,
- * by its public id. Neither id refers to a row that stays: a file taken off or replaced is removed with
- * its bytes, and the version keeps only this account of it. Like its version it is never changed and
- * never removed. Written only through {@see DocumentVersions}.
+ * public id, the name it was put at, its type and its size, and the stored file that holds its bytes. The
+ * document file may since be replaced or taken off; the stored file stays for as long as a version lists it,
+ * which the database holds, so the version is read with its files whole. Like its version it is never changed
+ * and never removed. Written only through {@see DocumentVersions}.
  *
  * @property int $id
  * @property string $public_id
@@ -33,12 +34,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name The name it was put at.
  * @property StoredFileType $file_type Its type, as its bytes decided it.
  * @property int $size_bytes Its size, in bytes.
- * @property string $stored_file The public id of the stored file that held its bytes then.
+ * @property int $stored_file_id The stored file that holds its bytes.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('document_version_files')]
-#[Fillable(['document_version_id', 'document_file', 'name', 'file_type', 'size_bytes', 'stored_file'])]
+#[Fillable(['document_version_id', 'document_file', 'name', 'file_type', 'size_bytes', 'stored_file_id'])]
 final class DocumentVersionFile extends Model implements AuditedRecord
 {
     use Audited;
@@ -60,7 +61,7 @@ final class DocumentVersionFile extends Model implements AuditedRecord
             'name' => AuditClass::Ordinary,
             'file_type' => AuditClass::Ordinary,
             'size_bytes' => AuditClass::Ordinary,
-            'stored_file' => AuditClass::Ordinary,
+            'stored_file_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -76,6 +77,7 @@ final class DocumentVersionFile extends Model implements AuditedRecord
     {
         return [
             'document_version_id' => AuditReference::toRecord(DocumentVersion::class),
+            'stored_file_id' => AuditReference::toRecord(StoredFile::class),
         ];
     }
 
@@ -126,6 +128,7 @@ final class DocumentVersionFile extends Model implements AuditedRecord
             'document_version_id' => 'integer',
             'file_type' => StoredFileType::class,
             'size_bytes' => 'integer',
+            'stored_file_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

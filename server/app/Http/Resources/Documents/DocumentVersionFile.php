@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Documents;
 
 use App\Enums\Files\StoredFileType;
-use App\Support\Contract\Derived;
+use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
 use App\Support\PublicId;
 
 /**
  * A file a version of a document held, as the API gives it (docs/design.md CNT-4): the name it was put at, its
- * type and its size when the version was made, and whether its bytes are still kept. A file's bytes are
- * kept only while the document as it stands holds them: once the file is replaced at its name or taken off,
- * or the document retired, the versions that held it still list it, and say its bytes are not kept.
+ * type and its size when the version was made. A version keeps its files whole: the bytes it held are read
+ * through the version (readDocumentVersionFile), whatever the document holds now.
  */
 final readonly class DocumentVersionFile
 {
@@ -21,14 +20,25 @@ final readonly class DocumentVersionFile
      * @param  string  $name  The name it was put at.
      * @param  StoredFileType  $type  Its type, decided from its bytes.
      * @param  int  $sizeBytes  Its size, in bytes.
-     * @param  bool  $bytesKept  Whether these bytes are still kept, as the file the document holds now under
-     *                           this id: false once it was replaced or removed, when nobody can fetch them.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
         public StoredFileType $type,
         public int $sizeBytes,
-        #[Derived] public bool $bytesKept,
     ) {}
+
+    /**
+     * The answer for one file a version held.
+     *
+     * @param  DocumentVersionFileRecord  $file  The file, as the version keeps it.
+     *
+     * @throws \LogicException When the id it had on the document is not a public id, which no id stored here is.
+     */
+    public static function of(DocumentVersionFileRecord $file): self
+    {
+        $id = PublicId::fromText($file->document_file);
+
+        return new self($id instanceof PublicId ? $id : throw new \LogicException('A stored id is a public id.'), $file->name, $file->file_type, $file->size_bytes);
+    }
 }

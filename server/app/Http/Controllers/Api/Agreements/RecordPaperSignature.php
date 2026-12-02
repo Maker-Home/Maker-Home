@@ -61,7 +61,8 @@ final readonly class RecordPaperSignature
      * @param  Person  $personId  The person the path names, whom the signatures are for.
      * @return PaperSignatures|Refusal A refusal: `unknownReference` naming `documentId`,
      *                                 `versionNumber` or `guardianPersonId` for one that is not on file,
-     *                                 or a guardian the caller may not read; `guardianNeeded`
+     *                                 or a guardian the caller may not read; `audienceExcludes` naming
+     *                                 the set for a person the agreement is not for; `guardianNeeded`
      *                                 for a parent or guardian's part of a person who was not under 18
      *                                 on the day, or a guardian who is not on record for them;
      *                                 `alreadySigned` for a part of a person under 18 that counts

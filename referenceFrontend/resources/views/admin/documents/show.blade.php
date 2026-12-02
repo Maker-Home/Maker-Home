@@ -37,7 +37,7 @@
     and Open link to the address as saved; on an agreement, its text as members read it ($text) and Publish
     version N, a link to its own page; under each, "Version N, saved …", the part #documentVersionLine, which
     holds no field. Its side: Who can read it, the choice and its lists (admin.documents.audienceFields, with
-    $choices), under the warning where the one it is for is gone, and on an agreement "Everyone." as text;
+    $choices), under the warning where the one it is for is gone, an agreement's as any document's;
     Where it is shown, the menu's tick (admin.documents.menuField) with what carries it under it
     (admin.documents.carriedBy), or on a deleted document that it is listed nowhere; and on a text or an
     agreement Signing (admin.documents.signingFields). Each group is drawn disabled with the kit's sentence
@@ -223,18 +223,13 @@
                                 <x-status tone="warning" data-testid="shownToNobody">Shown to nobody</x-status>
                                 <div class="text-secondary small mb-3">The plan, role or certification it is for is gone. Choose who can read it.</div>
                             @endif
-                            @if ($agreement)
-                                <p data-testid="audience">Everyone.</p>
-                                <div class="form-hint" data-testid="readByEveryone">{{ ShowDocument::READ_BY_EVERYONE }}</div>
-                            @else
-                                <fieldset class="mb-0" @disabled(! $fieldsOpen['audience']) data-testid="audienceGroup">
-                                    <legend class="visually-hidden">Who can read it</legend>
-                                    @if (! $fieldsOpen['audience'] && $open)
-                                        <div class="form-hint mb-2" data-testid="audienceNoPermission">{{ NoPermission::WORDS }}</div>
-                                    @endif
-                                    @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByCourse' => ($document->courses ?? []) !== []])
-                                </fieldset>
-                            @endif
+                            <fieldset class="mb-0" @disabled(! $fieldsOpen['audience']) data-testid="audienceGroup">
+                                <legend class="visually-hidden">Who can read it</legend>
+                                @if (! $fieldsOpen['audience'] && $open)
+                                    <div class="form-hint mb-2" data-testid="audienceNoPermission">{{ NoPermission::WORDS }}</div>
+                                @endif
+                                @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByCourse' => ($document->courses ?? []) !== []])
+                            </fieldset>
                         </x-card>
                         <x-card title="Where it is shown" id="documentMenuTitle" testid="documentMenu" :level="3">
                             @if (! $open)

@@ -51,7 +51,8 @@ final readonly class SignSignatureRequestAgreement
      *                                        `unknownReference`; `signerNeeded` for a person under 18
      *                                        with no part said; `notUnder18` for a guardian's part of an
      *                                        adult; `alreadySigned` for a part that counts already;
-     *                                        `versionNotCurrent`.
+     *                                        `versionNotCurrent`; `audienceExcludes` naming the set for
+     *                                        a person the agreement is not for.
      */
     public function __invoke(SignSignatureRequestAgreementRequest $request, SignatureRequest $signatureRequestId): SignatureRequestAnswer|Refusal
     {

@@ -30,7 +30,7 @@ final class StewardReadsTest extends AttachedDocumentsTestCase
 
         $this->assertNotNull($read->headers->get('ETag'));
         $this->callOperation('GET', $path, headers: $elsewhere)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-        $this->callOperation('GET', $path.'/versions', headers: $elsewhere)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', $path.'/versions', headers: $elsewhere)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
     }
 
     public function test_a_steward_s_write_takes_the_document_s_tag_and_is_refused_without_it_or_with_a_stale_one(): void

@@ -43,9 +43,9 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('agreement'), 'versionNumber' => 2, 'title' => 'Sample agreement',
-            'body' => "# not a heading\n- not a list\n*not emphasis*", 'bodyFormat' => 'plain', 'pdf' => null]]));
+            'body' => "# not a heading\n- not a list\n*not emphasis*", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
         $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('agreement'), 'versionNumber' => 2, 'title' => 'Sample agreement',
-            'body' => "# A heading\n- An item\n*emphasis*", 'bodyFormat' => 'marks', 'pdf' => null]]));
+            'body' => "# A heading\n- An item\n*emphasis*", 'bodyFormat' => 'marks', 'pdf' => null, 'files' => []]]));
 
         $plain = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
         $marks = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
@@ -65,7 +65,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
     {
         $this->holdCode();
-        $this->scriptRequest('open', fields: ['agreement' => ['documentId' => A::id('pelican'), 'versionNumber' => 2, 'title' => 'Pelican release', ...VersionPdfs::fields()]]);
+        $this->scriptRequest('open', fields: ['agreement' => ['documentId' => A::id('pelican'), 'versionNumber' => 2, 'title' => 'Pelican release', ...VersionPdfs::fields(), 'files' => []]]);
 
         $html = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
 
@@ -188,7 +188,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     {
         $this->holdCode();
         $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
-        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Sample agreement', 'body' => 'The newer text of the agreement.', 'bodyFormat' => 'plain', 'pdf' => null]]);
+        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Sample agreement', 'body' => 'The newer text of the agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();

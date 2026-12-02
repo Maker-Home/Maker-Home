@@ -14,7 +14,8 @@ use App\Support\Refusal;
 
 /**
  * List a document's versions (docs/design.md CNT-4): every change to it, each the whole document as that change
- * left it, with who made it, the first first. A retired document's versions are kept and listed.
+ * left it, with who made it, the first first. They are read by whoever may read the document now. A retired
+ * document's versions are kept and listed to a caller who reads every document.
  */
 final readonly class ListDocumentVersions
 {
@@ -33,8 +34,7 @@ final readonly class ListDocumentVersions
      * @param  PagedListRequest  $request  The document.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentVersionList|Refusal A refusal with code `malformed` for a cursor this list did not give,
-     *                                     or `permissionMissing` for the versions of a document that need not be
-     *                                     signed to a caller who does not read every document.
+     *                                     or as {@see ReadDocument} refuses the document.
      */
     public function __invoke(PagedListRequest $request, Document|DocumentForAudience $documentId): DocumentVersionList|Refusal
     {

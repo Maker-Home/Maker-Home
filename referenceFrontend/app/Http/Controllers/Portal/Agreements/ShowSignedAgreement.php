@@ -17,6 +17,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionFiles;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -32,7 +33,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * draws no form: signing is the signing page's.
  *
  * Two calls: the person's agreements, which name the signature (`listPersonAgreements`), and the version
- * it signed (`readDocumentVersion`), which anyone may read, an earlier one included. A signature that is
+ * it signed (`readDocumentVersion`), which its signer always reads, an earlier one included. A signature that is
  * not one of the person's own, or a version the server does not have, is the not-found page; any other
  * refusal is drawn in the server's words.
  */
@@ -95,7 +96,9 @@ final readonly class ShowSignedAgreement
             'nameAsSigned' => $signature->nameAsSigned,
             'byGuardian' => $signature->guardianPersonId !== null,
             'voided' => $signature->voided,
-            'text' => VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
+            'text' => VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
+            'files' => VersionFiles::byId($version->files),
+            'address' => VersionFiles::address($version->documentId, $version->number),
             'back' => $this->urls->route('portal.profile'),
         ])->render());
     }

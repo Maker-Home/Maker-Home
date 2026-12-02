@@ -113,8 +113,6 @@ enum RefusalCode: string
     case AudienceExcludes = 'audienceExcludes';
     case FileRefused = 'fileRefused';
     case DocumentRetired = 'documentRetired';
-    case DocumentNotSignable = 'documentNotSignable';
-    case DocumentSigned = 'documentSigned';
     case DocumentNotAgreement = 'documentNotAgreement';
     case DocumentIsPdf = 'documentIsPdf';
     case DocumentIsLink = 'documentIsLink';

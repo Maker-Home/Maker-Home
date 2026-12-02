@@ -21,7 +21,7 @@
     @endif
     <section class="card" aria-labelledby="signedAgreementTitle" data-testid="signedAgreementText">
         <div class="card-body">
-            <x-version-body :body="$text" />
+            <x-version-body :body="$text" :files="$files" :address="$address" />
         </div>
     </section>
 </x-layouts.portal>

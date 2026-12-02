@@ -18,13 +18,13 @@ use Illuminate\Http\Request;
 /**
  * Fetch the PDF of a version of a document given as one (docs/design.md AGR-1, AGR-2, SEC-17): the file itself, as
  * an attachment of type PDF that must not be stored and is never shown as a page, exactly as it was published and
- * signed. Who may read it is exactly who may read the version: anyone, with no credential, on an agreement, a
- * retired one included; any other document's, a caller who reads every document. A version of text has no PDF.
+ * signed. Who may read it is exactly who may read the version: whoever may read the document now, and a person
+ * signed in who signed the version. A version of text has no PDF.
  */
 final readonly class ReadDocumentVersionPdf
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read the document's versions.
+     * @param  DocumentBook  $book  Whether the caller may read the version.
      * @param  DocumentVersionPdfs  $pdfs  Gives the file.
      */
     public function __construct(
@@ -38,14 +38,13 @@ final readonly class ReadDocumentVersionPdf
      * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @param  DocumentVersion  $documentVersionNumber  The version of it the path names.
-     * @return StoredFileDownload|Refusal A refusal with code `permissionMissing` for a version of a document that
-     *                                    need not be signed to a caller who does not read every document,
-     *                                    `notFound` for a version of text, or `unavailable` when the file cannot
-     *                                    be given now.
+     * @return StoredFileDownload|Refusal A refusal as {@see ReadDocumentVersion} refuses the version; to a caller
+     *                                    given it, `notFound` for a version of text, or `unavailable` when the file
+     *                                    cannot be given now.
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentVersion $documentVersionNumber): StoredFileDownload|Refusal
     {
-        $refused = $this->book->refusalToReadVersions($request, DocumentForAudience::documentOf($documentId));
+        $refused = $this->book->refusalToReadVersion($request, DocumentForAudience::documentOf($documentId), $documentVersionNumber);
         if ($refused !== null) {
             return $refused;
         }

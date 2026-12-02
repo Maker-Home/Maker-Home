@@ -22,8 +22,8 @@ use App\Support\Refusal;
  *
  * The PDF is sent in base64 inside the publish, and every request, JSON included, is held to
  * `requestSizeLimitBytes` (25 MiB by default, by the middleware that limits a request's size); the base64 of
- * {@see MAX_BYTES} bytes is {@see BASE64_MAX} characters, 6,666,668, well inside it. The file is not kept encrypted, since an agreement holds no person's data and anyone
- * reads it, so its record keeps the SHA-256 of its plain bytes: the digest of exactly what was signed.
+ * {@see MAX_BYTES} bytes is {@see BASE64_MAX} characters, 6,666,668, well inside it. The file is not kept encrypted, since an agreement holds no person's data,
+ * so its record keeps the SHA-256 of its plain bytes: the digest of exactly what was signed.
  */
 final readonly class DocumentVersionPdfs
 {

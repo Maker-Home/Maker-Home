@@ -7,7 +7,7 @@
  * address, published as a new version, who can read it, whether it is in the menu, and whether it must be
  * signed, with its terms; an agreement's next version published on a page of its own, Publish version;
  * deleted; its files added, saved and removed, each from the page's Files card, Add file in a modal; and
- * its versions listed on its page and each read, stepping by their numbers. App\Providers\AdminDocumentsServiceProvider
+ * its versions listed on its page and each read, stepping by their numbers, with the files each held. App\Providers\AdminDocumentsServiceProvider
  * adds the menu entry. The addresses these screens had under /admin/pages, and the search's group of them
  * at /admin/search/pages, each answer a permanent redirect to the same address under its new name
  * (App\Http\Controllers\MovedAddress). Every address the agreements had under /admin/agreements answers a
@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\Documents\ShowCreateDocument;
 use App\Http\Controllers\Admin\Documents\ShowDocument;
 use App\Http\Controllers\Admin\Documents\ShowDocumentFile;
 use App\Http\Controllers\Admin\Documents\ShowDocumentVersion;
+use App\Http\Controllers\Admin\Documents\ShowDocumentVersionFile;
 use App\Http\Controllers\Admin\Documents\ShowPublishDocumentVersion;
 use App\Http\Controllers\MovedAddress;
 use App\Http\Middleware\RequireSignIn;
@@ -51,6 +52,7 @@ Route::prefix('admin/documents')->middleware(RequireSignIn::ALIAS)->name('admin.
     Route::get('/{documentId}/versions/new', ShowPublishDocumentVersion::class)->where('documentId', $id)->name('versions.create');
     Route::post('/{documentId}/versions', PublishDocumentVersion::class)->where('documentId', $id)->name('versions.store');
     Route::get('/{documentId}/versions/{versionNumber}', ShowDocumentVersion::class)->where(['documentId' => $id, 'versionNumber' => '[1-9][0-9]{0,8}'])->name('version');
+    Route::get('/{documentId}/versions/{versionNumber}/files/{fileId}', ShowDocumentVersionFile::class)->where(['documentId' => $id, 'versionNumber' => '[1-9][0-9]{0,8}', 'fileId' => $id])->name('versions.file');
 });
 
 Route::get('admin/pages/{movedRest?}', MovedAddress::class)->where('movedRest', '.*')->defaults(MovedAddress::FROM, 'admin/pages')->defaults(MovedAddress::TO, 'admin/documents')->name('admin.documents.moved');

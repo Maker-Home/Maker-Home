@@ -22,6 +22,7 @@ use App\Support\Agreements\PersonAgreementState;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Audit\RecordGone;
 use App\Support\People\AgeOnRecord;
+use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -58,6 +59,7 @@ final readonly class AgreementSignatures implements Agreements
      * @param  StandingPeople  $standing  Holds the signer's rows against a merge for the write.
      * @param  AgreementHolds  $holds  Which agreements a cover is held to.
      * @param  GuardianNotOnRecordColumn  $notOnRecord  Whether a signature keeps that a guardian not on record signed it yet.
+     * @param  PeopleSets  $sets  Whether the person a signature is for is in the set an agreement is for.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -69,6 +71,7 @@ final readonly class AgreementSignatures implements Agreements
         private StandingPeople $standing,
         private AgreementHolds $holds,
         private GuardianNotOnRecordColumn $notOnRecord,
+        private PeopleSets $sets,
     ) {}
 
     /**
@@ -400,6 +403,9 @@ final readonly class AgreementSignatures implements Agreements
      * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `documentId` for a document
      *                                    that, under the lock, no longer must be signed or is retired;
      *                                    `versionNotCurrent` naming `versionNumber`;
+     *                                    `audienceExcludes` naming the set for a person the agreement is not
+     *                                    for, the child where a guardian signs, since an agreement is signed by
+     *                                    whoever may read it;
      *                                    `guardianNeeded` for a guardian not on record for a person under
      *                                    18, or a parent or guardian's signature for a person who is not.
      *
@@ -433,6 +439,17 @@ final readonly class AgreementSignatures implements Agreements
             );
         }
         $now = $signature->signedAt ?? $this->days->now();
+        $audience = $agreement->audience();
+        // Signing follows reading (CNT-7): the person it is for is in the set the agreement is for, read as the
+        // set's own rule reads it for a document, since the caller here may be a key, a tablet or nobody.
+        if ($audience !== null && ! $this->sets->containsForDocument($audience, $signature->person, $agreement, $now)) {
+            return new Refusal(
+                RefusalCode::AudienceExcludes,
+                'This agreement is not for this person, so it can\'t be signed for them.',
+                "The agreement is for the set {$audience->key->value}, and the person the signature is for is not in it.",
+                audience: $audience,
+            );
+        }
         $refusal = $signature->guardianNotOnRecord ? $this->notOnRecordRefusal($signature, $now) : $this->signerRefusal($signature, $now);
         if ($refusal !== null) {
             return $refusal;

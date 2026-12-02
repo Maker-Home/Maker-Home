@@ -11,6 +11,7 @@ use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Files\StoredFileType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
+use App\Models\Documents\DocumentVersionFile;
 use App\Models\Files\StoredFile;
 use App\Services\Files\StoredFiles;
 use App\Support\ActedBy;
@@ -24,20 +25,21 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The files attached to documents (docs/design.md CNT-1, CNT-3; decision 51 of the plan): the one place a
- * document's file is put, replaced, listed, given and removed. Each is kept by the files part for its document,
- * under the purpose {@see PURPOSE}, so it is never reached but through the document, and its id is a random
- * one. Who may reach the document is the permission function's, asked before any of this.
+ * The files attached to documents (docs/design.md CNT-1, CNT-3, CNT-4; decision 51 of the plan): the one place a
+ * document's file is put, replaced, listed, given and taken off. Each is kept by the files part for its document,
+ * under the purpose {@see PURPOSE}, so it is never reached but through the document or one of its versions, and its
+ * id is a random one. Who may reach the document is the permission function's, asked before any of this.
  *
  * A file is put at a name the admin chooses, under a lock on the document that changing and retiring it take
  * too, so nothing is added to a document being retired. Putting a file at a name the document has already
- * replaces the stored file and keeps the document file's id, so a body that names it still does; the stored
- * file it replaced is removed in the same change. Putting, replacing and removing a file are each a change
- * to the document, so each writes the document's next version, with who made it and the files it then holds
- * ({@see DocumentVersions}); the bytes of a file replaced or removed are not kept, and the versions that held
- * it say so. A retired document takes no file, and retiring a document removes every file it has, its document files
- * first and then their stored files ({@see removeAllOf()}), since a record that holds a stored file is
- * never deleted.
+ * points the document file at the new stored file and keeps the document file's id, so a body that names it
+ * still does. Putting, replacing and removing a file are each a change to the document, so each writes the
+ * document's next version, with who made it and the files it then holds ({@see DocumentVersions}). A version
+ * keeps its files whole: nothing here removes a stored file, so the one replaced, and one taken off, stays with
+ * every version that held it, and is read through that version ({@see downloadOfVersion()}). Taking a file off
+ * deletes its document file alone. A retired document takes no file, and retiring a document deletes every
+ * document file it has ({@see removeAllOf()}). The storage plugin is asked to put a file and to open one, never
+ * to remove one.
  */
 final readonly class DocumentFiles
 {
@@ -49,7 +51,7 @@ final readonly class DocumentFiles
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  StoredFiles  $files  Keeps, gives and removes the stored files.
+     * @param  StoredFiles  $files  Keeps and gives the stored files.
      * @param  DocumentVersions  $versions  Writes the version each change of a file makes.
      * @param  DocumentLocks  $locks  The lock every change to a document takes, which asks the caller again.
      */
@@ -81,8 +83,8 @@ final readonly class DocumentFiles
     }
 
     /**
-     * Put a file at a name on a document: a new document file, or the one of that name with its stored file
-     * replaced; either way the document's next version.
+     * Put a file at a name on a document: a new document file, or the one of that name pointed at the new stored
+     * file, the one it held staying with the versions that held it; either way the document's next version.
      *
      * @param  Document  $document  The document.
      * @param  DocumentFileName  $name  The name.
@@ -94,11 +96,10 @@ final readonly class DocumentFiles
      *                                                                   the permission function's refusal where
      *                                                                   the caller may not write the document as
      *                                                                   it now stands; a refusal with code `documentRetired` for
-     *                                                                   a retired document, `documentSigned` for
-     *                                                                   one that must be signed, which takes no
-     *                                                                   file, `documentIsLink` for a link, which
-     *                                                                   takes none either, or `unavailable` when no storage
-     *                                                                   plugin can take it now.
+     *                                                                   a retired document, `documentIsLink` for
+     *                                                                   a link, which takes no file, or
+     *                                                                   `unavailable` when no storage plugin can
+     *                                                                   take it now.
      */
     public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ActedBy $by, ?Caller $caller): array|FileRefused|Refusal
     {
@@ -109,9 +110,6 @@ final readonly class DocumentFiles
             }
             if ($locked->retired_at !== null) {
                 return self::retired();
-            }
-            if ($locked->mustBeSigned()) {
-                return self::signed('You can\'t add a file to an agreement.', 'The document must be signed, and takes no file.');
             }
             if ($this->versions->current($locked)->body_format === DocumentBodyFormat::Link) {
                 return new Refusal(RefusalCode::DocumentIsLink, 'You can\'t add a file to a link.', 'The document is a link, which holds no file.');
@@ -125,10 +123,9 @@ final readonly class DocumentFiles
                 $file = new DocumentFile(['document_id' => $locked->id, 'name' => $name->value, 'stored_file_id' => $kept->id]);
                 $file->save();
             } else {
-                $replaced = StoredFile::query()->whereKey($file->stored_file_id)->firstOrFail();
+                // The stored file it held stays, listed by the versions that held it (CNT-4).
                 $file->stored_file_id = $kept->id;
                 $file->save();
-                $this->files->remove(self::PURPOSE, $locked, $replaced->public_id);
             }
             $this->versions->next($locked, $by, $this->of($locked));
 
@@ -137,7 +134,8 @@ final readonly class DocumentFiles
     }
 
     /**
-     * Remove one file from a document: the document file, and then its stored file; and the document's next version.
+     * Take one file off a document: its document file is deleted, and its stored file stays with the versions that
+     * held it; and the document's next version.
      *
      * @param  Document  $document  The document.
      * @param  DocumentFile  $file  One of its files.
@@ -157,10 +155,7 @@ final readonly class DocumentFiles
             if ($locked->retired_at !== null) {
                 return self::retired();
             }
-            $stored = DocumentFile::query()->whereKey($file->id)->where('document_id', $locked->id)->lockForUpdate()->firstOrFail();
-            $storedFile = StoredFile::query()->whereKey($stored->stored_file_id)->firstOrFail();
-            $stored->delete();
-            $this->files->remove(self::PURPOSE, $locked, $storedFile->public_id);
+            DocumentFile::query()->whereKey($file->id)->where('document_id', $locked->id)->lockForUpdate()->firstOrFail()->delete();
             $this->versions->next($locked, $by, $this->of($locked));
 
             return true;
@@ -168,11 +163,11 @@ final readonly class DocumentFiles
     }
 
     /**
-     * Remove every file of a document, its document files first and then their stored files, inside the change
-     * that retires it, which holds the document's lock.
+     * Take every file off a document inside the change that retires it, which holds the document's lock: its
+     * document files are deleted, and their stored files stay with the versions that held them.
      *
      * @param  Document  $document  The document, locked.
-     * @return int How many were removed.
+     * @return int How many were taken off.
      *
      * @throws \LogicException When no transaction is open.
      */
@@ -181,11 +176,13 @@ final readonly class DocumentFiles
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A document\'s files are removed inside the change that retires it.');
         }
+        $removed = 0;
         foreach (DocumentFile::query()->where('document_id', $document->id)->orderBy('id')->lockForUpdate()->get() as $file) {
             $file->delete();
+            $removed++;
         }
 
-        return $this->files->removeAllOf(self::PURPOSE, $document);
+        return $removed;
     }
 
     /**
@@ -204,7 +201,8 @@ final readonly class DocumentFiles
             return [];
         }
         $stored = [];
-        foreach ($this->files->of(self::PURPOSE, $document) as $file) {
+        $ids = array_map(static fn (DocumentFile $file): int => $file->stored_file_id, $documentFiles);
+        foreach (StoredFile::query()->whereKey($ids)->get() as $file) {
             $stored[$file->id] = $file;
         }
         $listed = [];
@@ -248,21 +246,26 @@ final readonly class DocumentFiles
     }
 
     /**
+     * One file a version of a document held, as an answer (CNT-4): the bytes it held then, saved under the name it
+     * was put at, that must not be stored along the way, whatever the document holds now.
+     *
+     * @param  Document  $document  The document, which the stored file is kept for.
+     * @param  DocumentVersionFile  $file  One file of one of its versions.
+     * @return StoredFileDownload|Refusal A refusal with code `unavailable` when the plugin that keeps it cannot
+     *                                    give it now.
+     */
+    public function downloadOfVersion(Document $document, DocumentVersionFile $file): StoredFileDownload|Refusal
+    {
+        $stored = StoredFile::query()->whereKey($file->stored_file_id)->firstOrFail();
+
+        return $this->files->download(self::PURPOSE, $document, $stored->public_id, (new DocumentFileName($file->name))->stem());
+    }
+
+    /**
      * The answer to a change of a retired document.
      */
     public static function retired(): Refusal
     {
         return new Refusal(RefusalCode::DocumentRetired, 'This document is deleted, so it is changed no more.', 'The document was retired; it takes no change and no file.');
-    }
-
-    /**
-     * The refusal of a change that a document that must be signed does not take (CNT-7, AGR-1).
-     *
-     * @param  string  $message  What the person cannot do, in their words.
-     * @param  string  $devMessage  Why, for a developer.
-     */
-    public static function signed(string $message, string $devMessage): Refusal
-    {
-        return new Refusal(RefusalCode::DocumentSigned, $message, $devMessage);
     }
 }

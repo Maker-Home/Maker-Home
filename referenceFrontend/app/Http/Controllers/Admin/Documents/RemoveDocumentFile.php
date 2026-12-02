@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /admin/documents/{documentId}/files/{fileId}`: remove a file from a document, from the box on its
  * page that asks first (docs/design.md CNT-3, CNT-4, removeDocumentFile), which makes the document's next
- * version, and go back to its page. Its bytes are not kept, and text that named it shows the mark as typed. A
+ * version, and go back to its page. The versions that held it keep it, and text that named it shows the mark as typed. A
  * refusal is shown on the page in the API's words.
  */
 final readonly class RemoveDocumentFile
@@ -48,6 +48,6 @@ final readonly class RemoveDocumentFile
             return $this->outcome->refused($request, $removed, 'removeDocumentFile', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'The file was removed. Its bytes are not kept.');
+        return $this->outcome->done($request, $page, 'The file was removed.');
     }
 }

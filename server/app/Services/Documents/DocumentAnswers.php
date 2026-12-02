@@ -177,9 +177,8 @@ final readonly class DocumentAnswers
     }
 
     /**
-     * Versions of one document, each with the files it held: a file's bytes are kept only where the document as
-     * it stands holds the same bytes under the same id; and each given as a PDF with its PDF, read for them all in
-     * one statement.
+     * Versions of one document, each with the files it held; and each given as a PDF with its PDF, read for them all
+     * in one statement.
      *
      * @param  Document  $document  Their document.
      * @param  list<DocumentVersionRecord>  $versions  The versions.
@@ -194,20 +193,10 @@ final readonly class DocumentAnswers
         $keyIds = $this->keys->referencesOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
         $held = $this->versions->filesOf($versions);
         $pdfs = $this->pdfsOf($versions);
-        $kept = [];
-        foreach ($this->files->of($document) as [$file, $stored]) {
-            $kept[$file->public_id] = $stored->public_id;
-        }
 
-        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $kept, $pdfs): DocumentVersion {
+        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $pdfs): DocumentVersion {
             $maker = $version->made_by_person_id === null ? null : ($ids[$version->made_by_person_id] ?? null);
-            $files = array_map(static fn (DocumentVersionFileRecord $file): DocumentVersionFile => new DocumentVersionFile(
-                self::publicId($file->document_file),
-                $file->name,
-                $file->file_type,
-                $file->size_bytes,
-                ($kept[$file->document_file] ?? null) === $file->stored_file,
-            ), $held[$version->id] ?? []);
+            $files = array_map(static fn (DocumentVersionFileRecord $file): DocumentVersionFile => DocumentVersionFile::of($file), $held[$version->id] ?? []);
 
             return new DocumentVersion(
                 $document->publicId(),

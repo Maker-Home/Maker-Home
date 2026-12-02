@@ -45,7 +45,7 @@ use Illuminate\Http\Response;
  * holds a membership until it is, and whether signatures expire and after how many days. An agreement's
  * text is no field: it is drawn as members read it, with Publish version N, a link to its own page
  * ({@see ShowPublishDocumentVersion}), since a version of an agreement takes effect at once and cannot be
- * taken back; its audience is Everyone, as text. Each field is drawn disabled with the kit's sentence where
+ * taken back; who can read it is chosen as on any document. Each field is drawn disabled with the kit's sentence where
  * the person may not change it: the title and the text without `yours.mayPublish`; who can read it without
  * `yours.mayChange`; the menu's tick without it or where the person's roles do not manage the document
  * ({@see DocumentScreen::managesIt()}); the signing group, the agreement manager's alone, without
@@ -60,15 +60,15 @@ use Illuminate\Http\Response;
  * ({@see self::FILES}) and never the form, so what is typed stays as typed and nothing is asked; the head's
  * script then takes the document's new version tag into the form where the page, read again, draws every
  * field of the form as it was drawn (public/assets/recordHead.js), and the editor offers a file added at
- * once, reading the list from the card (`data-mh-document-files`). An agreement and a link hold no file: an
- * agreement's card says so with Add file drawn disabled, and a link draws no card, its part left empty.
+ * once, reading the list from the card (`data-mh-document-files`). An agreement holds files as any document
+ * does. A link holds no file, and draws no card, its part left empty.
  * Versions lists every version, the first first, a page of the API's list at a time (listDocumentVersions),
  * each a link to the version; its pager redraws the list alone ({@see self::VERSIONS}).
  *
  * The page reads who is calling first, then, in one round, the organization, the document and the page of
  * its versions ({@see DocumentScreen::openedWithVersions()}), then the list's neighbors where the address
- * carries the list, and then, only where who can read it is drawn to choose from (no agreement, not deleted,
- * and the person may change it), the plans, roles and certifications its lists name, together
+ * carries the list, and then, only where who can read it is drawn to choose from (not deleted, and the person
+ * may change it), the plans, roles and certifications its lists name, together
  * ({@see DocumentAudiences::choices()}); otherwise its audience names the one it is for, and nothing more is read. Drawn after a refusal of
  * Save, the form holds what was typed and the tag it was sent with; after Preview, which saves nothing and
  * comes back here with what was typed ({@see self::PREVIEWED}), it holds what was typed and the tag it was
@@ -93,12 +93,6 @@ final readonly class ShowDocument
 
     /** The part that lists the versions, which its pager redraws alone. */
     public const string VERSIONS = 'versionsList';
-
-    /** Why who can read an agreement cannot be chosen. */
-    public const string READ_BY_EVERYONE = 'An agreement is read by everyone.';
-
-    /** Why Add file cannot be pressed on an agreement, and what its Files card says. */
-    public const string NO_FILES = 'An agreement has no files.';
 
     /** Why nothing of a deleted document can be changed, where Save is drawn disabled. */
     public const string DELETED = "A deleted document can't be changed.";

@@ -301,9 +301,10 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
             ->assertJsonPath('agreement.versionNumber', 2)->assertJsonPath('agreement.bodyFormat', 'pdf')->assertJsonPath('agreement.pdf.sizeBytes', 800);
     }
 
-    public function test_the_pdf_is_read_by_anyone_on_an_agreement_retired_or_not_as_an_attachment_and_not_found_for_text_or_no_version(): void
+    public function test_the_pdf_is_read_by_whoever_reads_the_agreement_retired_or_not_as_an_attachment_and_not_found_for_text_or_no_version(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        [, $reader] = $this->signedIn([Permission::MessagesDocumentView]);
         $agreement = $this->documents->agreement();
         $retired = $this->documents->agreement();
         $bytes = $this->pdfBytes(1500);
@@ -311,8 +312,9 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->publishPdf($retired, self::TITLE, $bytes, $as)->assertStatus(201);
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null));
 
-        foreach ([$agreement, $retired] as $document) {
-            $read = $this->callOperation('GET', self::pathOf($document).'/versions/2/pdf')->assertStatus(200)
+        $this->callOperation('GET', self::pathOf($retired).'/versions/2/pdf')->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        foreach ([[$agreement, []], [$retired, $reader]] as [$document, $headers]) {
+            $read = $this->callOperation('GET', self::pathOf($document).'/versions/2/pdf', headers: $headers)->assertStatus(200)
                 ->assertHeader('Content-Type', 'application/pdf')->assertHeader('X-Content-Type-Options', 'nosniff')
                 ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox")->assertHeader('Cache-Control', StoredFileDownload::CACHE_CONTROL);
             $this->assertStringStartsWith('attachment;', (string) $read->headers->get('Content-Disposition'));
@@ -323,9 +325,9 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->callOperation('GET', self::pathOf($agreement).'/versions/9/pdf')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_the_pdf_of_a_document_no_longer_an_agreement_is_read_only_by_a_caller_who_reads_every_document(): void
+    public function test_the_pdf_of_a_document_no_longer_an_agreement_is_read_by_whoever_reads_the_document(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentEdit]);
         [, $member] = $this->signedIn([]);
         [, $reader] = $this->signedIn([Permission::MessagesDocumentView]);
         $agreement = $this->documents->agreement();
@@ -334,8 +336,9 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->publish(self::pathOf($agreement), ['title' => self::TITLE, 'body' => "Now text.\n"], $as)->assertStatus(201);
         $this->callOperation('DELETE', self::pathOf($agreement).'/signing', headers: $this->withTagOf(self::pathOf($agreement), $as))->assertStatus(200);
 
-        $this->callOperation('GET', self::pathOf($agreement).'/versions/2/pdf')->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', self::pathOf($agreement).'/versions/2/pdf', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', self::pathOf($agreement).'/versions/2/pdf')->assertStatus(200);
+        $this->callOperation('PATCH', self::pathOf($agreement), ['audience' => ['set' => 'goodStanding']], $this->withTagOf(self::pathOf($agreement), $as))->assertStatus(200);
+        $this->callOperation('GET', self::pathOf($agreement).'/versions/2/pdf', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $read = $this->callOperation('GET', self::pathOf($agreement).'/versions/2/pdf', headers: $reader)->assertStatus(200);
         $this->assertSame(hash('sha256', $bytes), hash('sha256', (string) $read->streamedContent()), 'A caller who reads every document reads it.');
     }

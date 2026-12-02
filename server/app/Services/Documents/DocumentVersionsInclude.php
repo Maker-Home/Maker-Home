@@ -21,8 +21,8 @@ use App\Support\Refusal;
  * A document's versions as an include of its read (docs/design.md API-25, R577, CNT-4): the first page of every
  * version, the first first, fifty to a page, which listDocumentVersions goes on from. Both build their page here, so
  * a page and its cursor are the same wherever they are read. Its list is public and refuses in its own code a
- * caller who may not read the versions of a document that need not be signed, so it declares no permission and
- * gives itself only to a caller who reads them ({@see DocumentBook::readsVersions()}).
+ * caller who may not read the document, so it declares no permission and gives itself only to a caller who reads
+ * them ({@see DocumentBook::readsVersions()}).
  */
 final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclude
 {
@@ -142,8 +142,7 @@ final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclu
     }
 
     /**
-     * Whether the caller reads the document's versions, as its list refuses them: anyone for a document that must
-     * be signed, and otherwise a caller who reads every document or a steward who writes it.
+     * Whether the caller reads the document's versions, as its list refuses them: whoever may read the document now.
      *
      * @param  object  $record  The document, a {@see Document}.
      * @param  Caller  $caller  Who is calling.

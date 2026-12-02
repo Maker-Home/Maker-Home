@@ -22,6 +22,10 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
         parent::setUp();
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('pelican').'/versions', 200, A::list([]));
+        // Who can read an agreement is chosen as on any document's page, from these lists.
+        foreach (['plans', 'roles', 'certifications'] as $list) {
+            $this->api->fallback('GET', '/api/v1/'.$list, 200, A::list([]));
+        }
     }
 
     /** The permissions of a person who looks after documents and agreements. */

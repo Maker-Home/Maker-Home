@@ -7,12 +7,12 @@ namespace App\Http\Controllers\Admin\Documents;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentVersion;
-use App\ApiClient\DocumentVersionFile;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionFiles;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -24,10 +24,9 @@ use Illuminate\Http\Response;
  * (docs/design.md CNT-4, AGR-1, AGR-3, ADM-1, readDocumentVersion), under the record head: its title and
  * its number, who made it and when, the day by which everyone must sign it again where it asks that, its
  * text drawn as that version is drawn ({@see VersionBody}), and the files it held, by name, type and size.
- * A file whose bytes are still kept, as the document holds it now, can be saved, and its picture is drawn;
- * the bytes of one since replaced or removed are not kept, which the version says, and the text shows its
- * mark as typed. A version given as a PDF is drawn as its link ({@see VersionPdf}), whose words name an
- * agreement where the document is one now.
+ * A version keeps its files whole: each is saved, and its picture drawn, as the version held it, through the
+ * version ({@see ShowDocumentVersionFile}), whatever the document holds now. A version given as a PDF is drawn
+ * as its link ({@see VersionPdf}), whose words name an agreement where the document is one now.
  *
  * The page steps through the document's versions by their numbers, with no read of neighbors: versions are
  * numbered from one and never removed, so the version before is the number less one and the version after
@@ -73,13 +72,12 @@ final readonly class ShowDocumentVersion
         $document = $documentAsked->answer();
         $document = $document instanceof Document ? $document : null;
         $pdf = $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, $document?->signing !== null);
-        $kept = array_values(array_filter($version->files, static fn (DocumentVersionFile $file): bool => $file->bytesKept));
 
         return new Response($this->views->make('admin.documents.version', [
             'version' => $version,
             'steps' => $this->steps($version, $document?->version, ShowDocument::fromList($request)),
-            'text' => VersionBody::of($version->body, $version->bodyFormat, array_map(static fn (DocumentVersionFile $file): string => $file->id, $kept), $pdf),
-            'files' => array_column(array_map(static fn (DocumentVersionFile $file): array => ['id' => $file->id, 'file' => $file], $kept), 'file', 'id'),
+            'text' => VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $pdf),
+            'files' => VersionFiles::byId($version->files),
         ])->render());
     }
 

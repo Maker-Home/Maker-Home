@@ -70,7 +70,7 @@ final class TabletSigningTest extends SigningTestCase
 
     public function test_a_link_in_the_documents_text_is_drawn_as_its_text_alone_at_the_tablet_and_as_a_link_on_the_phone(): void
     {
-        $agreement = ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null];
+        $agreement = ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null, 'files' => []];
         $this->scriptRequest('open', 'person', ['agreement' => $agreement]);
 
         $tablet = $this->get(self::page())->assertOk();
@@ -85,7 +85,7 @@ final class TabletSigningTest extends SigningTestCase
 
     public function test_a_version_given_as_a_pdf_is_drawn_at_the_tablet_with_its_link_though_the_texts_links_are_not(): void
     {
-        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => A::id('pelican'), 'versionNumber' => 2, 'title' => 'Pelican release', ...VersionPdfs::fields()]]);
+        $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => A::id('pelican'), 'versionNumber' => 2, 'title' => 'Pelican release', ...VersionPdfs::fields(), 'files' => []]]);
 
         $page = $this->get(self::page())->assertOk();
         $html = (string) $page->getContent();

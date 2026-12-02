@@ -14,14 +14,14 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one version of a document (docs/design.md CNT-4, AGR-1): the whole document as that change left it, how its
- * body is drawn, and who made it. Every version of a document that must be signed is read by anyone; any other
- * document's, by a caller who reads every document.
+ * Read one version of a document (docs/design.md CNT-4, CNT-7, AGR-1): the whole document as that change left it,
+ * how its body is drawn, its files, and who made it. It is read by whoever may read the document now, and by a
+ * person signed in who signed it, for themselves or for a child, whoever the document is for now.
  */
 final readonly class ReadDocumentVersion
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read the document's versions.
+     * @param  DocumentBook  $book  Whether the caller may read the version.
      * @param  DocumentAnswers  $answers  The answer.
      */
     public function __construct(
@@ -35,13 +35,13 @@ final readonly class ReadDocumentVersion
      * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @param  DocumentVersionRecord  $documentVersionNumber  The version of it the path names.
-     * @return DocumentVersion|Refusal A refusal with code `permissionMissing` for a version of a document that need
-     *                                 not be signed to a caller who does not read every document.
+     * @return DocumentVersion|Refusal A refusal as {@see ReadDocument} refuses the document, to a caller who did
+     *                                 not sign the version.
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentVersionRecord $documentVersionNumber): DocumentVersion|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
 
-        return $this->book->refusalToReadVersions($request, $document) ?? $this->answers->versions($document, [$documentVersionNumber])[0];
+        return $this->book->refusalToReadVersion($request, $document, $documentVersionNumber) ?? $this->answers->versions($document, [$documentVersionNumber])[0];
     }
 }

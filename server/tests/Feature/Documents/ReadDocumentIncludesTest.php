@@ -13,10 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The read of a document takes `include=versions` (docs/design.md API-25, R577, CNT-4, AGR-1): the first page of its
- * versions, as listDocumentVersions gives it, which goes on from its cursor. Its list is public and refuses in its own
- * code a caller who may not read the versions of a document that need not be signed; such a caller is given it in
- * nothing, as the list refuses them, while anyone is given an agreement's. A call without `include` carries none of
- * the three fields, and an answer with them is not stored.
+ * versions, as listDocumentVersions gives it, which goes on from its cursor. Its list is public and gives a
+ * document's versions to whoever may read the document now, so whoever reads the document is given them. A call
+ * without `include` carries none of the three fields, and an answer with them is not stored.
  */
 final class ReadDocumentIncludesTest extends DocumentsTestCase
 {
@@ -40,19 +39,19 @@ final class ReadDocumentIncludesTest extends DocumentsTestCase
         $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
     }
 
-    public function test_a_member_the_list_refuses_is_given_them_in_nothing_and_anyone_is_given_an_agreements(): void
+    public function test_whoever_reads_a_document_is_given_its_versions_a_visitor_included(): void
     {
         $document = $this->documents->document();
         $agreement = $this->documents->agreement();
         [, $member] = $this->signedIn();
 
-        $refused = $this->read($document, $member, 'versions')->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $read = $this->read($document, $member, 'versions')->assertStatus(200);
         $signed = $this->read($agreement, [], 'versions')->assertStatus(200);
 
-        $this->assertSame([[], [], []], [$refused->json('includable'), (array) $refused->json('included'), $refused->json('includeWaiting')], 'Refused the list, the member is given the include in nothing.');
+        $this->assertSame(['versions'], $read->json('includable'));
+        $this->assertNotSame([], (array) $read->json('included.versions.items'), 'A member reads the versions of a document for everyone.');
         $this->assertSame(['versions'], $signed->json('includable'));
-        $this->assertNotSame([], (array) $signed->json('included.versions.items'), 'A visitor reads an agreement\'s versions.');
+        $this->assertNotSame([], (array) $signed->json('included.versions.items'), 'A visitor reads the versions of an agreement for everyone.');
     }
 
     public function test_a_name_the_document_does_not_declare_is_malformed(): void

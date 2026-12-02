@@ -6,8 +6,8 @@
     has no press. One section, so the head draws no links: where it asks everyone who signed an earlier
     version of an agreement to sign it again, the day by which they must (AGR-3); its text as members saw
     it, drawn as that version is drawn ($text, <x-version-body>), and every file the document held then, by
-    name, type and size. A file whose bytes are still kept ($files, by id) is a link that saves it, and its
-    picture is drawn; one whose bytes are not kept says so. A version of a document that is a link draws, in
+    name, type and size ($files, by id), each a link that saves it as the version held it, and its picture
+    drawn, through the version (admin.documents.versions.file). A version of a document that is a link draws, in
     place of its text and its files, the address it gave the link as text, and Open link, which opens it in
     a new tab (<x-open-link>).
 --}}
@@ -15,7 +15,7 @@
 @use('App\Support\Admin\MembershipWords')
 @php
     $title = $version->title.', version '.$version->number;
-    $address = static fn (string $fileId): string => route('admin.documents.file', ['documentId' => $version->documentId, 'fileId' => $fileId]);
+    $address = static fn (string $fileId): string => route('admin.documents.versions.file', ['documentId' => $version->documentId, 'versionNumber' => $version->number, 'fileId' => $fileId]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-slot:scripts>
@@ -51,14 +51,7 @@
             <x-table label="Files" :headings="['Name', 'Type', 'Size']">
                 @foreach ($version->files as $file)
                     <tr data-testid="versionFile">
-                        <td>
-                            @if ($file->bytesKept)
-                                <a href="{{ $address($file->id) }}" download>{{ $file->name }}</a>
-                            @else
-                                {{ $file->name }}
-                                <div class="text-secondary small" data-testid="bytesNotKept">Not kept: it was replaced or removed since.</div>
-                            @endif
-                        </td>
+                        <td><a href="{{ $address($file->id) }}" download>{{ $file->name }}</a></td>
                         <td>{{ DocumentWords::type($file->type) }}</td>
                         <td>{{ DocumentWords::size($file->sizeBytes) }}</td>
                     </tr>

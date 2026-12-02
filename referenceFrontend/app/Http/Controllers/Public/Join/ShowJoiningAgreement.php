@@ -14,6 +14,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\VersionBody;
+use App\Support\Portal\VersionFiles;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -88,7 +89,9 @@ final readonly class ShowJoiningAgreement
         return new Response($this->views->make('public.join.agreement', [
             'title' => $asked->title,
             'step' => is_int($position) && count($purchase->agreements) > 1 ? 'Agreement '.($position + 1).' of '.count($purchase->agreements) : null,
-            'text' => $version instanceof Refusal ? null : VersionBody::of($version->body, $version->bodyFormat, [], $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
+            'text' => $version instanceof Refusal ? null : VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
+            'files' => $version instanceof Refusal ? [] : VersionFiles::byId($version->files),
+            'address' => $version instanceof Refusal ? null : VersionFiles::address($version->documentId, $version->number),
             'textRefusal' => $refusal,
             'back' => JoinSteps::purchasePage($this->urls, $purchaseId),
             'action' => $this->urls->route('join.signature', ['purchaseId' => $purchaseId, 'documentId' => $documentId, 'versionNumber' => $asked->versionNumber], false),

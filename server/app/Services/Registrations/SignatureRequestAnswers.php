@@ -26,6 +26,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Documents\DocumentVersionPdfs;
+use App\Services\Documents\DocumentVersions;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\People\MaskedEmail;
@@ -49,6 +50,7 @@ final readonly class SignatureRequestAnswers
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  The integration key that made a request.
      * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
+     * @param  DocumentVersions  $versionFiles  The files each version held.
      * @param  RegistrationChecks  $checks  What each class still asks its person to sign.
      * @param  HardwareSignatureRequests  $hardwareRequests  The place of the tablet a request was made at.
      * @param  AreaRequirements  $requirements  The agreements each place requires.
@@ -64,6 +66,7 @@ final readonly class SignatureRequestAnswers
         private RegistrationChecks $checks,
         private HardwareSignatureRequests $hardwareRequests,
         private AreaRequirements $requirements,
+        private DocumentVersions $versionFiles,
     ) {}
 
     /**
@@ -120,6 +123,7 @@ final readonly class SignatureRequestAnswers
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->document_id]], $requests));
         $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($current), ...array_values($signedVersions)]));
+        $files = $this->versionFiles->filesOf([...array_values($current), ...array_values($signedVersions)]);
         $places = $this->placesOf($requests, $people);
 
         $answers = [];
@@ -133,7 +137,7 @@ final readonly class SignatureRequestAnswers
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
-                SignatureRequestAgreement::of($agreement, $version, $pdfs[$version->id] ?? null),
+                SignatureRequestAgreement::of($agreement, $version, $pdfs[$version->id] ?? null, $files[$version->id] ?? []),
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
@@ -199,6 +203,7 @@ final readonly class SignatureRequestAnswers
         }
         $parts = $this->partsOf($asked);
         $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($askedVersions), ...array_values($signedVersions)]));
+        $files = $this->versionFiles->filesOf([...array_values($askedVersions), ...array_values($signedVersions)]);
 
         $answers = [];
         foreach ($requests as $index => $request) {
@@ -214,7 +219,7 @@ final readonly class SignatureRequestAnswers
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
-                $version === null || $agreement === null ? null : SignatureRequestAgreement::of($agreement, $version, $pdfs[$version->id] ?? null),
+                $version === null || $agreement === null ? null : SignatureRequestAgreement::of($agreement, $version, $pdfs[$version->id] ?? null, $files[$version->id] ?? []),
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],

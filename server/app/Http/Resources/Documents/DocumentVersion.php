@@ -36,11 +36,10 @@ final readonly class DocumentVersion
      *                                other version.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of a version given as one, its size and digest; null for text.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the
-     *                                            order they were first put, each saying whether its bytes are
-     *                                            still kept.
+     *                                            order they were first put, each read through the version.
      * @param  ?PublicId  $madeByPersonId  The person who made it; null where an integration key or the system did.
-     *                                     Given only to a caller who reads every document, since a version of an
-     *                                     agreement is read by anyone.
+     *                                     Given only to a caller who reads every document, since a version is
+     *                                     read by whoever may read its document, and by its signer.
      * @param  ?Reference  $madeByIntegrationKey  The integration key that made it, where a key did; null where a
      *                                            person or the system did. Given only to a caller who may see
      *                                            integration keys.

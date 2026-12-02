@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * A document's files are inside its versions (docs/design.md CNT-4): putting, replacing or removing a file is
  * a change to the document, kept as a version with who made it; every version lists the files the document held
- * then by name, type and size; and the bytes of a file since replaced or removed are not kept, which each
- * version that held it says. Retiring a document that held files takes them off in a version of its own.
+ * then by name, type and size; and nothing removes the bytes of a file since replaced or removed, which stay
+ * with the versions that held it ({@see DocumentVersionFilesTest}). Retiring a document that held files takes them off in a version of its own.
  */
 final class DocumentFileVersionsTest extends DocumentsTestCase
 {
@@ -37,18 +37,18 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         foreach ((array) $versions->json('items') as $version) {
             $this->assertSame("The words.\n", ((array) $version)['body'], 'A change of a file keeps what the page says.');
         }
-        $files = array_map(static fn (mixed $version): array => array_map(static fn (mixed $file): array => [((array) $file)['name'], ((array) $file)['sizeBytes'], ((array) $file)['bytesKept']], (array) ((array) $version)['files']), (array) $versions->json('items'));
+        $files = array_map(static fn (mixed $version): array => array_map(static fn (mixed $file): array => [((array) $file)['name'], ((array) $file)['sizeBytes']], (array) ((array) $version)['files']), (array) $versions->json('items'));
         $this->assertSame([
             [],
-            [['hall.png', strlen($first), false]],
-            [['hall.png', strlen($first), false], ['notes.txt', 14, false]],
-            [['hall.png', strlen($second), true], ['notes.txt', 14, false]],
-            [['hall.png', strlen($second), true]],
-        ], $files, 'Each version lists the files then, and only the bytes the page still holds are kept.');
+            [['hall.png', strlen($first)]],
+            [['hall.png', strlen($first)], ['notes.txt', 14]],
+            [['hall.png', strlen($second)], ['notes.txt', 14]],
+            [['hall.png', strlen($second)]],
+        ], $files, 'Each version lists the files then.');
         $this->callOperation('GET', $path.'/versions/2', headers: $as)->assertStatus(200)
-            ->assertJsonPath('files.0.id', $hall)->assertJsonPath('files.0.type', 'png')->assertJsonPath('files.0.bytesKept', false);
+            ->assertJsonPath('files.0.id', $hall)->assertJsonPath('files.0.type', 'png');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $as)->assertStatus(200)->assertJsonPath('version', 5)->assertJsonCount(1, 'files');
-        $this->assertSame(1, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'Only the bytes the page holds now are kept.');
+        $this->assertSame(3, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'The bytes every version held are kept.');
     }
 
     public function test_retiring_a_document_that_held_files_takes_them_off_in_a_version_of_its_own_and_one_with_none_writes_none(): void
@@ -62,7 +62,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         $this->callOperation('DELETE', '/api/v1/documents/'.$bare->public_id, headers: $this->withTagOf('/api/v1/documents/'.$bare->public_id, $as))->assertStatus(200)->assertJsonPath('version', 1);
 
         $this->callOperation('GET', '/api/v1/documents/'.$withFiles->public_id.'/versions/2', headers: $as)->assertStatus(200)
-            ->assertJsonPath('files.0.name', 'map.png')->assertJsonPath('files.0.bytesKept', false)->assertJsonPath('madeByPersonId', null);
+            ->assertJsonPath('files.0.name', 'map.png')->assertJsonPath('madeByPersonId', null);
         $this->callOperation('GET', '/api/v1/documents/'.$withFiles->public_id.'/versions/3', headers: $as)->assertStatus(200)
             ->assertJsonPath('files', [])->assertJsonPath('madeByPersonId', $admin->public_id);
     }

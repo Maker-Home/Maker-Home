@@ -41,7 +41,7 @@
         @endif
         <input type="hidden" name="{{ AgreementInput::SIGNED }}" value="0">
         <x-field field="signing" :name="AgreementInput::SIGNED" id="documentSigned" label="It must be signed" type="checkbox" value="1" :checked="$signed" :error="$signedFault"
-                 hint="People will be asked to sign it. A document that must be signed can be read by everyone and holds no files." testid="signed" />
+                 hint="People who can read it will be asked to sign it." testid="signed" />
     </fieldset>
     <div data-mh-shown-when="{{ AgreementInput::SIGNED }}:1" data-testid="signingTerms">
         <fieldset class="mb-0" @disabled(! $setOpen)>

@@ -127,6 +127,7 @@ final class RecordPagesTest extends TestCase
         'admin/agreements/{movedRest?}' => 'An address that moved: it draws no view.',
         'admin/courses/{courseId}/pictures/{coursePictureId}' => 'It serves a picture: it draws no view.',
         'admin/documents/{documentId}/files/{fileId}' => 'It serves a document\'s file: it draws no view.',
+        'admin/documents/{documentId}/versions/{versionNumber}/files/{fileId}' => 'It serves a file as a version held it: it draws no view.',
         'admin/events/{eventId}/attendance/meetings/{meetingId}' => 'The roster of a class: a tool of marks on other records.',
         'admin/events/{eventId}/attendance/meetings/{meetingId}/registrations/{eventRegistrationId}' => 'A line of the roster, drawn by the roster\'s sheet.',
         'admin/events/{eventId}/pictures/{eventPictureId}' => 'It serves a picture: it draws no view.',

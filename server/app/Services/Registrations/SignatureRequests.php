@@ -479,7 +479,8 @@ final readonly class SignatureRequests
      *                                  under 18 with no part said; `notUnder18` naming `signer` for a
      *                                  guardian's part of an adult; `alreadySigned` for a part signed
      *                                  through this request already, or one that counts already, as the
-     *                                  agreements part refuses one; `versionNotCurrent`.
+     *                                  agreements part refuses one; `versionNotCurrent`; `audienceExcludes`
+     *                                  for a person the agreement is not for.
      */
     public function sign(SignatureRequest $request, string $documentId, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer = null): SignatureRequest|Refusal
     {

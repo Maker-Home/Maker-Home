@@ -7,7 +7,7 @@
     escaped, so whatever the writer typed, a script or a tag among it, shows as the text it is (SEC-19): a
     heading is a level under `level`, the level of the heading the text stands under; `files` are the
     files the text may name, by id, and `address` a closure of a file's id that gives the address it is
-    fetched from, both empty for an agreement, which holds no file. With no text it says `empty`, or
+    fetched from: a version's own, through the version, on every page that shows or signs one (CNT-4). With no text it says `empty`, or
     nothing where that is null. With `links` false, a link and a file are drawn as their text alone,
     so a page left at a door, a check-in tablet's signing page, has nothing a touch could follow.
 

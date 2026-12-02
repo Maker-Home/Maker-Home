@@ -36,7 +36,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $published->assertJsonPath('version', 3)->assertJsonPath('title', 'New title')->assertJsonPath('audience.set', 'goodStanding')->assertJsonPath('inMenu', false)
             ->assertJsonPath('files.0.id', $file->public_id);
         $this->callOperation('GET', $path.'/versions/3', headers: $as)->assertStatus(200)->assertJsonPath('madeByPersonId', $admin->public_id)
-            ->assertJsonPath('files.0.name', 'plan.png')->assertJsonPath('files.0.bytesKept', true);
+            ->assertJsonPath('files.0.name', 'plan.png')->assertJsonMissingPath('files.0.bytesKept');
         $this->assertSame(3, $this->rowsOf('document_versions', $document->id));
     }
 

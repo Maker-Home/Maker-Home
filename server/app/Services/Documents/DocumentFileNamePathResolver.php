@@ -29,7 +29,7 @@ final readonly class DocumentFileNamePathResolver implements PathRecordResolver
         $named = $resolvedBefore['documentId'] ?? null;
         $document = $named instanceof Document || $named instanceof DocumentForAudience ? DocumentForAudience::documentOf($named) : null;
 
-        return DocumentFileName::isName($value) ? new DocumentFileName($value, $named instanceof Document && $named->mustBeSigned(), $document) : null;
+        return DocumentFileName::isName($value) ? new DocumentFileName($value, $document?->mustBeSigned() ?? false, $document) : null;
     }
 
     /**
