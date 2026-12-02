@@ -40,15 +40,14 @@ final class DocumentWords
     /**
      * Who can read a document, in a sentence's words.
      *
-     * @param  ?DocumentAudience  $audience  Its audience; null for everyone.
-     * @param  array<string, string>  $names  The names of plans, roles and certifications, by id, that the screen has.
+     * @param  ?DocumentAudience  $audience  Its audience, which names its plan, role or certification by name; null for everyone.
      */
-    public static function audience(?DocumentAudience $audience, array $names = []): string
+    public static function audience(?DocumentAudience $audience): string
     {
         if ($audience === null) {
             return 'Everyone';
         }
-        $name = $audience->recordId !== null ? ($names[$audience->recordId] ?? null) : null;
+        $name = $audience->record?->name;
 
         return match ($audience->set) {
             PeopleSetKey::GoodStanding => self::AUDIENCES['goodStanding'],

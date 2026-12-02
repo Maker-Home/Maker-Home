@@ -139,7 +139,7 @@ final readonly class DocumentInput
     public static function fromDocument(Document $document): self
     {
         $choice = DocumentWords::choiceOf($document->audience);
-        $recordId = $document->audience === null ? '' : ($document->audience->recordId ?? '');
+        $recordId = $document->audience === null ? '' : ($document->audience->record->id ?? '');
 
         return new self($document->title, $document->body ?? '', $choice,
             $choice === PeopleSetKey::OnPlan->value ? $recordId : '',
@@ -282,7 +282,7 @@ final readonly class DocumentInput
         if ($audience instanceof ShownRefusal) {
             return $audience;
         }
-        $now = $document->audience === null ? null : [$document->audience->set, $document->audience->recordId];
+        $now = $document->audience === null ? null : [$document->audience->set, $document->audience->record?->id];
         $sameAudience = $audience === null ? $now === null : $now !== null && $now[0] === $audience[0] && $now[1] === ($audience[1] ?? null);
         if ($sameAudience) {
             return null;

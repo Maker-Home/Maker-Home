@@ -12,6 +12,7 @@ use App\ApiClient\MembershipList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonalTokenList;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignInSessionList;
@@ -20,7 +21,6 @@ use App\Services\Admin\AskedPowers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PersonPowers;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalRecurring;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
@@ -28,17 +28,16 @@ use App\Support\SignIn\TokenChoiceWords;
 use Illuminate\Http\Request;
 
 /**
- * The reads of the cards of the Overview of a person's page ({@see ShowPerson}), asked together once the
- * person is read ({@see PersonPageRecord}), each only where the caller may make it and the record says
- * there is something to read: every membership ever held, where the address asks for it; the extra items
- * the person holds; their photo and their private photo; a page of where they are signed in and of their
- * personal tokens; the roles and the certifications that say what they can do; and the run a refresh from
- * the import source started, where the address names one. The page of personal tokens is asked in the
- * page's next round ({@see askAfterSessions()}), once the sessions say the caller is shown the person's
- * sign-in. What needs one of these answers is read as the card is drawn: the words of a limited token's
- * choices, and the catalogue the powers are counted in. The extra items are read once for the page, as
- * many as the Billing section shows ({@see PortalRecurring::LIST_LIMIT}), and that section is given the
- * same read ({@see recurringItems()}).
+ * The reads of the cards of the Overview of a person's page ({@see ShowPerson}). The extra items the
+ * person holds and the first pages of where they are signed in and of their personal tokens come with the
+ * person, as includes the reader names when the page opens ({@see self::open()}); the Billing section draws
+ * the same items ({@see recurringItems()}). The rest are asked together once the person is read
+ * ({@see PersonPageRecord}), each only where the caller may make it and the record says there is something
+ * to read: every membership ever held, where the address asks for it; their photo and their private photo;
+ * a later page of sign-ins or tokens, where the address asks for one; the roles and the certifications that
+ * say what they can do; and the run a refresh from the import source started, where the address names one.
+ * What needs one of these answers is read as the card is drawn: the words of a limited token's choices,
+ * and the catalogue the powers are counted in.
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */
@@ -65,9 +64,6 @@ final class PersonOverviewReader implements PooledReader
     /** @var ?PendingCall<MembershipList> Every membership ever held; null where it was not asked. */
     private ?PendingCall $memberships = null;
 
-    /** @var ?PendingCall<RecurringItemList> The extra items held; null where it was not asked. */
-    private ?PendingCall $recurringItems = null;
-
     /** @var ?PendingCall<FileAnswer> The person's photo; null where it was not asked. */
     private ?PendingCall $photo = null;
 
@@ -80,7 +76,7 @@ final class PersonOverviewReader implements PooledReader
     /** Whether the private photo's card is drawn: where the caller may read it. */
     private bool $privatePhotoShown = false;
 
-    /** The sign-in sessions and personal tokens; null where they were not asked. */
+    /** The later pages of sign-in sessions and personal tokens; null where the card is not drawn. */
     private ?AskedSignIns $askedSignIns = null;
 
     /** The roles and certifications of the card Roles; null where the record carries no roles. */
@@ -109,11 +105,14 @@ final class PersonOverviewReader implements PooledReader
     ) {}
 
     /**
-     * Take what the page's address asks, forgetting what was asked before.
+     * Take what the page's address asks, forgetting what was asked before, and name the includes the
+     * cards draw: the extra items, and the first page of sign-ins and of tokens where the address asks for
+     * no later one and the caller may end the person's sign-ins.
      *
      * @param  Request  $request  The page's request.
+     * @param  string  $personId  The person, from the page's path.
      */
-    public function open(Request $request): void
+    public function open(Request $request, string $personId): void
     {
         $this->membershipsCursor = FormInput::query($request, ShowPerson::MEMBERSHIPS_CURSOR);
         $this->allMemberships = FormInput::query($request, array_key_first(ShowPerson::ALL_MEMBERSHIPS)) === ShowPerson::ALL_MEMBERSHIPS['memberships'] || $this->membershipsCursor !== null;
@@ -121,10 +120,17 @@ final class PersonOverviewReader implements PooledReader
         $this->tokensCursor = FormInput::query($request, PersonSignIns::TOKENS_CURSOR);
         $this->refreshRunId = FormInput::query($request, ShowPerson::REFRESH_RUN);
         $this->asked = false;
-        $this->memberships = $this->recurringItems = $this->photo = $this->privatePhoto = $this->refreshRun = null;
+        $this->memberships = $this->photo = $this->privatePhoto = $this->refreshRun = null;
         $this->photoShown = $this->privatePhotoShown = false;
         $this->askedSignIns = null;
         $this->askedPowers = null;
+        $this->record->include(PersonInclude::RecurringItems);
+        if (PersonSignIns::revocableBy($this->access, $personId)) {
+            $this->record->include(...array_merge(
+                $this->sessionsCursor === null ? [PersonInclude::SignInSessions] : [],
+                $this->tokensCursor === null ? [PersonInclude::PersonalTokens] : [],
+            ));
+        }
     }
 
     /**
@@ -142,15 +148,12 @@ final class PersonOverviewReader implements PooledReader
         if ($this->allMemberships && $this->access->mayCallAs('listPersonMemberships', $relationships)) {
             $this->memberships = $this->pool->listPersonMemberships($person->id, $this->membershipsCursor, returnTotalSize: true);
         }
-        if ($this->access->mayCallAs('listPersonRecurringItems', $relationships)) {
-            $this->recurringItems = $this->pool->listPersonRecurringItems($person->id, null, PortalRecurring::LIST_LIMIT);
-        }
         $this->photoShown = $person->contactPoints !== null;
         $this->photo = $this->photoShown ? $this->pictures->askPhoto($person) : null;
         $this->privatePhotoShown = $this->access->mayCallAs('readPersonPrivatePhoto', $relationships);
         $this->privatePhoto = $this->privatePhotoShown ? $this->pictures->askPrivatePhoto($person) : null;
         if ($person->secondFactorSetUp !== null && PersonSignIns::revocableBy($this->access, $person->id)) {
-            $this->askedSignIns = $this->signIns->ask($person->id, $this->sessionsCursor, $this->tokensCursor);
+            $this->askedSignIns = $this->signIns->ask($this->record, $person->id, $this->sessionsCursor, $this->tokensCursor);
         }
         if ($person->roles !== null) {
             $this->askedPowers = $this->powers->ask($person->roles, $person->included?->certificationHoldings);
@@ -161,25 +164,14 @@ final class PersonOverviewReader implements PooledReader
     }
 
     /**
-     * Add the read of the page of personal tokens to the request's pool, once the sessions are answered,
-     * where they were asked and are shown ({@see PersonSignIns::askTokens()}).
+     * The extra items the person holds as the read included them, for the Overview's Items card and the
+     * Billing section alike, or why they were not given; null where the caller may not be given them.
      */
-    public function askAfterSessions(): void
+    public function recurringItems(): RecurringItemList|ShownRefusal|null
     {
-        if ($this->askedSignIns !== null) {
-            $this->askedSignIns = $this->signIns->askTokens($this->askedSignIns);
-        }
-    }
+        $person = $this->record->person();
 
-    /**
-     * The read of the extra items the person holds, where the caller may make it, for the Billing section
-     * to draw the same answer; null where it was not asked.
-     *
-     * @return ?PendingCall<RecurringItemList>
-     */
-    public function recurringItems(): ?PendingCall
-    {
-        return $this->recurringItems;
+        return $this->record->listed(PersonInclude::RecurringItems, $person instanceof Person ? $person->included?->recurringItems : null, null, 'readPerson');
     }
 
     /**
@@ -202,10 +194,10 @@ final class PersonOverviewReader implements PooledReader
 
         return [
             'memberships' => $this->part($this->memberships, 'listPersonMemberships'),
-            'recurringItems' => $this->part($this->recurringItems, 'listPersonRecurringItems'),
+            'recurringItems' => $this->recurringItems(),
             'personPhoto' => $this->photoShown ? $this->pictures->shown($this->photo, 'readPersonPhoto') : null,
             'privatePhoto' => $this->privatePhotoShown ? $this->pictures->shown($this->privatePhoto, 'readPersonPrivatePhoto') : null,
-            'signIns' => $this->askedSignIns === null ? null : $this->signIns->drawn($this->askedSignIns, $this->access->id()),
+            'signIns' => $this->askedSignIns === null ? null : $this->signIns->drawn($this->record, $this->askedSignIns, $this->access->id()),
             'powers' => $this->askedPowers === null ? null : $this->powers->drawn($this->askedPowers),
             'refreshRun' => $this->part($this->refreshRun, 'readPersonImportRefresh'),
         ];

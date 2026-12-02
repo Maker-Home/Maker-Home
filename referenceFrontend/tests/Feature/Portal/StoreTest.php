@@ -811,7 +811,7 @@ final class StoreTest extends CheckoutTestCase
 
         $page->assertSeeInOrder(['Your membership', 'Recurring', 'Store', 'Space fund', '$12.50', 'Monthly', 'Stop']);
         $page->assertSee('class="mh-card__more" href="'.url('/portal/store').'"', false)->assertSee('name="from" value="payments"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/recurringItems'));
+        $this->assertSame([], $this->api->callsTo('GET', $this->person().'/recurringItems'), 'The items come with the person.');
     }
 
     public function test_a_person_with_no_membership_sees_the_card_recurring_on_the_payments_page(): void

@@ -6,8 +6,6 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
-use App\ApiClient\DocumentAudience;
-use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
@@ -18,11 +16,8 @@ use App\Support\Api\ShownRefusal;
  * The plans, roles and certifications a document's audience names, read from the API (docs/design.md
  * CNT-1, CNT-7, listPlans, listRoles, listCertifications): for the forms, every plan, role and
  * certification a document may be for, each list or the refusal of it, a deleted certification left out,
- * the three asked together in one round of the request's pool;
- * for a screen that shows audiences, the name of each one they name, asked only where one of them names
- * one. A document's audience names a plan, a role or a certification by its id alone, so its name comes
- * from these lists, one call for each; a name a list does not give is left out, and the screen says
- * "a plan", "a role" or "a certification" in its place.
+ * the three asked together in one round of the request's pool. A screen that only shows an audience reads
+ * none of them: the audience names its plan, role or certification by its id and its name.
  */
 final readonly class DocumentAudiences
 {
@@ -62,38 +57,5 @@ final readonly class DocumentAudiences
                 : array_column(array_map(static fn (Certification $certification): array => ['id' => $certification->id, 'name' => $certification->name],
                     array_values(array_filter($certifications->items, static fn (Certification $certification): bool => $certification->retiredAt === null))), 'name', 'id'),
         ];
-    }
-
-    /**
-     * The names of the plans, roles and certifications some audiences name, by id: a list is read only
-     * where an audience names one of its records, and a list that is refused names none.
-     *
-     * @param  list<?DocumentAudience>  $audiences  The audiences shown.
-     * @return array<string, string>
-     */
-    public function names(array $audiences): array
-    {
-        $sets = array_map(static fn (?DocumentAudience $audience): PeopleSetKey|string|null => $audience?->set, $audiences);
-        $names = [];
-        if (in_array(PeopleSetKey::OnPlan, $sets, true)) {
-            $plans = $this->pool->listPlans(null, self::MOST)->answer();
-            foreach ($plans instanceof Refusal ? [] : $plans->items as $plan) {
-                $names[$plan->id] = $plan->name;
-            }
-        }
-        if (in_array(PeopleSetKey::RoleHolders, $sets, true)) {
-            $roles = $this->pool->listRoles(null, self::MOST)->answer();
-            foreach ($roles instanceof Refusal ? [] : $roles->items as $role) {
-                $names[$role->id] = $role->name;
-            }
-        }
-        if (in_array(PeopleSetKey::CertificationHolders, $sets, true)) {
-            $certifications = $this->pool->listCertifications(limit: self::MOST)->answer();
-            foreach ($certifications instanceof Refusal ? [] : $certifications->items as $certification) {
-                $names[$certification->id] = $certification->name;
-            }
-        }
-
-        return $names;
     }
 }

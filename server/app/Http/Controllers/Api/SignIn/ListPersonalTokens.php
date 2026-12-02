@@ -7,8 +7,7 @@ namespace App\Http\Controllers\Api\SignIn;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\SignIn\PersonalTokenList;
 use App\Models\People\Person;
-use App\Services\SignIn\PersonalTokenService;
-use App\Services\SignIn\SignInSessionService;
+use App\Services\SignIn\PersonalTokensInclude;
 use App\Support\Refusal;
 
 /**
@@ -18,13 +17,9 @@ use App\Support\Refusal;
 final readonly class ListPersonalTokens
 {
     /**
-     * @param  PersonalTokenService  $tokens  The personal tokens.
-     * @param  SignInSessionService  $sessions  When each was last used.
+     * @param  PersonalTokensInclude  $tokens  Builds a page, as the include of the person's read does.
      */
-    public function __construct(
-        private PersonalTokenService $tokens,
-        private SignInSessionService $sessions,
-    ) {}
+    public function __construct(private PersonalTokensInclude $tokens) {}
 
     /**
      * One page of them.
@@ -35,11 +30,6 @@ final readonly class ListPersonalTokens
      */
     public function __invoke(PagedListRequest $request, Person $personId): PersonalTokenList|Refusal
     {
-        $page = $this->tokens->page($personId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return PersonalTokenList::of($page, $this->sessions->usedAtOfMany($page->items));
+        return $this->tokens->page($personId, $request->page());
     }
 }

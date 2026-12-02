@@ -16,7 +16,10 @@
     sentence. A person's menu ends with "Find a person…", a link that opens the kit's search of the roll in
     a modal (App\Http\Controllers\Admin\Lists\FindListPerson), drawn disabled for a person who may not list
     people; with script, assets/listBar.js adds the person picked there to the radios, checked
-    (data-mh-person-radios).
+    (data-mh-person-radios). A record's menu whose choices were not read when the page opened holds "Any"
+    alone and ends with "Show choices…", a link to the page of its choices
+    (App\Http\Controllers\Admin\Lists\ShowListChoices); with script, assets/listBar.js fetches the choices
+    from it as JSON when the pill is opened and adds each to the radios in the link's place (data-mh-choices-from).
 --}}
 @props(['pill'])
 @if ($pill->range !== null)
@@ -88,7 +91,7 @@
         </div>
     </div>
 @elseif ($pill->fields === [])
-    <div class="mh-bar__radios" role="radiogroup" aria-label="{{ $pill->label }}"@if ($pill->find !== null) data-mh-person-radios @endif>
+    <div class="mh-bar__radios" role="radiogroup" aria-label="{{ $pill->label }}"@if ($pill->find !== null) data-mh-person-radios @endif @if ($pill->choicesFrom !== null) data-mh-choices-from="{{ $pill->choicesFrom->href }}" @endif>
         @foreach ($pill->choices as $choice)
             @if ($choice->disabled)
                 <label class="mh-bar__choice mh-bar__radio" title="{{ \App\Support\Kit\NoPermission::WORDS }}">
@@ -105,6 +108,9 @@
     </div>
     @if ($pill->find !== null)
         <x-dropdown.item :when="! $pill->find->disabled" :href="$pill->find->href" modal data-mh-page :data-mh-person-find="$pill->field" :testid="'findPerson-'.$pill->field">{{ $pill->find->label }}</x-dropdown.item>
+    @endif
+    @if ($pill->choicesFrom !== null)
+        <x-dropdown.item :href="$pill->choicesFrom->href" data-mh-page data-mh-choices-link :testid="'showChoices-'.$pill->field">{{ $pill->choicesFrom->label }}</x-dropdown.item>
     @endif
 @else
     <div class="mh-bar__fieldset">

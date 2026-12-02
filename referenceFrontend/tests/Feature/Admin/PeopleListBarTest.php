@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Lists\ShowListChoices;
 use App\Http\Controllers\Admin\People\PeopleList;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -210,6 +211,50 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
     }
 
+    public function test_the_list_opens_with_the_frame_its_views_and_its_page_and_reads_the_plans_only_to_name_one_its_address_sets(): void
+    {
+        $this->holding(...self::SEES_ALL, ...self::SEES_COURSES);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+
+        $this->get('/admin/people')->assertOk();
+        $plain = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
+        $this->api->calls = [];
+        $this->get('/admin/people?planId='.self::OTHER)->assertOk();
+
+        // Beside these the tour reads the app data where the session has a client of its own, which a test's does not.
+        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/organization', 'GET /api/v1/savedViews', 'GET '.self::PEOPLE], $plain, 'No choice of a filter is read when the list opens.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/plans'), 'The plans are read to name the one the address sets.');
+    }
+
+    public function test_a_record_filters_choices_are_fetched_from_a_page_that_names_each_as_a_link_that_sets_it(): void
+    {
+        $this->holding(...self::SEES_ALL, ...self::SEES_COURSES);
+        $this->api->always('GET', '/api/v1/courses', 200, self::page([self::course(self::COURSE, 'Course one')]));
+
+        $page = $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=completedCourseId')->assertOk();
+
+        $page->assertSee('data-mh-choice data-field="completedCourseId" data-value="'.self::COURSE.'" data-testid="listChoice">Course one</a>', false);
+        $page->assertSee('href="'.e(url('/admin/people').'?completedCourseId='.self::COURSE).'"', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses'), 'The choices are read once a request, by the filter\'s own reader.');
+        $this->getJson('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=completedCourseId')->assertOk()
+            ->assertExactJson(['field' => 'completedCourseId', 'choices' => [['value' => self::COURSE, 'name' => 'Course one']]])->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=notAFilter')->assertNotFound();
+    }
+
+    public function test_the_choices_page_names_none_to_a_person_who_may_not_list_the_records_and_no_list_for_a_filter_that_is_not_a_records(): void
+    {
+        $this->holding(...[...self::SEES_ALL, PermissionKey::CertificationsCertificationHoldingView]);
+        $this->api->always('GET', '/api/v1/courses', 200, self::page([self::course(self::COURSE, 'Course one')]));
+
+        $page = $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=completedCourseId')->assertOk();
+        $notRecord = $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=standing');
+
+        $page->assertSee(ShowListChoices::NONE)->assertDontSee('Course one');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'), 'A person who may not list the courses asks for none.');
+        $notRecord->assertNotFound();
+    }
+
     public function test_the_three_course_filters_ask_for_the_courses_once_for_a_page(): void
     {
         $this->holding(...self::SEES_ALL, ...self::SEES_COURSES);
@@ -234,6 +279,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/courses', 200, self::page([self::course(self::COURSE, 'Course one'), self::course(self::COURSE_TWO, 'Course two')]));
 
         $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'), 'The courses are read only where the address sets a course.');
         $chosen = (string) $this->get('/admin/people?completedCourseId='.self::COURSE_TWO)->assertOk()->getContent();
         $this->get('/admin/people?registeredForCourseId='.self::COURSE.'&completedCourseId='.self::COURSE_TWO.'&notCompletedCourseId='.self::COURSE.'&hasComingRegistration=yes')->assertOk();
 
@@ -241,9 +287,11 @@ final class PeopleListBarTest extends AdminTestCase
         foreach (['registeredForCourseId' => 'Registered for course', 'completedCourseId' => 'Completed course', 'notCompletedCourseId' => 'Did not complete course'] as $field => $label) {
             $course = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                            </div>');
             $this->assertStringContainsString('data-mh-add-pick hidden>'.$label.'</button>', $course);
-            $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>\s*<span>Any</span>.*name="'.$field.'" value="'.self::COURSE.'"\s*>\s*<span>Course one</span>.*name="'.$field.'" value="'.self::COURSE_TWO.'"\s*>\s*<span>Course two</span>#s', $course, "{$label} offers the courses the API lists, Any first.");
+            $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>\s*<span>Any</span>#', $course, "{$label} offers Any.");
+            $this->assertStringContainsString('data-testid="showChoices-'.$field.'"', $course, "{$label} fetches the courses when it is opened.");
+            $this->assertStringNotContainsString('Course one', $course);
         }
-        $this->assertSame([['limit' => '200']], array_column(array_slice($this->api->callsTo('GET', '/api/v1/courses'), 0, 1), 'query'));
+        $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/courses')[0]['query']);
         $this->assertStringContainsString('data-mh-add-pick hidden>Registered for a coming class</button>', self::between($more, 'data-testid="more-hasComingRegistration"', '</div>'."\n".'                                            </div>'));
         $this->assertStringContainsString('>Completed course: Course two', self::menu($chosen, 'pill-completedCourseId'), 'Completed course stands alone.');
         $this->assertSame([['returnTotalSize' => 'true'], ['completedCourseId' => self::COURSE_TWO, 'returnTotalSize' => 'true'], ['registeredForCourseId' => self::COURSE, 'completedCourseId' => self::COURSE_TWO, 'notCompletedCourseId' => self::COURSE, 'hasComingRegistration' => 'true', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));

@@ -12,6 +12,8 @@ namespace App\Support\Admin\Lists;
  * and where the operation also takes a preset, the modes beside them. A filter that is not shown from the start can be
  * removed: while the address sets it, "Remove filter" is the list's address without it. A person opens a menu
  * of radios, "Any" and the person chosen, with "Find a person…", the kit's search of the roll ({@see $find}). A
+ * filter of a record whose value the address does not set holds "Any" alone, with the link to its choices
+ * ({@see $choicesFrom}), which are fetched when it is opened. A
  * filter whose field the person is not shown is drawn disabled where it would stand, unset, with no field
  * of the form and no choice read, saying the kit's sentence of a missing permission; one offered only beside
  * another ({@see ListFilter::onlyWith()}) is drawn so while that other is not set, saying its own words
@@ -32,6 +34,7 @@ final readonly class BarPill
      * @param  bool  $disabled  Whether the person is not shown its field, so it is drawn disabled and sends nothing.
      * @param  ?BarLink  $find  For a person, "Find a person…", the search of the roll that sets it; null otherwise.
      * @param  ?string  $reason  For a disabled pill, what it says in place of the kit's sentence of a missing permission; null for that sentence.
+     * @param  ?BarLink  $choicesFrom  For a record whose choices were not read when the page opened, "Show choices…", the page of its choices, which the pill fetches when it is opened; null otherwise.
      */
     public function __construct(
         public string $field,
@@ -46,5 +49,6 @@ final readonly class BarPill
         public bool $disabled = false,
         public ?BarLink $find = null,
         public ?string $reason = null,
+        public ?BarLink $choicesFrom = null,
     ) {}
 }

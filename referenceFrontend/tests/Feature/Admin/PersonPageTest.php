@@ -51,23 +51,12 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/organization',
             'GET /api/v1/people/'.self::OTHER,
-            'GET /api/v1/people/'.self::OTHER.'/recurringItems',
-            'GET /api/v1/people/'.self::OTHER.'/signInSessions',
             'GET /api/v1/people/'.self::OTHER.'/account',
-            'GET /api/v1/people/'.self::OTHER.'/certificationHoldings',
-            'GET /api/v1/people/'.self::OTHER.'/accessCards',
-            'GET /api/v1/people/'.self::OTHER.'/badgeEnrollments',
-            'GET /api/v1/people/'.self::OTHER.'/eventRegistrations',
-            'GET /api/v1/people/'.self::OTHER.'/noShows',
+            'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
             'GET /api/v1/registrationBlocks',
             'GET /api/v1/people/'.self::OTHER.'/activity',
-            'GET /api/v1/people/'.self::OTHER.'/paymentMethods',
-            'GET /api/v1/people/'.self::OTHER.'/invoices',
-            'GET /api/v1/people/'.self::OTHER.'/payments',
-            'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
-            'GET /api/v1/people/'.self::OTHER.'/personalTokens',
-        ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and the items once.');
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and every list a card draws comes with the person or the account.');
+        $this->assertSame(['include' => 'agreements,identityChecks,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
@@ -361,7 +350,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,messages'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"'], false);
         $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
@@ -590,7 +579,7 @@ final class PersonPageTest extends AdminTestCase
         $page->assertSeeInOrder(['Recurring', 'Assign item', 'Item', 'Unit', 'Status', 'Paid through', 'Next', 'Storage bin', '14, Rack B', 'Active']);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/recurringItems/new" data-mh-modal', false);
         $page->assertSee('href="http://localhost/admin/store/recurring/'.ItemAnswers::holding('holding', 'other', 'Sample Person')['id'].'"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/recurringItems'), 'The items come with the person.');
     }
 
     public function test_assign_item_is_drawn_disabled_for_an_admin_who_may_not_assign_items(): void

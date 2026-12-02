@@ -5,7 +5,7 @@
     (App\Http\Controllers\Admin\Documents\DocumentsList): the filter Signing and Clear all, which redraw the
     list in place, and $kept, the filter the pager keeps. Each row names the document, a link to its page
     here, with the badge Link on a document that is a link, since here it is managed; who
-    can read it, with the names of the plans, roles and certifications ($names, by id); whether it is in
+    can read it, with the name of the plan, role or certification its audience names; whether it is in
     the menu; whether it must be signed; the version it stands at; when that was saved; and its status:
     shown, shown to nobody because the plan, role or certification it is for is gone, or deleted. A row's
     link carries the list's address ($bar->from), so the document's page steps through the list and leads
@@ -49,7 +49,7 @@
                     @foreach ($list->items as $heading)
                         <tr data-testid="pageRow">
                             <td><a href="{{ route('admin.documents.show', ['documentId' => $heading->id, ...$bar->from]) }}">{{ $heading->title }}</a>@if ($heading->linkAddress !== null) <span class="badge bg-secondary-lt" data-testid="pageIsLink">Link</span>@endif</td>
-                            <td>{{ DocumentWords::audience($heading->audience, $names) }}</td>
+                            <td>{{ DocumentWords::audience($heading->audience) }}</td>
                             <td data-testid="pageInMenu">{{ $heading->inMenu ? 'Yes' : 'No' }}</td>
                             <td data-testid="pageSigning">{{ $heading->signing !== null ? 'Must be signed' : '' }}</td>
                             <td>Version {{ $heading->version }}</td>

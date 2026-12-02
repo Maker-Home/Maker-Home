@@ -1895,11 +1895,17 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/account`, permission money.account.view.
      *
      * @param  string  $personId  The person's id.
+     * @param  string|null  $include  The includes to give beside the account, by name with a comma between and each once, as `invoices,payments`. Left out, the account alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<BillingAccountSummary>
      */
-    public function readAccount(string $personId): PendingCall
+    public function readAccount(string $personId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readAccount', strtr('/api/v1/people/{personId}/account', ['{personId}' => rawurlencode((string) $personId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readAccount', strtr('/api/v1/people/{personId}/account', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
             static fn (Response $response): BillingAccountSummary => BillingAccountSummary::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -3579,7 +3585,7 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
-     * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
+     * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By when each was made, the newest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).

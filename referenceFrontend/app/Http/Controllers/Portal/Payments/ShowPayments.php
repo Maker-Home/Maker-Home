@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Payments;
 
+use App\ApiClient\AccountInclude;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
+use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\LedgerInvoice;
 use App\ApiClient\LedgerInvoiceState;
@@ -49,8 +51,8 @@ use Illuminate\Http\Response;
  * covers more than one person, the people on the plan, with Add a person, Send again and Remove
  * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
  * lines, from `readAccount`; each invoice still owed on, with Pay by the saved card and Pay with a new card; the
- * invoices and the payments, the receipts, from `listPersonInvoices` and `listPersonPayments`; and the saved
- * card, from `listPersonPaymentMethods`, with Replace and Remove, or Save a card where none is saved. Each
+ * invoices and the payments, the receipts, and the saved card, each the first page of its list included in
+ * the account's read (`invoices`, `payments`, `paymentMethods`), with Replace and Remove, or Save a card where none is saved. Each
  * form that starts a checkout draws the ways to pay the server offers for it ({@see PaymentChoice}): for
  * recurring charges, of plugins that save, for Save a card and Replace the card; for the invoice's
  * `checkoutUse` for Pay with a new card, and for recurring charges while its box saves the card. A
@@ -162,17 +164,15 @@ final readonly class ShowPayments
             return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $personId = $token->person->id;
-        // The person's record, account and lists, together with the organization.
+        // The person's record with their recurring items, and the account with its invoices, payments and
+        // saved methods, together with the organization.
+        $this->recurring->askWithRecord();
         $this->person->ask();
-        $this->recurring->ask();
-        $askedAccount = $this->pool->readAccount($personId);
-        $askedInvoices = $this->pool->listPersonInvoices($personId, null, self::LIST_LIMIT);
-        $askedPayments = $this->pool->listPersonPayments($personId, null, self::LIST_LIMIT);
-        $askedMethods = $this->pool->listPersonPaymentMethods($personId);
+        $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value, AccountInclude::Payments->value]));
         $account = $askedAccount->answer();
-        $invoices = $askedInvoices->answer();
-        $payments = $askedPayments->answer();
-        $methods = $askedMethods->answer();
+        $invoices = self::included($account, $account instanceof Refusal ? null : $account->included?->invoices);
+        $payments = self::included($account, $account instanceof Refusal ? null : $account->included?->payments);
+        $methods = self::included($account, $account instanceof Refusal ? null : $account->included?->paymentMethods);
         $invoiceItems = $invoices instanceof Refusal ? [] : $invoices->items;
         $method = $methods instanceof Refusal ? null : ($methods->items[0] ?? null);
         $memberships = $this->person->memberships();
@@ -186,12 +186,12 @@ final readonly class ShowPayments
             'accountRefused' => $account instanceof Refusal ? $this->refusals->forPerson($account, 'readAccount') : null,
             'invoices' => $invoiceItems,
             'toPay' => $toPay,
-            'invoicesRefused' => $invoices instanceof Refusal ? $this->refusals->forPerson($invoices, 'listPersonInvoices') : null,
+            'invoicesRefused' => $invoices instanceof Refusal ? $this->refusals->forPerson($invoices, 'readAccount') : null,
             'payments' => $payments instanceof Refusal ? [] : $payments->items,
-            'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'listPersonPayments') : null,
+            'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'readAccount') : null,
             'method' => $method,
             'dues' => $method === null ? [] : $this->dues($toPay),
-            'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'listPersonPaymentMethods') : null,
+            'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'readAccount') : null,
             'membership' => $told,
             'standing' => StandingWords::sentence($told),
             'freeMonths' => $told === null || $told->freeMonthsLeft === 0 ? null : FreeMonthWords::left($told->freeMonthsLeft, $plan === null || $plan instanceof Refusal ? null : $plan->term,
@@ -208,6 +208,26 @@ final readonly class ShowPayments
             'methodChoice' => $methods instanceof Refusal ? PaymentChoice::none() : $offered->choice(PaymentPluginUse::RecurringCharges, true),
             'payChoices' => $this->payChoices($offered, $toPay, $methods instanceof Refusal ? false : $method === null),
         ])->render());
+    }
+
+    /**
+     * One list of the account as its read gave it: the first page; the account's refusal where the account
+     * was refused; `unexpected` where the list was offered and not given, or the person may not be given it,
+     * which on their own account does not happen.
+     *
+     * @template T of object
+     *
+     * @param  BillingAccountSummary|Refusal  $account  The account as read.
+     * @param  T|null  $given  What the read gave of it.
+     * @return T|Refusal
+     */
+    private static function included(BillingAccountSummary|Refusal $account, ?object $given): object
+    {
+        if ($account instanceof Refusal) {
+            return $account;
+        }
+
+        return $given ?? PortalRefusals::unreadable();
     }
 
     /**

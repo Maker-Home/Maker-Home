@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Billing\DueItemSource;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Ledger\ReceiptSentence;
@@ -16,12 +17,15 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\People\PersonInclude;
 use App\Jobs\Items\AnnounceItemMoments;
 use App\Jobs\Items\CoverIncludedItems;
 use App\Models\Payments\Charge;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Items\ExpiredItemsQueue;
 use App\Services\Items\HeldUnits;
 use App\Services\Items\IncludedUnitsTable;
+use App\Services\Items\PersonRecurringItemsInclude;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemPaidLines;
@@ -82,6 +86,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::RecurringItems, fn (): RecordInclude => $this->app->make(PersonRecurringItemsInclude::class));
         $this->app->make(DueItemSources::class)->add('recurringItems', [InvoiceLineType::ItemTerm, InvoiceLineType::Donation], fn (): DueItemSource => $this->app->make(RecurringItemDues::class));
         foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
             $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));

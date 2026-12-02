@@ -25,6 +25,7 @@ use Illuminate\Http\Client\Response;
 final class RoutedApiTransport implements ApiTransport
 {
     use AnswersTogetherInTurn;
+    use GivesIncludes;
 
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method and path. */
     private array $answers = [];
@@ -240,16 +241,47 @@ final class RoutedApiTransport implements ApiTransport
 
             return ScriptedHeaders::answer($headers, $this->handle, $status, $answer, $answerHeaders);
         }
+        [$status, $answer, $answerHeaders] = $this->takeAnswer($method, $path) ?? throw new \LogicException("The fake transport has no answer for {$route}.");
+
+        return ScriptedHeaders::answer($headers, $this->handle, $status, $this->withIncludes($path, $query, $status, $answer), $answerHeaders);
+    }
+
+    /**
+     * The answer a route would give next, left to give; null where nothing is scripted for it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @return array{0: int, 1: string, 2: array<string, string>}|null
+     */
+    #[\Override]
+    private function peekAnswer(string $method, string $path): ?array
+    {
+        $route = $method.' '.$path;
+
+        return ($this->answers[$route] ?? [])[0] ?? $this->fallbacks[$route] ?? null;
+    }
+
+    /**
+     * The answer of a route, taken: the next of those scripted, the last kept, or else its fallback; null
+     * where nothing is scripted for it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @return array{0: int, 1: string, 2: array<string, string>}|null
+     */
+    #[\Override]
+    private function takeAnswer(string $method, string $path): ?array
+    {
+        $route = $method.' '.$path;
         $queued = $this->answers[$route] ?? (isset($this->fallbacks[$route]) ? [$this->fallbacks[$route]] : []);
         if ($queued === []) {
-            throw new \LogicException("The fake transport has no answer for {$route}.");
+            return null;
         }
         if (count($queued) > 1 && isset($this->answers[$route])) {
             array_shift($this->answers[$route]);
         }
-        [$status, $answer, $answerHeaders] = $queued[0];
 
-        return ScriptedHeaders::answer($headers, $this->handle, $status, $answer, $answerHeaders);
+        return $queued[0];
     }
 
     /**

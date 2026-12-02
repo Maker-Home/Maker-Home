@@ -67,7 +67,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     private static function document(array $fields = []): array
     {
         return ['id' => A::id('page'), 'etag' => '"rfc7b2ede966456b3d0dbb0385a735411"', 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
-            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
     }
@@ -191,14 +191,11 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([
-            self::heading('rules', 'Sample shop rules', ['set' => 'onPlan', 'recordId' => A::id('basicPlan')]),
-            self::heading('lathe', 'Sample lathe notes', ['set' => 'certificationHolders', 'recordId' => A::id('lathe')], ['inMenu' => false]),
-            self::heading('stewards', 'Sample steward notes', ['set' => 'roleHolders', 'recordId' => A::id('goneRole')], ['audienceInUse' => false]),
+            self::heading('rules', 'Sample shop rules', ['set' => 'onPlan', 'record' => ['id' => A::id('basicPlan'), 'etag' => '"rec72186e4c80fec5619d1ff6f24f4fb6"', 'name' => 'Sample basic']]),
+            self::heading('lathe', 'Sample lathe notes', ['set' => 'certificationHolders', 'record' => ['id' => A::id('lathe'), 'etag' => '"r3cc5f50ff39a829d2611cf64237eec05"', 'name' => 'Sample lathe']], ['inMenu' => false]),
+            self::heading('stewards', 'Sample steward notes', ['set' => 'roleHolders', 'record' => null], ['audienceInUse' => false]),
             self::heading('old', 'Sample old page', null, ['retiredAt' => A::MOMENT]),
         ], 'nextPages'));
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::plan('basicPlan', 'Sample basic')]));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('lathe', 'Sample lathe')]));
 
         $page = $this->get('/admin/documents');
 
@@ -219,7 +216,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     public function test_the_list_asks_no_plan_role_or_certification_where_no_document_names_one(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', ['set' => 'goodStanding', 'recordId' => null])]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', ['set' => 'goodStanding', 'record' => null])]));
 
         $this->get('/admin/documents')->assertOk()->assertSee('Members in good standing');
 
@@ -407,7 +404,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     public function test_a_document_not_in_the_menu_says_so_and_names_the_certification_whose_holders_can_read_it(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['inMenu' => false, 'audience' => ['set' => 'certificationHolders', 'recordId' => A::id('lathe')], 'audienceInUse' => false]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['inMenu' => false, 'audience' => ['set' => 'certificationHolders', 'record' => ['id' => A::id('lathe'), 'etag' => '"r3cc5f50ff39a829d2611cf64237eec05"', 'name' => 'Sample lathe']], 'audienceInUse' => false]));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('lathe', 'Sample lathe')]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
@@ -440,7 +437,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     public function test_edit_publishes_the_text_whole_as_a_version_with_the_tag_it_was_drawn_with_and_the_key_and_nothing_else(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'roleHolders', 'recordId' => A::id('goneRole')]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'roleHolders', 'record' => ['id' => A::id('goneRole'), 'etag' => '"re709c8dad125191697d6bd7c29d8ca06"', 'name' => 'Sample gone role']]]));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4]));
 
         $sent = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\r\nRead *all* of it, twice.", 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);

@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\IncludeStatus;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -70,7 +71,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/personalTokenScopes'), 'No token is limited, so the words are not read.');
     }
 
-    public function test_a_refused_read_is_drawn_in_place_of_its_table(): void
+    public function test_a_list_the_persons_read_could_not_give_says_so_in_place_of_its_table(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -79,7 +80,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
-        $this->assertStringContainsString('Too many requests. Try again in a minute.', $card);
+        $this->assertStringContainsString(IncludeStatus::Failed->sentence(), $card);
         $this->assertStringNotContainsString('Not signed in anywhere.', $card);
         $this->assertStringContainsString('Calendar script', $card);
     }
@@ -150,6 +151,20 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->assertStringContainsString('That sign-in has already ended.', $card);
         $this->assertStringContainsString('A browser on a laptop', $card);
         $this->assertStringNotContainsString('data-testid="done"', $html);
+    }
+
+    public function test_each_table_says_the_total_its_include_counts(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::SESSIONS, 200, ['totalSize' => 12, 'totalSizeIsMore' => false] + A::list([A::signInSession('laptop', 'A browser on a laptop')], 'moreSessions'));
+        $this->api->answer('GET', self::TOKENS, 200, ['totalSize' => 2, 'totalSizeIsMore' => false] + A::list([A::personalToken('script', 'Calendar script')]));
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
+
+        $this->assertStringContainsString('12 total', $card);
+        $this->assertStringContainsString('2 total', $card);
+        $this->assertSame([], [...$this->api->callsTo('GET', self::SESSIONS), ...$this->api->callsTo('GET', self::TOKENS)], 'Both come with the person, totals and all.');
     }
 
     public function test_a_pagers_turn_carries_both_cursors_so_each_list_keeps_its_page(): void

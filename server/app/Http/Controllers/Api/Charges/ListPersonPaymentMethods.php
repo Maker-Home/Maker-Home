@@ -9,11 +9,10 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Payments\PaymentsSavedMethod;
 use App\Models\People\Person;
-use App\Services\Payments\PaymentsReader;
+use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
-use App\Support\Payments\SavedMethodView;
 use App\Support\Refusal;
 
 /**
@@ -26,11 +25,11 @@ use App\Support\Refusal;
 final readonly class ListPersonPaymentMethods
 {
     /**
-     * @param  PaymentsReader  $reader  The methods.
+     * @param  AccountPaymentMethodsInclude  $methods  Builds a page, as the include of the account's read does.
      * @param  PermissionAnswer  $permissions  Whether the caller sees the person's money.
      */
     public function __construct(
-        private PaymentsReader $reader,
+        private AccountPaymentMethodsInclude $methods,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -47,11 +46,7 @@ final readonly class ListPersonPaymentMethods
         if (! in_array(VisibilityClass::Money, $this->permissions->visibleClasses(Caller::of($request), $personId->publicId()), true)) {
             return RecordPermissions::notPermitted($request, VisibilityClass::Money);
         }
-        $page = $this->reader->savedMethods($personId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
 
-        return $page->withItems(array_map(static fn (SavedMethodView $view): PaymentsSavedMethod => PaymentsSavedMethod::of($view), $page->items));
+        return $this->methods->page($personId, $request->page());
     }
 }

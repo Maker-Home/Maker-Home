@@ -18,7 +18,7 @@ use Tests\Support\Permissions\AnswersOneKey;
 /**
  * A permission function scripted by permission key, for the reader of includes: each permission is held
  * for every record, held by a role whose powers are not live, or not held, whoever calls. Every caller
- * sees every class of every person, and holds nothing apart from a record.
+ * sees every class of every person but those hidden, and holds nothing apart from a record.
  */
 final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
 {
@@ -26,6 +26,22 @@ final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
 
     /** @var array<string, true|Refusal> A permission's key to the answer for any record. */
     private array $answers = [];
+
+    /** @var list<VisibilityClass> The classes no caller is shown. */
+    private array $hidden = [];
+
+    /** How many times the classes were asked. */
+    public int $classesAsked = 0;
+
+    /**
+     * Show no caller a class of any person.
+     *
+     * @param  VisibilityClass  $class  The class.
+     */
+    public function hideClass(VisibilityClass $class): void
+    {
+        $this->hidden[] = $class;
+    }
 
     /**
      * Hold a permission for every record.
@@ -85,7 +101,7 @@ final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
     }
 
     /**
-     * Every class.
+     * Every class but those hidden.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The person.
@@ -94,6 +110,8 @@ final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return VisibilityClass::cases();
+        $this->classesAsked++;
+
+        return array_values(array_filter(VisibilityClass::cases(), fn (VisibilityClass $class): bool => ! in_array($class, $this->hidden, true)));
     }
 }

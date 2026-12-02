@@ -144,7 +144,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
     }
 
-    public function test_the_page_shows_what_is_owed_the_invoice_to_pay_and_the_saved_card_from_its_four_reads(): void
+    public function test_the_page_shows_what_is_owed_the_invoice_to_pay_and_the_saved_card_from_the_account_read_with_its_lists(): void
     {
         $this->signInAsMember();
         $this->scriptPage();
@@ -158,9 +158,11 @@ final class PaymentsTest extends CheckoutTestCase
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/checkouts').'" data-testid="payWithNewCardForm" data-mh-page>', false)
             ->assertSee('data-testid="replaceMethodForm" data-mh-page>', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');
-        foreach (['/account', '/invoices', '/payments', '/paymentMethods'] as $read) {
-            $this->assertCount(1, $this->api->callsTo('GET', $this->person().$read), $read.' is read once.');
+        $this->assertSame([['include' => 'paymentMethods,invoices,payments']], array_column($this->api->callsTo('GET', $this->person().'/account'), 'query'), 'The account is read once, with its saved methods, invoices and payments.');
+        foreach (['/invoices', '/payments', '/paymentMethods', '/recurringItems'] as $read) {
+            $this->assertSame([], $this->api->callsTo('GET', $this->person().$read), $read.' comes with the account or the person.');
         }
+        $this->assertSame([['include' => 'recurringItems']], array_column($this->api->callsTo('GET', $this->person()), 'query'), 'The person is read once, with their recurring items.');
         $this->assertSame([['use' => 'recurringCharges'], ['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'), 'The ways to pay are read once for each use the forms draw.');
         $page->assertDontSee('data-testid="invoiceReassigned"', false);
     }

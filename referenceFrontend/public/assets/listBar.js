@@ -13,7 +13,10 @@
 // what is set. A person picked in the kit's search of the roll, which a person's pill opens in a modal
 // (resources/views/admin/lists/findPerson.blade.php), is put into that pill as its chosen radio, the pill's
 // words rewritten, a filter under Add filter made a pill first, and the modal closed (the event
-// mh:modal-close), sending nothing. Save view and Save as new view save what the form holds now, applied or not. With script
+// mh:modal-close), sending nothing. A record's pill whose choices were not read when the page opened
+// (data-mh-choices-from) fetches its choices, as JSON, the first time it is opened, adds each as a radio
+// beside "Any" and takes away its link "Show choices…", sending nothing; where the fetch fails the link
+// stays, and leads to that page as it does with script off. Save view and Save as new view save what the form holds now, applied or not. With script
 // off the same form works as it is drawn: every field is in the form, Remove filter is a link, and a view
 // is saved as the address last applied. Where the bar names the parts its Apply redraws, the parts'
 // script (public/assets/parts.js) sends it in place, once this file has left the empty fields out, and a
@@ -482,6 +485,65 @@
 
     prepare();
     document.addEventListener('mh:parts', prepare);
+
+    /**
+     * Fetch the choices of a record's pill the first time it is opened, as JSON from the page its radios
+     * name, and add each as a radio of the filter's field beside "Any", in place of the link to that page.
+     *
+     * @param {HTMLDetailsElement} pill The pill, just opened.
+     * @returns {Promise<void>}
+     */
+    const fetchChoices = async (pill) => {
+        const radios = pill.querySelector('[data-mh-choices-from]');
+        if (!(radios instanceof HTMLElement) || radios.hasAttribute('data-mh-choices-asked')) {
+            return;
+        }
+        radios.setAttribute('data-mh-choices-asked', '');
+        const field = pill.getAttribute('data-field') || '';
+        let given;
+        try {
+            const answer = await fetch(radios.getAttribute('data-mh-choices-from') || '', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            if (!answer.ok) {
+                throw new Error(String(answer.status));
+            }
+            given = await answer.json();
+        } catch {
+            radios.removeAttribute('data-mh-choices-asked');
+            return;
+        }
+        if (!given || given.field !== field || !Array.isArray(given.choices)) {
+            radios.removeAttribute('data-mh-choices-asked');
+            return;
+        }
+        const drawn = new Set(Array.from(radios.querySelectorAll('input[type="radio"]')).map((radio) => radio instanceof HTMLInputElement ? radio.value : ''));
+        for (const choice of given.choices) {
+            const value = typeof choice?.value === 'string' ? choice.value : '';
+            if (value === '' || drawn.has(value)) {
+                continue;
+            }
+            const label = document.createElement('label');
+            label.className = 'mh-bar__choice mh-bar__radio';
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.className = 'form-check-input';
+            radio.name = field;
+            radio.value = value;
+            const name = document.createElement('span');
+            name.textContent = typeof choice.name === 'string' ? choice.name : '';
+            label.append(radio, name);
+            radios.append(label);
+        }
+        radios.removeAttribute('data-mh-choices-from');
+        pill.querySelector('[data-mh-choices-link]')?.closest('li, a')?.remove();
+    };
+
+    // The toggle of a menu does not bubble, so it is taken on its way down.
+    document.addEventListener('toggle', (event) => {
+        const pill = event.target;
+        if (pill instanceof HTMLDetailsElement && pill.open && pill.matches('[data-mh-list-bar] [data-mh-pill]')) {
+            void fetchChoices(pill);
+        }
+    }, true);
 
     /**
      * Follow a change of a field of the bar: a range shows what its mode now covers, Last's number or unit

@@ -69,7 +69,7 @@ use Illuminate\Http\Response;
  * its versions ({@see DocumentScreen::openedWithVersions()}), then the list's neighbors where the address
  * carries the list, and then, only where who can read it is drawn to choose from (no agreement, not deleted,
  * and the person may change it), the plans, roles and certifications its lists name, together
- * ({@see DocumentAudiences::choices()}); otherwise the name of the one it is for. Drawn after a refusal of
+ * ({@see DocumentAudiences::choices()}); otherwise its audience names the one it is for, and nothing more is read. Drawn after a refusal of
  * Save, the form holds what was typed and the tag it was sent with; after Preview, which saves nothing and
  * comes back here with what was typed ({@see self::PREVIEWED}), it holds what was typed and the tag it was
  * sent with, the head marked as holding changes, and the text as members will read it over the editor.
@@ -114,7 +114,7 @@ final readonly class ShowDocument
 
     /**
      * @param  DocumentScreen  $screen  Whether the screen opens for the person, the document's read, whether their roles manage it, and where its head leads back to.
-     * @param  DocumentAudiences  $audiences  The plans, roles and certifications to choose from, or the name of the one it is for.
+     * @param  DocumentAudiences  $audiences  The plans, roles and certifications to choose from.
      * @param  RefusalsForPeople  $refusals  A refusal of the versions, as their card says it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  ApiPool  $pool  The request's reads, which send the read of the neighbors.
@@ -172,8 +172,8 @@ final readonly class ShowDocument
             $this->pool->send();
         }
         $fieldsOpen = $this->screen->fieldsOpen($document);
-        // The three lists are read only where who can read it is drawn to choose from; otherwise only the name of the one it is for.
-        $choices = $fieldsOpen['audience'] ? ['names' => [], 'lists' => $this->audiences->choices()] : $this->chosenOnly($document);
+        // The three lists are read only where who can read it is drawn to choose from; otherwise the audience names the one it is for.
+        $choices = $fieldsOpen['audience'] ? $this->audiences->choices() : self::chosenOnly($document);
         $fileIds = array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? []);
         $typedBody = $request->old(DocumentInput::BODY);
         $typedTitle = $request->old(DocumentInput::TITLE);
@@ -182,8 +182,7 @@ final readonly class ShowDocument
         return new Response($this->views->make('admin.documents.show', [
             'document' => $document,
             'certification' => null,
-            'names' => $choices['names'],
-            'choices' => $choices['lists'],
+            'choices' => $choices,
             'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, $fileIds, $document->pdf === null ? null : VersionPdf::of($document->id, $document->version, $document->title, $document->pdf, $document->signing !== null)),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $document->files ?? []), 'file', 'id'),
             'editorFiles' => $this->editorFiles($document),
@@ -205,20 +204,19 @@ final readonly class ShowDocument
 
     /**
      * What who can read it is drawn with where it is not drawn to choose from: each list holding only the
-     * plan, role or certification it is for, by its name where one is read, so the choice drawn disabled
+     * plan, role or certification it is for, by the name its audience gives, so the choice drawn disabled
      * still names it.
      *
      * @param  Document  $document  The document, as it was read.
-     * @return array{names: array<string, string>, lists: array{plans: array<string, string>, roles: array<string, string>, certifications: array<string, string>}}
+     * @return array{plans: array<string, string>, roles: array<string, string>, certifications: array<string, string>}
      */
-    private function chosenOnly(Document $document): array
+    private static function chosenOnly(Document $document): array
     {
-        $names = $this->audiences->names([$document->audience]);
-        $recordId = $document->audience?->recordId;
+        $record = $document->audience?->record;
         $set = $document->audience?->set;
-        $only = static fn (PeopleSetKey $key): array => $recordId !== null && $set === $key && isset($names[$recordId]) ? [$recordId => $names[$recordId]] : [];
+        $only = static fn (PeopleSetKey $key): array => $record !== null && $set === $key ? [$record->id => $record->name] : [];
 
-        return ['names' => $names, 'lists' => ['plans' => $only(PeopleSetKey::OnPlan), 'roles' => $only(PeopleSetKey::RoleHolders), 'certifications' => $only(PeopleSetKey::CertificationHolders)]];
+        return ['plans' => $only(PeopleSetKey::OnPlan), 'roles' => $only(PeopleSetKey::RoleHolders), 'certifications' => $only(PeopleSetKey::CertificationHolders)];
     }
 
     /**

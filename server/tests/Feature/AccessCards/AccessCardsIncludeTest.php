@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * A person's cards as the include `accessCards` of their read (docs/design.md API-25, R577, ACC-6): the
  * first page of listAccessCards, given to a caller who holds the list's permission for the person, the
- * person themselves included, and left out and not offered to one who does not; read in two statements,
- * the cards and who assigned them, whatever the number of cards; never a number.
+ * person themselves included, and left out and not offered to one who does not; read in four statements,
+ * the cards and who assigned them and two that count its total, whatever the number of cards; never a number.
  */
 final class AccessCardsIncludeTest extends AccessCardsTestCase
 {
@@ -47,7 +47,7 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
         $this->assertNotContains('accessCards', (array) $read->json('includable'));
     }
 
-    public function test_it_runs_two_statements_whatever_the_number_of_cards(): void
+    public function test_it_runs_four_statements_with_its_total_whatever_the_number_of_cards(): void
     {
         $person = $this->people->person();
         $assigner = $this->people->person();
@@ -55,7 +55,7 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
         $count = function () use ($include, $person): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $include->page($person, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+            $include->page($person, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
             $statements = count(DB::getQueryLog());
             DB::disableQueryLog();
 

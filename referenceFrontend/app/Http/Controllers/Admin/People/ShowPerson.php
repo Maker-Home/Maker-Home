@@ -41,24 +41,29 @@ use Illuminate\Http\Response;
  *
  * The record is read with the includes its cards draw: where the person stands in each agreement with each
  * signature (AGR-2, AGR-7), their ID checks (MEM-18), their certification holdings, for the card What they
- * can do, and the first page of their messages; each of which the answer says whether this caller may be
- * given. Each section's cards are read by a reader of its own ({@see PersonOverviewReader},
- * {@see PayerBillingReader}, {@see PersonAccessReader}, {@see PersonRegistrationsReader},
- * {@see PersonMessagesReader}, {@see PersonActivityReader}), each read only where the caller may make it
- * and the record says there is something to read; a part the API refuses shows its refusal in its place,
- * and the rest stands. The account refused draws its refusal in the Billing section, whose lists are then
- * not read.
+ * can do and the Access section, the first page of their messages, their extra items, their sign-in
+ * sessions and personal tokens, their access cards, their badge's phones, their registrations and their
+ * no-shows; each of which the answer says whether this caller may be given. A card that pages names its
+ * include only for the first page, and asks its list for a later one. The account is read with the first
+ * page of its saved methods, invoices and payments. Each section's cards are drawn by a reader of its own
+ * ({@see PersonOverviewReader}, {@see PayerBillingReader}, {@see PersonAccessReader},
+ * {@see PersonRegistrationsReader}, {@see PersonMessagesReader}, {@see PersonActivityReader}), each read
+ * only where the caller may make it and the record says there is something to read; a part the API
+ * refuses shows its refusal in its place, and the rest stands. The account refused draws its refusal in
+ * the Billing section, and nothing that waits on it is read.
  *
  * The page asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
  * Pages). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
  * and the organization. Then, once the person is given, together, every read of the open sections that
- * needs only the person, the account and the fields the organization defines among them, and, where the page was opened from a list, the person's
- * neighbors in it: nothing about the person is read before the person is given. Then, together, what waits
- * on those answers: Billing's five lists and each membership billed, once the account is given, and the
- * page of personal tokens, once the sessions are shown. Then the plan of a membership with free months left.
- * The recurring items are read once, for the Overview's Items card and Billing's alike. What a card needs
- * of its own answer is read as it is drawn: a limited token's words, and the catalogue the powers are
- * counted in.
+ * needs only the person: the fields the organization defines, the account with its includes, the open
+ * cases, the blocks, the activity, a later page the address asks for, and, where the page was opened from
+ * a list, the person's neighbors in it: nothing about the person is read before the person is given. Then,
+ * once the account is given, each membership billed that the person's read does not carry, and the plan of
+ * one it carries with free months left; then the plan of one read then. Opened with nothing more in its
+ * address, for a person with no photo, roles or membership read alone, the page makes eight calls: who is
+ * calling, the organization, the person, the fields, the account, the open cases, the blocks and the
+ * activity. What a card needs of its own answer is read as it is drawn: a limited token's words, and the
+ * catalogue the powers are counted in.
  *
  * Every list is paged as it was on its own page: each pager keeps the page's other cursors in its link
  * ({@see self::KEPT}), and the paged cards are redrawn together ({@see self::PAGED}), so the address
@@ -238,9 +243,17 @@ final readonly class ShowPerson
         }
         // Who is calling, alone and first: every read after it needs it.
         $this->access->token();
-        // Round 1: the person with the includes the cards draw, and the organization.
+        // Round 1: the person with the includes the cards draw, and the organization. A card that pages
+        // names its include for its first page alone, as each reader's opening says.
         $this->record->open($personId);
-        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings, PersonInclude::Messages);
+        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::Messages);
+        $this->details->open();
+        $this->overview->open($request, $personId);
+        $this->billing->open();
+        $this->accessCards->open($request);
+        $this->registrations->open($request);
+        $this->messages->open($request);
+        $this->activity->open($request);
         $this->record->ask();
         $this->time->ask();
         $this->pool->send();
@@ -251,15 +264,8 @@ final readonly class ShowPerson
         $sections = PersonSections::of($person, $this->access);
         // Round 2: every read of the open sections that needs only the person, and the neighbors where the
         // page was opened from a list: no read about the person is made before the person is given.
-        $this->details->open();
         $this->details->ask();
-        $this->overview->open($request);
         $this->overview->ask();
-        $this->billing->open();
-        $this->accessCards->open($request);
-        $this->registrations->open($request);
-        $this->messages->open($request);
-        $this->activity->open($request);
         if ($sections->opens(PersonSections::BILLING)) {
             $this->billing->ask();
         }
@@ -277,15 +283,12 @@ final readonly class ShowPerson
         }
         $steps = $this->stepping->ask($request, PeopleList::ROUTE, PeopleList::OPERATION, $person->id, self::ROUTE, 'personId');
         $this->pool->send();
-        // Round 3: what waits on those answers. Billing's lists and memberships only once the account is given.
+        // Round 3, only once the account is given: each membership billed that the person's read does not
+        // carry, and the plan of one it carries with free months left. Round 4: the plan of one read then.
         $account = $sections->opens(PersonSections::BILLING) ? $this->billing->account() : null;
         if ($account instanceof BillingAccountSummary) {
             $this->billing->askAfterAccount($this->overview->recurringItems());
-        }
-        $this->overview->askAfterSessions();
-        $this->pool->send();
-        // Round 4: the plan of a membership with free months left.
-        if ($account instanceof BillingAccountSummary) {
+            $this->pool->send();
             $this->billing->askPlans();
             $this->pool->send();
         }
@@ -374,31 +377,7 @@ final readonly class ShowPerson
      */
     public static function included(Person $person, PersonInclude $include, ?object $given): ?object
     {
-        if ($given !== null) {
-            return $given;
-        }
-        if (self::among($person->includeWaiting ?? [], $include)) {
-            return IncludeStatus::Waiting;
-        }
-
-        return self::among($person->includable ?? [], $include) ? IncludeStatus::Failed : null;
-    }
-
-    /**
-     * Whether a list of includes, as the read answered it, holds one.
-     *
-     * @param  list<PersonInclude|string>  $includes  The list.
-     * @param  PersonInclude  $include  The include.
-     */
-    private static function among(array $includes, PersonInclude $include): bool
-    {
-        foreach ($includes as $named) {
-            if ($named === $include || $named === $include->value) {
-                return true;
-            }
-        }
-
-        return false;
+        return $given ?? IncludeStatus::of($person->includable, $person->includeWaiting, $include);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 
 /**
@@ -29,6 +30,7 @@ final class SampleRecordInclude implements RecordInclude
      * @param  ?string  $continuedBy  The list that goes on from it; null for an object.
      * @param  ?int  $size  Its size; null for an object.
      * @param  ?class-string  $resource  Its resource class; null for a list.
+     * @param  ?VisibilityClass  $namesClass  The private class of the person it names; null for none.
      */
     public function __construct(
         private readonly RecordIncludeName $name,
@@ -39,6 +41,7 @@ final class SampleRecordInclude implements RecordInclude
         private readonly ?string $continuedBy = 'listPersonMessages',
         private readonly ?int $size = 10,
         private readonly ?string $resource = null,
+        private readonly ?VisibilityClass $namesClass = null,
     ) {}
 
     /**
@@ -79,6 +82,15 @@ final class SampleRecordInclude implements RecordInclude
     public function scopes(): array
     {
         return $this->scopes;
+    }
+
+    /**
+     * The private class of the person it was made with; null for none.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return $this->namesClass;
     }
 
     /**

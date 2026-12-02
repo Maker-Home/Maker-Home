@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\Includes\IncludeReader;
@@ -91,6 +92,22 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
         $this->assertSame([[], []], [$byToken->includable, array_keys($byToken->values)]);
         $this->assertSame([[SampleInclude::First], ['first']], [$byKey->includable, array_keys($byKey->values)]);
+    }
+
+    public function test_one_that_names_a_class_the_caller_is_not_shown_is_in_nothing_and_the_classes_are_asked_once(): void
+    {
+        $this->held->hold(Permission::MembersSignInSessionView);
+        $this->held->hold(Permission::MembersPersonalTokenView);
+        $this->held->hold(Permission::MembersPersonView);
+        $this->held->hideClass(VisibilityClass::Private);
+        $sessions = $this->sample(SampleInclude::First, Permission::MembersSignInSessionView, namesClass: VisibilityClass::Private);
+        $tokens = $this->sample(SampleInclude::Second, Permission::MembersPersonalTokenView, namesClass: VisibilityClass::Private);
+
+        $included = $this->read([$sessions, $tokens, $this->sample(SampleInclude::Third, Permission::MembersPersonView, namesClass: VisibilityClass::Profile)], [SampleInclude::First, SampleInclude::Second, SampleInclude::Third]);
+
+        $this->assertSame([[SampleInclude::Third], ['third'], []], [$included->includable, array_keys($included->values), $included->waiting], 'The class not shown leaves both out of everything.');
+        $this->assertSame(0, $sessions->given + $tokens->given, 'Neither is asked.');
+        $this->assertSame(1, $this->held->classesAsked, 'The classes are asked once a call.');
     }
 
     public function test_one_not_named_is_offered_and_not_asked(): void
@@ -203,9 +220,10 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
      * @param  Permission  $permission  Its permission.
      * @param  Reauthentication  $reauthentication  The reauthentication it asks.
      * @param  non-empty-list<TokenScope>  $scopes  Its scopes.
+     * @param  ?VisibilityClass  $namesClass  The private class of the person it names; null for none.
      */
-    private function sample(SampleInclude $name, Permission $permission, Reauthentication $reauthentication = Reauthentication::None, array $scopes = [TokenScope::Everything]): SampleRecordInclude
+    private function sample(SampleInclude $name, Permission $permission, Reauthentication $reauthentication = Reauthentication::None, array $scopes = [TokenScope::Everything], ?VisibilityClass $namesClass = null): SampleRecordInclude
     {
-        return new SampleRecordInclude($name, $permission, static fn (): object => new SampleIncludedObject('A note.'), $reauthentication, $scopes);
+        return new SampleRecordInclude($name, $permission, static fn (): object => new SampleIncludedObject('A note.'), $reauthentication, $scopes, namesClass: $namesClass);
     }
 }

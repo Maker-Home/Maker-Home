@@ -5,19 +5,29 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract;
 
 use App\Contracts\Includes\RecordInclude;
+use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\Badges\BadgeEnrollmentsInclude;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\Includes\RecordIncludes;
+use App\Services\Items\PersonRecurringItemsInclude;
+use App\Services\Ledger\AccountInvoicesInclude;
+use App\Services\Ledger\AccountPaymentsInclude;
+use App\Services\NoShows\PersonNoShowsInclude;
+use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
+use App\Services\Registrations\PersonEventRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
+use App\Services\SignIn\PersonalTokensInclude;
+use App\Services\SignIn\SignInSessionsInclude;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Routing\Router;
@@ -42,8 +52,8 @@ final class IncludesContractTest extends TestCase
         $schemas = $contract['components']['schemas'] ?? [];
         $this->assertIsArray($schemas);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests'], array_keys($includable), 'In the order of the enum.');
-        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 3, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], array_keys($includable), 'In the order of the enum.');
+        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 5, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],
@@ -51,6 +61,12 @@ final class IncludesContractTest extends TestCase
             'accessCards' => ['$ref' => '#/components/schemas/accessCardList'],
             'certificationHoldings' => ['$ref' => '#/components/schemas/certificationHoldingList'],
             'signatureRequests' => ['$ref' => '#/components/schemas/signatureRequestList'],
+            'recurringItems' => ['$ref' => '#/components/schemas/recurringItemList'],
+            'signInSessions' => ['$ref' => '#/components/schemas/signInSessionList'],
+            'personalTokens' => ['$ref' => '#/components/schemas/personalTokenList'],
+            'badgeEnrollments' => ['$ref' => '#/components/schemas/badgeEnrollmentList'],
+            'eventRegistrations' => ['$ref' => '#/components/schemas/registrationList'],
+            'noShows' => ['$ref' => '#/components/schemas/personNoShowList'],
         ], $schemas['personIncluded']['properties'] ?? null, 'Each is its list\'s own answer.');
         $this->assertArrayNotHasKey('required', $schemas['personIncluded']);
         $person = $schemas['person'];
@@ -64,6 +80,28 @@ final class IncludesContractTest extends TestCase
         $this->assertSame(['$ref' => '#/components/schemas/reference'], $schemas['referenceList']['properties']['items']['items'] ?? null);
     }
 
+    public function test_the_read_of_an_account_carries_its_three_includes_each_continued_by_a_list_under_the_payer(): void
+    {
+        $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
+        $read = $contract['paths']['/api/v1/people/{personId}/account']['get'] ?? null;
+        $this->assertIsArray($read);
+        $schemas = $contract['components']['schemas'] ?? [];
+        $this->assertIsArray($schemas);
+
+        $this->assertSame(['paymentMethods', 'invoices', 'payments'], array_keys((array) ($read['x-includable'] ?? null)));
+        $this->assertSame(['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments'], array_column((array) $read['x-includable'], 'continuedBy'));
+        $this->assertSame([10, 50, 50], array_column((array) $read['x-includable'], 'size'));
+        $this->assertContains('include', array_column((array) ($read['parameters'] ?? []), 'name'));
+        $this->assertSame([
+            'paymentMethods' => ['$ref' => '#/components/schemas/paymentsSavedMethodList'],
+            'invoices' => ['$ref' => '#/components/schemas/ledgerInvoiceList'],
+            'payments' => ['$ref' => '#/components/schemas/ledgerPaymentList'],
+        ], $schemas['billingAccountSummaryIncluded']['properties'] ?? null);
+        foreach (['included', 'includable', 'includeWaiting'] as $field) {
+            $this->assertNotContains($field, $schemas['billingAccountSummary']['required'] ?? [], $field);
+        }
+    }
+
     public function test_an_object_include_is_its_resource_whole_and_has_no_size_and_no_list(): void
     {
         $includes = new RecordIncludes;
@@ -73,7 +111,9 @@ final class IncludesContractTest extends TestCase
         $includes->add(PersonInclude::AccessCards, fn (): RecordInclude => $this->app->make(AccessCardsInclude::class));
         $includes->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));
         $includes->add(PersonInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(PersonSignatureRequestsInclude::class));
+        $this->addPersonListIncludes($includes);
         $this->addCaseIncludes($includes);
+        $this->addAccountIncludes($includes);
         $this->app->instance(RecordIncludes::class, $includes);
 
         $contract = $this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame);
@@ -98,10 +138,43 @@ final class IncludesContractTest extends TestCase
             'readPerson: the include accessCards of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include certificationHoldings of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include signatureRequests of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include recurringItems of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include signInSessions of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include personalTokens of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include badgeEnrollments of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include eventRegistrations of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include noShows of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');
-        $this->assertSame(['readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+    }
+
+    /**
+     * Add the includes of a person's read that the parts of their other lists add, as those parts add them.
+     *
+     * @param  RecordIncludes  $includes  The includes.
+     */
+    private function addPersonListIncludes(RecordIncludes $includes): void
+    {
+        $includes->add(PersonInclude::RecurringItems, fn (): RecordInclude => $this->app->make(PersonRecurringItemsInclude::class));
+        $includes->add(PersonInclude::SignInSessions, fn (): RecordInclude => $this->app->make(SignInSessionsInclude::class));
+        $includes->add(PersonInclude::PersonalTokens, fn (): RecordInclude => $this->app->make(PersonalTokensInclude::class));
+        $includes->add(PersonInclude::BadgeEnrollments, fn (): RecordInclude => $this->app->make(BadgeEnrollmentsInclude::class));
+        $includes->add(PersonInclude::EventRegistrations, fn (): RecordInclude => $this->app->make(PersonEventRegistrationsInclude::class));
+        $includes->add(PersonInclude::NoShows, fn (): RecordInclude => $this->app->make(PersonNoShowsInclude::class));
+    }
+
+    /**
+     * Add the includes of an account's read as the money parts add them.
+     *
+     * @param  RecordIncludes  $includes  The includes.
+     */
+    private function addAccountIncludes(RecordIncludes $includes): void
+    {
+        $includes->add(AccountInclude::PaymentMethods, fn (): RecordInclude => $this->app->make(AccountPaymentMethodsInclude::class));
+        $includes->add(AccountInclude::Invoices, fn (): RecordInclude => $this->app->make(AccountInvoicesInclude::class));
+        $includes->add(AccountInclude::Payments, fn (): RecordInclude => $this->app->make(AccountPaymentsInclude::class));
     }
 
     /**

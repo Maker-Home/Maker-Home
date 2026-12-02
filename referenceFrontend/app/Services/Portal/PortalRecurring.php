@@ -20,7 +20,8 @@ use App\Support\Portal\StoreWords;
  * What the card Recurring draws (resources/views/components/recurring.blade.php, docs/design.md POR-20):
  * the signed-in person's recurring items not ended, from `listPersonRecurringItems`, or the API's refusal
  * in its own words. The Store, the Membership page and the Payments page draw the card, and the Store's
- * controller asks for it as its page opens. One instance serves one request, so the list is asked for once
+ * controller asks for it as its page opens. A page that reads the person's record with the items included
+ * ({@see PortalPerson::drawsRecurringItems()}) draws them from the record and makes no call of the list. One instance serves one request, so the list is asked for once
  * in a request and never kept past it.
  */
 final class PortalRecurring implements PooledReader
@@ -50,6 +51,15 @@ final class PortalRecurring implements PooledReader
         private readonly PortalPerson $person,
         private readonly RefusalsForPeople $refusals,
     ) {}
+
+    /**
+     * Say, before the person's record is asked for, that the items are read with it, so no call of the
+     * list is made ({@see PortalPerson::drawsRecurringItems()}).
+     */
+    public function askWithRecord(): void
+    {
+        $this->person->drawsRecurringItems();
+    }
 
     /**
      * Ask for the list in the request's pool, once, for a person signed in, so the page sends it with its
@@ -101,8 +111,11 @@ final class PortalRecurring implements PooledReader
 
             return;
         }
-        $this->ask();
-        $listed = $this->asked?->answer() ?? $this->pool->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT)->answer();
+        $listed = $this->person->recurringItems();
+        if ($listed === null) {
+            $this->ask();
+            $listed = $this->asked?->answer() ?? $this->pool->listPersonRecurringItems($token->person->id, null, self::LIST_LIMIT)->answer();
+        }
         if ($listed instanceof Refusal) {
             $this->refused = $this->refusals->forPerson($listed, 'listPersonRecurringItems');
 

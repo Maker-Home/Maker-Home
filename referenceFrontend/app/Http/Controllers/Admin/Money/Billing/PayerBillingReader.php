@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Billing;
 
+use App\ApiClient\AccountInclude;
 use App\ApiClient\ApiPool;
 use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\InvoiceLineType;
@@ -26,18 +27,22 @@ use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PaymentProblems;
-use App\Services\Portal\PortalRecurring;
+use App\Support\Admin\IncludeStatus;
+use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The reads of the Billing section of a person's page (App\Http\Controllers\Admin\People\ShowPerson), in three rounds once the person is read
- * ({@see PersonPageRecord}). First the account (`readAccount`), alone. Then, once the account is given and
- * only then, together, the saved methods, the recurring items, the invoices, the payments and the open
- * cases, with each membership billed to the person, which the account names, where the caller may read
- * memberships ({@see self::askAfterAccount()}): a caller the account is refused, or whose read of it
- * fails, has none of them read. Then the plan of each membership that has free months left
- * ({@see self::askPlans()}). The recurring items are the page's one read of them, where the Overview
- * asked it, and asked here only where it did not.
+ * The reads of the Billing section of a person's page (App\Http\Controllers\Admin\People\ShowPerson), once
+ * the person is read ({@see PersonPageRecord}). First, together, the account (`readAccount`) with the first
+ * page of its saved methods, invoices and payments included, and the open cases where the caller may list
+ * them. Then, once the account is given and only then, each membership billed to the person, which the
+ * account names, where the caller may read memberships: taken from the person's read where it carries it,
+ * since it holds the memberships that cover the person, and read alone otherwise, as one the person pays for
+ * and is not covered by (a child's); with the plan of a membership taken from the read that has free months
+ * left ({@see self::askAfterAccount()}). Then the plan of each membership read alone that has free months
+ * left ({@see self::askPlans()}). A caller the account is refused, or whose read of it fails, has nothing
+ * more read. The recurring items are the page's one read of them, included with the person, which the
+ * Overview draws too.
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */
@@ -52,10 +57,16 @@ final class PayerBillingReader implements PooledReader
     /** @var ?PendingCall<BillingAccountSummary> The account; null where it was not asked. */
     private ?PendingCall $account = null;
 
-    /** @var array{methods: PendingCall<PaymentsSavedMethodList>, recurring: PendingCall<RecurringItemList>, invoices: PendingCall<LedgerInvoiceList>, payments: PendingCall<LedgerPaymentList>, cases: PendingCall<RecoveryCaseDetailList>}|null The lists; null where they were not asked. */
-    private ?array $lists = null;
+    /** @var ?PendingCall<RecoveryCaseDetailList> The open cases; null where they were not asked. */
+    private ?PendingCall $cases = null;
 
-    /** @var array<string, ?PendingCall<Membership>> Each membership billed, by its id; null where the caller may not read memberships. */
+    /** The extra items, as the person's read included them; null where the caller may not be given them. */
+    private RecurringItemList|ShownRefusal|null $recurring = null;
+
+    /** Whether the reads that wait on the account were asked. */
+    private bool $afterAccount = false;
+
+    /** @var array<string, Membership|PendingCall<Membership>|null> Each membership billed, by its id: as the person's read carries it, or its read alone; null where the caller may not read memberships. */
     private array $memberships = [];
 
     /** @var array<string, PendingCall<Plan>> The plan of each membership with free months left, by the membership's id. */
@@ -89,15 +100,15 @@ final class PayerBillingReader implements PooledReader
      */
     public function open(): void
     {
-        $this->asked = false;
-        $this->account = null;
-        $this->lists = null;
+        $this->asked = $this->afterAccount = false;
+        $this->account = $this->cases = $this->recurring = null;
         $this->memberships = [];
         $this->plans = [];
     }
 
     /**
-     * Ask, once, for the account, where the person was read.
+     * Ask, once, for the account with the first pages of its lists, and for the open cases where the
+     * caller may list them, where the person was read.
      */
     #[\Override]
     public function ask(): void
@@ -107,7 +118,10 @@ final class PayerBillingReader implements PooledReader
             return;
         }
         $this->asked = true;
-        $this->account = $this->pool->readAccount($person->id);
+        $this->account = $this->pool->readAccount($person->id, implode(',', array_map(static fn (AccountInclude $include): string => $include->value, AccountInclude::cases())));
+        if ($this->access->mayCallAs('listPersonRecoveryCases', Relationships::toPerson($person, $this->access))) {
+            $this->cases = $this->pool->listPersonRecoveryCases($person->id, limit: ShowPayments::LIST_LIMIT, standing: PaymentProblems::standings());
+        }
     }
 
     /**
@@ -121,40 +135,48 @@ final class PayerBillingReader implements PooledReader
     }
 
     /**
-     * Ask, once the account is given, for the five lists and for each membership the account names among
-     * the things billed, where the caller may read memberships: the page asks nothing it would be refused,
-     * and shows no hold reasons to anyone else. Where the account was not given, nothing is asked. It sends
-     * nothing.
+     * Once the account is given, take each membership the account names among the things billed, where the
+     * caller may read memberships: from the person's read where it carries it, otherwise asked alone; and
+     * ask for the plan of each taken from the read that has free months left. The page asks nothing it
+     * would be refused, and shows no hold reasons to anyone else. Where the account was not given, nothing
+     * is asked. It sends nothing.
      *
-     * @param  ?PendingCall<RecurringItemList>  $recurring  The page's read of the recurring items where another section asked it, which is not asked twice; null where none did.
+     * @param  RecurringItemList|ShownRefusal|null  $recurring  The extra items as the person's read included them, which the Overview draws too; null where the caller may not be given them.
      */
-    public function askAfterAccount(?PendingCall $recurring = null): void
+    public function askAfterAccount(RecurringItemList|ShownRefusal|null $recurring): void
     {
         $account = $this->account();
         $person = $this->record->person();
-        if (! $account instanceof BillingAccountSummary || ! $person instanceof Person || $this->lists !== null) {
+        if (! $account instanceof BillingAccountSummary || ! $person instanceof Person || $this->afterAccount) {
             return;
         }
-        $this->askLists($person->id, $recurring);
+        $this->afterAccount = true;
+        $this->recurring = $recurring;
         $mayRead = $this->access->mayCall('readMembership');
+        $held = [];
+        foreach ($person->memberships ?? [] as $membership) {
+            $held[$membership->id] = $membership;
+        }
         foreach ($account->things as $thing) {
-            if ($thing->type === InvoiceLineType::MembershipTerm && ! array_key_exists($thing->forId, $this->memberships)) {
-                $this->memberships[$thing->forId] = $mayRead ? $this->pool->readMembership($thing->forId) : null;
+            if ($thing->type !== InvoiceLineType::MembershipTerm || array_key_exists($thing->forId, $this->memberships)) {
+                continue;
+            }
+            $membership = $mayRead ? ($held[$thing->forId] ?? $this->pool->readMembership($thing->forId)) : null;
+            $this->memberships[$thing->forId] = $membership;
+            if ($membership instanceof Membership && $membership->freeMonthsLeft > 0) {
+                $this->plans[$thing->forId] = $this->pool->readPlan($membership->plan->id);
             }
         }
     }
 
     /**
-     * Ask, once, for the plan of each membership read that has free months left. It sends nothing.
+     * Ask, once, for the plan of each membership read alone that has free months left. It sends nothing.
      */
     public function askPlans(): void
     {
-        if ($this->plans !== []) {
-            return;
-        }
         foreach ($this->memberships as $membershipId => $asked) {
-            $membership = $asked?->answer();
-            if ($membership instanceof Membership && $membership->freeMonthsLeft > 0) {
+            $membership = $asked instanceof PendingCall ? $asked->answer() : null;
+            if ($membership instanceof Membership && $membership->freeMonthsLeft > 0 && ! isset($this->plans[$membershipId])) {
                 $this->plans[$membershipId] = $this->pool->readPlan($membership->plan->id);
             }
         }
@@ -172,7 +194,7 @@ final class PayerBillingReader implements PooledReader
         $freeMonths = [];
         $terms = [];
         foreach ($this->memberships as $membershipId => $asked) {
-            $membership = $asked?->answer();
+            $membership = $asked instanceof PendingCall ? $asked->answer() : $asked;
             $read = $membership instanceof Membership ? $membership : null;
             $holds[$membershipId] = $read?->renewalHoldReasons;
             $tags[$membershipId] = $read?->etag;
@@ -184,49 +206,57 @@ final class PayerBillingReader implements PooledReader
                 $terms[$membershipId] = $plan instanceof Refusal ? null : $plan->term;
             }
         }
-        $lists = $this->lists ?? throw new \LogicException('The lists are asked for once the account is given.');
-        $methods = $lists['methods']->answer();
-        $recurring = $lists['recurring']->answer();
-        $invoices = $lists['invoices']->answer();
-        $payments = $lists['payments']->answer();
-        $cases = $lists['cases']->answer();
+        $account = $this->account();
+        if (! $account instanceof BillingAccountSummary) {
+            throw new \LogicException('The section is drawn once the account is given.');
+        }
+        $methods = $this->included($account, AccountInclude::PaymentMethods, $account->included?->paymentMethods, 'saved card');
+        $invoices = $this->included($account, AccountInclude::Invoices, $account->included?->invoices, 'invoices');
+        $payments = $this->included($account, AccountInclude::Payments, $account->included?->payments, 'payments');
+        $recurring = $this->recurring ?? 'You can\'t see their recurring items.';
+        $cases = $this->cases?->answer();
 
         return [
             'holds' => $holds,
             'tags' => $tags,
             'freeMonths' => $freeMonths,
             'terms' => $terms,
-            'method' => $methods instanceof Refusal ? null : ($methods->items[0] ?? null),
-            'methodsRefused' => $this->listed($methods, 'listPersonPaymentMethods', 'saved card'),
-            'recurring' => $recurring instanceof Refusal ? [] : $recurring->items,
-            'moreRecurring' => ! $recurring instanceof Refusal && $recurring->nextCursor !== null,
-            'recurringRefused' => $this->listed($recurring, 'listPersonRecurringItems', 'recurring items'),
-            'invoices' => $invoices instanceof Refusal ? [] : $invoices->items,
-            'moreInvoices' => ! $invoices instanceof Refusal && $invoices->nextCursor !== null,
-            'invoicesRefused' => $this->listed($invoices, 'listPersonInvoices', 'invoices'),
-            'payments' => $payments instanceof Refusal ? [] : $payments->items,
-            'morePayments' => ! $payments instanceof Refusal && $payments->nextCursor !== null,
-            'paymentsRefused' => $this->listed($payments, 'listPersonPayments', 'payments'),
-            'cases' => $cases instanceof Refusal ? [] : $cases->items,
-            'casesRefused' => $this->listed($cases, 'listPersonRecoveryCases', 'failed payments'),
+            'method' => $methods instanceof PaymentsSavedMethodList ? ($methods->items[0] ?? null) : null,
+            'methodsRefused' => $methods instanceof PaymentsSavedMethodList ? null : $methods,
+            'recurring' => $recurring instanceof RecurringItemList ? $recurring->items : [],
+            'moreRecurring' => $recurring instanceof RecurringItemList && $recurring->nextCursor !== null,
+            'recurringRefused' => $recurring instanceof RecurringItemList ? null : $recurring,
+            'invoices' => $invoices instanceof LedgerInvoiceList ? $invoices->items : [],
+            'moreInvoices' => $invoices instanceof LedgerInvoiceList && $invoices->nextCursor !== null,
+            'invoicesRefused' => $invoices instanceof LedgerInvoiceList ? null : $invoices,
+            'payments' => $payments instanceof LedgerPaymentList ? $payments->items : [],
+            'morePayments' => $payments instanceof LedgerPaymentList && $payments->nextCursor !== null,
+            'paymentsRefused' => $payments instanceof LedgerPaymentList ? null : $payments,
+            'cases' => $cases instanceof RecoveryCaseDetailList ? $cases->items : [],
+            'casesRefused' => $cases === null ? 'You can\'t see their failed payments.' : $this->listed($cases, 'listPersonRecoveryCases', 'failed payments'),
         ];
     }
 
     /**
-     * Add the five lists of the section to the request's pool.
+     * One list of the account as its read included it: the first page; why it was not given, as a refusal
+     * fit to show; or the sentence that the caller can't see it, where the read does not offer it to them.
      *
-     * @param  string  $personId  The payer's id.
-     * @param  ?PendingCall<RecurringItemList>  $recurring  The recurring items already asked; null where they were not.
+     * @template T of object
+     *
+     * @param  BillingAccountSummary  $account  The account as read.
+     * @param  AccountInclude  $include  The include.
+     * @param  T|null  $given  What the read gave of it.
+     * @param  string  $what  What the list holds, as the sentence names it.
+     * @return T|ShownRefusal|string
      */
-    private function askLists(string $personId, ?PendingCall $recurring): void
+    private function included(BillingAccountSummary $account, AccountInclude $include, ?object $given, string $what): object|string
     {
-        $this->lists = [
-            'methods' => $this->pool->listPersonPaymentMethods($personId),
-            'recurring' => $recurring ?? $this->pool->listPersonRecurringItems($personId, null, PortalRecurring::LIST_LIMIT),
-            'invoices' => $this->pool->listPersonInvoices($personId, null, ShowPayments::LIST_LIMIT),
-            'payments' => $this->pool->listPersonPayments($personId, null, ShowPayments::LIST_LIMIT),
-            'cases' => $this->pool->listPersonRecoveryCases($personId, limit: ShowPayments::LIST_LIMIT, standing: PaymentProblems::standings()),
-        ];
+        if ($given !== null) {
+            return $given;
+        }
+        $status = IncludeStatus::of($account->includable, $account->includeWaiting, $include);
+
+        return $status === null ? 'You can\'t see their '.$what.'.' : $status->shown();
     }
 
     /**

@@ -17,7 +17,9 @@ use App\Support\Api\ShownRefusal;
  * EVT-21): a page of the person's no-shows, the newest class first (listPersonNoShows), and the person's
  * blocks (listRegistrationBlocks by the person). Each read is its refusal, as the page shows it, where it
  * was refused, so that the rest of the page is still drawn. A page that reads several things at once asks
- * for both with its other reads ({@see self::ask()}) and draws them from those calls ({@see self::drawn()}).
+ * for both with its other reads ({@see self::ask()}) and draws them from those calls ({@see self::drawn()});
+ * a page that has the no-shows already, as the person's page has them with the person, asks for the blocks
+ * alone ({@see self::askBlocks()}) and draws the two together ({@see self::drawnWith()}).
  */
 final readonly class NoShowHistory
 {
@@ -82,5 +84,30 @@ final readonly class NoShowHistory
             'noShows' => $noShows instanceof Refusal ? $this->refusals->forPerson($noShows, 'listPersonNoShows') : $noShows,
             'blocks' => $blocks instanceof Refusal ? $this->refusals->forPerson($blocks, 'listRegistrationBlocks') : $blocks,
         ];
+    }
+
+    /**
+     * Ask, in the request's pool, for the person's blocks alone. It sends nothing.
+     *
+     * @param  string  $personId  The person.
+     * @return PendingCall<RegistrationBlockList>
+     */
+    public function askBlocks(string $personId): PendingCall
+    {
+        return $this->pool->listRegistrationBlocks(personId: $personId);
+    }
+
+    /**
+     * The person's no-shows as the page has them, and their blocks from what {@see self::askBlocks()} asked.
+     *
+     * @param  PersonNoShowList|ShownRefusal  $noShows  The page of no-shows, or its refusal fit to show.
+     * @param  PendingCall<RegistrationBlockList>  $blocks  The read of the blocks.
+     * @return array{noShows: PersonNoShowList|ShownRefusal, blocks: RegistrationBlockList|ShownRefusal}
+     */
+    public function drawnWith(PersonNoShowList|ShownRefusal $noShows, PendingCall $blocks): array
+    {
+        $answer = $blocks->answer();
+
+        return ['noShows' => $noShows, 'blocks' => $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listRegistrationBlocks') : $answer];
     }
 }

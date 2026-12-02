@@ -46,7 +46,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     private static function document(array $fields = []): array
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null,
-            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], ...$fields];
     }
 

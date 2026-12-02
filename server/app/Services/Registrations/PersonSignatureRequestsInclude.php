@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Models\People\Person;
@@ -92,6 +93,15 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
     }
 
     /**
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
      * The statements that read the page, whatever the number of requests, of the admins who made them and
      * of the agreements they ask: the requests, one more than the size; for where each stands the
      * signatures, the person, the agreements, the person's standing in all of them, the newest codes, the
@@ -100,12 +110,12 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      * and for the answers the people, the
      * agreements, their current versions, the versions signed, and who still signs each agreement, its
      * versions and the person's signatures. For a person with neither a date of birth nor a stated age, the
-     * place a plan gave them is read once more each time their standing is.
+     * place a plan gave them is read once more each time their standing is. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 22;
+        return 24;
     }
 
     /**
@@ -136,7 +146,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
     }
 
     /**
-     * The first page of the requests made for the person.
+     * The first page of the requests made for the person, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
@@ -151,6 +161,6 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
             throw new \LogicException('The signature requests are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
     }
 }

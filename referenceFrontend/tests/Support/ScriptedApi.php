@@ -26,6 +26,7 @@ use Illuminate\Http\Client\Response;
 final class ScriptedApi implements ApiTransport
 {
     use AnswersTogetherInTurn;
+    use GivesIncludes;
 
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];
@@ -226,11 +227,43 @@ final class ScriptedApi implements ApiTransport
             return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2]);
         }
         $key = $method.' '.$path;
+        $answer = $this->takeAnswer($method, $path) ?? throw new \LogicException('Nothing is scripted for '.$key.'.');
+
+        return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $this->withIncludes($path, $query, $answer[0], $answer[1]), $answer[2]);
+    }
+
+    /**
+     * The answer waiting for a method and path, left waiting; null where nothing is scripted.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @return array{0: int, 1: string, 2: array<string, string>}|null
+     */
+    #[\Override]
+    private function peekAnswer(string $method, string $path): ?array
+    {
+        $key = $method.' '.$path;
+
+        return ($this->once[$key] ?? [])[0] ?? $this->always[$key] ?? null;
+    }
+
+    /**
+     * The answer waiting for a method and path, taken: one scripted once, in order, or else the one given
+     * every time; null where nothing is scripted.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @return array{0: int, 1: string, 2: array<string, string>}|null
+     */
+    #[\Override]
+    private function takeAnswer(string $method, string $path): ?array
+    {
+        $key = $method.' '.$path;
         $waiting = $this->once[$key] ?? [];
-        $answer = $waiting !== [] ? array_shift($waiting) : ($this->always[$key] ?? throw new \LogicException('Nothing is scripted for '.$key.'.'));
+        $answer = $waiting !== [] ? array_shift($waiting) : ($this->always[$key] ?? null);
         $this->once[$key] = $waiting;
 
-        return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2]);
+        return $answer;
     }
 
     /**

@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonAccessReader;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\PersonPageAnswers;
@@ -95,10 +96,9 @@ final class PersonAccessSectionTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
 
-        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON, self::PERSON.'/certificationHoldings', self::PERSON.'/accessCards', self::PERSON.'/badgeEnrollments'],
-            array_column($this->api->calls, 'path'), 'No entry of the access record is read.');
-        $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
-        $this->assertSame(['limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON],
+            array_column($this->api->calls, 'path'), 'The three cards come with the person, and no entry of the access record is read.');
+        $this->assertStringContainsString('certificationHoldings,accessCards,badgeEnrollments', $this->api->callsTo('GET', self::PERSON)[0]['query']['include']);
         $page->assertSeeInOrder(['data-testid="certifications"', 'Laser cutter', 'data-testid="accessCards"', 'Access cards', 'Name', 'Assigned', 'Assigned by', 'Status',
             'Blue fob', 'Door Admin', 'Current', 'Unassign', 'Old card', 'Unassigned', 'data-testid="badge"', 'Badge', 'Phone', 'Enrolled', 'Last used', 'Status',
             'Pixel', 'Working', 'Revoke', 'Old phone', 'Never', 'Revoked', 'data-testid="scans"', 'Scans at doors and machines'], false);
@@ -140,7 +140,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $page->assertSee('data-testid="badge"', false);
         self::assertControlDisabled($page, 'scansLink');
         $page->assertDontSee('/admin/accessRecords', false);
-        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON, self::PERSON.'/badgeEnrollments'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'));
     }
 
     public function test_cancel_on_grant_and_on_revoke_leads_to_the_access_section(): void
@@ -220,7 +220,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/badgeEnrollments/'.self::PHONE));
     }
 
-    public function test_a_refused_read_is_drawn_in_its_card_in_the_apis_words(): void
+    public function test_a_card_the_persons_read_could_not_give_says_so_in_its_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
@@ -230,8 +230,21 @@ final class PersonAccessSectionTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSeeInOrder(['data-testid="certifications"', 'The certifications cannot be read now.', 'data-testid="accessCards"', 'The access cards cannot be read now.', 'data-testid="badge"', 'The phones cannot be read now.'], false);
+        $failed = IncludeStatus::Failed->sentence();
+        $page->assertSeeInOrder(['data-testid="certifications"', $failed, 'data-testid="accessCards"', $failed, 'data-testid="badge"', $failed], false);
         self::assertControlDisabled($page, 'grantCertification');
+    }
+
+    public function test_each_card_says_the_total_its_include_counts(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PERSON.'/accessCards', 200, ['totalSize' => 42, 'totalSizeIsMore' => false] + self::page([self::accessCard(self::CARD, 'Blue fob')], 'cardsTwo'));
+        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, ['totalSize' => 7, 'totalSizeIsMore' => false] + self::page([self::phone(self::PHONE, 'Pixel')]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSeeInOrder(['data-testid="accessCards"', '42 total', 'data-testid="badge"', '7 total'], false);
     }
 
     public function test_a_later_page_of_the_cards_keeps_the_phones_page(): void
@@ -243,8 +256,8 @@ final class PersonAccessSectionTest extends AdminTestCase
 
         $page = $this->get(self::PAGE.'?accessCardsCursor=cardsTwo&phonesCursor=phonesTwo')->assertOk();
 
-        $this->assertSame(['cursor' => 'cardsTwo', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
-        $this->assertSame(['cursor' => 'phonesTwo', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
+        $this->assertSame(['cursor' => 'cardsTwo', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/accessCards')[0]['query']);
+        $this->assertSame(['cursor' => 'phonesTwo', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PERSON.'/badgeEnrollments')[0]['query']);
         $page->assertSee('href="http://localhost'.self::PAGE.'?phonesCursor=phonesTwo&amp;accessCardsCursor=cardsThree" rel="next" data-testid="nextPage" data-mh-target="'.ShowPerson::PAGED.'"', false);
     }
 

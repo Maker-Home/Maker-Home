@@ -77,7 +77,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     private static function text(array $fields = []): array
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::BODY, 'bodyFormat' => 'markdown',
-            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], ...$fields];
     }
 

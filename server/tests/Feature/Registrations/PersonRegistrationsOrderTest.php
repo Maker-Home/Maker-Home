@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The order of a person's registrations and when each one's event starts (docs/design.md ADM-2, POR-8,
- * API-5): the newest first with `-createdAt` and the oldest first without a sort, each in pages that
+ * API-5): the newest first without a sort or with `-createdAt`, and the oldest first with `createdAt`, each in pages that
  * neither repeat nor skip one; a cursor given under one sort is refused under the other; the attendance
  * filter keeps its order under `-createdAt`; two made at one moment come by their row across a page's
  * edge under each sort; each registration answers when its event's first meeting
@@ -53,7 +53,7 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         return $response;
     }
 
-    public function test_the_newest_come_first_with_minus_created_at_and_the_oldest_first_without_a_sort_in_two_pages_each(): void
+    public function test_the_newest_come_first_without_a_sort_and_with_minus_created_at_and_the_oldest_first_with_created_at_in_two_pages_each(): void
     {
         $person = $this->member(null);
         [$first, $second, $third] = $this->threeRegistrations($person);
@@ -61,7 +61,7 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $path = $this->listOf($person);
 
         $this->assertSame([$third->public_id, $second->public_id, $first->public_id], $this->walk($path.'?sort=-createdAt&limit=2', $as));
-        $this->assertSame([$first->public_id, $second->public_id, $third->public_id], $this->walk($path.'?limit=2', $as));
+        $this->assertSame([$third->public_id, $second->public_id, $first->public_id], $this->walk($path.'?limit=2', $as));
         $this->assertSame([$first->public_id, $second->public_id, $third->public_id], $this->walk($path.'?sort=createdAt&limit=2', $as));
     }
 
@@ -77,8 +77,9 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $as = $this->reader($person);
         $path = $this->listOf($person);
 
-        $this->assertSame([$first->public_id, $second->public_id, $third->public_id], $this->walk($path.'?limit=1', $as, 3));
+        $this->assertSame([$first->public_id, $second->public_id, $third->public_id], $this->walk($path.'?sort=createdAt&limit=1', $as, 3));
         $this->assertSame([$third->public_id, $second->public_id, $first->public_id], $this->walk($path.'?sort=-createdAt&limit=1', $as, 3));
+        $this->assertSame([$third->public_id, $second->public_id, $first->public_id], $this->walk($path.'?limit=1', $as, 3));
     }
 
     public function test_a_cursor_given_under_one_sort_is_refused_under_the_other(): void
@@ -88,11 +89,11 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $as = $this->reader($person);
         $path = $this->listOf($person);
         $newest = (string) $this->callOperation('GET', $path.'?sort=-createdAt&limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
-        $oldest = (string) $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
+        $oldest = (string) $this->callOperation('GET', $path.'?sort=createdAt&limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
 
-        $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode($newest), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $path.'?sort=-createdAt&limit=1&cursor='.urlencode($oldest), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $path.'?sort=-createdAt&limit=1&cursor='.urlencode($newest), headers: $as)->assertStatus(200);
+        $this->callOperation('GET', $path.'?sort=createdAt&limit=1&cursor='.urlencode($newest), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+        $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode($oldest), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+        $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode($newest), headers: $as)->assertStatus(200);
     }
 
     #[Group('slow')]

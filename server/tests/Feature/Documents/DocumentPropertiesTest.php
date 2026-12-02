@@ -84,7 +84,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $this->callOperation('GET', $path, headers: $member)->assertStatus(200);
 
         $this->callOperation('PATCH', $path, ['audience' => ['set' => 'roleHolders', 'recordId' => $role->public_id]], $this->withTagOf($path, $as))->assertStatus(200)
-            ->assertJsonPath('audience.recordId', $role->public_id)->assertJsonPath('version', 2);
+            ->assertJsonPath('audience.record.id', $role->public_id)->assertJsonPath('version', 2);
 
         $this->callOperation('GET', $path, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('GET', $path.'/files/'.$file->public_id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');

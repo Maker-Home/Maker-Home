@@ -16,16 +16,17 @@ use Tests\Support\ItemAnswers as I;
 
 /**
  * The rounds an admin's page of a person reads in (docs/codingStandards.md, Pages: a page that needs
- * several answers asks for them at once): the read of who is calling first, alone; then the person with
- * the organization; then, once the person is given, every read of every section the caller may open that
- * needs only the person, the neighbors where the page was opened from the list among them, together; then
- * what needs one of those answers (Billing's lists and memberships once the account is given, the
- * personal tokens once the sessions are shown); then the plan of a membership with free months left. The
- * page is held for a caller who holds every permission, for one who lacks each section's permissions in
- * turn, whose section's reads are left out of every round, for a person refused, after whom nothing is
- * read, and for an account refused, after which none of Billing's lists is read. Each test names every
- * call the page makes, in order, and each round sent together, so a change that adds a call, or moves one
- * between rounds, fails here. The section's tests hold what each read draws.
+ * several answers asks for them at once, and reads a record once, naming the includes it draws): the read
+ * of who is calling first, alone; then the person, with the eleven includes the cards draw, with the
+ * organization; then, once the person is given, every read of every section the caller may open that needs
+ * only the person, the account with its three includes and the neighbors where the page was opened from the
+ * list among them, together; then a membership billed that the person's read does not carry, once the
+ * account is given; then the plan of a membership with free months left. Opened with nothing more in its
+ * address, the page makes eight calls. The page is held for a caller who holds every permission, for one who
+ * lacks each section's permissions in turn, whose section's reads are left out of every round, for a person
+ * refused, after whom nothing is read, and for an account refused, after which nothing that waits on it is
+ * read. Each test names every call the page makes, in order, and each round sent together, so a change that
+ * adds a call, or moves one between rounds, fails here. The section's tests hold what each read draws.
  */
 final class PersonPageRoundsTest extends AdminTestCase
 {
@@ -35,31 +36,35 @@ final class PersonPageRoundsTest extends AdminTestCase
 
     private const string RUN = 'RunRunRunRunRunRunRun01';
 
+    /** The includes the person is read with, in the order the page names them. */
+    private const string INCLUDES = 'agreements,identityChecks,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
+
     /** The rounds of the Overview's reads of a person whose record says there is something on every card. */
-    private const array OVERVIEW = ['listPersonMemberships', 'listPersonRecurringItems', 'readPersonPhoto', 'readPersonPrivatePhoto', 'listSignInSessions', 'readCertification', 'listRoles', 'readPersonImportRefresh'];
+    private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh'];
 
-    /** Billing's first read, then its lists with the membership billed, once the account is given. */
-    private const array BILLING_LISTS = ['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments', 'listPersonRecoveryCases', 'readMembership'];
+    /** Billing's reads that need only the person: the account with its includes, and the open cases. */
+    private const array BILLING = ['readAccount', 'listPersonRecoveryCases'];
 
-    /** The reads of the Access section. */
-    private const array ACCESS = ['listPersonCertificationHoldings', 'listAccessCards', 'listBadgeEnrollments'];
+    /** What waits on the account: the membership billed that the person's read does not carry. */
+    private const array BILLING_LISTS = ['readMembership'];
+
+    /** The reads of the Access section when it opens: none, its three cards come with the person. */
+    private const array ACCESS = [];
 
     /** The reads a person makes of their own page by relationship alone, after the person and the organization. */
     private const array RELATIONSHIP_READS = [
-        'GET /api/v1/people/'.self::ME.'/recurringItems limit',
-        'GET /api/v1/people/'.self::ME.'/account',
-        'GET /api/v1/people/'.self::ME.'/certificationHoldings',
-        'GET /api/v1/people/'.self::ME.'/accessCards limit,returnTotalSize',
-        'GET /api/v1/people/'.self::ME.'/badgeEnrollments limit,returnTotalSize',
-        'GET /api/v1/people/'.self::ME.'/eventRegistrations limit,returnTotalSize,sort',
-        'GET /api/v1/people/'.self::ME.'/paymentMethods',
-        'GET /api/v1/people/'.self::ME.'/invoices limit',
-        'GET /api/v1/people/'.self::ME.'/payments limit',
+        'GET /api/v1/people/'.self::ME.'/account include',
         'GET /api/v1/people/'.self::ME.'/recoveryCases limit,standing',
     ];
 
-    /** The reads of the Registrations section. */
-    private const array REGISTRATIONS = ['listPersonEventRegistrations', 'listPersonNoShows', 'listRegistrationBlocks'];
+    /** The reads of the Registrations section when it opens: the blocks, beside the no-shows that come with the person. */
+    private const array REGISTRATIONS = ['listRegistrationBlocks'];
+
+    /** The reads of the Access section where the address asks for a later page of each card. */
+    private const array ACCESS_LATER = ['listAccessCards', 'listBadgeEnrollments'];
+
+    /** The reads of the Registrations section where the address asks for a later page of each card. */
+    private const array REGISTRATIONS_LATER = ['listPersonEventRegistrations', 'listPersonNoShows', 'listRegistrationBlocks'];
 
     public function test_the_page_reads_the_person_then_every_sections_reads_together_then_what_waits_on_them(): void
     {
@@ -73,39 +78,50 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/organization',
             'GET '.self::PERSON.' include',
             'GET '.self::PERSON.'/memberships returnTotalSize',
-            'GET '.self::PERSON.'/recurringItems limit',
             'GET '.self::PERSON.'/photo',
             'GET '.self::PERSON.'/privatePhoto',
-            'GET '.self::PERSON.'/signInSessions returnTotalSize',
             'GET /api/v1/certifications/'.A::id('guide'),
             'GET /api/v1/roles limit',
             'GET '.self::PERSON.'/importRefreshes/'.self::RUN,
-            'GET '.self::PERSON.'/account',
-            'GET '.self::PERSON.'/certificationHoldings',
-            'GET '.self::PERSON.'/accessCards limit,returnTotalSize',
-            'GET '.self::PERSON.'/badgeEnrollments limit,returnTotalSize',
-            'GET '.self::PERSON.'/eventRegistrations limit,returnTotalSize,sort',
-            'GET '.self::PERSON.'/noShows returnTotalSize',
+            'GET '.self::PERSON.'/account include',
+            'GET '.self::PERSON.'/recoveryCases limit,standing',
             'GET /api/v1/registrationBlocks personId',
             'GET '.self::PERSON.'/messages cursor,limit,returnTotalSize',
             'GET '.self::PERSON.'/activity limit,returnTotalSize',
             'GET '.self::PERSON.'/neighbors',
-            'GET '.self::PERSON.'/paymentMethods',
-            'GET '.self::PERSON.'/invoices limit',
-            'GET '.self::PERSON.'/payments limit',
-            'GET '.self::PERSON.'/recoveryCases limit,standing',
             'GET /api/v1/memberships/'.A::id('membership'),
-            'GET '.self::PERSON.'/personalTokens returnTotalSize',
             'GET /api/v1/plans/'.A::id('plan'),
             'GET /api/v1/permissions limit',
         ], $this->made());
         $this->assertSame([
             ['readOrganization', 'readPerson'],
-            [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity', 'readPersonNeighbors'],
-            [...self::BILLING_LISTS, 'listPersonalTokens'],
+            [...self::OVERVIEW, ...self::BILLING, ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity', 'readPersonNeighbors'],
+            self::BILLING_LISTS,
             ['readPlan'],
         ], $this->api->sentTogether);
-        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'), 'The Overview\'s Items card and Billing draw one read of the items.');
+        $this->assertSame(self::INCLUDES, $this->api->callsTo('GET', self::PERSON)[0]['query']['include']);
+        $this->assertSame('paymentMethods,invoices,payments', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
+    }
+
+    public function test_opened_alone_the_page_makes_eight_calls(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $this->answerOtherSections(self::OTHER);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
+        $this->api->answer('GET', '/api/v1/profileFields', 200, self::page([]));
+
+        $this->get(self::PAGE)->assertOk();
+
+        $this->assertSame([
+            'GET /api/v1/tokens/current',
+            'GET /api/v1/organization',
+            'GET '.self::PERSON.' include',
+            'GET /api/v1/profileFields limit',
+            'GET '.self::PERSON.'/account include',
+            'GET '.self::PERSON.'/recoveryCases limit,standing',
+            'GET /api/v1/registrationBlocks personId',
+            'GET '.self::PERSON.'/activity limit,returnTotalSize',
+        ], $this->made(), 'Who is calling, the organization, the person, the fields, the account, the open cases, the blocks and the activity.');
     }
 
     /**
@@ -118,9 +134,9 @@ final class PersonPageRoundsTest extends AdminTestCase
     public static function closedSections(): array
     {
         return [
-            'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], ['readAccount'], true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recoveryCases']],
-            'Access' => [[PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView], self::ACCESS, false, ['/certificationHoldings', '/accessCards', '/badgeEnrollments']],
-            'Registrations' => [[PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS, false, ['/eventRegistrations', '/noShows']],
+            'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], self::BILLING, true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recoveryCases']],
+            'Access' => [[PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView], self::ACCESS_LATER, false, ['/certificationHoldings', '/accessCards', '/badgeEnrollments']],
+            'Registrations' => [[PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS_LATER, false, ['/eventRegistrations', '/noShows']],
             'Messages' => [[PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView], ['listPersonMessages'], false, ['/messages']],
             'Activity' => [[PermissionKey::MembersActivityView, PermissionKey::SystemAuditEntryView], ['listPersonActivity'], false, ['/activity']],
         ];
@@ -146,13 +162,13 @@ final class PersonPageRoundsTest extends AdminTestCase
         foreach ($paths as $path) {
             $this->assertSame([], array_values(array_filter($this->made(), static fn (string $call): bool => str_starts_with($call, 'GET '.self::PERSON.$path.' ') || $call === 'GET '.self::PERSON.$path)), $path.' is not read.');
         }
-        if ($notRead === self::REGISTRATIONS) {
+        if ($notRead === self::REGISTRATIONS_LATER) {
             $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'));
         }
-        $all = [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity'];
+        $all = [...self::OVERVIEW, ...self::BILLING, ...self::ACCESS_LATER, ...self::REGISTRATIONS_LATER, 'listPersonMessages', 'listPersonActivity'];
         $rounds = [['readOrganization', 'readPerson'], array_values(array_diff($all, $notRead, $messages ? ['readPersonPhoto'] : []))];
-        $rounds[] = $billing ? ['listPersonalTokens'] : [...self::BILLING_LISTS, 'listPersonalTokens'];
         if (! $billing) {
+            $rounds[] = self::BILLING_LISTS;
             $rounds[] = ['readPlan'];
         }
         $this->assertSame($rounds, $this->api->sentTogether);
@@ -162,6 +178,8 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->answerOtherSections(self::ME);
+        // The server gives a person their own no-shows only by a role's permission, so their read does not offer them.
+        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/noShows', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
 
         $html = (string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent();
@@ -201,7 +219,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->assertSame([['readOrganization', 'readPerson']], $this->api->sentTogether);
     }
 
-    public function test_an_account_refused_has_none_of_billings_lists_read_and_the_rest_of_the_page_stands(): void
+    public function test_an_account_refused_has_nothing_that_waits_on_it_read_and_the_rest_of_the_page_stands(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON.'/account', 404, self::refusal('notFound', 'There is no such account.'));
@@ -209,51 +227,53 @@ final class PersonPageRoundsTest extends AdminTestCase
 
         $html = (string) $this->get(self::PAGE.'?memberships=all&refreshRun='.self::RUN.'&messagesCursor=pageTwo')->assertOk()->getContent();
 
-        foreach (['paymentMethods', 'invoices', 'payments', 'recoveryCases'] as $list) {
-            $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/'.$list), $list.' is read only once the account is given.');
-        }
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')));
-        $this->assertSame([['readOrganization', 'readPerson'], [...self::OVERVIEW, 'readAccount', ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity'], ['listPersonalTokens']], $this->api->sentTogether);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Nothing that waits on the account is read.');
+        $this->assertSame([['readOrganization', 'readPerson'], [...self::OVERVIEW, ...self::BILLING, ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity']], $this->api->sentTogether);
+        $this->assertStringNotContainsString('data-testid="payerFailedPayments"', $html, 'The open cases, read beside the account, are not drawn.');
         $this->assertStringContainsString('There is no such account.', $html);
         $this->assertStringContainsString('data-testid="accessCards"', $html, 'The other sections stand.');
     }
 
-    public function test_the_overview_leaves_out_of_its_rounds_each_read_the_caller_may_not_make(): void
+    public function test_the_overview_asks_no_later_page_of_sign_ins_where_the_persons_read_does_not_offer_them(): void
     {
         $this->holdingAllBut(PermissionKey::MembersRecurringItemView, PermissionKey::MembersSignInSessionView);
         $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
         $this->api->answer('GET', self::PERSON.'/signInSessions', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+        $this->api->answer('GET', self::PERSON.'/personalTokens', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
 
-        $this->get(self::PAGE)->assertOk();
+        $this->get(self::PAGE.'?signInsCursor=two&tokensCursor=two')->assertOk();
 
-        $this->assertSame(['listSignInSessions', 'readAccount'], array_slice($this->api->sentTogether[1], 0, 2), 'No private photo is on record, so none is read; the items are read by Billing alone, once the account is given.');
-        $this->assertContains('listPersonRecurringItems', $this->api->sentTogether[2]);
-        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/personalTokens'), 'The tokens wait on the sessions, which are refused.');
+        $this->assertSame([], [...$this->api->callsTo('GET', self::PERSON.'/signInSessions'), ...$this->api->callsTo('GET', self::PERSON.'/personalTokens'), ...$this->api->callsTo('GET', self::PERSON.'/recurringItems')]);
+        $this->assertSame('readAccount', $this->api->sentTogether[1][0], 'No private photo is on record, so none is read.');
     }
 
-    public function test_the_access_section_leaves_out_of_its_round_the_card_the_caller_may_not_see(): void
+    public function test_the_access_section_leaves_out_the_card_the_persons_read_does_not_offer(): void
     {
         $this->holdingAllBut(PermissionKey::AccessAccessCardView);
         $this->answerOtherSections(self::OTHER);
+        $this->api->answer('GET', self::PERSON.'/accessCards', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->get(self::PAGE)->assertOk();
+        $html = (string) $this->get(self::PAGE.'?accessCardsCursor=two')->assertOk()->getContent();
 
-        $this->assertNotContains('listAccessCards', array_merge(...$this->api->sentTogether));
-        $this->assertContains('listBadgeEnrollments', $this->api->sentTogether[1]);
+        $this->assertNotContains('listAccessCards', array_merge(...$this->api->sentTogether), 'No later page is asked of a list the read does not offer.');
+        $this->assertStringNotContainsString('data-testid="accessCards"', $html);
+        $this->assertStringContainsString('data-testid="badge"', $html);
     }
 
-    public function test_the_registrations_section_leaves_out_of_its_round_the_card_the_caller_may_not_see(): void
+    public function test_the_registrations_section_asks_no_blocks_where_the_persons_read_does_not_offer_the_no_shows(): void
     {
         $this->holdingAllBut(PermissionKey::EventsRegistrationBlockView);
         $this->answerOtherSections(self::OTHER);
+        $this->api->answer('GET', self::PERSON.'/noShows', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
-        $this->get(self::PAGE)->assertOk();
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertSame([], array_intersect(['listPersonNoShows', 'listRegistrationBlocks'], array_merge(...$this->api->sentTogether)));
-        $this->assertContains('listPersonEventRegistrations', $this->api->sentTogether[1]);
+        $this->assertStringContainsString('data-testid="registrations"', $html);
+        $this->assertStringNotContainsString('data-testid="personNoShows"', $html);
     }
 
     public function test_the_messages_section_asks_no_later_page_where_the_person_came_without_the_first(): void

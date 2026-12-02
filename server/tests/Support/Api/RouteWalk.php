@@ -7,6 +7,7 @@ namespace Tests\Support\Api;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\NoKeyYet;
@@ -37,9 +38,10 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * operation, a path parameter that nothing resolves, an operation declared twice, and the rules of the
  * declarations made where they apply, first-party only and keeping its own transactions
  * ({@see OperationDeclarations}). A file named `frontend*.php` is loaded under the first-party
- * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says. Only a GET of one record takes
- * `include`, and a list include is continued by a list under its read's path with the include's own
- * permission, reauthentication and scopes.
+ * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says. Only a GET of one record, or of
+ * the one part a record has, takes `include`, and a list include is continued by a list under its read's path,
+ * or for the read of a part under the path of the record that has it, with the include's own permission,
+ * reauthentication and scopes, and given only where the private classes of the person its list names are asked.
  *
  * It also holds a census of the operations about a person (R129, SEC-10, R255): an operation whose
  * controller is given a person for a parameter of its path names that person, so a caller who may not read
@@ -670,8 +672,11 @@ final readonly class RouteWalk
 
     /**
      * What is wrong with the includes of the reads among some routes (R577, R578): only a GET of one
-     * record takes `include`, and a list include is continued by a list under its read's path that asks
-     * the same permission, reauthentication and scopes as the include.
+     * record, or of the one part a record has (its path that record's and one segment more, answering no list),
+     * takes `include`; a list include is continued by a list under its read's path, or for the read of a part
+     * under the path of the record that has it, that asks the same permission, reauthentication and scopes as
+     * the include; and the private classes of the person that list names are asked of the caller by the read
+     * or by the include, which names none its list does not.
      *
      * @param  OperationDeclarations  $operations  The reader of declarations.
      * @param  list<Route>  $routes  The routes.
@@ -695,9 +700,13 @@ final readonly class RouteWalk
             if (! $reads && ! self::requestTakesInclude($declared->controller)) {
                 continue;
             }
-            if ($declared->method !== 'GET' || preg_match('/\{[^}]+\}$/', $declared->path) !== 1) {
+            $ofRecord = preg_match('/\{[^}]+\}$/', $declared->path) === 1;
+            $ofPart = ! $ofRecord && preg_match('/\{[^}]+\}\/[A-Za-z]+$/', $declared->path) === 1 && ! self::answersList(new \ReflectionMethod($declared->controller, '__invoke'));
+            if ($declared->method !== 'GET' || (! $ofRecord && ! $ofPart)) {
                 $findings[] = "{$id}: takes include, and only a GET of one record does";
             }
+            // A list of a part's include goes on under the record that has the part, as its own lists are.
+            $under = $ofPart ? substr($declared->path, 0, (int) strrpos($declared->path, '/')) : $declared->path;
             foreach ($reads ? $includes->of($id) : [] as $include) {
                 $name = (string) $include->name()->value;
                 $continuedBy = $include->continuedBy();
@@ -705,7 +714,7 @@ final readonly class RouteWalk
                     continue;
                 }
                 $list = $byId[$continuedBy] ?? null;
-                if ($list === null || $list->method !== 'GET' || ! str_starts_with($continuedBy, 'list') || ! str_starts_with($list->path, $declared->path.'/')) {
+                if ($list === null || $list->method !== 'GET' || ! str_starts_with($continuedBy, 'list') || ! str_starts_with($list->path, $under.'/')) {
                     $findings[] = "{$id}: its include {$name} is continued by {$continuedBy}, which is not a list under its path";
 
                     continue;
@@ -716,6 +725,11 @@ final readonly class RouteWalk
                 sort($listScopes);
                 if ($list->permissions() !== $include->permissions() || $list->reauthentication !== $include->reauthentication() || $scopes !== $listScopes) {
                     $findings[] = "{$id}: its include {$name} asks another permission, reauthentication or scopes than {$continuedBy}, which continues it";
+                }
+                $class = $include->namesClass();
+                $asked = [...$declared->pathPersonClasses, ...($class === null ? [] : [$class])];
+                if (($class !== null && ! in_array($class, $list->pathPersonClasses, true)) || array_diff(array_map(static fn (VisibilityClass $needed): string => $needed->value, $list->pathPersonClasses), array_map(static fn (VisibilityClass $needed): string => $needed->value, $asked)) !== []) {
+                    $findings[] = "{$id}: its include {$name} names another private class of the person than {$continuedBy}, which continues it";
                 }
             }
         }

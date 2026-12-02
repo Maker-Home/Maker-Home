@@ -7,10 +7,8 @@ namespace App\Http\Controllers\Api\RecurringItems;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\People\Person;
-use App\Services\Items\RecurringItemAnswers;
-use App\Services\Items\RecurringItemReader;
+use App\Services\Items\PersonRecurringItemsInclude;
 use App\Support\Api\Page;
-use App\Support\Items\RecurringItemFilter;
 use App\Support\Refusal;
 
 /**
@@ -23,13 +21,9 @@ use App\Support\Refusal;
 final readonly class ListPersonRecurringItems
 {
     /**
-     * @param  RecurringItemReader  $reader  The holdings.
-     * @param  RecurringItemAnswers  $answers  The answer for each.
+     * @param  PersonRecurringItemsInclude  $holdings  Builds a page, as the include of the person's read does.
      */
-    public function __construct(
-        private RecurringItemReader $reader,
-        private RecurringItemAnswers $answers,
-    ) {}
+    public function __construct(private PersonRecurringItemsInclude $holdings) {}
 
     /**
      * One page of the person's holdings.
@@ -40,11 +34,6 @@ final readonly class ListPersonRecurringItems
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $page = $this->reader->page(new RecurringItemFilter(holderOrPayerKey: $personId->id), $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return $page->withItems($this->answers->holdings($page->items));
+        return $this->holdings->page($personId, $request->page());
     }
 }

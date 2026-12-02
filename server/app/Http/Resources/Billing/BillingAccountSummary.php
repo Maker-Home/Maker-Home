@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Billing;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\IncludeDependent;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -18,7 +22,7 @@ use App\Support\PublicId;
  * the next charge with its lines, taxes and total, what is owed and overdue, the credit, the saved
  * method's hints, each thing billed with its term and its last day paid for, and each subscription a
  * payment company runs itself that pays or paid for a membership billed to them, with where its member's
- * move to a saved method stands (PAY-59).
+ * move to a saved method stands (PAY-59). A read that names includes carries them beside the account (API-25).
  */
 final readonly class BillingAccountSummary implements PersonRecordAnswer
 {
@@ -32,6 +36,9 @@ final readonly class BillingAccountSummary implements PersonRecordAnswer
      * @param  ?BillingSavedMethodHints  $savedMethod  The hints of the saved method renewals are charged to; null where none is saved, or the caller may not see it.
      * @param  list<BillingThing>  $things  Each thing billed to them.
      * @param  list<LegacySubscription>  $legacySubscriptions  Each subscription a payment company runs itself that pays or paid for a membership billed to them, an ended one included, the oldest first.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<AccountInclude>  $includable  Every include this caller may be given for this account, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<AccountInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $personId,
@@ -44,7 +51,38 @@ final readonly class BillingAccountSummary implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public array $things,
         /** @var list<LegacySubscription> */
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public array $legacySubscriptions,
+        /** @var array<string, object> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(AccountInclude::class)] public ?array $included = null,
+        /** @var list<AccountInclude> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(AccountInclude::class)] public ?array $includable = null,
+        /** @var list<AccountInclude> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(AccountInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The account with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::accountIncludes($included->includable),
+            'includeWaiting' => self::accountIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of an account among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<AccountInclude>
+     */
+    private static function accountIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof AccountInclude));
+    }
 
     /**
      * The payer.

@@ -14,6 +14,7 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Contracts\PooledReader;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -30,7 +31,9 @@ use Psr\Clock\ClockInterface;
  * when asked with the person's own id as `instructorId`: those registered for here and not canceled,
  * today's first, then by the next meeting, then those whose meetings are all over, the latest first.
  *
- * - **The list** reads the widest span the operation takes, back and then ahead, and keeps a class while
+ * - **The list** reads the widest span the operation takes, back and then ahead: in one call for a person
+ *   whose role reads every event, whom the server holds to no most days, and in two, of {@see self::DAYS}
+ *   each, for any other, or where the one call is refused. It keeps a class while
  *   a meeting of it is yet to end or its attendance is not submitted. The server says it is not submitted
  *   by letting the person take its attendance (`yours.mayTakeAttendance`). While the person's second
  *   factor is not live the server lets them take none, and says nothing of a submission, so then a class
@@ -60,6 +63,7 @@ final class TeachingClasses implements PooledReader
      * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  UrlGenerator  $urls  Each class's roster.
+     * @param  CurrentPerson  $access  Whether the person's role reads every event, so the server holds the span to no most days.
      */
     public function __construct(
         private readonly ApiPool $pool,
@@ -68,6 +72,7 @@ final class TeachingClasses implements PooledReader
         private readonly ClockInterface $clock,
         private readonly RefusalsForPeople $refusals,
         private readonly UrlGenerator $urls,
+        private readonly CurrentPerson $access,
     ) {}
 
     /**
@@ -133,24 +138,52 @@ final class TeachingClasses implements PooledReader
         }
         $now = $this->now();
         $today = $now->setTimezone($this->organization->zone());
-        $askedBack = $this->pool->listEvents($today->modify('-'.self::DAYS.' days')->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
-        $askedAhead = $this->pool->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
-        $back = $askedBack->answer();
-        if ($back instanceof Refusal) {
-            return $this->refusals->forPerson($back, 'listEvents');
+        $back = $today->modify('-'.self::DAYS.' days')->format('Y-m-d');
+        $ahead = $today->modify('+'.self::DAYS.' days')->format('Y-m-d');
+        $listed = null;
+        // The admin's list of every event, which its neighbors step through, asks the same permission the server reads every event by.
+        if ($this->access->mayCall('readEventNeighbors')) {
+            $whole = $this->pool->listEvents($back, $ahead, instructorId: $token->person->id, limit: self::MOST)->answer();
+            $listed = $whole instanceof Refusal ? null : $whole->items;
         }
-        $ahead = $askedAhead->answer();
-        if ($ahead instanceof Refusal) {
-            return $this->refusals->forPerson($ahead, 'listEvents');
+        $listed ??= $this->twoSpans($back, $today, $ahead, $token);
+        if ($listed instanceof ShownRefusal) {
+            return $listed;
         }
         $events = [];
-        foreach ([...$back->items, ...$ahead->items] as $event) {
+        foreach ($listed as $event) {
             if (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token) || $event->teachingClosedAt !== null)) {
                 $events[$event->id] = $event;
             }
         }
 
         return $this->ordered(array_values($events), $now);
+    }
+
+    /**
+     * The classes back and ahead in two calls, each a span the server allows any caller: the days before
+     * today, then today and the days after.
+     *
+     * @param  string  $back  The first day back, `Y-m-d`.
+     * @param  \DateTimeImmutable  $today  Today, where the organization is.
+     * @param  string  $ahead  The last day ahead, `Y-m-d`.
+     * @param  CurrentToken  $token  Who is calling.
+     * @return list<CalendarEvent>|ShownRefusal
+     */
+    private function twoSpans(string $back, \DateTimeImmutable $today, string $ahead, CurrentToken $token): array|ShownRefusal
+    {
+        $askedBack = $this->pool->listEvents($back, $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->person->id, limit: self::MOST);
+        $askedAhead = $this->pool->listEvents($today->format('Y-m-d'), $ahead, instructorId: $token->person->id, limit: self::MOST);
+        $before = $askedBack->answer();
+        if ($before instanceof Refusal) {
+            return $this->refusals->forPerson($before, 'listEvents');
+        }
+        $after = $askedAhead->answer();
+        if ($after instanceof Refusal) {
+            return $this->refusals->forPerson($after, 'listEvents');
+        }
+
+        return [...$before->items, ...$after->items];
     }
 
     /**

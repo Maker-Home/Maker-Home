@@ -234,6 +234,26 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame([$this->now->format('Y-m-d'), $this->now->modify('+92 days')->format('Y-m-d')], [$calls[1]['query']['from'], $calls[1]['query']['until']]);
     }
 
+    public function test_an_instructor_whose_role_reads_every_event_has_the_list_read_in_one_span_back_and_ahead(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, ['events.event.view'], 'Sample Member', 'member@example.org'));
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::taught('nextWeek', 'Laser cutting', $this->now->modify('+6 days')->setTime(18, 0))]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+
+        $this->get('/portal/classes')->assertOk()->assertSeeText('Laser cutting');
+
+        $spans = [];
+        foreach ($this->api->callsTo('GET', '/api/v1/events') as $call) {
+            if (isset($call['query']['instructorId'], $call['query']['from'])) {
+                $spans[] = [$call['query']['from'], $call['query']['until'] ?? null];
+            }
+        }
+        $this->assertSame([[$this->now->modify('-92 days')->format('Y-m-d'), $this->now->modify('+92 days')->format('Y-m-d')]], $spans, 'The server holds such a caller to no most days, so one call reads both spans.');
+    }
+
     public function test_with_no_class_and_no_practice_class_the_list_says_so(): void
     {
         $this->signInTeaching(false);

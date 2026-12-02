@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\NoShows;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\NoShows\PersonNoShow;
 use App\Models\People\Person;
-use App\Services\NoShows\PersonNoShowHistory;
+use App\Services\NoShows\PersonNoShowsInclude;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -20,9 +20,9 @@ use App\Support\Refusal;
 final readonly class ListPersonNoShows
 {
     /**
-     * @param  PersonNoShowHistory  $history  The person's no-shows.
+     * @param  PersonNoShowsInclude  $noShows  Reads a page, as the include of the person's read does.
      */
-    public function __construct(private PersonNoShowHistory $history) {}
+    public function __construct(private PersonNoShowsInclude $noShows) {}
 
     /**
      * One page of the person's no-shows.
@@ -33,6 +33,6 @@ final readonly class ListPersonNoShows
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        return $this->history->page($personId, $request->page());
+        return $this->noShows->page($personId, $request->page());
     }
 }

@@ -7,10 +7,9 @@ namespace App\Http\Controllers\Api\Invoices;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Models\People\Person;
-use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\AccountInvoicesInclude;
 use App\Services\Ledger\PayerSight;
 use App\Support\Api\Page;
-use App\Support\Ledger\InvoiceFilter;
 use App\Support\Refusal;
 
 /**
@@ -23,11 +22,11 @@ use App\Support\Refusal;
 final readonly class ListPersonInvoices
 {
     /**
-     * @param  LedgerReader  $reader  The ledger.
+     * @param  AccountInvoicesInclude  $invoices  Builds a page, as the include of the account's read does.
      * @param  PayerSight  $sight  Whether the caller may be given the person's money.
      */
     public function __construct(
-        private LedgerReader $reader,
+        private AccountInvoicesInclude $invoices,
         private PayerSight $sight,
     ) {}
 
@@ -46,11 +45,7 @@ final readonly class ListPersonInvoices
         if ($shown !== true) {
             return $shown;
         }
-        $page = $this->reader->invoices(new InvoiceFilter(payer: $personId), $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
 
-        return $page->withItems(array_values(array_map(LedgerInvoice::of(...), $this->reader->views($page->items))));
+        return $this->invoices->page($personId, $request->page());
     }
 }

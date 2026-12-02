@@ -31,6 +31,24 @@ enum PersonInclude: string implements RecordIncludeName
     /** The signature requests made for the person at onboarding, newest first, fifty to a page, as listPersonSignatureRequests lists them. */
     case SignatureRequests = 'signatureRequests';
 
+    /** The person's holdings of extra items and those they are billed for, ended ones included, the oldest first, fifty to a page, as listPersonRecurringItems lists them. */
+    case RecurringItems = 'recurringItems';
+
+    /** The person's sign-in sessions, fifty to a page, as listSignInSessions lists them. Given only to a caller shown the person's private class. */
+    case SignInSessions = 'signInSessions';
+
+    /** The person's personal tokens, newest first, fifty to a page, as listPersonalTokens lists them. Given only to a caller shown the person's private class. */
+    case PersonalTokens = 'personalTokens';
+
+    /** The person's phones enrolled for the badge, newest first, revoked ones included, fifty to a page, as listBadgeEnrollments lists them. */
+    case BadgeEnrollments = 'badgeEnrollments';
+
+    /** The person's registrations for events, canceled ones included, newest first, ten to a page, as listPersonEventRegistrations lists them. */
+    case EventRegistrations = 'eventRegistrations';
+
+    /** The person's no-shows, the newest class first, fifty to a page, as listPersonNoShows lists them. */
+    case NoShows = 'noShows';
+
     /**
      * The person's read.
      */

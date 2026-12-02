@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\IdentityChecks\IdentityCheck;
 use App\Models\IdentityChecks\IdentityCheck as IdentityCheckRecord;
@@ -100,13 +101,22 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
     }
 
     /**
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
      * The statements that read the page, which do not grow with the number of checks: the checks and the
-     * people who made them.
+     * people who made them. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 2;
+        return 4;
     }
 
     /**
@@ -137,7 +147,7 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
     }
 
     /**
-     * The first page of the person's checks.
+     * The first page of the person's checks, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
@@ -152,6 +162,6 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
             throw new \LogicException('The identity checks are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
     }
 }

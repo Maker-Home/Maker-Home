@@ -6,9 +6,8 @@ namespace App\Http\Controllers\Api\Badges;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Badges\BadgeEnrollment;
-use App\Models\Badges\BadgeEnrollment as BadgeEnrollmentRecord;
 use App\Models\People\Person;
-use App\Services\Badges\BadgeEnrollments;
+use App\Services\Badges\BadgeEnrollmentsInclude;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -21,9 +20,9 @@ use App\Support\Refusal;
 final readonly class ListBadgeEnrollments
 {
     /**
-     * @param  BadgeEnrollments  $enrollments  The enrollments.
+     * @param  BadgeEnrollmentsInclude  $enrollments  Builds a page, as the include of the person's read does.
      */
-    public function __construct(private BadgeEnrollments $enrollments) {}
+    public function __construct(private BadgeEnrollmentsInclude $enrollments) {}
 
     /**
      * One page of the person's enrollments.
@@ -34,12 +33,6 @@ final readonly class ListBadgeEnrollments
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $page = $this->enrollments->page($personId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-        $lastUsed = $this->enrollments->lastUsed($page->items);
-
-        return $page->withItems(array_map(static fn (BadgeEnrollmentRecord $enrollment): BadgeEnrollment => BadgeEnrollment::of($enrollment, $lastUsed[$enrollment->id] ?? null), $page->items));
+        return $this->enrollments->page($personId, $request->page());
     }
 }

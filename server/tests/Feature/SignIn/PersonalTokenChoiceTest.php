@@ -163,7 +163,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $path = '/api/v1/people/'.$member->public_id.'?include=messages,agreements,identityChecks,accessCards,certificationHoldings';
 
         $members = $this->callOperation('GET', $path, headers: $this->tokenOf($member, [TokenScope::MembersRead]))->assertStatus(200);
-        $both = $this->callOperation('GET', $path, headers: $this->tokenOf($member, [TokenScope::MembersRead, TokenScope::CertificationsRead, TokenScope::MessagesRead, TokenScope::AccessRead]))->assertStatus(200);
+        $both = $this->callOperation('GET', $path, headers: $this->tokenOf($member, [TokenScope::MembersRead, TokenScope::CertificationsRead, TokenScope::MessagesRead, TokenScope::AccessRead, TokenScope::EventsRead]))->assertStatus(200);
         $whole = $this->callOperation('GET', $path, headers: $this->tokenOf($member, [TokenScope::Everything]))->assertStatus(200);
 
         $this->assertNotContains('certificationHoldings', $members->json('includable'));

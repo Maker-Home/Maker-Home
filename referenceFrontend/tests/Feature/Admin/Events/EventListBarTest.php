@@ -46,7 +46,7 @@ final class EventListBarTest extends EventsScreenTestCase
         }
     }
 
-    public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs(): void
+    public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs_and_no_catalogue(): void
     {
         $this->scriptBar();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed(), self::managed(['state' => 'private'], ['id' => 'EventEventEventEvent02', 'title' => 'A private booking'])]));
@@ -56,9 +56,9 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertSame([['state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/events'), 'query'), 'Nothing narrows the list that its address does not say: every state is asked, since the list without one is the calendar.');
         $this->assertStringContainsString('Safety class one', $html, 'A draft is listed.');
         $this->assertStringContainsString('A private booking', $html, 'A private event is listed.');
-        $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/eventCategories'), 'query'));
-        $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'));
-        $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/areas'), 'query'));
+        foreach (['/api/v1/eventCategories', '/api/v1/courses', '/api/v1/areas'] as $catalogue) {
+            $this->assertSame([], $this->api->callsTo('GET', $catalogue), 'A filter\'s choices are fetched when its pill is opened, not when the page opens.');
+        }
         $this->assertSame([['reportKey' => 'managedEventList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The saved views of the list\'s report are read.');
         $form = self::between($html, '<form method="get" action="'.self::LIST.'"', '</form>');
         foreach (['state' => 'Status', 'categoryId' => 'Category', 'from' => 'Meets'] as $field => $label) {
@@ -67,7 +67,8 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertLessThan(strpos($form, 'pill-categoryId'), strpos($form, 'pill-state'));
         $this->assertLessThan(strpos($form, 'pill-from'), strpos($form, 'pill-categoryId'));
         $this->assertMatchesRegularExpression('#name="state" value="draft"\s*>\s*<span>Draft</span>#', $form, 'Status in the words of events.');
-        $this->assertMatchesRegularExpression('#name="categoryId" value="'.self::CATEGORY.'"\s*>\s*<span>Sample category</span>#', $form);
+        $this->assertStringContainsString('data-mh-choices-from="'.e(route('admin.listViews.choices', ['from' => '/admin/events', 'field' => 'categoryId'])).'"', $form, 'Category fetches its choices when opened.');
+        $this->assertStringContainsString('data-testid="showChoices-categoryId"', $form);
         foreach (['audience', 'courseId', 'areaId', 'needsTeacher'] as $field) {
             $this->assertStringContainsString('data-testid="more-'.$field.'"', self::between($form, 'data-testid="addFilter"', 'data-testid="apply"'), $field.' is under Add filter.');
         }

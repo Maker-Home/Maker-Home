@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Activity\ActivityType;
+use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Services\Activity\ActivitySources;
+use App\Services\Includes\RecordIncludes;
+use App\Services\Ledger\AccountInvoicesInclude;
+use App\Services\Ledger\AccountPaymentsInclude;
 use App\Services\Ledger\CreditPayoutOrderPathResolver;
 use App\Services\Ledger\InvoiceActivitySource;
 use App\Services\Ledger\InvoicePathResolver;
@@ -84,6 +89,8 @@ final class LedgerServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(AccountInclude::Invoices, fn (): RecordInclude => $this->app->make(AccountInvoicesInclude::class));
+        $this->app->make(RecordIncludes::class)->add(AccountInclude::Payments, fn (): RecordInclude => $this->app->make(AccountPaymentsInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Invoices, fn (): SearchSource => $this->app->make(InvoiceSearchSource::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Payments, fn (): SearchSource => $this->app->make(PaymentSearchSource::class));
 

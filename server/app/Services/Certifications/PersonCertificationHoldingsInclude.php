@@ -10,6 +10,7 @@ use App\Contracts\Permissions\ListReach;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\Certifications\CertificationHolding;
 use App\Models\People\Person;
@@ -114,14 +115,23 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
     }
 
     /**
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
      * The most statements of the page: the holdings, then their people, certifications and last grants, the
      * people who granted and revoked them, the classes they came from with
-     * their titles, and the refresher courses.
+     * their titles, and the refresher courses. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 12;
+        return 14;
     }
 
     /**
@@ -152,7 +162,7 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
     }
 
     /**
-     * The first page of the person's holdings.
+     * The first page of the person's holdings, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
@@ -167,6 +177,6 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
             throw new \LogicException('The certification holdings are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT), $caller);
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true), $caller);
     }
 }

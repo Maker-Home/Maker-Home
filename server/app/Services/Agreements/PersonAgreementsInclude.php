@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\Agreements\AgreementSignature;
 use App\Http\Resources\Agreements\PersonAgreement;
@@ -162,14 +163,23 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     }
 
     /**
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
      * The statements that read the page, which do not grow with the number of agreements or signatures:
      * the agreements that must be signed, their current versions, the person's signatures, the versions they signed, the
-     * people the signatures name, and which signatures have their scan kept.
+     * people the signatures name, and which signatures have their scan kept. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 6;
+        return 8;
     }
 
     /**
@@ -200,7 +210,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     }
 
     /**
-     * The first page of where the person stands in each agreement.
+     * The first page of where the person stands in each agreement, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
@@ -214,6 +224,6 @@ final readonly class PersonAgreementsInclude implements RecordInclude
             throw new \LogicException('The agreements are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
     }
 }

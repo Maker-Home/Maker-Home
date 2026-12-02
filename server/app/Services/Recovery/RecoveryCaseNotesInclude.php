@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Resources\Recovery\RecoveryCaseNote;
 use App\Models\Recovery\RecoveryCase;
@@ -30,7 +31,7 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     public const int SIZE = 25;
 
     /** The most statements a page is read in. */
-    private const int STATEMENTS = 12;
+    private const int STATEMENTS = 14;
 
     /**
      * @param  RecoveryCaseNotes  $notes  The notes.
@@ -111,8 +112,17 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     }
 
     /**
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
      * The statements that read the page: the notes, the case's payer, the writers, the keys among them,
-     * and what the caller sees of the writers, asked of them all at once.
+     * and what the caller sees of the writers, asked of them all at once. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
@@ -148,7 +158,7 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
     }
 
     /**
-     * The first page of the case's notes.
+     * The first page of the case's notes, with the list's total.
      *
      * @param  object  $record  The case, a {@see RecoveryCase}.
      * @param  Caller  $caller  Who is calling.
@@ -163,6 +173,6 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
             throw new \LogicException('The notes are an include of a recovery case.');
         }
 
-        return $this->page($record, new PageRequest(null, self::SIZE), $caller);
+        return $this->page($record, new PageRequest(null, self::SIZE, returnTotalSize: true), $caller);
     }
 }

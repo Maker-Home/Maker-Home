@@ -7,6 +7,7 @@ namespace App\Contracts\Includes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -48,6 +49,14 @@ interface RecordInclude
      * @return non-empty-list<TokenScope>
      */
     public function scopes(): array;
+
+    /**
+     * For an include of a person, the private class of that person a caller must be shown to be given it, as
+     * the list that continues it names that class of the person its path names; null where it names none.
+     * A caller not shown the class is not given it, nor told it may be: the read's own gate, or the
+     * permission, already decides the rest.
+     */
+    public function namesClass(): ?VisibilityClass;
 
     /**
      * The most statements {@see give()} runs, whatever the record holds.

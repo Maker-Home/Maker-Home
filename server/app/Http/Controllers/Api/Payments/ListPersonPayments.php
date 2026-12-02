@@ -7,9 +7,8 @@ namespace App\Http\Controllers\Api\Payments;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\People\Person;
-use App\Services\Ledger\LedgerReader;
+use App\Services\Ledger\AccountPaymentsInclude;
 use App\Services\Ledger\PayerSight;
-use App\Services\PaymentReports\PaymentAnswers;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -23,14 +22,12 @@ use App\Support\Refusal;
 final readonly class ListPersonPayments
 {
     /**
-     * @param  LedgerReader  $reader  The ledger.
+     * @param  AccountPaymentsInclude  $payments  Builds a page, as the include of the account's read does.
      * @param  PayerSight  $sight  Whether the caller may be given the person's money.
-     * @param  PaymentAnswers  $answers  The payment as answered.
      */
     public function __construct(
-        private LedgerReader $reader,
+        private AccountPaymentsInclude $payments,
         private PayerSight $sight,
-        private PaymentAnswers $answers,
     ) {}
 
     /**
@@ -48,11 +45,7 @@ final readonly class ListPersonPayments
         if ($shown !== true) {
             return $shown;
         }
-        $page = $this->reader->payments($personId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
 
-        return $page->withItems($this->answers->rows($page->items));
+        return $this->payments->page($personId, $request->page());
     }
 }

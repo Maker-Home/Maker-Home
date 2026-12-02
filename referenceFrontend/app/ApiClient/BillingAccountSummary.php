@@ -24,6 +24,8 @@ final readonly class BillingAccountSummary
      * @param  BillingSavedMethodHints|null  $savedMethod  The hints of the saved method renewals are charged to; null where none is saved, or the caller may not see it.
      * @param  list<BillingThing>  $things  Each thing billed to them.
      * @param  list<LegacySubscription>  $legacySubscriptions
+     * @param  list<AccountInclude|string>|null  $includable
+     * @param  list<AccountInclude|string>|null  $includeWaiting
      */
     public function __construct(
         public string $personId,
@@ -36,6 +38,9 @@ final readonly class BillingAccountSummary
         public ?BillingSavedMethodHints $savedMethod,
         public array $things,
         public array $legacySubscriptions,
+        public ?BillingAccountSummaryIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -58,6 +63,9 @@ final readonly class BillingAccountSummary
             savedMethod: (Decode::field($data, 'savedMethod')) === null ? null : BillingSavedMethodHints::fromArray(Decode::asObject(Decode::field($data, 'savedMethod'))),
             things: array_map(static fn (mixed $item): BillingThing => BillingThing::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'things'))),
             legacySubscriptions: array_map(static fn (mixed $item): LegacySubscription => LegacySubscription::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'legacySubscriptions'))),
+            included: ($data['included'] ?? null) === null ? null : BillingAccountSummaryIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): AccountInclude|string => Decode::caseOrValue(AccountInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): AccountInclude|string => Decode::caseOrValue(AccountInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -79,6 +87,9 @@ final readonly class BillingAccountSummary
         $fields['savedMethod'] = $this->savedMethod === null ? null : $this->savedMethod->toArray();
         $fields['things'] = array_map(static fn (BillingThing $item): array => $item->toArray(), $this->things);
         $fields['legacySubscriptions'] = array_map(static fn (LegacySubscription $item): array => $item->toArray(), $this->legacySubscriptions);
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (AccountInclude|string $item): string => ($item instanceof AccountInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (AccountInclude|string $item): string => ($item instanceof AccountInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

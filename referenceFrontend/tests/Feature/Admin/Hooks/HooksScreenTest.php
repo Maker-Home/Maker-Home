@@ -309,8 +309,10 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $form = self::between($html, '<form method="get" action="http://localhost/admin/incomingWebhooks"', '</form>');
         $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Status: Rejected<#s', $form);
         $this->assertMatchesRegularExpression('#data-testid="pill-pluginId".*?<summary class="btn mh-btn--soft mh-pill">Plugin<#s', $form, 'Plugin is shown, not set.');
-        $this->assertMatchesRegularExpression('#name="pluginId" value="PluginId00000000000001"\s*>\s*<span>Sample chat</span>#', $form, 'A plugin that receives calls is a choice.');
-        $this->assertStringNotContainsString('Sample mailer', $form, 'A plugin with no incoming webhook address is not.');
+        $this->assertStringContainsString('data-testid="showChoices-pluginId"', $form, 'The plugins to choose among are fetched when the pill is opened.');
+        $choices = (string) $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/incomingWebhooks').'&field=pluginId')->assertOk()->getContent();
+        $this->assertStringContainsString('data-value="PluginId00000000000001" data-testid="listChoice">Sample chat</a>', $choices, 'A plugin that receives calls is a choice.');
+        $this->assertStringNotContainsString('Sample mailer', $choices, 'A plugin with no incoming webhook address is not.');
         $this->assertSeeInOrderOf($html, [self::shown('-5 minutes'), 'Sample chat', 'Rejected'], 'The rows name each plugin from the same read.');
         $views = self::between($html, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Rejected<', $views);

@@ -42,7 +42,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $response->assertStatus(201);
         $this->assertSame(['id', 'etag', 'title', 'version', 'changedAt', 'audience', 'inMenu', 'signing', 'retiredAt', 'yours', 'audienceInUse', 'linkAddress', 'body', 'bodyFormat', 'pdf', 'files', 'courses', 'certifications'], array_keys((array) $response->json()));
         $response->assertJsonPath('title', 'Workshop rules')->assertJsonPath('body', "# Before you start\n\n- Sign in.")
-            ->assertJsonPath('audience', ['set' => 'goodStanding', 'recordId' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', [])
+            ->assertJsonPath('audience', ['set' => 'goodStanding', 'record' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', [])
             ->assertJsonPath('yours.mayChange', true)->assertJsonPath('audienceInUse', true);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'document')->where('record_public_id', $id)->sole();
@@ -98,7 +98,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
             $this->assertSame([$unknown->json('error.code'), ['audience.set']], [$refused->json('error.code'), array_keys((array) $refused->json('error.fields'))], "A document is refused {$set} as a set not known.");
         }
         $made(['set' => 'certificationHolders', 'recordId' => $certification->public_id])->assertStatus(201)
-            ->assertJsonPath('audience', ['set' => 'certificationHolders', 'recordId' => $certification->public_id]);
+            ->assertJsonPath('audience.set', 'certificationHolders')->assertJsonPath('audience.record.id', $certification->public_id)->assertJsonPath('audience.record.name', $certification->name);
     }
 
     public function test_an_input_the_document_does_not_take_is_refused_and_changes_nothing(): void
@@ -173,7 +173,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($outsider, $another, null, ActedBy::system()));
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
 
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('audience.recordId', $role->public_id);
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('audience.record.id', $role->public_id)->assertJsonPath('audience.record.name', $role->name);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $asHolder));
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $other));
@@ -339,7 +339,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         [, $onOther] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($otherPlan));
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::OnPlan, $plan->public_id), 'For one plan.');
 
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $onPlan)->assertStatus(200)->assertJsonPath('audience.recordId', $plan->public_id);
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $onPlan)->assertStatus(200)->assertJsonPath('audience.record.id', $plan->public_id)->assertJsonPath('audience.record.name', $plan->name);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $onOther)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $onPlan));
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $onOther));

@@ -452,8 +452,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['courses' => [['id' => A::id('course'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']]]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'recordId' => null]]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'recordId' => null]]));
+        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'record' => null]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'record' => null]]));
 
         $alone = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
         $carried = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
@@ -548,7 +548,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     private static function document(array $fields = []): array
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
-            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'courses' => [], 'certifications' => [], ...$fields];
     }
 

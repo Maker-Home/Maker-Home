@@ -28,7 +28,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * one the person is listed; otherwise the view whose query equals the address's, the page left out: a
  * built-in view first, then one of the person's own, then a shared one. It is never stored. Every pill's
  * fields belong to the bar's one form, so nothing is sent until Apply. The choices of a record are read
- * only where its pill is drawn. A filter another page set has no pill: the form carries it in a hidden
+ * when the page opens only where the address sets the filter, to name its value; otherwise its pill offers
+ * them when it is opened, fetched then from the list's choices (App\Http\Controllers\Admin\Lists\ShowListChoices),
+ * the link to which shows them on a page of their own with script off. A filter another page set has no pill: the form carries it in a hidden
  * field, a built-in view's link and Clear all keep it, and a built-in view is open by equality with it
  * left out. A day of a range taken as moments goes to the report as the moment it begins in the
  * organization's time zone, and comes back from a saved view as its day. A range the operation also
@@ -91,16 +93,23 @@ final readonly class ListBars
         private OrganizationDays $days,
     ) {}
 
+    /** What the link of a record's pill to its choices says, where they are fetched when it is opened. */
+    public const string SHOW_CHOICES = 'Show choices…';
+
     /**
      * Ask, in the request's pool, for what the bar reads, so the page sends it with the list's own read
      * and the organization in one round: the saved views of the list's report, and the choices of each
-     * filter of a record whose pill is drawn. It sends nothing; {@see bar()} then reads each from its call.
+     * filter of a record whose pill is drawn and whose value the address sets, to name it. It sends nothing;
+     * {@see bar()} then reads each from its call. Who is calling is read first, alone, since every read after
+     * it needs it.
      *
      * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  Its query, as its reader kept it.
      */
     public function ask(ListDeclaration $list, ListQuery $query): void
     {
+        // Who is calling, alone and first: the bar may read nothing beside the list, which needs it.
+        $this->access->token();
         if ($list->report !== null) {
             $this->savedViews->ask($list->report, mine: false);
         }
@@ -109,7 +118,7 @@ final readonly class ListBars
                 || ($filter->onlyWith !== null && $query->get($filter->onlyWith) === null)) {
                 continue;
             }
-            if ($filter->type === ListFilterType::Record && $filter->records !== null) {
+            if ($filter->type === ListFilterType::Record && $filter->records !== null && $query->get($filter->field) !== null) {
                 $reader = $this->container->make($filter->records);
                 if ($reader instanceof RecordChoices) {
                     $reader->ask();
@@ -154,10 +163,17 @@ final readonly class ListBars
         $pills = [];
         $more = [];
         $elsewhere = [];
-        // Filters that choose among the same records (a course registered for, completed, not completed) read them once for the bar.
+        // Filters that choose among the same records (a course registered for, completed, not completed) read them once for the bar,
+        // and only where the address sets one of them, to name its value; the others' pills fetch them when opened.
+        $readFor = [];
+        foreach ($list->filters as $filter) {
+            if ($filter->type === ListFilterType::Record && $filter->records !== null && $query->get($filter->field) !== null) {
+                $readFor[$filter->records] = true;
+            }
+        }
         $read = [];
-        $records = function (ListFilter $filter) use (&$read): array {
-            return $filter->records === null ? [] : ($read[$filter->records] ??= $this->records($filter));
+        $records = function (ListFilter $filter) use (&$read, $readFor): ?array {
+            return $filter->records === null || ! isset($readFor[$filter->records]) ? null : ($read[$filter->records] ??= $this->records($filter));
         };
         foreach ($list->filters as $filter) {
             if (in_array($filter->field, $list->routeParameters, true) || ($filter->elsewhere && ! $this->shown($filter->shownWith))) {
@@ -461,7 +477,7 @@ final readonly class ListBars
      * @param  ListQuery  $query  The list's query.
      * @param  \Closure(array<string, ?string>): string  $address  The list's address with some fields changed.
      * @param  string  $here  The list's address as it stands, its path and query without the page, which the search of the roll is given.
-     * @param  \Closure(ListFilter): array<string, string>  $records  The choices of a record's filter, read once for the bar for each reader.
+     * @param  \Closure(ListFilter): ?array<string, string>  $records  The choices of a record's filter, read once for the bar for each reader where the address sets a filter it reads for; null where none is set.
      */
     private function pill(ListFilter $filter, ListQuery $query, \Closure $address, string $here, \Closure $records): BarPill
     {
@@ -479,15 +495,19 @@ final readonly class ListBars
         if ($filter->type === ListFilterType::Person) {
             return $this->personPill($filter, $query, $remove, $here);
         }
-        $choices = $filter->type === ListFilterType::Record ? $records($filter) : $filter->choices;
         $value = $values[0] ?? null;
+        // A record's choices are read only to name a value the address sets; otherwise they are fetched when the pill is opened.
+        $read = $filter->type === ListFilterType::Record ? $records($filter) : null;
+        $fetched = $filter->type === ListFilterType::Record && $read === null;
+        $choices = $filter->type === ListFilterType::Record ? ($read ?? []) : $filter->choices;
         $radios = [new BarChoice('', self::ANY, $value === null)];
         foreach ($choices as $choice => $label) {
             $radios[] = new BarChoice((string) $choice, $label, $value === (string) $choice);
         }
         $chosen = $value === null ? null : ($choices[$value] ?? null);
+        $choicesFrom = $fetched ? new BarLink(self::SHOW_CHOICES, $this->urls->route('admin.listViews.choices', [ListAddress::FIELD => $here, 'field' => $filter->field]), false, false) : null;
 
-        return new BarPill($filter->field, $filter->label, $chosen === null ? $filter->label : $filter->label.': '.$chosen, $set, ! $filter->shown, $radios, [], $remove);
+        return new BarPill($filter->field, $filter->label, $chosen === null ? $filter->label : $filter->label.': '.$chosen, $set, ! $filter->shown, $radios, [], $remove, choicesFrom: $choicesFrom);
     }
 
     /**

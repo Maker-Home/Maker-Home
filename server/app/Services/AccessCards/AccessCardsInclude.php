@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\AccessCards\AccessCard;
 use App\Models\AccessCards\AccessCard as AccessCardRecord;
@@ -96,12 +97,21 @@ final readonly class AccessCardsInclude implements RecordInclude
     }
 
     /**
-     * Two statements read the page: the cards, one more than the size, and the people who assigned them.
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * Two statements read the page: the cards, one more than the size, and the people who assigned them. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 2;
+        return 4;
     }
 
     /**
@@ -132,7 +142,7 @@ final readonly class AccessCardsInclude implements RecordInclude
     }
 
     /**
-     * The first page of the person's cards.
+     * The first page of the person's cards, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
@@ -147,6 +157,6 @@ final readonly class AccessCardsInclude implements RecordInclude
             throw new \LogicException('The access cards are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
     }
 }

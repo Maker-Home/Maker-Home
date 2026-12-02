@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\PathRecordAnswer;
@@ -11,10 +12,12 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\People\PersonInclude;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\NoShows\AnnounceRegistrationBlocksEnded;
 use App\Models\NoShows\RegistrationBlock;
+use App\Services\Includes\RecordIncludes;
 use App\Services\NoShows\BlockedRegistrationNotices;
 use App\Services\NoShows\NoShowAppealLinks;
 use App\Services\NoShows\NoShowAppealNotices;
@@ -26,6 +29,7 @@ use App\Services\NoShows\NoShowNotices;
 use App\Services\NoShows\NoShowReferenceHolder;
 use App\Services\NoShows\NoShowsQueue;
 use App\Services\NoShows\NoShowsTable;
+use App\Services\NoShows\PersonNoShowsInclude;
 use App\Services\NoShows\RegistrationBlockNotices;
 use App\Services\NoShows\RegistrationBlockPathResolver;
 use App\Services\NoShows\RegistrationBlockReader;
@@ -79,6 +83,7 @@ final class NoShowsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::NoShows, fn (): RecordInclude => $this->app->make(PersonNoShowsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (NoShowSettings::declarations() as $declaration) {
             $settings->declare($declaration);

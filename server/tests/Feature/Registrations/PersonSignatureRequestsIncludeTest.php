@@ -32,7 +32,7 @@ final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTe
         $count = function () use ($include, $person): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $page = $include->page($person, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+            $page = $include->page($person, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
             $statements = count(DB::getQueryLog());
             DB::disableQueryLog();
             $this->assertNotInstanceOf(Refusal::class, $page);

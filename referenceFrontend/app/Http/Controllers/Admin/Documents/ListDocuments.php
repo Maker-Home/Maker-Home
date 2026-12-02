@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
-use App\ApiClient\Document;
-use App\ApiClient\DocumentAudience;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -26,8 +24,7 @@ use Illuminate\Http\Response;
  * version it stands at and when that was saved, and whether it is shown, shown to nobody because the plan,
  * role or certification it is for is gone, or deleted. Over the list stands the list's bar
  * ({@see ListBars}) with its one filter, Signing ({@see DocumentsList}), which redraws the list in place.
- * The names of the plans, roles and certifications the rows name are read only where a row names one
- * ({@see DocumentAudiences}). A row's link carries the list's address, so the document's page steps through
+ * A row's audience names its plan, role or certification by name, as the list gives it. A row's link carries the list's address, so the document's page steps through
  * the list. New document, which opens the page of a new document, is drawn disabled for a
  * person who may not manage documents, with the kit's words, or, for one who manages agreements, words
  * that say an agreement is made from a document someone who manages documents creates
@@ -47,7 +44,6 @@ final readonly class ListDocuments
      * @param  DocumentsList  $documents  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  DocumentAudiences  $audiences  The names of the plans, roles and certifications the rows name.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
@@ -57,7 +53,6 @@ final readonly class ListDocuments
         private DocumentsList $documents,
         private ListRegistry $lists,
         private ListBars $bars,
-        private DocumentAudiences $audiences,
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
@@ -91,7 +86,6 @@ final readonly class ListDocuments
             'bar' => $this->bars->bar($list, $query),
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
-            'names' => $this->audiences->names(array_map(static fn (Document $heading): ?DocumentAudience => $heading->audience, $page->items)),
             'createWords' => ! $this->access->mayCall('createDocument') && $this->access->mayCall('setDocumentSigning') ? self::AGREEMENTS_ONLY : NoPermission::WORDS,
         ])->render());
     }

@@ -11,6 +11,7 @@ use App\ApiClient\Document;
 use App\ApiClient\DocumentAudience;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
+use App\ApiClient\PeopleSetRecord;
 use App\ApiClient\PublishDocumentVersionRequest;
 use App\ApiClient\StoredFileType;
 use App\Http\Controllers\Admin\Documents\AddDocumentFile;
@@ -38,7 +39,7 @@ final class DocumentInputTest extends TestCase
     /**
      * A document as it stands.
      *
-     * @param  ?array{set: string, recordId: ?string}  $audience  Its audience; null for everyone.
+     * @param  ?array{set: string, record: ?array<string, mixed>}  $audience  Its audience; null for everyone.
      */
     private static function document(?array $audience): Document
     {
@@ -100,7 +101,7 @@ final class DocumentInputTest extends TestCase
 
     public function test_a_new_text_is_sent_whole_as_a_version_and_a_new_audience_alone(): void
     {
-        $document = self::document(['set' => 'roleHolders', 'recordId' => 'RoleRoleRoleRoleRole01']);
+        $document = self::document(['set' => 'roleHolders', 'record' => self::record('RoleRoleRoleRoleRole01')->toArray()]);
         $same = self::sent(['title' => 'Rules', 'body' => "Line one.\r\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
         $title = self::sent(['title' => 'New rules', 'body' => "Line one.\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
         $audience = self::sent(['title' => 'Rules', 'body' => "Line one.\nLine two.", 'audience' => 'everyone']);
@@ -120,8 +121,8 @@ final class DocumentInputTest extends TestCase
 
     public function test_the_forms_start_from_the_document_as_it_stands(): void
     {
-        $input = DocumentInput::fromDocument(self::document(['set' => 'onPlan', 'recordId' => self::PLAN]));
-        $holders = DocumentInput::fromDocument(self::document(['set' => 'certificationHolders', 'recordId' => self::CERTIFICATION]));
+        $input = DocumentInput::fromDocument(self::document(['set' => 'onPlan', 'record' => self::record(self::PLAN)->toArray()]));
+        $holders = DocumentInput::fromDocument(self::document(['set' => 'certificationHolders', 'record' => self::record(self::CERTIFICATION)->toArray()]));
 
         $this->assertSame(['Rules', 'onPlan', self::PLAN, '', ''], [$input->title, $input->audience, $input->planId, $input->roleId, $input->certificationId]);
         $this->assertSame(['certificationHolders', '', self::CERTIFICATION], [$holders->audience, $holders->planId, $holders->certificationId]);
@@ -141,12 +142,12 @@ final class DocumentInputTest extends TestCase
     public function test_a_documents_facts_are_said_in_words(): void
     {
         $this->assertSame('Everyone', DocumentWords::audience(null));
-        $this->assertSame('Members on the plan Sample basic', DocumentWords::audience(new DocumentAudience(PeopleSetKey::OnPlan, self::PLAN), [self::PLAN => 'Sample basic']));
-        $this->assertSame('People who hold a role', DocumentWords::audience(new DocumentAudience(PeopleSetKey::RoleHolders, 'Unknown')));
-        $this->assertSame('Holders of the certification Sample lathe', DocumentWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, self::CERTIFICATION), [self::CERTIFICATION => 'Sample lathe']));
+        $this->assertSame('Members on the plan Sample basic', DocumentWords::audience(new DocumentAudience(PeopleSetKey::OnPlan, self::record(self::PLAN, 'Sample basic'))));
+        $this->assertSame('People who hold a role', DocumentWords::audience(new DocumentAudience(PeopleSetKey::RoleHolders, null)));
+        $this->assertSame('Holders of the certification Sample lathe', DocumentWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, self::record(self::CERTIFICATION, 'Sample lathe'))));
         $this->assertSame(['Holders of a certification', 'People registered for an event', 'Instructors'], [
-            DocumentWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, self::PLAN)),
-            DocumentWords::audience(new DocumentAudience(PeopleSetKey::EventRegistrants, self::PLAN)),
+            DocumentWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, null)),
+            DocumentWords::audience(new DocumentAudience(PeopleSetKey::EventRegistrants, self::record(self::PLAN))),
             DocumentWords::audience(new DocumentAudience(PeopleSetKey::Instructors, null)),
         ]);
         $this->assertSame('Members nearby', DocumentWords::audience(new DocumentAudience('membersNearby', null)), 'A set a newer server sends reads as its own words.');
@@ -154,5 +155,16 @@ final class DocumentInputTest extends TestCase
         $this->assertSame('PDF document', DocumentWords::type(StoredFileType::Pdf));
         $this->assertSame('![map.png](file:FileFileFileFileFile01)', DocumentWords::mark('FileFileFileFileFile01', 'map.png', StoredFileType::Png));
         $this->assertSame('[rules.pdf](file:FileFileFileFileFile01)', DocumentWords::mark('FileFileFileFileFile01', 'rules.pdf', StoredFileType::Pdf));
+    }
+
+    /**
+     * The record an audience names, by an id and a name.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     */
+    private static function record(string $id, string $name = 'Sample record'): PeopleSetRecord
+    {
+        return new PeopleSetRecord($id, '"r908f5241b1be3f2943170093df07e1e1"', $name);
     }
 }

@@ -8,6 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Recovery\RecoveryCase;
@@ -73,12 +74,21 @@ final readonly class RecoveryCaseMessagesInclude implements RecordInclude
     }
 
     /**
-     * Two statements read the page: the messages, and the people they went to.
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
+     * Two statements read the page: the messages, and the people they went to. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 2;
+        return 4;
     }
 
     /**
@@ -109,7 +119,7 @@ final readonly class RecoveryCaseMessagesInclude implements RecordInclude
     }
 
     /**
-     * The first page of the case's messages.
+     * The first page of the case's messages, with the list's total.
      *
      * @param  object  $record  The case, a {@see RecoveryCase}.
      * @param  Caller  $caller  Who is calling.
@@ -124,6 +134,6 @@ final readonly class RecoveryCaseMessagesInclude implements RecordInclude
             throw new \LogicException('The messages are an include of a recovery case.');
         }
 
-        return $this->messages->page($record, new PageRequest(null, self::SIZE));
+        return $this->messages->page($record, new PageRequest(null, self::SIZE, returnTotalSize: true));
     }
 }

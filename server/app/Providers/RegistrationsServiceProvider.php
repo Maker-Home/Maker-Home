@@ -57,6 +57,7 @@ use App\Services\Registrations\EventWalkInCodeColumns;
 use App\Services\Registrations\EventWalkInCodePathResolver;
 use App\Services\Registrations\EventWalkInCodeReferenceHolder;
 use App\Services\Registrations\MeetingAttendanceReader;
+use App\Services\Registrations\PersonEventRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\Registrations\PricingLevelChangePurchaseType;
 use App\Services\Registrations\PricingLevelChanges;
@@ -174,6 +175,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::EventRegistrations, fn (): RecordInclude => $this->app->make(PersonEventRegistrationsInclude::class));
         $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys), 1);
         $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys), 1);

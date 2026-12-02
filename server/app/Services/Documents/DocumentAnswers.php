@@ -21,6 +21,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\Caller;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\PeopleSets\PeopleSets;
 use App\Support\PublicId;
 
 /**
@@ -38,6 +39,7 @@ final readonly class DocumentAnswers
      * @param  IntegrationKeyService  $keys  The public ids of the keys that made versions.
      * @param  AttachedDocuments  $attached  The courses and certifications it goes with, and whose stewards write each.
      * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
+     * @param  PeopleSets  $sets  The names of the records the audiences name.
      */
     public function __construct(
         private DocumentBook $book,
@@ -46,6 +48,7 @@ final readonly class DocumentAnswers
         private IntegrationKeyService $keys,
         private AttachedDocuments $attached,
         private DocumentVersionPdfs $pdfs,
+        private PeopleSets $sets,
     ) {}
 
     /**
@@ -68,7 +71,7 @@ final readonly class DocumentAnswers
         $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
         $carriers = $this->attached->carriersOf($document);
 
-        return $this->answer($document, $current, $audience, $inUse, $this->yours($caller, $document), $current->body, $files, $current->body_format, [
+        return $this->answer($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, $current->body_format, [
             array_values(array_filter(array_map(Reference::ofAny(...), $carriers['courses']))),
             array_map(Reference::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
@@ -99,15 +102,21 @@ final readonly class DocumentAnswers
         if ($oneByOne) {
             $this->attached->readLaterTogether($documents);
         }
+        $audiences = [];
+        foreach ($documents as $document) {
+            $audiences[$document->id] = $this->versions->audienceOf($document, $current[$document->id]);
+        }
+        // The records the audiences name are named for the whole page at once.
+        $names = $this->sets->recordNames(array_values(array_filter($audiences)));
 
-        return array_map(function (Document $document) use ($caller, $current, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentAnswer {
-            $audience = $this->versions->audienceOf($document, $current[$document->id]);
+        return array_map(function (Document $document) use ($caller, $current, $audiences, $names, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentAnswer {
+            $audience = $audiences[$document->id];
             $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
             $acts = $document->retired_at !== null ? new DocumentYours(false, false, false) : ($oneByOne && ! $document->mustBeSigned()
                 ? $this->yours($caller, $document)
                 : ($yours[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->yours($caller, $document)));
 
-            return $this->answer($document, $current[$document->id], $audience, $audienceInUse, $acts, null, null);
+            return $this->answer($document, $current[$document->id], $audience, $names, $audienceInUse, $acts, null, null);
         }, $documents);
     }
 
@@ -133,6 +142,7 @@ final readonly class DocumentAnswers
      * @param  Document  $document  The document.
      * @param  DocumentVersionRecord  $current  The version it stands at.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
+     * @param  array<string, string>  $names  The names of the records audiences name, as {@see PeopleSets::recordNames()} answers them.
      * @param  ?bool  $audienceInUse  Whether the audience can still be chosen; null where it was not worked out.
      * @param  DocumentYours  $yours  Which acts the caller may take on the document.
      * @param  ?string  $body  Its body; null for a row.
@@ -141,7 +151,7 @@ final readonly class DocumentAnswers
      * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The courses and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -150,7 +160,7 @@ final readonly class DocumentAnswers
             $current->title,
             $current->number,
             $current->created_at,
-            DocumentAudience::of($audience),
+            DocumentAudience::of($audience, $names),
             ! $retired && $this->versions->inMenuOf($document),
             DocumentSigning::of($document),
             $document->retired_at,

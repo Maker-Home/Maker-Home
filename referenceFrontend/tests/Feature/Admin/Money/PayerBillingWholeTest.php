@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\Http\Controllers\SignIn\SignOut;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\PersonSections;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,8 +22,10 @@ use Tests\Support\ItemAnswers as I;
  * PAY-32, ADM-2), with the client faked: the summary with what is overdue, the credit and the next charge's
  * lines, the saved card, the recurring items, the invoices, the payments and the failed payments still open,
  * each row a link to its admin page; a list the caller may not see says so in its card's place, a list
- * refused otherwise is drawn in the server's words, and the rest of the section stands. The account not
- * given is drawn in the section in the server's words, and none of its lists is read.
+ * not given otherwise says so in its card, and the rest of the section stands. The saved card, the
+ * invoices and the payments come with the account and the recurring items with the person, as includes;
+ * the open cases are read beside the account. The account not given is drawn in the section in the
+ * server's words, and nothing that waits on it is read.
  */
 final class PayerBillingWholeTest extends AdminScreenTestCase
 {
@@ -185,7 +188,9 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $html = (string) $this->tab()->assertOk()->getContent();
 
-        $this->assertStringContainsString('The member system is busy. Try again in a minute.', self::card($html, $card), 'The server\'s words stand in the card.');
+        // The open cases are a list of their own; every other list comes with the account or the person, and one not given says so in the include's words.
+        $words = $refused === 'recoveryCases' ? 'The member system is busy. Try again in a minute.' : IncludeStatus::Failed->sentence();
+        $this->assertStringContainsString($words, self::card($html, $card), 'The words of what was not given stand in the card.');
         $this->assertStringNotContainsString(self::shownOf($refused), $html, 'The card\'s rows are absent.');
         $this->assertStringNotContainsString(e(self::WITHHELD[$refused]), $html);
         $this->assertStringContainsString('data-testid="billedThing"', $html);
@@ -246,24 +251,23 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->tab()->assertDontSee('More recurring items are not shown here.');
     }
 
-    public function test_each_read_is_made_once_with_the_member_pages_limits_and_the_open_standings(): void
+    public function test_the_lists_come_with_the_account_and_the_person_and_the_cases_are_read_once_with_the_open_standings(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
 
         $this->tab()->assertOk();
 
-        $queries = [];
+        $payer = '/api/v1/people/'.A::id('payer');
         foreach (B::payerLists() as $path) {
-            $calls = $this->api->callsTo('GET', $path);
-            $this->assertCount(1, $calls, $path.' is read once.');
-            $queries[] = $calls[0]['query'];
+            $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person, but for the open cases.');
         }
-        $this->assertSame([[], ['limit' => '50'], ['limit' => '50'], ['limit' => '50'], ['limit' => '50', 'standing' => 'retrying,waitingOnMember,withAdmins']], $queries);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/account'));
+        $this->assertSame(['limit' => '50', 'standing' => 'retrying,waitingOnMember,withAdmins'], $this->api->callsTo('GET', $payer.'/recoveryCases')[0]['query']);
+        $this->assertSame([['include' => 'paymentMethods,invoices,payments']], array_column($this->api->callsTo('GET', $payer.'/account'), 'query'));
+        $this->assertStringContainsString('recurringItems', $this->api->callsTo('GET', $payer)[0]['query']['include']);
     }
 
-    public function test_the_page_reads_the_person_then_the_account_with_the_items_then_its_lists_then_the_membership_then_its_plan(): void
+    public function test_the_page_reads_the_person_with_the_items_then_the_account_with_its_lists_and_the_cases_then_the_membership_then_its_plan(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
@@ -277,19 +281,15 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/organization',
             'GET '.$payer,
-            'GET '.$payer.'/recurringItems',
             'GET '.$payer.'/account',
-            'GET '.$payer.'/paymentMethods',
-            'GET '.$payer.'/invoices',
-            'GET '.$payer.'/payments',
             'GET '.$payer.'/recoveryCases',
             'GET /api/v1/memberships/'.A::id('membership'),
             'GET /api/v1/plans/'.A::id('plan'),
         ], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
         $this->assertSame([
             ['readOrganization', 'readPerson'],
-            ['listPersonRecurringItems', 'readAccount'],
-            ['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments', 'listPersonRecoveryCases', 'readMembership'],
+            ['readAccount', 'listPersonRecoveryCases'],
+            ['readMembership'],
             ['readPlan'],
         ], $this->api->sentTogether);
     }
@@ -308,7 +308,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     }
 
     #[DataProvider('accountsNotGiven')]
-    public function test_an_account_not_given_to_a_caller_who_holds_its_permission_has_none_of_the_five_lists_read(int $status, string $code): void
+    public function test_an_account_not_given_to_a_caller_who_holds_its_permission_has_nothing_that_waits_on_it_read(int $status, string $code): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
@@ -320,9 +320,10 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="accountRefused"', $html);
         $this->assertStringNotContainsString('data-testid="summary"', $html);
         foreach (B::payerLists() as $path) {
-            $this->assertCount(str_ends_with($path, '/recurringItems') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' is read only once the account is given, the items once for the Overview\'s card alone.');
+            $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person; the open cases are read beside the account and not drawn.');
         }
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')));
+        $this->assertStringNotContainsString('data-testid="payerFailedPayments"', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Nothing that waits on the account is read.');
     }
 
     public function test_the_presses_of_what_is_billed_are_unchanged_beside_the_new_cards(): void

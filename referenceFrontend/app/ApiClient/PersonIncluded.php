@@ -21,6 +21,12 @@ final readonly class PersonIncluded
         public ?AccessCardList $accessCards,
         public ?CertificationHoldingList $certificationHoldings,
         public ?SignatureRequestList $signatureRequests,
+        public ?RecurringItemList $recurringItems,
+        public ?SignInSessionList $signInSessions,
+        public ?PersonalTokenList $personalTokens,
+        public ?BadgeEnrollmentList $badgeEnrollments,
+        public ?RegistrationList $eventRegistrations,
+        public ?PersonNoShowList $noShows,
     ) {}
 
     /**
@@ -39,6 +45,12 @@ final readonly class PersonIncluded
             accessCards: ($data['accessCards'] ?? null) === null ? null : AccessCardList::fromArray(Decode::asObject($data['accessCards'] ?? null)),
             certificationHoldings: ($data['certificationHoldings'] ?? null) === null ? null : CertificationHoldingList::fromArray(Decode::asObject($data['certificationHoldings'] ?? null)),
             signatureRequests: ($data['signatureRequests'] ?? null) === null ? null : SignatureRequestList::fromArray(Decode::asObject($data['signatureRequests'] ?? null)),
+            recurringItems: ($data['recurringItems'] ?? null) === null ? null : RecurringItemList::fromArray(Decode::asObject($data['recurringItems'] ?? null)),
+            signInSessions: ($data['signInSessions'] ?? null) === null ? null : SignInSessionList::fromArray(Decode::asObject($data['signInSessions'] ?? null)),
+            personalTokens: ($data['personalTokens'] ?? null) === null ? null : PersonalTokenList::fromArray(Decode::asObject($data['personalTokens'] ?? null)),
+            badgeEnrollments: ($data['badgeEnrollments'] ?? null) === null ? null : BadgeEnrollmentList::fromArray(Decode::asObject($data['badgeEnrollments'] ?? null)),
+            eventRegistrations: ($data['eventRegistrations'] ?? null) === null ? null : RegistrationList::fromArray(Decode::asObject($data['eventRegistrations'] ?? null)),
+            noShows: ($data['noShows'] ?? null) === null ? null : PersonNoShowList::fromArray(Decode::asObject($data['noShows'] ?? null)),
         );
     }
 
@@ -56,6 +68,12 @@ final readonly class PersonIncluded
         $fields['accessCards'] = $this->accessCards === null ? null : $this->accessCards->toArray();
         $fields['certificationHoldings'] = $this->certificationHoldings === null ? null : $this->certificationHoldings->toArray();
         $fields['signatureRequests'] = $this->signatureRequests === null ? null : $this->signatureRequests->toArray();
+        $fields['recurringItems'] = $this->recurringItems === null ? null : $this->recurringItems->toArray();
+        $fields['signInSessions'] = $this->signInSessions === null ? null : $this->signInSessions->toArray();
+        $fields['personalTokens'] = $this->personalTokens === null ? null : $this->personalTokens->toArray();
+        $fields['badgeEnrollments'] = $this->badgeEnrollments === null ? null : $this->badgeEnrollments->toArray();
+        $fields['eventRegistrations'] = $this->eventRegistrations === null ? null : $this->eventRegistrations->toArray();
+        $fields['noShows'] = $this->noShows === null ? null : $this->noShows->toArray();
 
         return $fields;
     }

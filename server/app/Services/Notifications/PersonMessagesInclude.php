@@ -9,6 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Notifications\Message;
@@ -105,13 +106,22 @@ final readonly class PersonMessagesInclude implements RecordInclude
     }
 
     /**
+     * None: its list names no private class of the person.
+     */
+    #[\Override]
+    public function namesClass(): ?VisibilityClass
+    {
+        return null;
+    }
+
+    /**
      * One statement reads the page, the messages, one more than the size; and, where any was of a broadcast,
-     * one may note the caller's use of the permission to read broadcasts and one reads the broadcasts.
+     * one may note the caller's use of the permission to read broadcasts and one reads the broadcasts. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 3;
+        return 5;
     }
 
     /**
@@ -142,7 +152,7 @@ final readonly class PersonMessagesInclude implements RecordInclude
     }
 
     /**
-     * The first page of the person's messages.
+     * The first page of the person's messages, with the list's total.
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
@@ -157,6 +167,6 @@ final readonly class PersonMessagesInclude implements RecordInclude
             throw new \LogicException('The messages are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, self::SIZE), $caller);
+        return $this->page($record, new PageRequest(null, self::SIZE, returnTotalSize: true), $caller);
     }
 }

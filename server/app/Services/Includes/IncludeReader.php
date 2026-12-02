@@ -10,6 +10,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Includes\Included;
@@ -25,7 +26,9 @@ use Psr\Log\LoggerInterface;
  *
  * For every include of the read, in the order of its enum: the one permission function is asked for its
  * permission on the record. Held, it goes on. Held by a role whose powers are not live, it may be given
- * and waits on the second factor. Otherwise it is left out of everything. A person's token that holds
+ * and waits on the second factor. Otherwise it is left out of everything. One held that names a private class
+ * of the person ({@see RecordInclude::namesClass()}) is left out of everything too where the caller is not shown
+ * that class, as its list refuses that caller the person; the classes are asked once a call. A person's token that holds
  * none of its scopes, or a narrowed token whose choice does not include reading its permission's area, leaves
  * it out too ({@see TokenChoice}); a key alone consults no scope. It may then be given, and one not
  * named stops there. One that asks a recent reauthentication waits for it where the caller has not given one for
@@ -61,7 +64,8 @@ final readonly class IncludeReader
      * @param  PublicId  $recordId  The record's id, as the read's path names it.
      * @param  list<RecordIncludeName>  $named  The includes asked for, each once, all of one read's enum.
      *
-     * @throws \LogicException When a name is of no read an include is added for.
+     * @throws \LogicException When a name is of no read an include is added for, or an include that names a class
+     *                         of a person is of a record that is no person.
      */
     public function read(Caller $caller, object $record, PublicId $recordId, array $named): Included
     {
@@ -70,6 +74,7 @@ final readonly class IncludeReader
         $includable = [];
         $waiting = [];
         $proven = null;
+        $seen = null;
         foreach ($read === null ? [] : $this->includes->of($read) as $include) {
             $name = $include->name();
             $held = $this->permissions->forRecord($caller, $include->permissions(), $record);
@@ -85,6 +90,16 @@ final readonly class IncludeReader
             }
             if (! TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                 continue;
+            }
+            $class = $include->namesClass();
+            if ($class !== null) {
+                if (! $record instanceof Person) {
+                    throw new \LogicException("The include {$name->value} of {$read} names a class of a person, and its record is no person.");
+                }
+                $seen ??= $this->permissions->visibleClasses($caller, $record->publicId());
+                if (! in_array($class, $seen, true)) {
+                    continue;
+                }
             }
             $includable[] = $name;
             if (! in_array($name, $named, true)) {

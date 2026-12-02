@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Ledger\PayableLines;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Billing\AccountInclude;
 use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\SettingType;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Models\Payments\PaymentMethod;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Ledger\Ledger;
+use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\Payments\ChargeableLines;
 use App\Services\Payments\ChargeHolds;
 use App\Services\Payments\ChargePathResolver;
@@ -94,6 +98,7 @@ final class PaymentsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(AccountInclude::PaymentMethods, fn (): RecordInclude => $this->app->make(AccountPaymentMethodsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (PaymentsSettings::declarations() as $declaration) {

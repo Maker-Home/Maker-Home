@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
  * where no attendance is sent, or those with one attendance, in the order asked, a page at a time.
  */
 #[Describes('Only registrations with this attendance: noShow keeps the person\'s no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.', field: 'attendance')]
-#[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
+#[Describes('The field to sort on. A leading minus sorts from last to first. By when each was made, the newest first, where left out.', field: 'sort')]
 #[Filter('attendance')]
 final class ListPersonEventRegistrationsRequest extends ApiRequest
 {
@@ -49,12 +49,13 @@ final class ListPersonEventRegistrationsRequest extends ApiRequest
     }
 
     /**
-     * The order asked for; by when each was made, the oldest first, where none is sent.
+     * The order asked for; by when each was made, the newest first, where none is sent: a list of what happened
+     * over time, whose first page is the latest.
      */
     public function sort(): RegistrationSort
     {
         $sort = $this->validated('sort');
 
-        return is_string($sort) ? RegistrationSort::from($sort) : RegistrationSort::CreatedAt;
+        return is_string($sort) ? RegistrationSort::from($sort) : RegistrationSort::CreatedAtDescending;
     }
 }

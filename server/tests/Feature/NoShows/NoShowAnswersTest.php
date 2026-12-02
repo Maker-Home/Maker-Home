@@ -74,7 +74,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
 
         $this->assertSame([$missed->public_id], array_column((array) $this->callOperation('GET', $path.'?attendance=noShow&limit=1', headers: $own)->assertStatus(200)->json('items'), 'id'));
         $this->assertSame([$attended->public_id], array_column((array) $this->callOperation('GET', $path.'?attendance=attended&limit=1', headers: $own)->assertStatus(200)->json('items'), 'id'));
-        $this->assertSame([$missed->public_id, $attended->public_id, $later->public_id], array_column((array) $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->json('items'), 'id'));
+        $this->assertSame([$later->public_id, $attended->public_id, $missed->public_id], array_column((array) $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->json('items'), 'id'), 'Every one, the newest first.');
         $this->callOperation('GET', $path.'?attendance=late', headers: $own)->assertStatus(400);
     }
 

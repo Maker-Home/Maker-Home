@@ -168,6 +168,16 @@ final class EveryListTest extends ApiTestCase
      */
     private const array PAGERS = ['listCertificationHoldings', 'listPlugins', 'listScheduledJobs', 'listPersonActivity'];
 
+    /**
+     * The query a list is measured with beside what it requires, by its operation.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private const array MEASURED_WITH = [
+        // Its batched reads of past classes run once a page, and the default newest first puts a class to come on the page of one.
+        'listPersonEventRegistrations' => ['sort' => 'createdAt'],
+    ];
+
     /** The page size every list is asked for. */
     private const int LIMIT = 2;
 
@@ -342,7 +352,7 @@ final class EveryListTest extends ApiTestCase
                 }
                 if ($status === 200 && $count >= self::FEWEST) {
                     $walked++;
-                    $this->measured[$operationId] = $this->statementsOf($url, $as, min($count, self::MOST_MEASURED));
+                    $this->measured[$operationId] = $this->statementsOf($url, $as, min($count, self::MOST_MEASURED), self::MEASURED_WITH[$operationId] ?? []);
 
                     continue 2;
                 }
@@ -712,11 +722,12 @@ final class EveryListTest extends ApiTestCase
      * @param  string  $url  The list's address.
      * @param  array<string, string>  $headers  The caller's headers, as the walk called the list.
      * @param  int  $size  The larger page's size.
+     * @param  array<string, string>  $with  The query it is measured with beside what it requires.
      * @return array{one: int, more: int, size: int, shapes: array<string, array{0: int, 1: string}>} The statements at one item and at `size`, and each shape asked more often at `size`, with how many more times and the class that asked it.
      */
-    private function statementsOf(string $url, array $headers, int $size): array
+    private function statementsOf(string $url, array $headers, int $size, array $with = []): array
     {
-        $filters = $this->requiredQuery($url);
+        $filters = [...$this->requiredQuery($url), ...$with];
         $server = $this->transformHeadersToServerVars($headers);
         $read = function (int $limit) use ($url, &$filters, $server): void {
             $response = $this->call('GET', $url.'?'.http_build_query(['limit' => $limit, ...$filters]), [], [], [], $server);
