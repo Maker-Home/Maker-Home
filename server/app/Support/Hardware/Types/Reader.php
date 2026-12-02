@@ -83,6 +83,15 @@ final readonly class Reader implements HardwareTypeDefinition
     }
 
     /**
+     * Whether a piece holds a latch.
+     */
+    #[\Override]
+    public function holdsLatch(): bool
+    {
+        return true;
+    }
+
+    /**
      * Whether a piece is pointed at one event.
      */
     #[\Override]

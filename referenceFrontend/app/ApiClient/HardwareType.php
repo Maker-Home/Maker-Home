@@ -40,6 +40,18 @@ enum HardwareType: string
     }
 
     /**
+     * Whether its row of x-catalogues.hardwareTypes carries the mark holdsLatch.
+     */
+    public function holdsLatch(): bool
+    {
+        return match ($this) {
+            self::Reader => true,
+            self::LegacyReader => true,
+            default => false,
+        };
+    }
+
+    /**
      * Its row's layouts in x-catalogues.hardwareTypes, as cases of HardwareLayout; null where its row has none.
      *
      * @return ?list<HardwareLayout>

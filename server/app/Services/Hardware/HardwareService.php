@@ -363,7 +363,7 @@ final readonly class HardwareService
         $now = $this->now();
 
         return $this->act($hardware, static function (Hardware $locked) use ($now): Hardware|Refusal {
-            if (! $locked->typeOf()->asksTheAccessCheck()) {
+            if (! $locked->typeOf()->holdsLatch()) {
                 return StandardRefusals::notFound();
             }
             $locked->endUnlock($now);
@@ -415,7 +415,7 @@ final readonly class HardwareService
 
     /**
      * The hardware an id names where it can be what a hardware setting names (docs/design.md HW-17): on
-     * record, not retired, and of a type that asks the access check, so that it holds a latch to open.
+     * record, not retired, and of a type that states it holds a latch to open.
      *
      * @param  string  $publicId  The id as the setting was sent.
      * @return ?Hardware Null where none can: no such hardware, retired, or holding no latch.
@@ -424,7 +424,7 @@ final readonly class HardwareService
     {
         $named = $this->find($publicId);
 
-        return $named !== null && $named->retired_at === null && $named->typeOf()->asksTheAccessCheck() ? $named : null;
+        return $named !== null && $named->retired_at === null && $named->typeOf()->holdsLatch() ? $named : null;
     }
 
     /**

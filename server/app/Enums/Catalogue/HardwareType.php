@@ -245,11 +245,12 @@ enum HardwareType: string implements CatalogueEntryInPath
     }
 
     /**
-     * Whether this type's own permissions hold the access check, so that a piece of it can be unlocked by hand.
+     * Whether a piece of this type holds a latch, which the unlock by hand opens (HW-16) and a setting that
+     * names a door asks (HW-17). A type states it; nothing works it out from the type's permissions.
      */
-    public function asksTheAccessCheck(): bool
+    public function holdsLatch(): bool
     {
-        return in_array(Permission::AccessAccessCheck, $this->permissions(), true);
+        return $this->definition()->holdsLatch();
     }
 
     /**

@@ -33,7 +33,7 @@ final class WallDisplayTypeTest extends TestCase
         $this->assertSame([], $type->permissions());
         $this->assertSame([HardwareLocationType::Tool, HardwareLocationType::Area], $type->locationTypes());
         $this->assertSame([[Permission::AccessPresenceView], 60, true, []], [$type->preset()->permissions, $type->preset()->heartbeatIntervalSeconds, $type->preset()->allowedNetworks->buildingNetwork, $type->preset()->allowedNetworks->ranges]);
-        $this->assertSame([false, false], [$type->asksTheAccessCheck(), $type->pointsAtAnEvent()]);
+        $this->assertSame([false, false], [$type->holdsLatch(), $type->pointsAtAnEvent()]);
         $this->assertSame([HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents], $type->layouts());
         $this->assertSame([Permission::AccessPresenceView], HardwareLayout::WhosHere->permissions());
         $this->assertSame([], HardwareLayout::UpcomingEvents->permissions());

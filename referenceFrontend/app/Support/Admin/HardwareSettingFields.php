@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\CannotUnlockReason;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
@@ -106,7 +105,8 @@ final readonly class HardwareSettingFields
     /**
      * The hardware a hardware setting may name, each by its id with its words and, where it cannot be unlocked
      * now, the few words that say why, as the Unlock form draws them (docs/design.md HW-16): every piece the
-     * person may see that is not retired and holds a lock, but the piece whose page it is.
+     * person may see that is not retired and of a type the catalogue marks as holding a latch, but the piece
+     * whose page it is.
      *
      * @param  list<Hardware>  $pieces  The pieces the person may see.
      * @param  string  $own  The id of the piece whose page it is.
@@ -114,7 +114,7 @@ final readonly class HardwareSettingFields
      */
     public static function hardwareChoices(array $pieces, string $own): array
     {
-        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->id !== $own && $piece->state !== HardwareState::Retired && $piece->cannotUnlockReason !== CannotUnlockReason::NoLatch));
+        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->id !== $own && $piece->state !== HardwareState::Retired && $piece->type instanceof HardwareType && $piece->type->holdsLatch()));
 
         return array_map(static fn (array $choice): array => ['label' => $choice['label'], 'off' => $choice['off']], ShowUnlock::choices($latched));
     }

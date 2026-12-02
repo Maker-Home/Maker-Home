@@ -59,6 +59,12 @@ interface HardwareTypeDefinition
     public function plainHttp(): bool;
 
     /**
+     * Whether a piece holds a latch: a door it keeps locked, or a machine it keeps switched off, which the
+     * unlock by hand opens (HW-16) and a setting that names a door asks (HW-17).
+     */
+    public function holdsLatch(): bool;
+
+    /**
      * Whether a piece is pointed at one event, and its key holds what an instructor holds only there (HW-11).
      */
     public function pointsAtAnEvent(): bool;

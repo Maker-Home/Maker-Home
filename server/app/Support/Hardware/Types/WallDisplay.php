@@ -82,6 +82,15 @@ final readonly class WallDisplay implements HardwareTypeDefinition
     }
 
     /**
+     * Whether a piece holds a latch.
+     */
+    #[\Override]
+    public function holdsLatch(): bool
+    {
+        return false;
+    }
+
+    /**
      * Whether a piece is pointed at one event.
      */
     #[\Override]

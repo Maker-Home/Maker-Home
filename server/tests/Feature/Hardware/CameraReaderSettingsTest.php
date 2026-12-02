@@ -143,6 +143,19 @@ final class CameraReaderSettingsTest extends HardwareTestCase
         $this->assertNotNull($this->current($doorKey)->json('hardware.unlockedUntil'), 'The door reads that it is unlocked.');
     }
 
+    public function test_a_camera_reader_holds_no_latch_so_it_is_unlocked_by_no_one_and_named_as_no_door(): void
+    {
+        $manager = $this->manager();
+        $camera = $this->camera($manager['headers']);
+        $other = $this->camera($manager['headers']);
+
+        $this->assertSame('noLatch', $this->callOperation('GET', '/api/v1/hardware/'.$other['id'], headers: $manager['headers'])->assertStatus(200)->json('cannotUnlockReason'));
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$other['id'].'/unlock', ['seconds' => 60], $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$other['id'].'/lock', headers: $manager['headers'])->assertStatus(404);
+        $answer = $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'door' => $other['id']])->assertStatus(400);
+        $this->assertSame(['settings.door' => 'Choose hardware that holds a lock.'], self::withoutTags((array) $answer->json('error.fields')), 'Another camera reader is no door.');
+    }
+
     /**
      * A camera reader added through the operation at an area of its own, and set up with a key tied to it,
      * given its type's preset: its id, its key and its area's id.

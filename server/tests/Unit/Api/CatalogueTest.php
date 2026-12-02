@@ -134,6 +134,7 @@ final class CatalogueTest extends TestCase
             'layouts' => $entry['layouts'],
             'preset' => $entry['preset'],
             'takesReleases' => $entry['takesReleases'],
+            'holdsLatch' => $entry['holdsLatch'],
             'credentialTypes' => $entry['credentialTypes'],
             'plainHttp' => $entry['plainHttp'],
             'keyDelivery' => $entry['keyDelivery'],

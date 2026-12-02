@@ -14,7 +14,7 @@ use App\Models\Hardware\Hardware;
  */
 enum CannotUnlockReason: string
 {
-    /** Its type holds no latch: its key does not ask the access check. */
+    /** Its type holds no latch, as the type states. */
     case NoLatch = 'noLatch';
 
     /** It has never been set up. */
@@ -43,7 +43,7 @@ enum CannotUnlockReason: string
     public static function of(Hardware $hardware, HardwareType $type, HardwareState $state, bool $inService): ?self
     {
         return match (true) {
-            ! $type->asksTheAccessCheck() => self::NoLatch,
+            ! $type->holdsLatch() => self::NoLatch,
             $state === HardwareState::NotSetUp => self::NotSetUp,
             $state === HardwareState::Revoked, $state === HardwareState::Retired => self::Revoked,
             $hardware->tool_id === null && $hardware->area_id === null => self::NoLocation,

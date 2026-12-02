@@ -27,7 +27,7 @@ enum HardwareSettingType: string
      */
     case Secret = 'secret';
 
-    /** The id of another piece of hardware, one that holds a latch: a type whose own permissions hold the access check. */
+    /** The id of another piece of hardware, one of a type that states it holds a latch. */
     case Hardware = 'hardware';
 
     /** Whether a value of this type is kept encrypted and never answered to a person. */

@@ -39,7 +39,7 @@ final class CheckInTabletTypeTest extends TestCase
         $this->assertSame($both, $type->preset()->permissions);
         $this->assertSame(60, $type->preset()->heartbeatIntervalSeconds);
         $this->assertTrue($type->preset()->allowedNetworks->buildingNetwork);
-        $this->assertFalse($type->asksTheAccessCheck());
+        $this->assertFalse($type->holdsLatch());
     }
 
     public function test_making_a_signature_request_is_of_the_events_area_given_by_a_role_and_held_through_no_relationship(): void

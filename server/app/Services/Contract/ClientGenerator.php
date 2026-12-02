@@ -69,11 +69,12 @@ final class ClientGenerator
      * The marks of a catalogue's rows that a client reads, each a method of the catalogue's enum that
      * answers whether a value's row carries it (R190, R283): a screen then tells a permission held by
      * standing alone from one a role gives, offers releases only for a type of hardware that takes them
-     * (HW-15), and marks legacy hardware, which may call over plain HTTP (SEC-68).
+     * (HW-15), marks legacy hardware, which may call over plain HTTP (SEC-68), and offers as a door only a
+     * type that holds a latch (HW-16, HW-17).
      */
     private const array MARKS = [
         'permissions' => ['heldInGoodStanding'],
-        'hardwareTypes' => ['takesReleases', 'plainHttp'],
+        'hardwareTypes' => ['takesReleases', 'plainHttp', 'holdsLatch'],
     ];
 
     /**
