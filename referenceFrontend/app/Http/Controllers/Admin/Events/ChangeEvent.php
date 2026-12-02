@@ -22,6 +22,7 @@ use App\ApiClient\SetEventMeetingsRequest;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -76,8 +77,9 @@ use Illuminate\Http\Request;
  * location, the repeat, the event's own fields, its access, where it is posted and its picture for a person
  * who may change the event, its tax classes and its Store items for one who may also set them, the pay for
  * one who may set it, and the links where the event's answer says the person may set them, read again for
- * that where the links are sent. The page draws each disabled for anyone else, and a group posted anyway is
- * not read. A time, a
+ * that where the links are sent. The page draws each disabled for anyone else. A change of a group posted
+ * anyway by a person known not to be allowed it is answered as its disabled controls would be, and nothing is
+ * sent ({@see FormOutcome::notPermitted()}); where nothing is known, a group closed on the page is not read. A time, a
  * place or a rule, a window or a door's time that cannot be sent, an amount or a percent of the pay that
  * cannot be read, and a file that did not arrive or a file with the tick, are refused before anything is
  * sent. A refusal with nothing saved yet comes back to the event's page in the server's words, with what was typed;
@@ -141,6 +143,7 @@ final readonly class ChangeEvent
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...OpenedFrom::keptOrSent($request)]);
         $form = $page;
         $manages = $this->open->own();
+        $itemsWithoutPermission = ListedItemsChoice::toSend($request) !== null && $this->open->itemsKnownNotPermitted();
         if (! $this->open->items()) {
             // Store items the person may not choose are not read, whatever is posted.
             $request->request->remove(ListedItemsChoice::DRAWN);
@@ -156,6 +159,9 @@ final readonly class ChangeEvent
         $rows = $this->outcome->rowsChanged($request, self::FORM, $form);
         if ($rows !== null) {
             return $rows;
+        }
+        if ($itemsWithoutPermission || $this->postedWithoutPermission($request, $input, $picture)) {
+            return $this->outcome->notPermitted($request, self::FORM, $form);
         }
         $general = $manages && $input->isGeneral();
         $early = $general ? $picture->refusedBeforeSending() : null;
@@ -184,6 +190,9 @@ final readonly class ChangeEvent
             return $this->unsendable($request, $change, 'changeEvent', $form, $general ? $picture : null);
         }
         $links = $this->linksToSet($request, $input, $eventId);
+        if ($links === false) {
+            return $this->outcome->notPermitted($request, self::FORM, $form);
+        }
         if ($links instanceof Refusal) {
             return $this->unsendable($request, $links, 'setEventLinks', $form, $general ? $picture : null);
         }
@@ -359,6 +368,40 @@ final readonly class ChangeEvent
     }
 
     /**
+     * Whether the form sends a change of a group the person is known not to be allowed to make
+     * ({@see EventFieldsOpen}, {@see CurrentPerson::knownNotPermitted()}): the times, the repeat, the event's
+     * own fields, its access or its picture without `changeEvent`, a general event's tax class without
+     * `setEventTaxClass` too, or a class's pay without `setEventPayArrangement`. Each group is drawn disabled
+     * for such a person, so a browser sends none of it; one that arrives anyway, sent by hand or from a page
+     * drawn before the person's role changed, is answered as its disabled control would be, before anything
+     * is sent, so no part of what was typed is left out without a word. Where nothing is known, each group is
+     * read as {@see EventFieldsOpen} says, and the server answers what is sent. The links, whose permission
+     * the event's answer gives, are judged where they are read ({@see linksToSet()}).
+     *
+     * @param  Request  $request  The form's request.
+     * @param  EventInput  $input  The form's fields.
+     * @param  EventPictureInput  $picture  The picture part.
+     */
+    private function postedWithoutPermission(Request $request, EventInput $input, EventPictureInput $picture): bool
+    {
+        if ($this->open->ownKnownNotPermitted()) {
+            $ownSent = $request->request->has('note') || $request->request->has('title');
+            if (($input->timesDrawn() && ($input->meetingsChanged() || $input->repeats()))
+                || ($input->isGeneral() && $picture->toSend())
+                || $this->accessToSet($request) !== null
+                || ($ownSent && $input->toChange() !== null)
+                || ($input->isGeneral() && $this->taxClasses->toSetOnChange($request) !== [])) {
+                return true;
+            }
+        }
+        if ($input->isGeneral() && $this->taxClasses->knownNotPermitted() && $this->taxClasses->toSetOnChange($request) !== []) {
+            return true;
+        }
+
+        return PayArrangementInput::sent($request) && $this->open->payKnownNotPermitted() && $input->drawnForAClass() && PayArrangementInput::from($request, true)->changed();
+    }
+
+    /**
      * What a registration lets its holder into, to send among the facts: the Access group read whole where
      * the form drew it, people register for the event here as the form sent it, and what was sent differs
      * from what the form drew.
@@ -387,23 +430,29 @@ final readonly class ChangeEvent
     /**
      * The links to send, whole ({@see EventLinksInput::toSet()}), with the range the form's choice names,
      * where the links are open to the person: the event is read again for its answer of whether they may set
-     * them ({@see EventFieldsOpen::links()}), only where a list that differs was sent.
+     * them ({@see EventFieldsOpen::links()}), only where a list that differs was sent. Where the answer says
+     * they may not, the group was drawn disabled, and a list sent anyway is answered as its disabled controls
+     * would be, before anything is sent.
      *
      * @param  Request  $request  The form's request.
      * @param  EventInput  $input  The form's other fields, the range chosen among them.
      * @param  string  $eventId  The event's id.
-     * @return SetEventLinksRequest|Refusal|null Malformed, on its field, for a range that cannot be sent; null
-     *                                           where there is nothing to send.
+     * @return SetEventLinksRequest|Refusal|false|null Malformed, on its field, for a range that cannot be sent;
+     *                                                 false where the event's answer says the person may not set
+     *                                                 the links; null where there is nothing to send.
      */
-    private function linksToSet(Request $request, EventInput $input, string $eventId): SetEventLinksRequest|Refusal|null
+    private function linksToSet(Request $request, EventInput $input, string $eventId): SetEventLinksRequest|Refusal|false|null
     {
         $rows = EventLinksInput::toSet($request);
         if ($rows === null) {
             return null;
         }
         $event = $this->api->readEvent($eventId);
-        if (! $event instanceof CalendarEvent || ! EventFieldsOpen::links($event)) {
+        if (! $event instanceof CalendarEvent || $event->state === EventState::Canceled) {
             return null;
+        }
+        if (! EventFieldsOpen::links($event)) {
+            return false;
         }
         $range = $input->range();
 

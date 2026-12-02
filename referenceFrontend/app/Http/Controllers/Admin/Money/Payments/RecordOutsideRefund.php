@@ -11,6 +11,7 @@ use App\ApiClient\RecordOutsideRefundRequestAmount;
 use App\ApiClient\RecordOutsideRefundRequestLines;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -40,12 +41,14 @@ final readonly class RecordOutsideRefund
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the payment's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $forms  A field that cannot be sent.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private MoneyForms $forms,
     ) {}
 
@@ -59,6 +62,9 @@ final readonly class RecordOutsideRefund
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
         $backTo = RefundOfItem::backTo($request, $this->urls, 'admin.payments.outsideRefund', $paymentId);
+        if ($this->access->knownNotPermitted('recordOutsideRefund')) {
+            return $this->outcome->notPermitted($request, ShowOutsideRefundForm::FORM, $backTo);
+        }
         $currency = MoneyForms::currency($request);
         $amount = MoneyForms::amount($request, 'amount', $currency);
         $day = MoneyForms::day($request, 'givenBackOn');

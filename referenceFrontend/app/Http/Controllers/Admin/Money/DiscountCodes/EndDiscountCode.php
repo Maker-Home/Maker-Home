@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeDiscountCodeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
@@ -31,12 +32,14 @@ final readonly class EndDiscountCode
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The code's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  AdminAnswers  $pages  Whether the person may change codes.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private AdminAnswers $pages,
     ) {}
 
@@ -49,6 +52,9 @@ final readonly class EndDiscountCode
     public function __invoke(Request $request, string $discountCodeId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
+        if ($this->access->knownNotPermitted('changeDiscountCode')) {
+            return $this->outcome->notPermitted($request, ShowDiscountCode::END_FORM, $backTo);
+        }
         $refused = $this->pages->unlessRoleRefusal('changeDiscountCode');
         if ($refused !== null) {
             return $this->outcome->refusedShown($request, $refused, ShowDiscountCode::END_FORM, $backTo);

@@ -328,7 +328,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/documents/'.A::id('page'));
         $edit = $this->get('/admin/documents/'.A::id('page'));
         $this->from(url('/admin/documents/'.A::id('page')))->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "New text.\n", 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY,
-            'audience' => 'goodStanding', 'inMenu' => '0'])->assertRedirect('/admin/documents/'.A::id('page'));
+            'audience' => 'goodStanding'])->assertRedirect('/admin/documents/'.A::id('page'));
 
         self::assertAdminPage($page);
         self::assertAdminPage($edit);

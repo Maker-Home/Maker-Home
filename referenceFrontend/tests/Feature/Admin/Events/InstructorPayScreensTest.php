@@ -302,9 +302,9 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertArrayNotHasKey('pay', $form, 'Nothing of it is sent.');
 
         $this->patch(self::COURSE_PAGE, [...$form, 'name' => 'Sample course two', 'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
-            ->assertRedirect(self::COURSE_PAGE);
+            ->assertRedirect(self::COURSE_PAGE)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
-        $this->assertSame(['PATCH '.self::COURSE_PATH], $this->changes(), 'A group sent anyway is not sent on.');
+        $this->assertSame([], $this->changes(), 'A group sent anyway is answered as the disabled group, and nothing of the save is sent.');
     }
 
     public function test_the_courses_save_sends_the_pay_only_where_it_changed_last_with_the_tag_the_call_before_answered(): void
@@ -370,7 +370,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertFalse(self::element($html, 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'));
         $form = self::fieldsOf($html, 'courseForm');
 
-        $this->patch(self::COURSE_PAGE, [...$form, 'name' => 'Sent anyway', 'pay' => [...$form['pay'], 'flatAmount' => '60']])->assertRedirect(self::COURSE_PAGE);
+        $this->patch(self::COURSE_PAGE, [...$form, 'pay' => [...$form['pay'], 'flatAmount' => '60']])->assertRedirect(self::COURSE_PAGE);
 
         $this->assertSame(['PUT '.self::COURSE_PATH.'/payArrangement'], $this->changes());
         $this->assertSame([self::COURSE_TAG], $this->tags());
@@ -471,16 +471,16 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
             ->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'name="pay[flatAmount]" value="75"', $words], false);
     }
 
-    public function test_a_person_who_may_not_manage_the_course_sends_no_tax_class_posted_anyway(): void
+    public function test_a_tax_class_posted_anyway_by_a_person_who_may_not_manage_the_course_is_answered_as_its_disabled_select_and_nothing_is_sent(): void
     {
         $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit, PermissionKey::MoneyTaxClassEdit);
-        $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement([...self::flat(), 'amount' => ['amount' => 7500, 'currency' => 'USD']]));
 
         $this->patch(self::COURSE_PAGE, ['etag' => self::COURSE_TAG, 'drawn' => ['taxClasses' => ['classSeat' => '', 'materialsFee' => '']],
             'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant',
-            'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])->assertRedirect(self::COURSE_PAGE);
+            'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
+            ->assertRedirect(self::COURSE_PAGE)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
-        $this->assertSame(['PUT '.self::COURSE_PATH.'/payArrangement'], $this->changes(), 'The tax classes are sent only for a person who may manage the course.');
+        $this->assertSame([], $this->changes(), 'Not even the pay, which the person may set, is sent: no part of the save is left out without a word.');
     }
 
     public function test_an_amount_that_cannot_be_read_sends_nothing(): void
@@ -694,9 +694,9 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertArrayNotHasKey('pay', $form);
 
         $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
-            ->assertRedirect(self::EVENT_PAGE);
+            ->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
-        $this->assertSame(['PATCH '.self::EVENT_PATH], $this->changes(), 'A group sent anyway is not sent on.');
+        $this->assertSame([], $this->changes(), 'A group sent anyway is answered as the disabled group, and nothing of the save is sent.');
     }
 
     public function test_a_person_who_may_set_the_pay_alone_opens_the_classs_edit_with_its_own_fields_disabled_and_sends_the_pay_alone(): void
@@ -714,7 +714,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertFalse(self::element($html, 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'));
         $form = self::fieldsOf($html, 'eventFactsForm');
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Sent anyway', 'pay' => [...$form['pay'], 'per' => 'meeting']])->assertRedirect(self::EVENT_PAGE);
+        $this->patch(self::EVENT_PAGE, [...$form, 'pay' => [...$form['pay'], 'per' => 'meeting']])->assertRedirect(self::EVENT_PAGE);
 
         $this->assertSame(['PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
         $this->assertSame([self::EVENT_TAG], $this->tags());

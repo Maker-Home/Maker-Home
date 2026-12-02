@@ -10,6 +10,7 @@ use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -192,6 +193,17 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->assertSame(['name' => 'Front door', 'heartbeatIntervalSeconds' => null], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body'], 'Only the name and how often it calls are sent; the server refuses any other field (malformed).');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'));
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'), 'A box of ranges not sent is never read as any network.');
+    }
+
+    public function test_a_change_posted_anyway_by_a_person_who_may_only_view_keys_is_answered_as_its_disabled_fields_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $keyId = A::id('door');
+
+        $this->patch('/admin/keys/'.$keyId, ['etag' => '"rDrawn"', 'name' => 'Front door', 'drawnName' => 'Door reader', 'ranges' => '192.0.2.0/24', 'drawnRanges' => ''])
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+
+        $this->assertSame([], array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')), 'Neither the networks nor the name is sent.');
     }
 
     public function test_the_dialog_stands_over_the_page_and_the_form_sent_again_keeps_where_the_page_was_opened_from(): void

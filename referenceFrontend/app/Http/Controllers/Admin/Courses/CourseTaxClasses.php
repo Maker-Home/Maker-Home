@@ -79,6 +79,29 @@ final readonly class CourseTaxClasses
     }
 
     /**
+     * Whether the person is known not to be allowed to set the classes ({@see CurrentPerson::knownNotPermitted()}).
+     * The lines are read from what the form sent, whoever sent it, and a form that sends a line the person may
+     * not set is answered before anything is sent, as its select, drawn disabled, would be
+     * (App\Services\Admin\FormOutcome::notPermitted()); where nothing is known, the line is sent and the server answers.
+     */
+    public function knownNotPermitted(): bool
+    {
+        return $this->access->knownNotPermitted('setCourseTaxClass');
+    }
+
+    /**
+     * Whether the form that makes a course chose a line apart from the class of its type, which the person is
+     * known not to be allowed to set ({@see knownNotPermitted()}): the form is then answered before the course
+     * is made, as its select, drawn disabled, would be.
+     *
+     * @param  Request  $request  The form that makes the course.
+     */
+    public function chosenOnNewWithoutPermission(Request $request): bool
+    {
+        return $this->knownNotPermitted() && $this->events->choseApart($request);
+    }
+
+    /**
      * The tax classes offered, from the tax table asked with the page's other reads, as {@see choices()} reads them.
      *
      * @param  TaxTable|Refusal|null  $table  The table; null where the person may not read it.
@@ -112,7 +135,7 @@ final readonly class CourseTaxClasses
 
     /**
      * The lines to set on the change form: each whose class chosen is not the one the form was drawn with,
-     * where the form drew them and the person may set them, the seat first ({@see toSet()}).
+     * where the form drew them and sent them, the seat first ({@see toSet()}).
      *
      * @param  Request  $request  The form, with its drawn values.
      * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest, level: ?string}>
@@ -128,7 +151,7 @@ final readonly class CourseTaxClasses
     }
 
     /**
-     * Each line of each level whose class chosen is not the one given, where the person may set them, with
+     * Each line of each level whose class chosen is not the one given, with
      * what its write sends: the class, on whose advice and the level's id (EVT-43).
      *
      * @param  array<string, array<string, ?string>>  $current  The class of each line of each level to compare with.
@@ -138,9 +161,6 @@ final readonly class CourseTaxClasses
      */
     private function toSetByLevel(array $current, array $chosen, Request $request): array
     {
-        if (! $this->access->mayCall('setCourseTaxClass')) {
-            return [];
-        }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);
 
         return array_map(static fn (array $changed): array => ['line' => $changed['line'], 'body' => new SetCourseTaxClassRequest($changed['key'], $advisedBy ?? Omitted::Field, $changed['level']), 'level' => $changed['level']], LevelTaxClasses::changed($current, $chosen));
@@ -148,7 +168,7 @@ final readonly class CourseTaxClasses
 
     /**
      * The lines to set on a course just made: each whose class chosen on the form that made it is not the one
-     * it is in, where the form drew them and the person may set them, the seat first. Where a line is chosen
+     * it is in, where the form drew them and sent them, the seat first. Where a line is chosen
      * apart from the class of its type, the course is read first, so that a second press of the form, which
      * the server answers with the course the first made, sends no line the first already set; where the read
      * is refused, each line is compared with the class of its type. The read gives no tag: the first line is
@@ -225,8 +245,8 @@ final readonly class CourseTaxClasses
     }
 
     /**
-     * Each line whose class chosen is not the one given, where the form drew them and the person may set
-     * them, the seat first, with what its write sends: the class, or none for the class of its type, and on
+     * Each line whose class chosen is not the one given, where the form drew them and sent them, the seat
+     * first, with what its write sends: the class, or none for the class of its type, and on
      * whose advice. The caller sends each in turn, the first with the tag it holds and each after with the
      * tag the one before answered, stopping at the first refused.
      *
@@ -237,7 +257,7 @@ final readonly class CourseTaxClasses
     private function toSet(?array $current, Request $request): array
     {
         $chosen = FormInput::named($request, self::FIELD);
-        if ($current === null || $chosen === [] || ! $this->access->mayCall('setCourseTaxClass')) {
+        if ($current === null || $chosen === []) {
             return [];
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);

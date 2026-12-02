@@ -180,6 +180,31 @@ final readonly class DocumentScreen
     }
 
     /**
+     * Which of the fields of the document's page apply to it as it stands and are closed to the person for want
+     * of permission alone, as the document's answer says (`yours`) or as the person is known not to be allowed
+     * the call ({@see CurrentPerson::knownNotPermitted()}): each is drawn disabled, and a change of it posted
+     * anyway is answered as its disabled control would be ({@see ChangeDocument}). A field the document's state
+     * rules out (deleted, an agreement's text, a link's signing) is false here: it is not drawn, and not read.
+     *
+     * @param  Document  $document  The document, as it was read.
+     * @return array{publish: bool, audience: bool, menu: bool, set: bool, clear: bool}
+     */
+    public function closedByPermission(Document $document): array
+    {
+        $open = $document->retiredAt === null;
+        $agreement = $document->signing !== null;
+        $signable = $open && $document->linkAddress === null;
+
+        return [
+            'publish' => $open && ! $agreement && ! $document->yours->mayPublish,
+            'audience' => $open && ! $agreement && ! $document->yours->mayChange,
+            'menu' => $open && (! $document->yours->mayChange || $this->person->knownNotPermitted($agreement ? 'setDocumentSigning' : 'changeDocument')),
+            'set' => $signable && $this->person->knownNotPermitted('setDocumentSigning'),
+            'clear' => $signable && $agreement && $this->person->knownNotPermitted('clearDocumentSigning'),
+        ];
+    }
+
+    /**
      * Where the document's page leads back to, with its words: the list of every document for a person the
      * documents' screens open for; for anyone else, who opened it because the document says they may
      * change it, the page of the first certification its read names among those that carry it; the list

@@ -198,7 +198,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         return array_column($this->api->callsTo($method, '/api/v1/documents/'.A::id('page').$suffix), 'body');
     }
 
-    public function test_a_person_who_may_make_neither_signing_call_sees_the_terms_disabled_as_they_stand_and_a_group_posted_anyway_calls_neither(): void
+    public function test_a_person_who_may_make_neither_signing_call_sees_the_terms_disabled_as_they_stand_and_a_group_posted_anyway_is_answered_as_disabled(): void
     {
         $this->signInHolding(self::DOCUMENTS);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
@@ -213,8 +213,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertStringContainsString('value="365"', $html, 'The days a signature counts, as they stand.');
         $this->assertStringContainsString('data-testid="signingHolds"', $html, 'And from which day, as the card said.');
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page').'/signing'), 'A tick posted off is not read.');
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('page').'/signing'), 'Terms posted are not read.');
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('page').'/signing'), 'Terms posted are not sent.');
+        $this->assertSame(NoPermission::WORDS, session('admin.refusal.message'));
     }
 
     public function test_a_person_who_manages_agreements_and_not_documents_has_signing_open_and_the_rest_disabled_and_a_save_sends_signing_alone(): void
@@ -224,7 +224,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
-        $this->patch(self::page(), self::sent(['title' => 'Typed anyway', 'audience' => 'everyone', 'inMenu' => '0', 'signing' => '1', 'holdsMemberships' => '1']))->assertRedirect(self::page());
+        $this->patch(self::page(), array_diff_key(self::sent(['signing' => '1', 'holdsMemberships' => '1']), ['title' => true, 'body' => true, 'audience' => true, 'inMenu' => true]))->assertRedirect(self::page());
 
         self::assertGroups($html, ['signingGroup' => false, 'signingTick' => false, 'textGroup' => true, 'audienceGroup' => true, 'menuGroup' => true]);
         $this->assertFalse(self::drawn($html, 'save')->hasAttribute('disabled'), 'Save can be pressed.');
@@ -242,12 +242,12 @@ final class DocumentPageFormTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->patch(self::page(), self::sentAgreement(['signing' => '0']))->assertRedirect(self::page());
-        $off = session('admin.done');
+        $off = session('admin.refusal.message');
         $this->patch(self::page(), array_diff_key(self::sentAgreement(['signatureLifetimeDays' => '30']), ['signing' => true]))->assertRedirect(self::page());
 
         self::assertGroups($html, ['signingGroup' => false, 'signingTick' => true]);
         $this->assertSame(NoPermission::WORDS, trim(self::drawn($html, 'signingTickNoPermission')->textContent ?? ''));
-        $this->assertSame('Nothing was changed.', $off, 'A tick posted off by a person who may not clear it calls nothing.');
+        $this->assertSame(NoPermission::WORDS, $off, 'A tick posted off by a person who may not clear it calls nothing, and is answered as its disabled control.');
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page').'/signing'));
         $this->assertSame([['holdsMemberships' => true, 'signatureLifetimeDays' => 30]], $this->bodies('PUT', '/signing'), 'The terms, open to them, are sent.');
     }
@@ -259,7 +259,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
-        $this->patch(self::page(), self::sent(['title' => 'Sample shop rules, again', 'signing' => '1', 'holdsMemberships' => '1']))->assertRedirect(self::page());
+        $this->patch(self::page(), self::sent(['title' => 'Sample shop rules, again']))->assertRedirect(self::page());
 
         self::assertGroups($html, ['textGroup' => false, 'audienceGroup' => false, 'menuGroup' => false, 'signingGroup' => true]);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));

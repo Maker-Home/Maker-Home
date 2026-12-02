@@ -39,7 +39,8 @@ use Illuminate\Http\Request;
  * A key's permissions, its end and the app it signs people in to are fixed when it is made and are not
  * here: a key with others is a new key. A key tied to a piece of hardware is changed as any key. Each group
  * is read only where the form drew it open and the person may make its call: a group drawn disabled posts
- * nothing, and what is posted anyway is not read.
+ * nothing, and a change of one posted anyway by a person known not to be allowed it is answered as its
+ * disabled control would be, before anything is sent ({@see FormOutcome::notPermitted()}).
  *
  * A refusal with nothing saved yet comes back to the page in the server's words, with what was typed, or,
  * for a reauthentication, as its dialog; one after the networks saved comes back with the refusal at its
@@ -97,8 +98,14 @@ final readonly class ChangeIntegrationKey
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeIntegrationKey', self::FORM, $page);
         }
-        $networks = $this->access->mayCall('setIntegrationKeyAllowedNetworks') ? self::networksToSet($request) : null;
-        $change = $this->access->mayCall('changeIntegrationKey') ? self::changeToSend($request, $every) : null;
+        $networks = self::networksToSet($request);
+        $change = self::changeToSend($request, $every);
+        // A group drawn disabled posts nothing; a change of one sent anyway is answered as its disabled control would be.
+        if (($networks !== null && $this->access->knownNotPermitted('setIntegrationKeyAllowedNetworks')) || ($change !== null && $this->access->knownNotPermitted('changeIntegrationKey'))) {
+            return $this->outcome->notPermitted($request, self::FORM, $page);
+        }
+        $networks = $this->access->mayCall('setIntegrationKeyAllowedNetworks') ? $networks : null;
+        $change = $this->access->mayCall('changeIntegrationKey') ? $change : null;
         $save = new SeveralCallSave($etag, count(array_filter([$networks, $change], static fn (mixed $call): bool => $call !== null)));
         $for = ['integrationKeyId' => $integrationKeyId];
         if ($networks !== null) {

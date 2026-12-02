@@ -31,7 +31,9 @@ use Illuminate\Http\Request;
  *
  * Before the picture, the tax class of the seat and of the materials fee of every class of it chosen on the
  * form apart from the class of its type is set ({@see CourseTaxClasses::toSetOnNew()}), the seat first,
- * the first with the version tag the creation answered and each after with the tag the line before answered, where the form drew the fields and the person may set them.
+ * the first with the version tag the creation answered and each after with the tag the line before answered, where the form drew the fields and sent them.
+ * A class chosen by a person known not to be allowed to set it, which the form draws disabled, is answered before
+ * anything is sent, as its disabled select would be ({@see FormOutcome::notPermitted()}).
  * Where a class is refused, a reauthentication asked among them, the course stands: the picture is still
  * sent, and the browser goes on to the course's page, which says in a notice that stays that its tax classes
  * were not saved, in the server's words, beside the picture's own notice where it too was refused. The
@@ -76,6 +78,9 @@ final readonly class CreateCourse
             return $rows;
         }
         $picture = CoursePictureInput::of($request, false, $this->uploads);
+        if ($this->taxClasses->chosenOnNewWithoutPermission($request)) {
+            return $this->outcome->notPermitted($request, self::FORM, $backTo);
+        }
         $early = $picture->refusedBeforeSending();
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'createCourse', self::FORM, $backTo);

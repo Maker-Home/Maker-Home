@@ -10,6 +10,7 @@ use App\ApiClient\PaymentReportsRefundHandSettlement;
 use App\ApiClient\Refusal;
 use App\ApiClient\SettleRefundByHandRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -34,12 +35,14 @@ final readonly class SettleRefund
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the order's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $forms  A field that cannot be sent.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private MoneyForms $forms,
     ) {}
 
@@ -52,6 +55,9 @@ final readonly class SettleRefund
     public function __invoke(Request $request, string $refundOrderId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.refundOrders.settle', ['refundOrderId' => $refundOrderId, ...OpenedFrom::keptOrSent($request)]);
+        if ($this->access->knownNotPermitted('settleRefundByHand')) {
+            return $this->outcome->notPermitted($request, ShowSettleRefund::FORM, $backTo);
+        }
         $outcome = PaymentReportsRefundHandSettlement::tryFrom(FormInput::text($request, 'outcome'));
         if ($outcome === null) {
             return $this->forms->notSent($request, ShowSettleRefund::FORM, $backTo, ['outcome' => 'Choose what the payment company\'s records show.']);

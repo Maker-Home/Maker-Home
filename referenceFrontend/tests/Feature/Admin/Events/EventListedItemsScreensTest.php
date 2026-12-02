@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers;
 
@@ -35,7 +36,7 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
         $this->assertSame(['itemIds' => [A::id('kit'), A::id('blades')]], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body']);
     }
 
-    public function test_store_items_posted_by_a_person_who_may_not_choose_them_are_not_read(): void
+    public function test_store_items_posted_by_a_person_who_may_not_choose_them_are_answered_as_their_disabled_group_and_nothing_is_sent(): void
     {
         $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventAreaView);
         $this->scriptChoices();
@@ -46,9 +47,9 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.',
-            'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit'), 'itemIds' => [A::id('kit'), A::id('blades')]]);
+            'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit'), 'itemIds' => [A::id('kit'), A::id('blades')]])->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertStringContainsString('data-testid="itemsCard"', $html, 'The card is drawn, its group disabled.');
-        $this->assertSame([['note' => 'Bring gloves.']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing of the save is sent, so no part of it is left out without a word.');
     }
 }

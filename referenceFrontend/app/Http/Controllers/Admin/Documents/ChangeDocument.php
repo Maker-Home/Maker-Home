@@ -27,8 +27,9 @@ use Illuminate\Http\Request;
  * CNT-1, CNT-4, CNT-7, AGR-1, AGR-3, API-26), and back to its page, keeping the list it was opened from
  * ({@see ShowDocument::fromList()}). The document is read first (readDocument), and each part of what was
  * typed is sent only where the page drew it open for this person ({@see DocumentScreen::fieldsOpen()}) and it
- * differs from the document as it stands: a group drawn disabled is not sent, and one posted anyway is not
- * read. A form sent with nothing changed calls nothing. Its calls go in this one order, each with the
+ * differs from the document as it stands: a group drawn disabled is not sent, and a change of one posted
+ * anyway by a person not allowed it is answered as its disabled control would be, before anything is sent
+ * ({@see FormOutcome::notPermitted()}). A form sent with nothing changed calls nothing. Its calls go in this one order, each with the
  * version tag the call before it answered, the first with the tag the form holds ({@see SeveralCallSave}):
  *
  * 1. The tick It must be signed taken off an agreement (clearDocumentSigning), where it was drawn open
@@ -106,6 +107,10 @@ final readonly class ChangeDocument
         }
         $open = $this->screen->fieldsOpen($document);
         $input = DocumentInput::fromRequest($request);
+        // Judged only against the version the page was drawn from: over a document changed since, which fields were drawn open is not known, and the save answers as below.
+        if ($etag === $document->etag && $this->postedWithoutPermission($request, $document, $input)) {
+            return $this->outcome->notPermitted($request, DocumentForm::FORM, $backTo);
+        }
         $agreement = $document->signing !== null;
         $clear = $open['clear'] && $request->exists(AgreementInput::SIGNED) && FormInput::text($request, AgreementInput::SIGNED) !== '1';
         $version = $open['publish'] && $request->exists(DocumentInput::TITLE) ? $input->toVersion($document) : null;
@@ -168,6 +173,28 @@ final readonly class ChangeDocument
         }
 
         return $this->outcome->done($request, $backTo, $this->doneWords($last, $published, $change !== null, $clear, $set !== null && ! $agreement, $set !== null && $agreement));
+    }
+
+    /**
+     * Whether the form sends a change of a field that applies to the document and is closed to the person for
+     * want of permission ({@see DocumentScreen::closedByPermission()}). Such a field is drawn disabled, so a
+     * browser sends none of it; one that arrives anyway, sent by hand or from a page drawn before the person's
+     * role changed, is answered as its disabled control would be, before anything is sent, so no part of what
+     * was typed is left out without a word.
+     *
+     * @param  Request  $request  The form.
+     * @param  Document  $document  The document as it stands.
+     * @param  DocumentInput  $input  What the form holds.
+     */
+    private function postedWithoutPermission(Request $request, Document $document, DocumentInput $input): bool
+    {
+        $closed = $this->screen->closedByPermission($document);
+
+        return ($closed['publish'] && $request->exists(DocumentInput::TITLE) && $input->toVersion($document) !== null)
+            || ($closed['audience'] && $request->exists(DocumentInput::AUDIENCE) && $input->toAudience($document) !== null)
+            || ($closed['menu'] && $request->exists(DocumentInput::IN_MENU) && $input->inMenu !== $document->inMenu)
+            || ($closed['clear'] && $request->exists(AgreementInput::SIGNED) && FormInput::text($request, AgreementInput::SIGNED) !== '1')
+            || ($closed['set'] && $this->signingOf($request, $document, true) !== null);
     }
 
     /**

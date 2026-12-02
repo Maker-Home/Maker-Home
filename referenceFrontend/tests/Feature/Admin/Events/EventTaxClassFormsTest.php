@@ -163,9 +163,9 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $html);
         $this->assertStringContainsString(NoPermission::WORDS, $html);
 
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant', 'note' => 'Bring gloves.']));
-        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'Tax classes posted by a person who may not set them are not read.');
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant', 'note' => 'Bring gloves.']))
+            ->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+        $this->assertSame([], $this->changes(), 'Tax classes posted by a person who may not set them are answered as their disabled selects, and nothing is sent.');
     }
 
     public function test_the_tables_refusal_is_drawn_in_the_fields_place(): void
@@ -477,14 +477,13 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass')[0]['headers']['If-Match']);
     }
 
-    public function test_create_by_a_person_who_may_not_set_the_classes_sets_none(): void
+    public function test_classes_chosen_anyway_by_a_person_who_may_not_set_them_make_no_event_and_say_so_in_the_kits_words(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxTableView);
-        $this->api->answer('POST', '/api/v1/events', 201, self::created());
 
-        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.done', 'The event was created.');
+        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
-        $this->assertSame(['POST /api/v1/events'], $this->changes());
+        $this->assertSame([], $this->changes(), 'Nothing is sent: the event is not made without the classes chosen.');
     }
 
     public function test_a_class_refused_after_the_event_is_made_goes_on_to_the_event_with_a_notice_that_stays_and_still_sends_the_picture(): void

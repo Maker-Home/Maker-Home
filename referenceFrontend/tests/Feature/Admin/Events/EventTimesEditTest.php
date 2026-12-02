@@ -252,7 +252,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('invalid-feedback', substr($choice, 0, (int) strpos($choice, '</fieldset>')), 'The refusal is not drawn on the choice, which the facts share.');
     }
 
-    public function test_a_person_who_may_not_manage_events_is_drawn_the_times_and_location_disabled_and_sends_none_of_them(): void
+    public function test_a_person_who_may_not_manage_events_is_drawn_the_times_and_location_disabled_and_times_posted_anyway_send_nothing(): void
     {
         $this->holding(PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
@@ -262,7 +262,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
-        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="eventTimes">#', $html);
         $this->assertStringContainsString('<div class="form-hint mb-3" data-testid="eventTimesNoPermission">'.e(NoPermission::WORDS).'</div>', $html);

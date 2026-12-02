@@ -64,7 +64,8 @@ use Illuminate\Http\Request;
  *    person who may not see areas: the page draws it in words.
  *
  * Every group is read only where the person may call changeTool, or changeArea: the page draws every group
- * and Save disabled for anyone who may not, so nothing of them arrives, and what is posted anyway is not read.
+ * and Save disabled for anyone who may not, so nothing of them arrives; a form sent anyway by a person known not
+ * to be allowed it is answered as the disabled Save would be, and nothing is sent ({@see FormOutcome::notPermitted()}).
  * A group posted without what it was drawn with is not sent, never read as cleared. A time limit that is not
  * a whole number, a band with no line of the three, or a row whose day is none of the seven is refused before
  * anything is sent. A refusal with nothing saved yet comes back to the page in the server's words, with what
@@ -140,6 +141,10 @@ final readonly class ChangePlace
             return $rows;
         }
         $tool = $type === HardwareLocationType::Tool;
+        // Save is drawn disabled for a person who may not change the place: a form sent anyway is answered so.
+        if ($this->access->knownNotPermitted(Places::operation('change', $type))) {
+            return $this->outcome->notPermitted($request, self::FORM, $backTo);
+        }
         $manages = $this->access->mayCall(Places::operation('change', $type));
         $minutes = $manages && $tool ? FormInput::wholeNumberOf(trim(FormInput::text($request, SavePlace::SESSION_MINUTES))) : null;
         if ($manages && $tool && $minutes === null) {

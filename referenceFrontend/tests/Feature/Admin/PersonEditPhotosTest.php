@@ -105,7 +105,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/privatePhoto'));
     }
 
-    public function test_a_group_the_caller_may_not_change_is_disabled_with_its_picture_and_nothing_of_it_is_sent(): void
+    public function test_a_group_the_caller_may_not_change_is_disabled_with_its_picture_and_a_file_posted_to_it_anyway_sends_nothing(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
@@ -114,11 +114,11 @@ final class PersonEditPhotosTest extends AdminTestCase
 
         $form = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
         $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
-            'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])->assertSessionHas('admin.done', 'The photo was saved.');
+            'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertMatchesRegularExpression('#data-testid="privatePhotoGroup">.*?<fieldset class="mb-0" disabled="">.*?data-testid="privatePhotoGroupNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>.*?data-testid="privatePhotoGroupPicture"#s', $form, 'The private photo is drawn for the caller who may see it, and its field disabled.');
         $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/privatePhoto'), 'A private photo posted anyway is not sent.');
-        $this->assertCount(1, $this->api->callsTo('PUT', self::PERSON.'/photo'));
+        $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/photo'), 'Nor the photo beside it: no part of the save is left out without a word.');
     }
 
     public function test_a_caller_who_may_set_the_private_photo_alone_finds_save_enabled_and_the_photo_disabled(): void
@@ -130,7 +130,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $form = InPlace::part($page, 'personDetails');
         $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
-            ->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertStringContainsString('data-mh-record-save="" data-testid="save">Save</button>', InPlace::part($page, 'personHead'));
         $this->assertMatchesRegularExpression('#data-testid="photoGroup">.*?<fieldset class="mb-0" disabled="">.*?data-testid="photoGroupNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#s', $form);

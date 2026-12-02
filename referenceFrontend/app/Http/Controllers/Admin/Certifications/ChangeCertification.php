@@ -108,14 +108,14 @@ final readonly class ChangeCertification
             return $rows;
         }
         $reads = $this->screen->readsAtSave();
-        $gridChanged = $reads['grid'] && CertificationPermissionsForm::changed($request);
+        $gridChanged = CertificationPermissionsForm::changed($request);
         // A group drawn closed sends nothing, not even what it was drawn with, so it changed nothing.
         $fieldsChanged = $request->request->has(CertificationInput::DRAWN)
             && (CertificationInput::digest($request) !== FormInput::text($request, CertificationInput::DRAWN) || CarriedDocuments::toSend($request) !== null);
         if (! $gridChanged && ! $fieldsChanged) {
             return $this->outcome->done($request, $page, 'Nothing was changed.');
         }
-        if ($fieldsChanged && ! $reads['fields']) {
+        if (($fieldsChanged && ! $reads['fields']) || ($gridChanged && ! $reads['grid'])) {
             return $this->outcome->notPermitted($request, $form, $page);
         }
         $figures = CertificationInput::figures($request);

@@ -46,7 +46,8 @@ use Illuminate\Http\Request;
  *    its id and a holder keeps the price they took. Sent only where it differs from what was drawn.
  *
  * Every group is read only where the person may call its operation: the page draws them disabled for anyone
- * who may not, so nothing of them arrives, and what is posted anyway is not read. A price or a number that
+ * who may not, so nothing of them arrives, and a change of one posted anyway by a person known not to be
+ * allowed it is answered as its disabled controls would be, before anything is sent ({@see FormOutcome::notPermitted()}). A price or a number that
  * cannot be sent is refused before anything is sent. A refusal with nothing saved yet comes back to the page
  * in the server's words, with what was typed, or, for a reauthentication, as its dialog; one after the tax
  * class saved comes back with the refusal at its field and the line that the other changes were saved, with
@@ -97,6 +98,9 @@ final readonly class ChangeItem
         if ($rows !== null) {
             return $rows;
         }
+        if ((self::taxClassToSet($request) !== null && $this->access->knownNotPermitted('setItemTaxClass')) || $this->changePostedWithoutPermission($request)) {
+            return $this->outcome->notPermitted($request, self::FORM, $backTo);
+        }
         $tax = $this->access->mayCall('setItemTaxClass') ? self::taxClassToSet($request) : null;
         $change = null;
         if ($this->access->mayCall('changeItem')) {
@@ -142,6 +146,25 @@ final readonly class ChangeItem
         }
 
         return $this->outcome->done($request, $backTo, ($name ?? 'The item').' was saved.');
+    }
+
+    /**
+     * Whether the item's own fields were sent changed by a person known not to be allowed to change them
+     * ({@see CurrentPerson::knownNotPermitted()}). The page draws them disabled for such a person, so a
+     * browser sends none of them; a change sent anyway is answered as its disabled controls would be,
+     * before anything is sent. Where the currency they are read in could not be read, nothing is known.
+     *
+     * @param  Request  $request  The form.
+     */
+    private function changePostedWithoutPermission(Request $request): bool
+    {
+        if (! $request->request->has('name') || ! $this->access->knownNotPermitted('changeItem')) {
+            return false;
+        }
+        $currency = $this->organization->organization()?->currency;
+        $change = $currency === null ? null : (new ItemInput($request, $currency))->toChange();
+
+        return $change instanceof Refusal || ($change !== null && self::written($change) !== FormInput::text($request, self::DRAWN_ITEM));
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
@@ -32,11 +33,13 @@ final readonly class ConfirmRefundOrder
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The order's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -50,6 +53,9 @@ final readonly class ConfirmRefundOrder
         $fromQueue = RefundOfItem::backToQueue($request, $this->urls, $refundOrderId);
         // Back to the page as it was opened, its way back and its stepping kept.
         $backTo = $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId, ...OpenedFrom::keptOrSent($request)]);
+        if ($this->access->knownNotPermitted('confirmRefundOrder')) {
+            return $this->outcome->notPermitted($request, ShowRefundOrder::CONFIRM_FORM, $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'confirmRefundOrder', ShowRefundOrder::CONFIRM_FORM, $backTo);

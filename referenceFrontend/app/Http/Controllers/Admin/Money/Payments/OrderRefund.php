@@ -11,6 +11,7 @@ use App\ApiClient\OrderRefundRequestAmount;
 use App\ApiClient\OrderRefundRequestLines;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
@@ -41,12 +42,14 @@ final readonly class OrderRefund
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the order's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $forms  An amount that cannot be sent.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private MoneyForms $forms,
     ) {}
 
@@ -60,6 +63,9 @@ final readonly class OrderRefund
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
         $backTo = RefundOfItem::backTo($request, $this->urls, 'admin.payments.refund', $paymentId);
+        if ($this->access->knownNotPermitted('orderRefund')) {
+            return $this->outcome->notPermitted($request, ShowRefundForm::FORM, $backTo);
+        }
         $currency = MoneyForms::currency($request);
         $faults = [];
         $amount = MoneyForms::amount($request, 'amount', $currency);

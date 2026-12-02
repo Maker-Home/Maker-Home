@@ -452,8 +452,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame('Wood shop', trim((string) self::element($html, '[data-testid="hardwareEditLocationWords"]')->textContent), 'The place is said in words, and the lists are not read.');
 
         $this->patch(self::page(), ['name' => 'Front gate', 'location' => '', 'credentialTypes' => ['accessCard'], 'layout' => 'other'] + self::fieldsOf($html))
-            ->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
-        $this->assertSame([], $this->changes(), 'What is posted anyway is not read.');
+            ->assertRedirect(self::page())->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+        $this->assertSame([], $this->changes(), 'What is posted anyway is answered as its disabled controls, and nothing is sent.');
     }
 
     public function test_without_the_permissions_to_see_tools_and_areas_location_alone_is_disabled_and_carried_unchanged(): void
@@ -465,7 +465,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertFalse(self::element($html, '[data-testid="hardwareNameGroup"]')->hasAttribute('disabled'));
         $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['name' => 'Front gate'] + self::piece());
 
-        $this->patch(self::page(), ['name' => 'Front gate', 'location' => ''] + self::fieldsOf($html))->assertRedirect(self::page());
+        $this->patch(self::page(), ['name' => 'Front gate'] + self::fieldsOf($html))->assertRedirect(self::page());
 
         $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes());
     }

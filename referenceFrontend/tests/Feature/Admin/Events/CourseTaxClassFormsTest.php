@@ -237,6 +237,16 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'));
     }
 
+    public function test_a_class_alone_sent_by_a_person_who_may_set_classes_and_not_manage_the_course_is_answered_as_its_disabled_select(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
+
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => '']]))
+            ->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+
+        $this->assertSame([], $this->changes(), 'The class, drawn disabled with the course\'s own fields, is not sent, and not left out without a word.');
+    }
+
     public function test_a_refused_class_is_drawn_beside_its_field_with_what_was_typed(): void
     {
         $this->managing();
@@ -383,14 +393,13 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass')[0]['headers']['If-Match']);
     }
 
-    public function test_create_by_a_person_who_may_not_set_the_classes_sets_none(): void
+    public function test_classes_chosen_anyway_by_a_person_who_may_not_set_them_make_no_course_and_say_so_in_the_kits_words(): void
     {
         $this->managing(PermissionKey::MoneyTaxTableView);
-        $this->api->answer('POST', '/api/v1/courses', 201, self::created());
 
-        $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.done', 'The course was created.');
+        $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
-        $this->assertSame(['POST /api/v1/courses'], $this->changes());
+        $this->assertSame([], $this->changes(), 'Nothing is sent: the course is not made without the classes chosen.');
     }
 
     public function test_a_class_refused_after_the_course_is_made_goes_on_to_the_course_with_a_notice_that_stays_and_still_sends_the_picture(): void

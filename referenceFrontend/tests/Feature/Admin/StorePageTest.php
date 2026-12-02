@@ -348,8 +348,8 @@ final class StorePageTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'No list of what includes its units is read.');
 
         $this->patch(self::page(), ['name' => 'Big bin', 'taxClassKey' => 'supplies', 'prices' => [['term' => 'monthly', 'amount' => '1']], 'takenBy' => 'anyone', 'gracePeriodDays' => '1'] + self::fieldsOf($html))
-            ->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
-        $this->assertSame([], $this->changes(), 'What is posted anyway is not read.');
+            ->assertRedirect(self::page())->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+        $this->assertSame([], $this->changes(), 'What is posted anyway is answered as its disabled controls, and nothing is sent.');
     }
 
     public function test_without_the_permission_to_set_the_tax_class_it_is_drawn_disabled_and_never_sent(): void
@@ -362,8 +362,19 @@ final class StorePageTest extends AdminScreenTestCase
         $this->assertTrue(self::element($html, 'select[name="taxClassKey"]')->hasAttribute('disabled'));
         $this->assertStringContainsString(NoPermission::WORDS, (string) self::element($html, '[data-testid="taxClassField"]')->textContent);
         $this->api->answer('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Big bin'));
-        $this->patch(self::page(), ['name' => 'Big bin', 'taxClassKey' => 'supplies'] + self::fieldsOf($html))->assertRedirect(self::page());
+        $this->patch(self::page(), ['name' => 'Big bin'] + self::fieldsOf($html))->assertRedirect(self::page());
         $this->assertSame(['PATCH /api/v1/items/'.A::id('tote')], $this->changes());
+    }
+
+    public function test_a_new_items_tax_class_chosen_anyway_by_a_person_who_may_not_set_it_makes_no_item_and_says_so(): void
+    {
+        $this->signInHolding(['members.item.create', 'members.item.edit', 'money.taxTable.view']);
+
+        $this->post('/admin/store', ['idempotencyKey' => str_repeat('k', 32), 'name' => 'Storage bin', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
+            'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14', 'taxClassKey' => 'supplies'])
+            ->assertRedirect('/admin/store/new')->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+
+        $this->assertSame([], $this->changes(), 'No item is made without the class chosen.');
     }
 
     public function test_a_retired_unit_has_no_save_and_no_more_and_its_fields_are_disabled(): void

@@ -27,7 +27,9 @@ use Illuminate\Http\Request;
  * createItem), from its form ({@see ItemInput}), with every amount in the organization's currency and the
  * page's idempotency key, so a second press makes the item once, and go to the new item's page. Where the form
  * drew the tax class and a class was chosen, it is set after (setItemTaxClass), with on whose advice, from
- * the item as the creation answered it and its version tag, since a class needs the item to exist. A refusal
+ * the item as the creation answered it and its version tag, since a class needs the item to exist. A class
+ * chosen anyway by a person known not to be allowed to set it, whose field is drawn disabled, is answered as
+ * that field would be, before anything is sent ({@see FormOutcome::notPermitted()}). A refusal
  * of the item goes back to the new item's page in the API's words, with what was typed and the same key; a
  * refused tax class goes to the new item's page, which then exists, with the refusal at the tax class, the
  * line that the other changes were saved and what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of "+ Add price" or a row's Remove sent with script off
@@ -72,6 +74,10 @@ final readonly class SaveItem
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($rows !== null) {
             return $rows;
+        }
+        // The tax class is drawn disabled for a person who may not set it: one chosen anyway is answered so, before the item is made.
+        if (FormInput::filled($request, self::TAX_CLASS) !== null && $this->access->knownNotPermitted('setItemTaxClass')) {
+            return $this->outcome->notPermitted($request, self::FORM, $backTo);
         }
         $currency = $this->organization->organization()?->currency;
         if ($currency === null) {

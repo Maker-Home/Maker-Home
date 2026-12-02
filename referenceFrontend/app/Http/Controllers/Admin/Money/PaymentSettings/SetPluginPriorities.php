@@ -9,6 +9,7 @@ use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SetSettingRequest;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -47,11 +48,13 @@ final readonly class SetPluginPriorities
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -63,6 +66,9 @@ final readonly class SetPluginPriorities
     public function __invoke(Request $request): RedirectResponse
     {
         $page = $this->urls->route('admin.paymentSettings.index');
+        if ($this->access->knownNotPermitted('setSetting')) {
+            return $this->outcome->notPermitted($request, SetPluginUse::FORM, $page);
+        }
         $matrix = PluginUses::fromText(FormInput::text($request, 'matrix'));
         $sent = FormInput::group($request, self::FIELD);
         if ($matrix === null || $sent === []) {

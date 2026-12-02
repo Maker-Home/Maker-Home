@@ -241,16 +241,17 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()));
     }
 
-    public function test_what_it_carries_posted_by_one_who_may_not_set_it_is_not_read(): void
+    public function test_what_it_carries_posted_by_one_who_may_not_set_it_is_answered_as_its_disabled_grid_and_nothing_is_sent(): void
     {
         $this->signInHolding(self::STEWARD);
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
-        $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser cutter two']));
-        $this->from($page)->patch($page, self::form(['name' => 'Laser cutter two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions'), 'What it carries, posted by one who may not set it, is not read.');
+        $answer = $this->from($page)->patch($page, self::form(['name' => 'Laser cutter two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']));
+
+        $this->assertBackWithRefusal($answer, $page, NoPermission::WORDS);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions'), 'What it carries, posted by one who may not set it, is not sent.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/certifications/'.self::id().'/permissions/preview'));
-        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()));
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()), 'Nor the name beside it: no part of the save is left out without a word.');
     }
 
     public function test_the_page_posted_back_as_it_was_drawn_calls_nothing(): void

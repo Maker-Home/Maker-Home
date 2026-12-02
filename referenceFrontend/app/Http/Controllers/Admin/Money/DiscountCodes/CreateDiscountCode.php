@@ -11,6 +11,7 @@ use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
@@ -31,12 +32,14 @@ final readonly class CreateDiscountCode
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the code's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $fields  A field that cannot be sent.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private MoneyForms $fields,
     ) {}
 
@@ -48,6 +51,9 @@ final readonly class CreateDiscountCode
     public function __invoke(Request $request): RedirectResponse
     {
         $backTo = $this->urls->route('admin.discountCodes.create');
+        if ($this->access->knownNotPermitted('createDiscountCode')) {
+            return $this->outcome->notPermitted($request, ShowCreateDiscountCode::FORM, $backTo);
+        }
         $currency = MoneyForms::currency($request);
         $code = trim(FormInput::text($request, 'code'));
         $words = trim(FormInput::text($request, 'words'));

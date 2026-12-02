@@ -9,6 +9,7 @@ use App\ApiClient\ChangePersonDateOfBirthRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
+use App\ApiClient\Relationship;
 use App\ApiClient\SetPersonLegalNameRequest;
 use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
@@ -38,8 +39,9 @@ use Illuminate\Http\Request;
  * import source is in charge of it (MIG-25) or one the caller may not change, is left out. Last the files
  * ({@see PersonPhotoInput}): the photo, set from the file chosen or removed by its tick, for a caller who may
  * change the person's details, then the private photo, set from the file chosen, for a caller who may set it.
- * A group the caller may not change is drawn disabled, so nothing of it arrives, and what is posted anyway is
- * not read. A file that did not arrive, and a photo chosen with its removal ticked, are refused before anything
+ * A group the caller may not change is drawn disabled, so nothing of it arrives; a photo, its removal or a
+ * private photo posted anyway by a caller known not to be allowed it is answered as its disabled control would
+ * be, and nothing is sent ({@see FormOutcome::notPermitted()}). A file that did not arrive, and a photo chosen with its removal ticked, are refused before anything
  * is sent.
  *
  * The calls go as {@see SeveralCallSave} says: the first with the person's version tag the form was drawn
@@ -85,9 +87,14 @@ final readonly class ChangePerson
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $form = $this->urls->route(ShowPerson::ROUTE, ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
+        $maySetPhoto = $this->maySetPhoto($request, $personId);
+        $maySetPrivatePhoto = ! $this->access->knownNotPermitted('setPersonPrivatePhoto');
+        if (($maySetPhoto === false && self::photoSent($request)) || (! $maySetPrivatePhoto && $request->files->has(PersonPhotoInput::PRIVATE_PHOTO_FIELD))) {
+            return $this->outcome->notPermitted($request, self::FORM, $form);
+        }
         $photos = [
-            PersonPhotoInput::photo($request, $this->maySetPhoto($request, $personId), $this->uploads),
-            PersonPhotoInput::privatePhoto($request, $this->access->mayCall('setPersonPrivatePhoto'), $this->uploads),
+            PersonPhotoInput::photo($request, $maySetPhoto !== false, $this->uploads),
+            PersonPhotoInput::privatePhoto($request, $maySetPrivatePhoto, $this->uploads),
         ];
         foreach ($photos as $photo) {
             $early = $photo->refusedBeforeSending();
@@ -156,25 +163,40 @@ final readonly class ChangePerson
     /**
      * Whether the caller may set the person's photo: by the permission, or, where a photo was sent or its
      * removal ticked, as the person themselves or their guardian, as the person's record says, which is
-     * read only then.
+     * read only then ({@see CurrentPerson::knownNotPermitted()}). The group is drawn disabled for anyone
+     * else, so a browser sends none of it; one that arrives anyway is answered as its disabled control would
+     * be, before anything is sent.
      *
      * @param  Request  $request  The form's request.
      * @param  string  $personId  The person's id.
+     * @return ?bool True where they may; false where they are known not to be allowed it and a photo or its
+     *               removal was sent; null where nothing was sent, or where nothing is known, the token
+     *               unread or the person's record not given, and the server answers what is sent.
      */
-    private function maySetPhoto(Request $request, string $personId): bool
+    private function maySetPhoto(Request $request, string $personId): ?bool
     {
         if ($this->access->mayCall('setPersonPhoto')) {
             return true;
         }
-        if (! $request->files->has(PersonPhotoInput::PHOTO_FIELD) && $request->input(PersonPhotoInput::REMOVE_PHOTO_FIELD) !== '1') {
-            return false;
+        if (! self::photoSent($request)) {
+            return null;
         }
         if ($this->access->id() === $personId) {
-            return $this->access->mayCallOnOwn('setPersonPhoto');
+            return ! $this->access->knownNotPermitted('setPersonPhoto', [Relationship::Own]);
         }
         $person = $this->api->readPerson($personId);
 
-        return $person instanceof Person && $this->access->mayCallAs('setPersonPhoto', Relationships::toPerson($person, $this->access));
+        return $person instanceof Person ? ! $this->access->knownNotPermitted('setPersonPhoto', Relationships::toPerson($person, $this->access)) : null;
+    }
+
+    /**
+     * Whether the form sent a photo or its removal ticked.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    private static function photoSent(Request $request): bool
+    {
+        return $request->files->has(PersonPhotoInput::PHOTO_FIELD) || $request->input(PersonPhotoInput::REMOVE_PHOTO_FIELD) === '1';
     }
 
     /**

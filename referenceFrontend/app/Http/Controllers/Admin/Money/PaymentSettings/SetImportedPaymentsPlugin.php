@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeSettingRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -36,11 +37,13 @@ final readonly class SetImportedPaymentsPlugin
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -57,6 +60,9 @@ final readonly class SetImportedPaymentsPlugin
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then save.'), null, $page, []);
         }
         $form = self::FORM.$source;
+        if ($this->access->knownNotPermitted('changeSetting')) {
+            return $this->outcome->notPermitted($request, $form, $page);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeSetting', $form, $page);

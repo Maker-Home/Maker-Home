@@ -9,6 +9,7 @@ use App\ApiClient\ChangeTaxClassRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaxClass;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -33,6 +34,7 @@ final readonly class AddTaxClass
      * @param  TaxForms  $forms  The table and the class's key.
      * @param  UrlGenerator  $urls  The form and the table.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $fields  A field that cannot be sent.
      */
     public function __construct(
@@ -40,6 +42,7 @@ final readonly class AddTaxClass
         private TaxForms $forms,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private MoneyForms $fields,
     ) {}
 
@@ -51,6 +54,9 @@ final readonly class AddTaxClass
     public function __invoke(Request $request): RedirectResponse|Response
     {
         $backTo = $this->urls->route('admin.taxes.classes.create');
+        if ($this->access->knownNotPermitted('changeTaxClass')) {
+            return $this->outcome->notPermitted($request, ShowAddTaxClass::FORM, $backTo);
+        }
         $table = $this->forms->table('Add a tax class');
         if ($table instanceof Response) {
             return $table;

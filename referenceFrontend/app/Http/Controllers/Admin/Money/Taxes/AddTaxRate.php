@@ -8,6 +8,7 @@ use App\ApiClient\AddTaxRateRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
@@ -28,12 +29,14 @@ final readonly class AddTaxRate
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the table.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $fields  A field that cannot be sent.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private MoneyForms $fields,
     ) {}
 
@@ -46,6 +49,9 @@ final readonly class AddTaxRate
     public function __invoke(Request $request, string $taxClassKey): RedirectResponse
     {
         $backTo = $this->urls->route('admin.taxes.rates.create', ['taxClassKey' => $taxClassKey]);
+        if ($this->access->knownNotPermitted('addTaxRate')) {
+            return $this->outcome->notPermitted($request, ShowAddTaxRate::FORM, $backTo);
+        }
         $name = trim(FormInput::text($request, 'name'));
         $rate = BillingWords::millionths(FormInput::text($request, 'rate'));
         $startsOn = MoneyForms::day($request, 'startsOn');

@@ -45,9 +45,10 @@ use Illuminate\Http\Request;
  *    {@see PayArrangementInput}), the chosen type's fields alone, where the group Instructor pay was drawn and
  *    changed. Its answer carries no tag of the course, so it is the last call.
  *
- * Its own fields, its tax classes and its picture are sent only for a person who may call `changeCourse`, and the
- * pay only for one who may set it: the form draws each disabled for anyone else, so nothing of it arrives, and
- * what is posted anyway is not read. A course has no From the course, so a box posted anyway is not read
+ * Its own fields, its tax classes and its picture are sent only for a person who may call `changeCourse`, a tax
+ * class only for one who may also set it, and the pay only for one who may set it: the form draws each disabled
+ * for anyone else, so nothing of it arrives. A change of one posted anyway by a person known not to be allowed
+ * it is answered as its disabled control would be, and nothing is sent ({@see FormOutcome::notPermitted()}). A course has no From the course, so a box posted anyway is not read
  * either. A file that did not arrive, a file with the tick, and an amount or a percent of the pay that cannot
  * be read are refused before anything is sent. A refusal with nothing saved yet comes back to the form in the
  * server's words, with what was typed, the picture's alone too; one after an earlier call saved comes back
@@ -95,6 +96,9 @@ final readonly class ChangeCourse
         }
         $manages = $this->access->mayCall('changeCourse');
         $picture = CoursePictureInput::of($request, true, $this->uploads);
+        if ($this->postedWithoutPermission($request, $picture)) {
+            return $this->outcome->notPermitted($request, CreateCourse::FORM, $page);
+        }
         $early = $manages ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'changeCourse', CreateCourse::FORM, $page);
@@ -151,6 +155,32 @@ final readonly class ChangeCourse
         }
 
         return $this->outcome->done($request, $page, $savedBefore || $pay !== null ? 'The course was changed.' : ($sent === null ? 'Nothing was changed.' : $sent['words']));
+    }
+
+    /**
+     * Whether the form sends a change of a part the person is known not to be allowed to make
+     * ({@see CurrentPerson::knownNotPermitted()}): its own fields or its picture without `changeCourse`, a tax
+     * class without `setCourseTaxClass`, or the pay without `setCoursePayArrangement`. Each part is drawn
+     * disabled for such a person, so a browser sends none of it; one that arrives anyway, sent by hand or from
+     * a page drawn before the person's role changed, is answered as its disabled control would be, before
+     * anything is sent, so no part of what was typed is left out without a word. Where nothing is known, the
+     * parts are read as the person's permissions on the page say, and the server answers what is sent.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  CoursePictureInput  $picture  The picture part.
+     */
+    private function postedWithoutPermission(Request $request, CoursePictureInput $picture): bool
+    {
+        $ownSent = is_array($request->request->all()[CourseInput::DRAWN] ?? null) || $request->request->has('name');
+        if ($this->access->knownNotPermitted('changeCourse')
+            && ($picture->toSend() || ($ownSent && (new CourseInput($request))->toChange() !== null) || $this->taxClasses->toSetOnChange($request) !== [])) {
+            return true;
+        }
+        if (PayArrangementInput::sent($request) && $this->access->knownNotPermitted('setCoursePayArrangement') && PayArrangementInput::from($request, false)->changed()) {
+            return true;
+        }
+
+        return $this->taxClasses->knownNotPermitted() && $this->taxClasses->toSetOnChange($request) !== [];
     }
 
     /**

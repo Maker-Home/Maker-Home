@@ -10,6 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetLineTypeTaxClassRequest;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyWords;
@@ -34,12 +35,14 @@ final readonly class SetLineTypeClass
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the table.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  AdminAnswers  $pages  The page for a type this frontend does not know.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
         private AdminAnswers $pages,
     ) {}
 
@@ -56,6 +59,9 @@ final readonly class SetLineTypeClass
             return $this->pages->shownRefusedPage(new ShownRefusal('notFound', 'There is no such type of line.'), 'Tax class');
         }
         $backTo = $this->urls->route('admin.taxes.lineTypes.edit', ['lineType' => $type->value]);
+        if ($this->access->knownNotPermitted('setLineTypeTaxClass')) {
+            return $this->outcome->notPermitted($request, ShowSetLineTypeClass::FORM, $backTo);
+        }
         $key = FormInput::filled($request, 'taxClassKey');
         $etag = RecordTags::sent($request);
         if ($etag === null) {

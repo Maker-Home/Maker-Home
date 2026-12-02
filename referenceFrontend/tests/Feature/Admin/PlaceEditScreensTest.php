@@ -127,9 +127,9 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->assertArrayNotHasKey('hours', $form);
 
         $this->patch('/admin/areas/'.self::wood(), [...$form, 'name' => 'Renamed', 'areaId' => '', 'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone']),
-            'drawnHours' => 'monday 09:00 17:00', 'hours' => [0 => self::period('monday', '00:00', '24:00')]])->assertSessionHas('admin.done', 'Nothing was changed.');
+            'drawnHours' => 'monday 09:00 17:00', 'hours' => [0 => self::period('monday', '00:00', '24:00')]])->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
-        $this->assertSame([], $this->changes(), 'Nothing posted by hand goes.');
+        $this->assertSame([], $this->changes(), 'Nothing posted by hand goes, and the press is answered as the disabled Save.');
     }
 
     public function test_a_form_sent_as_it_was_drawn_calls_nothing_and_rows_in_another_order_are_no_change(): void

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetItemTaxClassRequest;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -29,11 +30,13 @@ final readonly class SetItemClass
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The form and the table.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -45,6 +48,9 @@ final readonly class SetItemClass
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.taxes.items.edit', ['itemId' => $itemId]);
+        if ($this->access->knownNotPermitted('setItemTaxClass')) {
+            return $this->outcome->notPermitted($request, ShowSetItemClass::FORM, $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setItemTaxClass', ShowSetItemClass::FORM, $backTo);

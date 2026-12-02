@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,11 +29,13 @@ final readonly class ReleaseDiscountCodeClaim
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The code's page, which holds the list of its claims.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -47,6 +50,9 @@ final readonly class ReleaseDiscountCodeClaim
         // Back to the page as it was sent from, its claims' filters and page kept, or else as it was opened.
         $backTo = MoneyForms::backToList($request, $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]))
             ?? $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId, ...OpenedFrom::keptOrSent($request)]);
+        if ($this->access->knownNotPermitted('releaseDiscountCodeClaim')) {
+            return $this->outcome->notPermitted($request, ShowDiscountCode::RELEASE_FORM, $backTo);
+        }
         $released = $this->api->releaseDiscountCodeClaim($discountCodeClaimId);
         if ($released instanceof Refusal) {
             return $this->outcome->refused($request, $released, 'releaseDiscountCodeClaim', ShowDiscountCode::RELEASE_FORM, $backTo, ['discountCodeClaimId' => $discountCodeClaimId]);

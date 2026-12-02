@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
 use Illuminate\Routing\Router;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\DefaultButton;
@@ -288,7 +289,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
-    public function test_a_links_edit_by_a_person_whose_roles_do_not_manage_it_does_not_read_the_menus_tick(): void
+    public function test_a_links_edit_by_a_person_whose_roles_do_not_manage_it_answers_the_menus_tick_posted_anyway_as_its_disabled_control(): void
     {
         $this->signInHolding(self::STEWARD);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => '', 'bodyFormat' => 'link', 'linkAddress' => 'https://video.example.org/laser-basics']));
@@ -296,9 +297,9 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->patch(self::page(), ['title' => 'Sample shop rules', 'linkAddress' => 'https://video.example.org/laser-basics', 'audience' => 'goodStanding', 'inMenu' => '0', 'etag' => self::TAG, 'idempotencyKey' => self::KEY])
             ->assertRedirect(self::page());
 
-        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'The menu\'s tick posted anyway is not read.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'The menu\'s tick posted anyway sends nothing.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame(NoPermission::WORDS, session('admin.refusal.message'));
     }
 
     public function test_after_the_version_saved_and_the_change_was_unavailable_the_form_takes_a_new_key_for_the_next_text(): void

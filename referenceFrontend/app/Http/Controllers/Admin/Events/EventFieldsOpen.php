@@ -12,7 +12,9 @@ use App\Services\Admin\CurrentPerson;
 
 /**
  * Which groups of an event's page are open to the person, the one place the page ({@see ShowEvent}) and its
- * Save ({@see ChangeEvent}) both ask, so a group drawn disabled is never read from what is posted:
+ * Save ({@see ChangeEvent}) both ask, so a group drawn disabled is never read from what is posted, and a
+ * change of one posted anyway by a person known not to be allowed it is answered as its disabled controls
+ * would be, before anything is sent:
  *
  * - `own`: the event's own fields, its times and location, how it repeats, its access, where it is posted
  *   and its picture, for a person who may call `changeEvent`;
@@ -89,6 +91,33 @@ final readonly class EventFieldsOpen
     public function pay(): bool
     {
         return $this->person->mayCall('setEventPayArrangement');
+    }
+
+    /**
+     * Whether the person is known not to be allowed to change the event's own fields, its times, location,
+     * access, posting and picture ({@see CurrentPerson::knownNotPermitted()}): a Save that sends a change of
+     * them anyway is answered as their disabled controls would be.
+     */
+    public function ownKnownNotPermitted(): bool
+    {
+        return $this->person->knownNotPermitted('changeEvent');
+    }
+
+    /**
+     * Whether the person is known not to be allowed to choose a general event's Store items: its own fields,
+     * or the items, which a person chooses among only where they manage them ({@see ListedItemsChoice::mayChoose()}).
+     */
+    public function itemsKnownNotPermitted(): bool
+    {
+        return $this->ownKnownNotPermitted() || $this->person->knownNotPermitted('changeItem');
+    }
+
+    /**
+     * Whether the person is known not to be allowed to set a class's Instructor pay.
+     */
+    public function payKnownNotPermitted(): bool
+    {
+        return $this->person->knownNotPermitted('setEventPayArrangement');
     }
 
     /**

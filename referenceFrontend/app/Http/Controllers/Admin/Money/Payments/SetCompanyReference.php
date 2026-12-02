@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPaymentCompanyReferenceRequest;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -32,11 +33,13 @@ final readonly class SetCompanyReference
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The payment's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -49,6 +52,9 @@ final readonly class SetCompanyReference
     {
         // Back to the page as it was opened, its way back and its stepping kept.
         $backTo = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
+        if ($this->access->knownNotPermitted('setPaymentCompanyReference')) {
+            return $this->outcome->notPermitted($request, ShowPayment::COMPANY_REFERENCE_FORM, $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setPaymentCompanyReference', ShowPayment::COMPANY_REFERENCE_FORM, $backTo);

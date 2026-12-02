@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
@@ -28,11 +29,13 @@ final readonly class SetRenewalByInvoice
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The payer's billing page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -45,6 +48,9 @@ final readonly class SetRenewalByInvoice
     public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::BILLING;
+        if ($this->access->knownNotPermitted('setRenewalByInvoice')) {
+            return $this->outcome->notPermitted($request, PayerBillingReader::formFor($membershipId), $backTo);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setRenewalByInvoice', PayerBillingReader::formFor($membershipId), $backTo);

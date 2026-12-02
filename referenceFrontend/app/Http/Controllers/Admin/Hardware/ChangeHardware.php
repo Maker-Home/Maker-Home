@@ -51,7 +51,8 @@ use Illuminate\Http\Request;
  *
  * Each group is read only where the person may make its call, and Location also only where they may list
  * tools and areas, which its choices are read with: the form draws a group disabled for anyone without them, so
- * nothing of it arrives, and what is posted anyway is not read. A refusal with nothing saved yet comes
+ * nothing of it arrives. A change of a group posted anyway by a person known not to be allowed it is answered as
+ * its disabled controls would be, and nothing is sent ({@see FormOutcome::notPermitted()}). A refusal with nothing saved yet comes
  * back to the form in the server's words, with what was typed, or, for a reauthentication, as its dialog;
  * one after an earlier call saved comes back with the refusal at its field and the line that the other
  * changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). Each answer leads
@@ -115,6 +116,9 @@ final readonly class ChangeHardware
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeHardware', self::FORM, $form);
         }
+        if ($this->postedWithoutPermission($request)) {
+            return $this->outcome->notPermitted($request, self::FORM, $form);
+        }
         $location = $this->access->mayCall('setHardwareLocation') && self::mayPlace($this->access) ? self::locationToSet($request) : null;
         $reads = $this->access->mayCall('setHardwareCredentialTypes') ? self::readsToSet($request) : null;
         $name = $this->access->mayCall('changeHardware') ? self::nameToSet($request) : null;
@@ -159,6 +163,27 @@ final readonly class ChangeHardware
         $shownName = $name !== null && is_string($name->name) ? $name->name : FormInput::text($request, self::DRAWN_NAME);
 
         return $this->outcome->done($request, $form, $save->saved() ? $shownName.' was changed.' : 'Nothing was changed.');
+    }
+
+    /**
+     * Whether the form sends a change of a group the person is known not to be allowed to make
+     * ({@see CurrentPerson::knownNotPermitted()}), by its call's permission, and Location also by the lists its
+     * choices are read with. Each such group is drawn disabled, so a browser sends none of it; one that arrives
+     * anyway, sent by hand or from a page drawn before the person's role changed, is answered as its disabled
+     * control would be, before anything is sent, so no part of what was typed is left out without a word.
+     * A group is judged only where its fields arrived, since a group drawn disabled posts nothing.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    private function postedWithoutPermission(Request $request): bool
+    {
+        $known = fn (string ...$operations): bool => array_any($operations, fn (string $operation): bool => $this->access->knownNotPermitted($operation));
+
+        return ($known('setHardwareLocation', 'listTools', 'listAreas') && self::locationToSet($request) !== null)
+            || ($known('setHardwareCredentialTypes') && $request->request->has(self::READS) && self::readsToSet($request) !== null)
+            || ($known('changeHardware') && $request->request->has('name') && self::nameToSet($request) !== null)
+            || ($known('setHardwareScreen') && $request->request->has('layout') && self::screenToSet($request) !== null)
+            || ($known('setHardwareSettings') && HardwareSettingFields::toSet($request, $this->moments) !== null);
     }
 
     /**
