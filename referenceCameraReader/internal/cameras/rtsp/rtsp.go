@@ -58,9 +58,11 @@ func ProbeArgs(address string) []string {
 }
 
 // ReadArgs are ffmpeg's arguments, which read the stream's video as grayscale frames, whole, at
-// FramesPerSecond, with no sound.
+// FramesPerSecond, with no sound. The stream is live, so ffmpeg is told not to buffer it and not to
+// study it before decoding (nobuffer, low_delay, no analysis window, the smallest probe): the SDP already
+// says what the video is, and without them the first frame of a slow stream came after the loop's wait.
 func ReadArgs(address string) []string {
-	return []string{"-nostdin", "-loglevel", "error", "-rtsp_transport", "tcp", "-i", address, "-an", "-vf", "fps=" + strconv.Itoa(FramesPerSecond) + ",format=gray", "-f", "rawvideo", "pipe:1"}
+	return []string{"-nostdin", "-loglevel", "error", "-rtsp_transport", "tcp", "-fflags", "nobuffer", "-flags", "low_delay", "-analyzeduration", "0", "-probesize", "32", "-i", address, "-an", "-vf", "fps=" + strconv.Itoa(FramesPerSecond) + ",format=gray", "-f", "rawvideo", "pipe:1"}
 }
 
 // Open opens a camera's stream at the settings' path, or at defaultPath where they give none. The

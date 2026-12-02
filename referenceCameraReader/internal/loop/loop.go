@@ -345,13 +345,16 @@ func (l *loop) watch(ctx context.Context, profile cameras.Profile, settings came
 
 // frames reads frames until the stream fails or the context ends, telling seen of each.
 func (l *loop) frames(ctx context.Context, stream cameras.Stream, decoder *decode.Decoder, seen func()) error {
+	// The first frame waits three times as long: a stream just opened connects and decodes before it gives one.
+	wait := 3 * l.o.FrameWait
 	for {
-		next, cancel := context.WithTimeout(ctx, l.o.FrameWait)
+		next, cancel := context.WithTimeout(ctx, wait)
 		frame, err := stream.Next(next)
 		cancel()
 		if err != nil {
 			return err
 		}
+		wait = l.o.FrameWait
 		seen()
 		if code, ok := decoder.Read(frame); ok {
 			select {
