@@ -80,6 +80,18 @@ final readonly class PointedEvents
     }
 
     /**
+     * The row key of the event each of some pieces reaches now, read in one statement however many; a piece
+     * that reaches none is left out, as one not of a type pointed at an event.
+     *
+     * @param  list<int>  $hardwareKeys  The pieces' row keys.
+     * @return array<int, int> The event's row key, by the piece's.
+     */
+    public function eventKeysReachedBy(array $hardwareKeys): array
+    {
+        return $hardwareKeys !== [] && $this->columns->isThere(self::COLUMN) ? $this->reaching($hardwareKeys) : [];
+    }
+
+    /**
      * Whether a piece reaches an event now, read from the database inside the caller's transaction, the
      * row locked by the caller where it acts on it.
      *

@@ -64,4 +64,34 @@ final readonly class StoredKeyPermissions implements KeyPermissions
 
         return KeyHolding::atOneEvent($standing->held, $standing->held === [] || $key->hardware_id === null ? null : $this->pointed->eventKeyReachedBy($key->hardware_id));
     }
+
+    /**
+     * What each of some keys holds now, and where, as {@see holdingOf()} answers for one, read in three
+     * statements however many: the keys, their hardware, and the events the hardware pointed at an event
+     * reaches now.
+     *
+     * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
+     * @return array<string, KeyHolding> By the key's id; a key not on file holds nothing.
+     */
+    #[\Override]
+    public function holdingsOf(array $integrationKeyIds): array
+    {
+        $found = $this->keys->heldByEach($integrationKeyIds);
+        $pointing = [];
+        foreach ($found as [$key, $held, $hardwareType]) {
+            if ($hardwareType?->pointsAtAnEvent() === true && $held !== [] && $key->hardware_id !== null) {
+                $pointing[] = $key->hardware_id;
+            }
+        }
+        $reached = $this->pointed->eventKeysReachedBy(array_values(array_unique($pointing)));
+        $holdings = [];
+        foreach ($integrationKeyIds as $integrationKeyId) {
+            [$key, $held, $hardwareType] = $found[$integrationKeyId->value] ?? [null, [], null];
+            $holdings[$integrationKeyId->value] = $key === null || $hardwareType?->pointsAtAnEvent() !== true
+                ? KeyHolding::everyRecord($held)
+                : KeyHolding::atOneEvent($held, $key->hardware_id === null ? null : ($reached[$key->hardware_id] ?? null));
+        }
+
+        return $holdings;
+    }
 }

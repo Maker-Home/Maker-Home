@@ -79,13 +79,32 @@ final readonly class KeyStanding
             return new self($state, [], false, $hardwareType);
         }
         $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::makerGives($maker, $type, $permission)));
-        $held = $given;
-        if ($hardwareType?->layouts() !== null) {
-            $shown = $hardwareType->shapeShowing($layout);
-            $held = array_values(array_filter($given, static fn (Permission $permission): bool => in_array($permission, $shown, true)));
-        }
 
-        return new self($state, $held, $maker === null || count($makerGives) !== count($given), $hardwareType);
+        return new self($state, self::heldOf($state, $given, $hardwareType, $layout), $maker === null || count($makerGives) !== count($given), $hardwareType);
+    }
+
+    /**
+     * What a key holds now, as {@see of()} decides it, without its maker, who never changes what a key holds:
+     * nothing where it is not working; else what it was given, narrowed to its hardware type's shape and the
+     * layout set on its record where the type states its layouts.
+     *
+     * @param  IntegrationKeyState  $state  Whether it is accepted now.
+     * @param  list<Permission>  $given  What it was given.
+     * @param  ?HardwareType  $hardwareType  For a key tied to hardware, its hardware's type; null for any other key.
+     * @param  string  $layout  For a key tied to hardware, the layout set on its hardware's record; empty for none.
+     * @return list<Permission>
+     */
+    public static function heldOf(IntegrationKeyState $state, array $given, ?HardwareType $hardwareType, string $layout): array
+    {
+        if ($state !== IntegrationKeyState::Working) {
+            return [];
+        }
+        if ($hardwareType?->layouts() === null) {
+            return $given;
+        }
+        $shown = $hardwareType->shapeShowing($layout);
+
+        return array_values(array_filter($given, static fn (Permission $permission): bool => in_array($permission, $shown, true)));
     }
 
     /**

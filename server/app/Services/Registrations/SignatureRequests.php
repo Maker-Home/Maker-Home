@@ -9,6 +9,7 @@ use App\Contracts\Events\Teaching;
 use App\Contracts\People\Minors;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\ForOperationOfKeys;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
@@ -47,6 +48,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Registrations\MadeSignatureRequest;
 use App\Support\Registrations\RegistrationSettings;
@@ -104,6 +106,7 @@ final readonly class SignatureRequests
      * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement yet.
      * @param  PermissionAnswer  $permissions  Whether a key that made a request still may let a person sign.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
+     * @param  ForOperationOfKeys  $keysMay  Whether each of the keys that made some requests still may let a person sign, asked at once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -125,6 +128,7 @@ final readonly class SignatureRequests
         private SentToPersonColumn $columns,
         private PermissionAnswer $permissions,
         private KeyColumns $keyColumns,
+        private ForOperationOfKeys $keysMay,
     ) {}
 
     /**
@@ -975,41 +979,52 @@ final readonly class SignatureRequests
 
     /**
      * The integration keys that still may let a person sign: each live, and holding
-     * `members.signatureRequest.create` as its permissions and its maker give it now, asked once for each key.
+     * `members.signatureRequest.create` as it was given it, read for them all at once, whatever their number.
      *
      * @param  list<int>  $keyKeys  The keys' row keys.
      * @return array<int, true> By the keys' row keys.
      */
     private function keysWhoMayRecord(array $keyKeys): array
     {
-        $may = [];
-        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
-            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::MembersSignatureRequestCreate) === true) {
-                $may[$key->id] = true;
-            }
-        }
-
-        return $may;
+        return $this->keysWhoMay($keyKeys, Permission::MembersSignatureRequestCreate);
     }
 
     /**
      * The integration keys that still may let a person sign through a request made at a check-in tablet:
-     * each live, and holding `events.signatureRequest.create` as its permissions and its maker give it now,
-     * asked once for each key.
+     * each live, and holding `events.signatureRequest.create` as it was given it, read for them all at once,
+     * whatever their number.
      *
      * @param  list<int>  $keyKeys  The keys' row keys.
      * @return array<int, true> By the keys' row keys.
      */
     private function keysWhoMaySignAtHardware(array $keyKeys): array
     {
-        $may = [];
-        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
-            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsSignatureRequestCreate) === true) {
-                $may[$key->id] = true;
+        return $this->keysWhoMay($keyKeys, Permission::EventsSignatureRequestCreate);
+    }
+
+    /**
+     * The integration keys that, calling alone, may use an operation that requires a permission, as the
+     * permission function answers it, in two statements and the reads of what they hold, however many.
+     *
+     * @param  list<int>  $keyKeys  The keys' row keys.
+     * @param  Permission  $permission  The permission.
+     * @return array<int, true> By the keys' row keys.
+     */
+    private function keysWhoMay(array $keyKeys, Permission $permission): array
+    {
+        if ($keyKeys === []) {
+            return [];
+        }
+        $keys = IntegrationKey::query()->whereKey($keyKeys)->get(['id', 'public_id'])->all();
+        $may = array_flip($this->keysMay->forOperationOfKeys(array_values(array_map(static fn (IntegrationKey $key): PublicId => $key->publicId(), $keys)), $permission));
+        $answers = [];
+        foreach ($keys as $key) {
+            if (isset($may[$key->public_id])) {
+                $answers[$key->id] = true;
             }
         }
 
-        return $may;
+        return $answers;
     }
 
     /**

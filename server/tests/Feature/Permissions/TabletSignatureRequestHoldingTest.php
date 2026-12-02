@@ -6,6 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\ActorContext;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\ForOperationOfKeys;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
@@ -15,6 +16,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Hardware\HardwareService;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use Database\Fixtures\CallerFixture;
@@ -33,7 +35,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * and one given every other permission of events does not; a key with no hardware given it holds it for every
  * record; a reader's key and a wall display's key do not hold it; and a tablet's key given more than its
  * preset holds the rest for every record, pointed or not, so one given global admin holds every permission
- * but an instructor's for every record, and an instructor's it was given by name at its class alone.
+ * but an instructor's for every record, and an instructor's it was given by name at its class alone. Keys
+ * asked at once are answered each as its own call is, a revoked key and a reader's key holding nothing of it.
  */
 final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
 {
@@ -133,6 +136,47 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $this->assertTrue($this->answer()->forRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Given by name, at its class.');
         $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsEventCheckInCreate, $other['event']));
         $this->assertNotTrue($this->answer()->forRecord($key, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $at['event']), 'Not given by name, not even at its class.');
+    }
+
+    public function test_keys_asked_at_once_are_answered_each_as_its_own_call_is(): void
+    {
+        $at = $this->classAtItsStart();
+        $pointed = $this->tabletSetUp();
+        $this->point($at['event'], $pointed->public_id, $at['teacher'])->assertStatus(200);
+        $keys = [
+            $this->keyCaller($this->tabletSetUp()),
+            $this->keyCaller($pointed),
+            $this->keyCaller($this->tabletSetUp([Permission::SystemGlobalAdmin])),
+            new Caller(CredentialType::IntegrationKey, integrationKeyId: KeysAlone::make($this->app, $this->people, [Permission::MembersSignatureRequestCreate])->key->publicId()),
+            new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyOf($this->hardwareOf(HardwareType::Reader))->publicId()),
+        ];
+        $revoked = KeysAlone::make($this->app, $this->people, [Permission::EventsSignatureRequestCreate, Permission::MembersSignatureRequestCreate])->key;
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), function () use ($revoked): bool {
+            $this->app->make(IntegrationKeyService::class)->revoke($revoked);
+
+            return true;
+        });
+        $keys[] = new Caller(CredentialType::IntegrationKey, integrationKeyId: $revoked->publicId());
+        $ids = [];
+        foreach ($keys as $key) {
+            $ids[] = $key->integrationKeyId ?? throw new \LogicException('A key caller names its key.');
+        }
+
+        foreach ([Permission::EventsSignatureRequestCreate, Permission::MembersSignatureRequestCreate, Permission::EventsEventCheckInCreate, Permission::MembersPersonListView] as $permission) {
+            $one = [];
+            foreach ($keys as $key) {
+                if ($this->answer()->forOperation($key, $permission) === true) {
+                    $one[] = $key->integrationKeyId?->value;
+                }
+            }
+            Once::flush();
+            $many = $this->app->make(ForOperationOfKeys::class)->forOperationOfKeys($ids, $permission);
+            sort($one);
+            sort($many);
+            $this->assertSame($one, $many, $permission->value);
+        }
+        $this->assertSame([$keys[0]->integrationKeyId?->value, $keys[1]->integrationKeyId?->value, $keys[2]->integrationKeyId?->value], $this->app->make(ForOperationOfKeys::class)->forOperationOfKeys(array_slice($ids, 0, 3), Permission::EventsSignatureRequestCreate), 'Every tablet holds it; the revoked key and the reader do not.');
+        $this->assertSame([$keys[0]->integrationKeyId?->value, $keys[1]->integrationKeyId?->value], $this->app->make(ForOperationOfKeys::class)->forOperationOfKeys([$ids[0], $ids[1], $ids[5]], Permission::EventsEventCheckInCreate), 'A tablet is let on to checking in, whose class each record asks; the revoked key is not.');
     }
 
     /**

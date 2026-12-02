@@ -102,20 +102,22 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
     }
 
     /**
-     * The statements that read the page, whatever the number of requests, of the admins who made them and
-     * of the agreements they ask: the requests, one more than the size; for where each stands the
-     * signatures, the person, the agreements, the person's standing in all of them, the newest codes, the
-     * makers' suspensions and who holds the permission by a role, and which certifications may give it,
-     * with two more for their holders where any does;
-     * and for the answers the people, the
-     * agreements, their current versions, the versions signed, and who still signs each agreement, its
-     * versions and the person's signatures. For a person with neither a date of birth nor a stated age, the
-     * place a plan gave them is read once more each time their standing is. Two more count the list's total.
+     * The most statements that read the page, whatever the number of requests, of the admins who made them,
+     * of the agreements they ask and of the check-in tablets they were made at: the requests, one more than
+     * the size; for where each stands the signatures, the person, the agreements, the person's standing in
+     * all of them, the newest codes, the makers' suspensions and who holds the permission by a role, and
+     * which certifications may give it, with two more for their holders where any does; the tablets' keys,
+     * what they hold and the events their tablets reach; and for the answers the people, the agreements,
+     * their current versions, the versions signed, who still signs each agreement, its versions and the
+     * person's signatures, the keys that made them, and for those made at a tablet its place: the tablets,
+     * their areas and those above them, the agreements the areas require, their current versions and who
+     * still signs each. For a person with neither a date of birth nor a stated age, the place a plan gave
+     * them is read once more each time their standing is. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 24;
+        return 36;
     }
 
     /**

@@ -32,4 +32,13 @@ interface KeyPermissions
      * @param  PublicId  $integrationKeyId  The key's id.
      */
     public function holdingOf(PublicId $integrationKeyId): KeyHolding;
+
+    /**
+     * What each of some keys holds, and where, as {@see holdingOf()} answers for one, read in a fixed number
+     * of statements however many there are.
+     *
+     * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
+     * @return array<string, KeyHolding> By the key's id, each asked given one.
+     */
+    public function holdingsOf(array $integrationKeyIds): array;
 }

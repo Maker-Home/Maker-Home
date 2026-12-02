@@ -18,7 +18,7 @@ use App\Support\System\SystemSettings;
  * The sentence a recurring item's messages carry about stopping it (docs/design.md SVC-2, SVC-8, PAY-18), one
  * rule for every one of them, true for whoever it goes to: a person who signs in stops it by signing in, at
  * the address of the portal's Store, where the frontend's address is set; one who has not set up their
- * sign-in yet, with neither a confirmed sign-in address nor a password, is told too that a separate email
+ * sign-in yet, with neither a confirmed sign-in address, a password nor a second factor, is told too that a separate email
  * lets them set it up while their set-up link is still on its way or still works, and, once it has run out or been used, how to have a new one sent from
  * the sign-in page; and one with no sign-in address, for whom signing in stops nothing, is told to ask the
  * organization. It holds no link that signs anybody in. Empty for a holding that no longer runs.
@@ -38,7 +38,7 @@ final readonly class RecurringItemStopSentences
      * @param  RecurringItemReader  $reader  The holding as it stands today.
      * @param  SignInAddresses  $signInAddresses  Whether the person signs in, and whether their sign-in address is confirmed.
      * @param  SetUpLinks  $setUpLinks  Whether their set-up link still works.
-     * @param  Passwords  $passwords  Whether they have a password, and so have set up their sign-in.
+     * @param  Passwords  $passwords  Whether they have set up their sign-in, with a password or a second factor.
      * @param  SettingsReader  $settings  The frontend's address and the organization's name.
      * @param  MembershipDays  $days  Today.
      */
@@ -71,7 +71,7 @@ final readonly class RecurringItemStopSentences
         }
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $sentence = $frontend === '' ? $lead.' by signing in.' : $lead.' by signing in at '.$frontend.self::STORE_PATH.'.';
-        if ($signIn->confirmed_at !== null || $this->passwords->has($person)) {
+        if ($signIn->confirmed_at !== null || $this->passwords->hasSetUpSignIn($person)) {
             return $sentence;
         }
 

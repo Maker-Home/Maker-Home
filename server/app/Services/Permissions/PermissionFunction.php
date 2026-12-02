@@ -19,6 +19,7 @@ use App\Contracts\Permissions\AudienceWhileRenewableRecord;
 use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
+use App\Contracts\Permissions\ForOperationOfKeys;
 use App\Contracts\Permissions\HeldCertificationSources;
 use App\Contracts\Permissions\InstructedCourseRecord;
 use App\Contracts\Permissions\InstructedRecord;
@@ -74,6 +75,7 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\CourseFieldReach;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
+use App\Support\Permissions\KeyHolding;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PersonHoldings;
 use App\Support\Permissions\RecordsUnderSubjects;
@@ -227,7 +229,7 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements CourseFieldDecider, FieldsShownByRole, LimitedReach, ListReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
+final readonly class PermissionFunction implements CourseFieldDecider, FieldsShownByRole, ForOperationOfKeys, LimitedReach, ListReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
 {
     /** The words of the refusal to change a record shared with the caller to read, which only its maker changes. */
     private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
@@ -310,6 +312,27 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
+     * Whether each of some integration keys, calling alone, may use an operation that requires the
+     * permission, as {@see forOperation()} answers for one, with what they hold read for them all at once.
+     *
+     * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
+     * @param  Permission  $permission  What the operation requires.
+     * @return list<string> The ids of the keys that may.
+     */
+    #[\Override]
+    public function forOperationOfKeys(array $integrationKeyIds, Permission $permission): array
+    {
+        $may = [];
+        foreach ($integrationKeyIds === [] ? [] : $this->keys->holdingsOf($integrationKeyIds) as $keyId => $holding) {
+            if (self::keyAloneMay(static fn (): KeyHolding => $holding, $permission)) {
+                $may[] = (string) $keyId;
+            }
+        }
+
+        return $may;
+    }
+
+    /**
      * The first yes among the answers of some keys, each asked in turn and none after a yes; where none is yes,
      * the refusal that stands first in the order of the step: the second factor needed, then the audience's
      * own refusal, then the missing permission. Between two refusals of one rank the first stands, but for a
@@ -376,9 +399,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         $byAgreementManager = in_array(Relationship::AgreementManager, self::through($permission), true);
         $bySteward = in_array(Relationship::CertificationSteward, self::through($permission), true);
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, $permission) || $this->keyHoldsAtAnEvent($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MessagesDocumentSigningEdit))
-                || ($bySteward && $this->keyHolds($caller, Permission::CertificationsCertificationEdit))
-                ? true : StandardRefusals::permissionMissing($permission);
+            return self::keyAloneMay($this->keyHoldingOnce($caller), $permission) ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
             return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, self::through($permission), true) ? true : StandardRefusals::permissionMissing($permission);
@@ -1697,7 +1718,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * A permission no role gives, held only through a relationship or by being in good standing, no key
      * holds, since no maker holds it for every record (PRM-12).
      * A key that holds its permissions at one event alone holds one an instructor of a class holds over it
-     * at that event and nowhere else ({@see keyHoldsAtAnEvent()}), and every other one for every record, as
+     * at that event and nowhere else ({@see holdsByKeyAtAnEvent()}), and every other one for every record, as
      * any key does (HW-11): a pointed check-in tablet checks people in to its class alone, and makes a
      * signature request for anyone.
      *
@@ -1706,23 +1727,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function keyHolds(Caller $caller, Permission $permission): bool
     {
-        // A permission given only within a limit gives a key, which holds every record or none, nothing.
-        if ($caller->integrationKeyId === null || $permission->givenOnlyWithinLimit() || ! $permission->roleMayHold()) {
-            return false;
-        }
-        $holding = $this->keys->holdingOf($caller->integrationKeyId);
-        // A key that holds its shape at one event alone holds what an instructor holds over a class at that
-        // event alone, and so not for every record (HW-11).
-        if (! $holding->everyRecord && in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
-            return false;
-        }
-        if (in_array($permission, $holding->held, true)) {
-            return true;
-        }
-
-        // Global admin gives a key no permission of a fixed shape: only a frontend's own key states the
-        // caller's address or passes on a sign-in (SEC-54, API-17), and a key of fixed shape is its shape alone.
-        return in_array(Permission::SystemGlobalAdmin, $holding->held, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
+        return self::holdsByKey($this->keyHoldingOnce($caller), $permission);
     }
 
     /**
@@ -1732,17 +1737,86 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * ({@see pointedAt()}). A path that names no record is then asked for every record, which such a key
      * never holds.
      *
-     * @param  Caller  $caller  A caller with no token.
+     * @param  \Closure(): KeyHolding  $holding  What the key holds, read when first asked.
      * @param  Permission  $permission  The permission.
      */
-    private function keyHoldsAtAnEvent(Caller $caller, Permission $permission): bool
+    private static function holdsByKeyAtAnEvent(\Closure $holding, Permission $permission): bool
     {
-        if ($caller->integrationKeyId === null || ! in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
+        if (! in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
-        $holding = $this->keys->holdingOf($caller->integrationKeyId);
+        $held = $holding();
 
-        return ! $holding->everyRecord && in_array($permission, $holding->held, true);
+        return ! $held->everyRecord && in_array($permission, $held->held, true);
+    }
+
+    /**
+     * Whether a key holds the permission for every record, as {@see keyHolds()} says, from what it holds.
+     *
+     * @param  \Closure(): KeyHolding  $holding  What the key holds, read when first asked.
+     * @param  Permission  $permission  The permission.
+     */
+    private static function holdsByKey(\Closure $holding, Permission $permission): bool
+    {
+        // A permission given only within a limit gives a key, which holds every record or none, nothing.
+        if ($permission->givenOnlyWithinLimit() || ! $permission->roleMayHold()) {
+            return false;
+        }
+        $held = $holding();
+        // A key that holds its shape at one event alone holds what an instructor holds over a class at that
+        // event alone, and so not for every record (HW-11).
+        if (! $held->everyRecord && in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
+            return false;
+        }
+        if (in_array($permission, $held->held, true)) {
+            return true;
+        }
+
+        // Global admin gives a key no permission of a fixed shape: only a frontend's own key states the
+        // caller's address or passes on a sign-in (SEC-54, API-17), and a key of fixed shape is its shape alone.
+        return in_array(Permission::SystemGlobalAdmin, $held->held, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
+    }
+
+    /**
+     * Whether a key calling alone may use an operation that requires the permission, before any record is
+     * named, the one answer {@see operationAnswer()} and {@see ForOperationOfKeys()} give it: a key that sets
+     * a listable field of everyone's sets a course's fields, and otherwise it holds the permission for every
+     * record, or at the one event its hardware reaches, or, where whoever manages agreements or a steward of
+     * certifications is given the permission, holds what gives that.
+     *
+     * @param  \Closure(): KeyHolding  $holding  What the key holds, read when first asked.
+     * @param  Permission  $permission  What the operation requires.
+     */
+    private static function keyAloneMay(\Closure $holding, Permission $permission): bool
+    {
+        if ($permission === Permission::MembersCourseFieldEdit) {
+            foreach (array_unique(array_map(static fn (InstructorEditableField $field): string => $field->ownSetPermission()->value, InstructorEditableField::cases())) as $own) {
+                if (self::holdsByKey($holding, Permission::from($own))) {
+                    return true;
+                }
+            }
+        }
+        $through = self::through($permission);
+
+        return self::holdsByKey($holding, $permission) || self::holdsByKeyAtAnEvent($holding, $permission)
+            || (in_array(Relationship::AgreementManager, $through, true) && self::holdsByKey($holding, Permission::MessagesDocumentSigningEdit))
+            || (in_array(Relationship::CertificationSteward, $through, true) && self::holdsByKey($holding, Permission::CertificationsCertificationEdit));
+    }
+
+    /**
+     * What a caller's key holds, read once when first asked; nothing for a caller with no key.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return \Closure(): KeyHolding
+     */
+    private function keyHoldingOnce(Caller $caller): \Closure
+    {
+        $read = null;
+        $keyId = $caller->integrationKeyId;
+
+        return function () use (&$read, $keyId): KeyHolding {
+            return $read ??= $keyId === null ? KeyHolding::everyRecord([]) : $this->keys->holdingOf($keyId);
+        };
     }
 
     /**

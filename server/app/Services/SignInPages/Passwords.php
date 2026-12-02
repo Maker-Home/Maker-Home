@@ -125,6 +125,18 @@ final readonly class Passwords
     }
 
     /**
+     * Whether the person has set up a way to sign in: a password, or a second factor, on record. A sign-in
+     * address that is not confirmed does not say they have not: a person who changed theirs holds the new
+     * one unconfirmed and still signs in.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function hasSetUpSignIn(Person $person): bool
+    {
+        return $this->has($person) || $this->secondFactors->isSetUp($person);
+    }
+
+    /**
      * Which of some people have a password, in one read.
      *
      * @param  list<int>  $personKeys  The people's row keys.

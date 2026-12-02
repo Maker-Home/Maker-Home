@@ -32,6 +32,7 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\SecondFactorPagesFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -153,6 +154,28 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);
         $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' by signing in at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP], 'A person who signs in with a password is told only to sign in.');
+    }
+
+    public function test_a_person_with_a_second_factor_and_no_password_whose_sign_in_address_is_not_confirmed_is_not_told_to_set_up_their_sign_in(): void
+    {
+        $donation = $this->items->donation(once: null, monthly: 400);
+        $person = $this->people->withSignIn();
+        $this->app->make(SecondFactorPagesFixture::class)->authenticatorFor($person);
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
+            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_sign_in', true)->firstOrFail();
+            $point->confirmed_at = null;
+            $point->save();
+
+            return true;
+        }));
+        $this->assertFalse($this->app->make(Passwords::class)->has($person));
+        [, $as] = $this->signedIn(person: $person);
+        [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)], $as);
+        $this->payFor($purchaseId, $secret);
+
+        $receipts = $this->runReceipts();
+        $this->assertCount(1, $receipts);
+        $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' by signing in at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP], 'A person who has set up a second factor is told only to sign in.');
     }
 
     public function test_a_visitor_who_gives_once_is_given_no_sign_in_and_sent_no_set_up_link(): void

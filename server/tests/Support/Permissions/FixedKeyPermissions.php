@@ -41,4 +41,21 @@ final readonly class FixedKeyPermissions implements KeyPermissions
     {
         return KeyHolding::everyRecord($this->heldBy($integrationKeyId));
     }
+
+    /**
+     * What each key was given, for every record.
+     *
+     * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
+     * @return array<string, KeyHolding>
+     */
+    #[\Override]
+    public function holdingsOf(array $integrationKeyIds): array
+    {
+        $holdings = [];
+        foreach ($integrationKeyIds as $integrationKeyId) {
+            $holdings[$integrationKeyId->value] = $this->holdingOf($integrationKeyId);
+        }
+
+        return $holdings;
+    }
 }

@@ -668,6 +668,31 @@ final readonly class IntegrationKeyService
     }
 
     /**
+     * Each of some keys by its id, revoked or not, with what it holds now as {@see KeyStanding} decides it
+     * and the type of the hardware it is tied to, read in two statements however many: the keys, and their
+     * hardware. A key holds what it was given whatever becomes of its maker, so no maker is read.
+     *
+     * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
+     * @return array<string, array{0: IntegrationKey, 1: list<Permission>, 2: ?HardwareType}> By the key's
+     *                                                                                        id; a key not on file is left out.
+     */
+    public function heldByEach(array $integrationKeyIds): array
+    {
+        $ids = array_values(array_unique(array_map(static fn (PublicId $id): string => $id->value, $integrationKeyIds)));
+        $keys = $ids === [] ? [] : array_values(IntegrationKey::query()->whereIn('public_id', $ids)->get()->all());
+        $shapes = $this->hardwareShapes($keys);
+        $now = $this->now();
+        $held = [];
+        foreach ($keys as $key) {
+            $state = self::stateOf($key, $now);
+            [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
+            $held[$key->public_id] = [$key, KeyStanding::heldOf($state, $key->givenPermissions(), $hardwareType, $layout), $hardwareType];
+        }
+
+        return $held;
+    }
+
+    /**
      * Where a key stands now ({@see KeyStanding}): whether it is accepted, what it holds, and whether it
      * has outlived its maker.
      *
@@ -697,11 +722,7 @@ final readonly class IntegrationKeyService
         $standings = [];
         $shapes = $this->hardwareShapes($keys);
         foreach ($keys as $key) {
-            $state = match (true) {
-                $key->revoked_at !== null => IntegrationKeyState::Revoked,
-                ! $key->isLiveAt($now) => IntegrationKeyState::Ended,
-                default => IntegrationKeyState::Working,
-            };
+            $state = self::stateOf($key, $now);
             $maker = $makers[$key->id] ?? null;
             if ($state === IntegrationKeyState::Working && $maker !== null && ! array_key_exists($maker->id, $holdings)) {
                 $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
@@ -712,6 +733,21 @@ final readonly class IntegrationKeyService
         }
 
         return $standings;
+    }
+
+    /**
+     * Whether a key is accepted at a moment: revoked, past its end, or working.
+     *
+     * @param  IntegrationKey  $key  The key.
+     * @param  CarbonImmutable  $now  The moment.
+     */
+    private static function stateOf(IntegrationKey $key, CarbonImmutable $now): IntegrationKeyState
+    {
+        return match (true) {
+            $key->revoked_at !== null => IntegrationKeyState::Revoked,
+            ! $key->isLiveAt($now) => IntegrationKeyState::Ended,
+            default => IntegrationKeyState::Working,
+        };
     }
 
     /**
