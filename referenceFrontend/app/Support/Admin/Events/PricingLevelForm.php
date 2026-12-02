@@ -215,6 +215,25 @@ final readonly class PricingLevelForm
     }
 
     /**
+     * The places of the rows that are read as levels, in the order they are sent: every row that is not
+     * left empty ({@see read()}), so the level made from each is known by its place.
+     *
+     * @param  Request  $request  The form.
+     * @return list<int>
+     */
+    public static function sentPlaces(Request $request): array
+    {
+        $places = [];
+        foreach (self::rowsTyped($request->input(self::FIELD)) as $place => $row) {
+            if (! self::isEmpty($row)) {
+                $places[] = $place;
+            }
+        }
+
+        return $places;
+    }
+
+    /**
      * Whether a row holds nothing: no id and every field empty.
      *
      * @param  array<string, string>  $row  The row.

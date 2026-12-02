@@ -5,8 +5,13 @@
     $currency; and its number, the most registrations of it at one event. $place is the row's place, or
     App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values, as typed; a fault the
     refusal names on one of its fields is drawn beside it. $nonmemberWhy, where given, says under the
-    nonmember's price when it is not sent, as for an event for members.
+    nonmember's price when it is not sent, as for an event for members. $taxChoices, where given on the
+    forms that make a record, draws the level's own tax class of the seat and of the materials fee, each a
+    select of the tax table's classes with the class of its type as its empty choice, disabled with the
+    kit's sentence for a person who may not set them (App\Support\Admin\Events\LevelTaxClasses::IN_ROW).
 --}}
+@use('App\ApiClient\InvoiceLineType')
+@use('App\Support\Admin\Events\LevelTaxClasses')
 @use('App\Support\Admin\Events\PricingLevelForm')
 @php
     $levelField = PricingLevelForm::FIELD.'.'.$place;
@@ -33,3 +38,22 @@
         <x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Most registrations" type="number" :value="$row['limit']" hint="Empty is no number of its own." />
     </div>
 </div>
+@if (($taxChoices ?? null) !== null)
+    <div class="row g-2 mt-0" data-testid="levelTaxClasses">
+        @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
+            @php
+                $taxField = $levelField.'.'.LevelTaxClasses::IN_ROW.'.'.$taxLine->value;
+                $taxOld = $taxChoices['mayTax'] && $faults->form === $form ? old($taxField) : null;
+                $taxChosen = is_string($taxOld) ? $taxOld : '';
+            @endphp
+            <div class="col-md-6">
+                <x-field :form="$form" :faults="$faults" :field="$taxField" :name="$levelName.'['.LevelTaxClasses::IN_ROW.']['.$taxLine->value.']'" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'levelTaxClass-'.$taxLine->value">
+                    <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
+                    @foreach ($taxChoices['classes'] as $taxClass)
+                        <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
+                    @endforeach
+                </x-field>
+            </div>
+        @endforeach
+    </div>
+@endif

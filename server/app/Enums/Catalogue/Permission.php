@@ -971,6 +971,9 @@ enum Permission: string
     /** View notification preferences. */
     case MessagesNotificationPreferenceView = 'messages.notificationPreference.view';
 
+    /** View people sets. */
+    case MessagesPeopleSetView = 'messages.peopleSet.view';
+
     /** Answer the code texted to them. */
     case MessagesPhoneConfirmationMineAnswer = 'messages.phoneConfirmation.mine.answer';
 

@@ -482,8 +482,9 @@ final readonly class Purchases
     public function sign(Purchase $purchase, string $documentId, int $versionNumber, string $nameAsSigned, int $attendee): PurchaseView|Refusal
     {
         $fresh = $this->locked($purchase);
-        if ($this->stateOf($fresh) !== PurchaseState::Open) {
-            return $this->notOpen();
+        $state = $this->stateOf($fresh);
+        if ($state !== PurchaseState::Open) {
+            return self::notOpen($state);
         }
         $facts = $this->facts($fresh);
         if ($attendee === 0 && $facts->buyer !== null) {
@@ -575,14 +576,15 @@ final readonly class Purchases
      */
     public function refusalToPayFirst(Purchase $purchase): ?Refusal
     {
-        if ($this->stateOf($purchase) !== PurchaseState::Open) {
-            return $this->notOpen();
+        $state = $this->stateOf($purchase);
+        if ($state !== PurchaseState::Open) {
+            return self::notOpen($state);
         }
         if ($this->chargeUnderWay($purchase)) {
             return self::underWay();
         }
 
-        return $purchase->expires_at <= $this->days->now() ? $this->notOpen() : null;
+        return $purchase->expires_at <= $this->days->now() ? self::notOpen(PurchaseState::Expired) : null;
     }
 
     /**
@@ -696,11 +698,20 @@ final readonly class Purchases
     }
 
     /**
-     * The refusal of a purchase whose time has run out, or that is no longer open.
+     * The refusal of a purchase that is no longer open, in words that say why: paid already, canceled, or its
+     * time ran out.
+     *
+     * @param  PurchaseState  $state  Where it stands; any state but open.
      */
-    public function notOpen(): Refusal
+    public static function notOpen(PurchaseState $state): Refusal
     {
-        return new Refusal(RefusalCode::PurchaseExpired, 'The time to pay for this has expired. Start again.', 'The purchase is no longer open: its time ran out, or it was completed or canceled.');
+        $words = match ($state) {
+            PurchaseState::Completed, PurchaseState::Unfulfilled => "You've paid for this already, so there's nothing more to pay.",
+            PurchaseState::Canceled => 'This was canceled, so it can\'t be paid. Start again.',
+            PurchaseState::Open, PurchaseState::Expired => 'The time to pay for this has expired. Start again.',
+        };
+
+        return new Refusal(RefusalCode::PurchaseExpired, $words, "The purchase is no longer open: it is {$state->value}.");
     }
 
     /**

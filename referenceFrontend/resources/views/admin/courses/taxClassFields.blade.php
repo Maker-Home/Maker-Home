@@ -4,14 +4,14 @@
     form draws its own (admin/events/facts.blade.php), with the same words: each a select of the tax table's
     classes with the class of its type as its empty choice, then on whose advice, and under them that they
     are for every class of the course. $taxChoices is what CourseTaxClasses::choices() gives; on the form that
-    makes a course, $course is null and each line starts at the class of its type. They are drawn only while at least one class is taxed,
+    makes a course, $course is null and each line starts at the class of its type, in its level's row. They are drawn only while at least one class is taxed,
     disabled with the kit's sentence for a person who may not set them, and the table's refusal in their
     place where it could not be read. The change form carries, under its drawn values, the class each line was
     drawn with, so only a class chosen otherwise is set. A select drawn disabled is never sent, so it always
     shows the class the course holds, after a refusal too. The two lines are those of the course's one pricing
     level (EVT-43); where it offers several, each level's two lines are drawn under its name
-    (App\Support\Admin\Events\LevelTaxClasses), and on the form that makes a course the two lines chosen are
-    every level's.
+    (App\Support\Admin\Events\LevelTaxClasses). On the form that makes a course each level's two lines are
+    drawn in its row (admin.shared.pricingLevelRow), and here only on whose advice.
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
@@ -52,7 +52,7 @@
                 @endforeach
             </fieldset>
         @endforeach
-        @foreach ($taxLevels !== [] ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
+        @foreach ($taxLevels !== [] || $course === null ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
             @php
                 $taxField = CourseTaxClasses::FIELD.'.'.$taxLine->value;
                 $taxId = $form.'-'.CourseTaxClasses::FIELD.'-'.$taxLine->value;

@@ -164,4 +164,4 @@ Route::get('/mailingLists/{mailingListId}/members', [ListMailingListMembers::cla
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/peopleSets', [ListPeopleSets::class, '__invoke'])->middleware($view(CheckPermission::byPath(resource: 'mailingList')));
+Route::get('/peopleSets', [ListPeopleSets::class, '__invoke'])->middleware($view(CheckPermission::byPath()));

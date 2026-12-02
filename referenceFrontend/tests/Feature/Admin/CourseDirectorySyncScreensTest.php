@@ -40,7 +40,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     private const string SERVICES = '/api/v1/directorySyncTransports';
 
     /** What a person who manages a course's channel holds. */
-    private const array MANAGES = ['events.course.view', 'messages.directorySync.view', 'messages.chatChannel.view', 'messages.directorySync.create', 'messages.directorySync.delete', 'messages.mailingList.view', 'events.course.list'];
+    private const array MANAGES = ['events.course.view', 'messages.directorySync.view', 'messages.chatChannel.view', 'messages.directorySync.create', 'messages.directorySync.delete', 'messages.peopleSet.view', 'events.course.list'];
 
     public function test_the_card_lists_each_sync_of_the_course_with_its_service_and_status_read_with_the_set_and_the_course(): void
     {

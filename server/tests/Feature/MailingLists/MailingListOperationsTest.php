@@ -152,9 +152,11 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->callOperation('GET', "/api/v1/mailingLists/{$list->public_id}/members?cursor=made-up", headers: $as)->assertStatus(400);
     }
 
-    public function test_the_sets_a_computed_list_may_be_are_listed(): void
+    public function test_the_sets_a_computed_list_may_be_are_listed_under_a_permission_of_their_own(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
+        [, $listsOnly] = $this->signedIn([Permission::MessagesMailingListView]);
+        $this->callOperation('GET', '/api/v1/peopleSets', headers: $listsOnly)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        [, $as] = $this->signedIn([Permission::MessagesPeopleSetView]);
 
         $sets = $this->callOperation('GET', '/api/v1/peopleSets', headers: $as)->assertStatus(200)->json('items');
 

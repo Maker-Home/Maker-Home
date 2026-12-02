@@ -12,10 +12,13 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Models\People\Person;
 use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonListSight;
+use App\Support\Notifications\PhoneNumbers;
+use App\Support\Notifications\TextSettings;
 use App\Support\People\DetailsChange;
 use App\Support\PublicId;
 use Tests\ApiTestCase;
 use Tests\Support\Search\ContactDetailsHidden;
+use Tests\Support\StaticSettings;
 
 /**
  * The people part's search source (docs/design.md ADM-13, D212), through the whole API layer and the real
@@ -112,6 +115,22 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertFindsNothing($phone, $names, SearchGroup::People);
         $this->assertSame([$person->public_id], $this->foundIn($email, $contacts, SearchGroup::People));
         $this->assertSame([$person->public_id], $this->foundIn($phone, $contacts, SearchGroup::People));
+    }
+
+    public function test_a_phone_number_is_found_typed_without_its_country_code_and_with_it_in_digits_alone(): void
+    {
+        [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $numbers = new PhoneNumbers(new StaticSettings([TextSettings::COUNTRY_CODE => '1']));
+        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['numbers' => $numbers]));
+        $person = $this->people->personWithEveryDetail();
+        $this->drain();
+        $written = $this->held(SearchGroup::People, $person->public_id)?->fields['phone'] ?? null;
+        $this->assertIsString($written);
+        $digits = (string) preg_replace('/[^0-9]/', '', $written);
+        $this->assertStringStartsWith('1', $digits, 'The fixture writes a number with its country code.');
+
+        $this->assertSame([$person->public_id], $this->foundIn(substr($digits, 1), $contacts, SearchGroup::People), 'Without the country code.');
+        $this->assertSame([$person->public_id], $this->foundIn($digits, $contacts, SearchGroup::People), 'With it, in digits alone.');
     }
 
     public function test_a_merged_person_has_no_document_once_the_queue_is_drained_and_gives_no_line_whatever_the_engine_holds(): void

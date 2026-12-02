@@ -13,12 +13,14 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
+use App\Enums\Search\SearchFieldType;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
+use App\Support\Notifications\PhoneNumbers;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
@@ -35,7 +37,10 @@ use Psr\Clock\ClockInterface;
  *
  * A document holds the person's two names and, where recorded, the email address and the phone number
  * messages go to: the person's names and the contact class, recorded facts all, and nothing else of the
- * person. A merged person has none. The ask is made only for a caller who may list people and holds
+ * person. The number is held as written and in digits alone, with its country code and, for a number of
+ * the organization's own country, without it, so a number typed either way is found: the way the search
+ * engine's own guide gives for phone numbers, several forms of one number in a list. A merged person has
+ * none. The ask is made only for a caller who may list people and holds
  * the permission to view people, and matches the legal name, the email address and the phone number only for a caller
  * who sees everyone's contact details, as the list of people searches the legal name and the email
  * address only for them; the two names weigh alike (MEM-13). A line says the display name, and the legal
@@ -55,6 +60,7 @@ final readonly class PeopleSearchSource implements SearchSource
      * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
+     * @param  PhoneNumbers  $numbers  The forms a phone number is found by.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -63,6 +69,7 @@ final readonly class PeopleSearchSource implements SearchSource
         private Suspensions $suspensions,
         private ClockInterface $clock,
         private MembershipPlans $plans,
+        private PhoneNumbers $numbers,
     ) {}
 
     /**
@@ -87,7 +94,8 @@ final readonly class PeopleSearchSource implements SearchSource
     }
 
     /**
-     * The two names, which forgive a mistake, and the email address and phone number, which do not.
+     * The two names, which forgive a mistake, and the email address and phone number, the number also in
+     * its forms of digits alone, which do not.
      */
     #[\Override]
     public function collection(): SearchCollection
@@ -97,6 +105,7 @@ final readonly class PeopleSearchSource implements SearchSource
             SearchField::searchedText('legalName'),
             SearchField::searchedText('email', false),
             SearchField::searchedText('phone', false),
+            new SearchField('phoneDigits', SearchFieldType::TextList, true, false, false),
         ]);
     }
 
@@ -167,7 +176,14 @@ final readonly class PeopleSearchSource implements SearchSource
             $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
                 ->whereIn('type', [ContactPointType::Email->value, ContactPointType::Phone->value])->where('for_messages', true)->orderBy('id');
             foreach ($query->get() as $point) {
-                $points[$point->person_id][$point->type === ContactPointType::Email ? 'email' : 'phone'] ??= $point->value;
+                $field = $point->type === ContactPointType::Email ? 'email' : 'phone';
+                if (! isset($points[$point->person_id][$field])) {
+                    $points[$point->person_id][$field] = $point->value;
+                    $forms = $field === 'phone' ? $this->numbers->searchedForms($point->value) : [];
+                    if ($forms !== []) {
+                        $points[$point->person_id]['phoneDigits'] = $forms;
+                    }
+                }
             }
         }
         $documents = [];
@@ -198,6 +214,7 @@ final readonly class PeopleSearchSource implements SearchSource
             $weights[] = new SearchWeight('legalName', 2);
             $weights[] = new SearchWeight('email');
             $weights[] = new SearchWeight('phone');
+            $weights[] = new SearchWeight('phoneDigits');
         }
 
         return new SearchAsk($this->collection(), $words, $weights, [], $limit, $offset);

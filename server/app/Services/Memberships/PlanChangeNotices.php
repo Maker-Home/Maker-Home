@@ -7,12 +7,10 @@ namespace App\Services\Memberships;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\Households;
 use App\Contracts\SettingsReader;
-use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Memberships\PlanChangeState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
@@ -23,6 +21,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
+use App\Support\Payments\ChargeFailureWords;
 use App\Support\System\SystemSettings;
 
 /**
@@ -105,28 +104,9 @@ final readonly class PlanChangeNotices
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'fromPlan' => Plan::query()->whereKey($change->from_plan_id)->firstOrFail()->name,
             'toPlan' => Plan::query()->whereKey($change->to_plan_id)->firstOrFail()->name,
-            'reason' => self::reason($charge),
+            'reason' => ChargeFailureWords::of($charge),
         ]), $key.'.'.$planChangeId);
 
         return true;
-    }
-
-    /**
-     * Why the charge did not go through, in plain words.
-     *
-     * @param  ?Charge  $charge  The charge.
-     */
-    public static function reason(?Charge $charge): string
-    {
-        if ($charge === null || $charge->state === PaymentsChargeState::Dropped) {
-            return 'The payment could not be sent to the card in time.';
-        }
-
-        return match ($charge->failure_reason) {
-            PaymentFailureReason::TryAgainLater => 'The card was declined this time. You can try again later.',
-            PaymentFailureReason::PayerMustAct => 'The card was declined. Check it with your bank, or save another card.',
-            PaymentFailureReason::CompanyFault => 'The payment company could not take the payment. You can try again later.',
-            PaymentFailureReason::NeverWorks, null => 'The card was declined. Save another card to try again.',
-        };
     }
 }

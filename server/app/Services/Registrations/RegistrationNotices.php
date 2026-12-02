@@ -13,12 +13,16 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\PricingLevel;
+use App\Models\Ledger\Invoice;
 use App\Models\PaymentReports\RefundOrder;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\Registrations\PricingLevelChangeCharge;
 use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\GuardiansOfSignAgainDue;
@@ -33,6 +37,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
+use App\Support\Payments\ChargeFailureWords;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 
@@ -98,6 +103,14 @@ final readonly class RegistrationNotices
     public const string LEVEL_CHANGED = 'events.pricingLevelChanged';
 
     /**
+     * A change of a registration to a dearer pricing level whose charge of the saved method failed or was
+     * dropped (EVT-44): to the payer, saying why, and that the option has not changed and nothing is owed
+     * for it, as the notice of a change of plan whose charge failed says it. Its cause is the change's
+     * public id.
+     */
+    public const string LEVEL_CHANGE_FAILED = 'events.pricingLevelChangeFailed';
+
+    /**
      * A registration that rested on an earlier class whose attendance was submitted without its person's
      * completion, so it needs the certification by the time its class starts (CERT-5). Its cause is the
      * earlier registration's public id.
@@ -156,10 +169,10 @@ final readonly class RegistrationNotices
     public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
 
     /** Every key, in the catalogue's order. */
-    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN, self::SIGN_REMINDER, self::LEVEL_CHANGED];
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN, self::SIGN_REMINDER, self::LEVEL_CHANGED, self::LEVEL_CHANGE_FAILED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor', 'why' => 'The card was declined.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -222,20 +235,22 @@ final readonly class RegistrationNotices
                 "Hello {name}. {event} with {organization} starts {when}, at {where}. Something still needs to be signed for {person}.\n\n{toSign}", carried: [self::TO_SIGN], handedAgainOnSchedule: true),
             self::entry(self::LEVEL_CHANGED, 'Your option for {event} was changed',
                 'Hello {name}. {changedBy} changed the option of the registration of {person} for {event} with {organization} to {level}. It starts {when}, at {where}. What it cost or gave back is on your billing.', typed: ['changedBy' => 'An admin']),
+            self::entry(self::LEVEL_CHANGE_FAILED, 'Your option for {event} has not changed',
+                'Hello {name}. The payment to change the option of the registration of {person} for {event} with {organization} to {level} did not go through. {why} The option has not changed, and nothing is owed for it.'),
         ];
     }
 
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the six keys sent on their own: `events.stillToSign` goes with the
+     * @param  string  $key  One of the seven keys sent on their own: `events.stillToSign` goes with the
      *                       confirmation, and `events.signReminder` from {@see sendSignReminder()}.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
      *              longer stands as the notice says.
      *
-     * @throws \LogicException For a key that is not one of the six.
+     * @throws \LogicException For a key that is not one of the seven.
      */
     public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
@@ -245,9 +260,11 @@ final readonly class RegistrationNotices
         $registration = $this->reader->find($registrationId);
         $earlier = $key === self::NOT_EARNED && $cause !== null ? $this->reader->find($cause) : null;
         $missed = $registration !== null && $earlier !== null ? $this->onItsWay->missedBy($registration, $earlier) : [];
+        $failed = $key === self::LEVEL_CHANGE_FAILED && $registration !== null && $cause !== null ? $this->failedChange($registration, $cause) : null;
         $holds = $registration !== null && match ($key) {
             self::REGISTERED => $registration->canceled_at === null && $registration->confirmed_at !== null,
             self::CHANGED, self::LEVEL_CHANGED => $registration->canceled_at === null,
+            self::LEVEL_CHANGE_FAILED => $registration->canceled_at === null && $failed !== null,
             self::NOT_EARNED => $missed !== [],
             default => $registration->canceled_at !== null,
         };
@@ -267,6 +284,7 @@ final readonly class RegistrationNotices
         // have signed (EVT-3, AGR-5).
         $adultByAnother = $key === self::REGISTERED && $to->id !== $person->id && ! $this->signsAsUnder18($person);
         $told = match (true) {
+            $failed !== null => [$failed['payer']],
             $key === self::NOT_EARNED => [$person, ...$this->guardianships->guardiansOf($person)],
             $adultByAnother => [$to, $person],
             default => [$to],
@@ -282,6 +300,10 @@ final readonly class RegistrationNotices
             $changer = $cause === null || str_starts_with($cause, '.') ? null : Person::query()->where('public_id', explode('.', $cause)[0])->first();
             $parameters['changedBy'] = $changer->display_name ?? 'An admin';
             $parameters['level'] = (string) (PricingLevel::query()->whereKey($registration->pricing_level_id)->value('name') ?? 'another option');
+        }
+        if ($failed !== null) {
+            $parameters['level'] = (string) (PricingLevel::query()->whereKey($failed['change']->to_pricing_level_id)->value('name') ?? 'another option');
+            $parameters['why'] = ChargeFailureWords::of($failed['charge']);
         }
         $left = [];
         $guardians = [];
@@ -562,6 +584,29 @@ final readonly class RegistrationNotices
             EventPlaceType::Elsewhere => $event->place_words ?? 'a place still to be set',
             null => 'a place still to be set',
         };
+    }
+
+    /**
+     * The change of a registration to a dearer level whose charge failed or was dropped, with its charge and
+     * the payer of its invoice, where the registration did not take that level; null where the change is not
+     * the registration's, its charge did not fail, or the registration holds the level all the same.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  string  $changeId  The change's public id.
+     * @return ?array{change: PricingLevelChangeCharge, charge: Charge, payer: Person}
+     */
+    private function failedChange(Registration $registration, string $changeId): ?array
+    {
+        $change = PricingLevelChangeCharge::query()->where('public_id', $changeId)->where('event_registration_id', $registration->id)->first();
+        $charge = $change?->charge_id === null ? null : Charge::query()->whereKey($change->charge_id)->first();
+        if ($change === null || $charge === null || ! in_array($charge->state, [PaymentsChargeState::Failed, PaymentsChargeState::Dropped], true)
+            || $registration->pricing_level_id === $change->to_pricing_level_id) {
+            return null;
+        }
+        $payerKey = Invoice::query()->whereKey($change->invoice_id)->value('payer_person_id');
+        $payer = is_int($payerKey) ? Person::query()->whereKey($payerKey)->first() : null;
+
+        return $payer === null ? null : ['change' => $change, 'charge' => $charge, 'payer' => $payer];
     }
 
     /**

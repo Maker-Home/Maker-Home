@@ -320,6 +320,7 @@ messages.notification.view
 messages.notificationPreference.mine.edit		
 messages.notificationPreference.mine.view		
 messages.notificationPreference.view		
+messages.peopleSet.view		
 messages.phoneConfirmation.mine.answer		
 messages.phoneConfirmation.mine.create		
 messages.textConsent.delete		

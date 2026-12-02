@@ -64,4 +64,27 @@ final readonly class PhoneNumbers
 
         return '+'.$digits;
     }
+
+    /**
+     * The ways a number is written that a search finds it by, each digits alone: its country code and
+     * digits, and, for a number of the organization's own country, its digits without the country code,
+     * as a person of that country writes it. Empty for text that is no phone number.
+     *
+     * @param  string  $written  The number as written.
+     * @return list<string>
+     */
+    public function searchedForms(string $written): array
+    {
+        $number = $this->toE164($written);
+        if ($number === null) {
+            return [];
+        }
+        $digits = substr($number, 1);
+        $countryCode = $this->settings->text(TextSettings::COUNTRY_CODE);
+        if ($countryCode === '' || ! str_starts_with($digits, $countryCode)) {
+            return [$digits];
+        }
+
+        return [$digits, substr($digits, strlen($countryCode))];
+    }
 }

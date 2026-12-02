@@ -115,7 +115,7 @@ final readonly class NonmemberSides
         $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event), $paid);
         $codeRefusal = $faults->refusalFor(NonmemberSide::CODE_FORM);
         $donationRefusal = $faults->refusalFor(NonmemberSide::DONATION_FORM);
-        $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
+        $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM) ?? $faults->refusalFor(NonmemberSide::WAITLIST_FORM);
         $refusal = $held ?? $codeRefusal ?? $donationRefusal;
         $kept = $this->held->find($event->id);
         if ($kept === null) {
@@ -164,7 +164,8 @@ final readonly class NonmemberSides
     }
 
     /**
-     * The form, for exactly what the event asks; or, where the event's waiting list is open, the form that
+     * The form, for exactly what the event asks, with the form that joins a sold-out level's waiting list
+     * under it where the event waits by level; or, where the event's waiting list is open, the form that
      * joins it, with that the event is full where its seats stand full.
      *
      * @param  Request  $request  The page's request.
@@ -192,7 +193,7 @@ final readonly class NonmemberSides
             );
         }
         if ($event->seats->waitlistOpen ?? false) {
-            return new NonmemberSide(NonmemberSide::WAITLIST, $closing, $refusal, $done, WaitlistWords::full($event), key: $this->keys->forForm($request, NonmemberSide::START_FORM));
+            return new NonmemberSide(NonmemberSide::WAITLIST, $closing, $refusal, $done, WaitlistWords::full($event), key: $this->keys->forForm($request, NonmemberSide::WAITLIST_FORM));
         }
 
         return new NonmemberSide(
@@ -205,6 +206,7 @@ final readonly class NonmemberSides
             paid: self::paid($event),
             challenge: $this->challenge($request, self::paid($event)),
             payChoice: self::paid($event) ? EventPaymentChoice::of($this->starts->offered($this->api), $event) : PaymentChoice::none(),
+            joinKey: PricingLevelChoices::waitable($event) === [] ? null : $this->keys->forForm($request, NonmemberSide::WAITLIST_FORM),
         );
     }
 

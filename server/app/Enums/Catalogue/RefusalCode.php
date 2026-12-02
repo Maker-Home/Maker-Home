@@ -891,7 +891,7 @@ enum RefusalCode: string
      */
     case ParentNotAllowed = 'parentNotAllowed';
 
-    /** The time to pay for this purchase has run out, so it is not paid or completed now. Start again (PAY-2). */
+    /** This purchase is no longer open: its time ran out, it was canceled, or it is paid already. The words say which (PAY-2). */
     case PurchaseExpired = 'purchaseExpired';
 
     /** What this is for has ended, a membership lapsed or a service expired, so it is not paid now. Come back with a new term (PAY-29). */

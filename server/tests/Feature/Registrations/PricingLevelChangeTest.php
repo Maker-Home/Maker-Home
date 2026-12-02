@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Notifications\Notifier;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
@@ -28,6 +29,7 @@ use App\Services\Registrations\RegistrationReader;
 use App\Support\Events\SeatsTaken;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
+use App\Support\Payments\ChargeFailureWords;
 use App\Support\Purchases\PurchasesSettings;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
@@ -36,6 +38,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\ScriptedReauthentications;
+use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
  * Changing the pricing level of a registration (docs/design.md EVT-44, W-134), a payments path tested
@@ -308,6 +311,38 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $this->assertSame(2500, $this->standingOf($registration), 'The difference\'s invoice is voided.');
         $this->assertSame(0, $this->owedBy($member), 'Nothing is owed.');
         $this->assertSame(0, $this->app->make(SeatsTaken::class)->ofLevels([$event->id])[$event->id][$this->keyOf($ids['Kit'])] ?? 0, 'The held seat is let go.');
+    }
+
+    public function test_a_failed_charge_of_the_saved_method_tells_the_payer_why_once_and_that_nothing_changed(): void
+    {
+        $event = $this->levels(kitSeats: 1);
+        $ids = $this->levelIds($event);
+        $member = $this->member('declined');
+        [, $admin] = $this->signedIn([Permission::EventsEventRegistrationCreate, Permission::MembersPersonView]);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
+        DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
+        $as = $this->signedIn(person: $member)[1];
+        $other = $this->registered()[3];
+        $notifier = new RecordingNotifier;
+        $this->app->instance(Notifier::class, $notifier);
+
+        $this->changeWith($registration, $ids['Kit'], $as, 2000)->assertStatus(200);
+        $this->work();
+
+        $change = $this->stored(PricingLevelChangeCharge::class)->where('event_registration_id', $registration->id)->sole();
+        $this->assertSame([RegistrationNotices::LEVEL_CHANGE_FAILED], array_values(array_filter($this->noticesFor($registration->public_id), static fn (string $key): bool => $key === RegistrationNotices::LEVEL_CHANGE_FAILED)), 'The payer is told, once.');
+        $notices = $this->app->make(RegistrationNotices::class);
+        $this->assertFalse($notices->send(RegistrationNotices::LEVEL_CHANGE_FAILED, $other->public_id, $change->public_id), 'Another registration is told nothing of it.');
+        $this->assertFalse($notices->send(RegistrationNotices::LEVEL_CHANGE_FAILED, $registration->public_id, $this->unknownId()->value));
+        $this->assertTrue($notices->send(RegistrationNotices::LEVEL_CHANGE_FAILED, $registration->public_id, $change->public_id));
+        $notices->send(RegistrationNotices::LEVEL_CHANGE_FAILED, $registration->public_id, $change->public_id);
+
+        $told = array_values(array_filter($notifier->sent, static fn (array $sent): bool => $sent['key'] === RegistrationNotices::LEVEL_CHANGE_FAILED));
+        $this->assertCount(2, $told);
+        $this->assertSame($told[0]['origin'], $told[1]['origin'], 'The notifier sends one origin once, so a second send of one change tells nobody twice.');
+        $this->assertSame($member->id, $told[0]['target']->recipient->person?->id);
+        $this->assertSame(['Kit', ChargeFailureWords::of($this->stored(Charge::class)->whereKey($change->charge_id)->sole())], [$told[0]['target']->parameters['level'], $told[0]['target']->parameters['why']]);
     }
 
     public function test_the_saved_method_is_charged_only_the_amount_shown_the_payers_credit_taken_off(): void

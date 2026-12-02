@@ -63,7 +63,7 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class PlaceAnswers
 {
-    /** The most pieces of hardware located at one tool or one area (R605). */
+    /** The most pieces of hardware located at one tool or one area (HW-5). */
     public const int MOST_HARDWARE = 8;
 
     /**

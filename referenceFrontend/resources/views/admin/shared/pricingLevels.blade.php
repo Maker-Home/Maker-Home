@@ -10,7 +10,10 @@
     one; $drawnField, where given, the name of the hidden field that carries what the form drew, so a change
     sends the levels only where they were typed otherwise. After a refusal, or a press of Add or Remove with
     script off, the rows are drawn as they were typed. A refusal of the whole list is drawn above the rows,
-    and one of a row's field beside that field.
+    and one of a row's field beside that field. $rowTaxChoices, given on the forms that make a course or a
+    general event (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), draws each row's own tax
+    class of the seat and of the materials fee, since a level has no id until it is made
+    (App\Support\Admin\Events\LevelTaxClasses); null draws none.
 --}}
 @use('App\Support\Admin\Events\PricingLevelForm')
 @php
@@ -32,5 +35,5 @@
     @endif
     <x-repeater :name="PricingLevelForm::FIELD" thing="pricing level" :rows="$levelRows" :blank="PricingLevelForm::BLANK" row="admin.shared.pricingLevelRow" testid="pricingLevelRow"
                 :most="8" most-words="A course or an event offers eight pricing levels at most."
-                :with="['form' => $form, 'faults' => $faults, 'currency' => $currency, 'nonmemberWhy' => $nonmemberWhy ?? null]" />
+                :with="['form' => $form, 'faults' => $faults, 'currency' => $currency, 'nonmemberWhy' => $nonmemberWhy ?? null, 'taxChoices' => $rowTaxChoices ?? null]" />
 </fieldset>

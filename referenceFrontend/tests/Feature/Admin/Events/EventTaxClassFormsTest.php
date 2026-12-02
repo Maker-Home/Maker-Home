@@ -381,9 +381,9 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $page->assertSeeInOrder(['Materials fee', 'Tax class of the seat', 'As class seats', 'Supplies', 'Tax class of the materials fee', 'As materials fees', 'Supplies', 'Advised by', 'Seats']);
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
-        $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
-        $this->assertDoesNotMatchRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
+        $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[taxClasses\]\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select [^>]*name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*disabled/', $html);
     }
 
     public function test_the_new_form_draws_no_tax_field_while_no_class_is_taxed(): void
@@ -403,8 +403,8 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
-        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[materialsFee\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<select [^>]*name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<select [^>]*name="pricingLevels\[0\]\[taxClasses\]\[materialsFee\]"[^>]*disabled/', $html);
         $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $html);
         $this->assertStringContainsString(NoPermission::WORDS, $html);
     }
@@ -463,6 +463,23 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT), 'The event is read once, to compare its lines, and never again for a tag.');
     }
 
+    public function test_create_with_several_levels_sets_each_levels_lines_as_its_row_chose_them(): void
+    {
+        $this->managing();
+        $this->api->answer('POST', '/api/v1/events', 201, self::created());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::CREATED_TAG, 'taxClasses' => [], 'pricingLevels' => [Levels::level(Levels::ID, 'Regular', null), Levels::level(self::SECOND_LEVEL, 'VIP', null)]]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
+
+        $this->post('/admin/events', self::newForm(['taxClasses' => [], 'pricingLevels' => [['name' => 'Regular', 'memberPrice' => '10', 'taxClasses' => ['classSeat' => '', 'materialsFee' => '']], ['name' => 'VIP', 'memberPrice' => '20', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]], 'advisedBy' => 'The accountant']))
+            ->assertSessionHas('admin.done', 'The event was created.');
+
+        $seat = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass');
+        $fee = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass');
+        $this->assertSame([['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant', 'pricingLevelId' => self::SECOND_LEVEL]], array_column($seat, 'body'), 'The second row\'s seat is set on the second level alone.');
+        $this->assertSame([['taxClassKey' => 'goods', 'advisedBy' => 'The accountant', 'pricingLevelId' => self::SECOND_LEVEL]], array_column($fee, 'body'));
+    }
+
     public function test_create_sets_no_line_left_at_the_class_of_its_type(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
@@ -481,7 +498,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxTableView);
 
-        $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+        $this->post('/admin/events', self::newForm(['pricingLevels' => [['memberPrice' => '10', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => '']]]]))->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertSame([], $this->changes(), 'Nothing is sent: the event is not made without the classes chosen.');
     }

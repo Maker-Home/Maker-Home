@@ -33,7 +33,10 @@
     - paid and not given: the server's words, and "Done";
     - the event's waiting list open: "This class is full." where its seats stand full, the email address
       typed twice, "Email" and "Confirm email", at an event that waits by pricing level the sold-out level
-      whose list is joined (docs/design.md EVT-31), and "Join the waiting list"; once joined, the side says so.
+      whose list is joined (docs/design.md EVT-31), and "Join the waiting list"; once joined, the side says so
+      (public.events.visitorWaitlistForm). Where the form registers at an event that waits by pricing level
+      and some of its levels are sold out, the same form stands under it, after one line that says so, so a
+      visitor joins a sold-out level's list while another level still has seats.
 
     Holding the seats, paying, finishing, letting them go, changing the address, signing an agreement the
     seats ask and starting again are steps of registering and paying, each a page of its own
@@ -72,19 +75,7 @@
         @if ($side->notice !== null)
             <p data-testid="eventWaitlistPlace">{{ $side->notice }}</p>
         @endif
-        <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $event->id]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::NONMEMBER_WAITLIST }}" data-testid="eventJoinWaitlist">
-            @csrf
-            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
-            @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
-            @include('public.events.purchaseField', ['field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
-            @php($waitLevels = \App\Support\Events\PricingLevelChoices::waitable($event))
-            @if ($waitLevels !== [])
-                <x-choices class="mb-3" data-testid="eventWaitlistLevel" :name="\App\Http\Controllers\Public\Events\WaitlistWords::LEVEL_FIELD" id="eventWaitlistLevel" label="Option"
-                           :choices="array_column(array_map(static fn ($level): array => [$level->id, (string) $level->name], $waitLevels), 1, 0)"
-                           :value="old(\App\Http\Controllers\Public\Events\WaitlistWords::LEVEL_FIELD, $waitLevels[0]->id)" />
-            @endif
-            <x-button variant="primary" class="w-100">{{ \App\Http\Controllers\Public\Events\WaitlistWords::JOIN }}</x-button>
-        </form>
+        @include('public.events.visitorWaitlistForm', ['event' => $event, 'key' => $side->key])
     @elseif ($side->state === NonmemberSide::FORM)
         <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-mh-page data-testid="eventPurchaseForm">
             @csrf
@@ -130,6 +121,12 @@
                 </p>
             @endif
         </form>
+        @if ($side->joinKey !== null)
+            <div class="mt-3" data-testid="eventVisitorLevelWaitlist">
+                <p class="mh-register__after">{{ NonmemberSide::SOLD_OUT_LINE }}</p>
+                @include('public.events.visitorWaitlistForm', ['event' => $event, 'key' => $side->joinKey])
+            </div>
+        @endif
     @elseif ($side->state === NonmemberSide::HELD)
         @if ($side->addressWords() !== null)
             <div class="mb-3" data-testid="eventPurchaseAddress">

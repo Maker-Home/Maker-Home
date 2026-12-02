@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PublicEvents;
 
+use App\Http\Controllers\Public\Events\NonmemberSide;
 use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Support\Events\PricingLevelChoices;
 use Carbon\CarbonImmutable;
@@ -18,7 +19,8 @@ use Tests\Support\PricingLevelAnswers as Levels;
  * its seats by numbers on its levels, a sold-out level with a number has its own "Join the waiting list for"
  * beside the form that registers at the levels with seats, and the press sends the level's id; a place in a
  * level's list is said with its level and position; a seat offered from it is taken at that level, with no
- * choice drawn; a visitor at a full event chooses the level whose list they join.
+ * choice drawn; a visitor at a full event chooses the level whose list they join, and a visitor at an event
+ * with seats left at another level joins a sold-out level's list from under the form that registers.
  */
 final class LevelWaitlistTest extends PortalTestCase
 {
@@ -102,6 +104,24 @@ final class LevelWaitlistTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP]);
+
+        $this->assertSame(['pricingLevelId' => self::VIP, 'email' => 'visitor@example.org'], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries')[0]['body']);
+    }
+
+    public function test_a_visitor_joins_a_sold_out_levels_list_under_the_form_while_another_level_has_seats(): void
+    {
+        $this->scriptEvent(false, null);
+        $side = self::part((string) $this->get('/events/'.$this->eventId)->assertOk()->getContent(), 'eventRegisterNonmember');
+        $this->assertStringContainsString('data-testid="eventPurchaseForm"', $side, 'The form registers at the level with seats.');
+        $join = self::part($side, 'eventVisitorLevelWaitlist');
+        $this->assertStringContainsString(NonmemberSide::SOLD_OUT_LINE, $join);
+        $this->assertStringContainsString('name="emailConfirmation"', $join);
+        $this->assertStringContainsString('value="'.self::VIP.'"', $join);
+        $this->assertStringNotContainsString('value="'.Levels::ID.'"', $join, 'A level with seats has no list to join.');
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
+
+        $this->post('/events/'.$this->eventId.'/waitlistEntries', ['idempotencyKey' => str_repeat('d', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP])
+            ->assertRedirect('http://localhost/events/'.$this->eventId);
 
         $this->assertSame(['pricingLevelId' => self::VIP, 'email' => 'visitor@example.org'], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries')[0]['body']);
     }

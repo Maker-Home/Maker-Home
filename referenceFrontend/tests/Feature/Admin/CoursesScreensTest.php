@@ -429,9 +429,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertSame([['personId' => A::id('avery')]], array_column($this->api->callsTo('POST', $this->coursePath('members').'/instructors'), 'body'));
 
-        $this->from('/admin/courses/'.A::id('members').'/instructors/new')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'))->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new');
+        $found->assertSee('name="find" value="avery"', false);
+        $this->from('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'), ['find' => 'avery'])->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new?find=avery');
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->get('/admin/courses/'.A::id('members').'/instructors/new')->assertSee('This certification is not granted by hand.');
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
+        $this->get('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->assertSee('This certification is not granted by hand.')->assertSee('Avery Example');
     }
 
     public function test_the_guards_refusal_of_adding_an_instructor_is_drawn_beside_the_search_in_the_servers_words(): void

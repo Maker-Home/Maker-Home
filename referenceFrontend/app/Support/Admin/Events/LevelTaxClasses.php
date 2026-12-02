@@ -17,11 +17,18 @@ use Illuminate\Http\Request;
  * named `taxClasses[levels][<level id>][<line>]`, with the class each was drawn with under the form's drawn
  * values in the same shape, so only a line chosen otherwise is set, each with its level's id. A record with
  * one level is asked its two lines alone, as before, and the server takes its one level.
+ *
+ * The forms that make a course or a general event ask the two lines in each level's row, named
+ * `pricingLevels[<place>][taxClasses][<line>]`, since a level has no id until it is made: once it is, each
+ * row's lines are set on the level made from that row, the levels standing in the rows' order.
  */
 final class LevelTaxClasses
 {
     /** The group under the form's tax classes that holds each level's lines. */
     public const string LEVELS = 'levels';
+
+    /** The group in a level's row, on the forms that make a record, that holds that level's lines. */
+    public const string IN_ROW = 'taxClasses';
 
     /**
      * The levels of a record drawn one by one: those offered, where it offers several; none otherwise.
@@ -155,5 +162,63 @@ final class LevelTaxClasses
         }
 
         return $shaped;
+    }
+
+    /**
+     * The lines chosen in each row that is read as a level, on the form that makes a record, in the rows'
+     * order: each line by its type, empty for the class of its type.
+     *
+     * @param  Request  $request  The form.
+     * @return list<array<string, string>>
+     */
+    public static function chosenInRows(Request $request): array
+    {
+        $rows = $request->input(PricingLevelForm::FIELD);
+        $chosen = [];
+        foreach (PricingLevelForm::sentPlaces($request) as $place) {
+            $sent = is_array($rows) && is_array($rows[$place] ?? null) ? ($rows[$place][self::IN_ROW] ?? null) : null;
+            $lines = [];
+            foreach (EventTaxClasses::LINES as $line) {
+                $value = is_array($sent) ? ($sent[$line->value] ?? null) : null;
+                if (is_string($value)) {
+                    $lines[$line->value] = $value;
+                }
+            }
+            $chosen[] = $lines;
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * Whether some row chose a line apart from the class of its type.
+     *
+     * @param  list<array<string, string>>  $rows  The lines chosen in each row ({@see chosenInRows()}).
+     */
+    public static function apartInRows(array $rows): bool
+    {
+        return array_any($rows, static fn (array $lines): bool => array_any($lines, static fn (string $key): bool => $key !== ''));
+    }
+
+    /**
+     * The lines chosen for each level of a record just made, by the level's id: where some row chose a line
+     * apart, each level's are those of the row it was made from, the levels standing in the rows' order;
+     * otherwise every level's are those chosen for the whole record, as a form that starts from another
+     * record asks them.
+     *
+     * @param  list<array<string, string>>  $rows  The lines chosen in each row ({@see chosenInRows()}).
+     * @param  list<PricingLevel>  $levels  The levels of the record just made, in their order.
+     * @param  array<string, string>  $forEvery  The lines chosen for the whole record.
+     * @return array<string, array<string, string>>
+     */
+    public static function byLevel(array $rows, array $levels, array $forEvery): array
+    {
+        $apart = self::apartInRows($rows);
+        $chosen = [];
+        foreach ($levels as $place => $level) {
+            $chosen[$level->id] = $apart ? $rows[$place] ?? [] : $forEvery;
+        }
+
+        return $chosen;
     }
 }

@@ -5296,7 +5296,7 @@ final class ApiPool
     /**
      * List the sets of people a computed mailing list may be.
      *
-     * `GET /api/v1/peopleSets`, permission messages.mailingList.view.
+     * `GET /api/v1/peopleSets`, permission messages.peopleSet.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).

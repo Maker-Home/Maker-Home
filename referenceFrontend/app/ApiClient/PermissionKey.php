@@ -329,6 +329,7 @@ enum PermissionKey: string
     case MessagesNotificationPreferenceMineEdit = 'messages.notificationPreference.mine.edit';
     case MessagesNotificationPreferenceMineView = 'messages.notificationPreference.mine.view';
     case MessagesNotificationPreferenceView = 'messages.notificationPreference.view';
+    case MessagesPeopleSetView = 'messages.peopleSet.view';
     case MessagesPhoneConfirmationMineAnswer = 'messages.phoneConfirmation.mine.answer';
     case MessagesPhoneConfirmationMineCreate = 'messages.phoneConfirmation.mine.create';
     case MessagesTextConsentDelete = 'messages.textConsent.delete';

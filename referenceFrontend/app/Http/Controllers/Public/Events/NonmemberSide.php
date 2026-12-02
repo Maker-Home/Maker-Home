@@ -29,7 +29,9 @@ use App\Support\Payments\ShownChallenge;
  *   child's name and date of birth, with "Remove" and "+ Add child" (D287). Where the hold of an
  *   earlier press ran out, one sentence above it says so. The press goes straight to the checkout page,
  *   or completes the purchase where nothing is owed, unless the purchase asks an agreement that is not
- *   signed, which the held step offers.
+ *   signed, which the held step offers. At an event that waits by pricing level with a level sold out,
+ *   the form that joins that level's waiting list stands under it ({@see WAITLIST_FORM}), so a visitor
+ *   waits for that level while another still has seats (docs/design.md EVT-31).
  * - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when, the email address the confirmation goes to with "Change
  *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
  *   total, each priced line a rule changed with its discounts, and, while no payment is under way, the
@@ -95,6 +97,12 @@ final readonly class NonmemberSide
 
     /** The name of the forms on the held step, as their refusal names them. */
     public const string HELD_FORM = 'heldPurchase';
+
+    /** The name of the form by which a visitor joins the waiting list, in its refusals and its key. */
+    public const string WAITLIST_FORM = 'visitorWaitlist';
+
+    /** The line over that form where it stands under the form that registers, since some option is sold out. */
+    public const string SOLD_OUT_LINE = 'An option you want is sold out? Join its waiting list.';
 
     /** The name of the discount code's forms on the held step, as their refusal names them. */
     public const string CODE_FORM = 'discountCode';
@@ -192,6 +200,9 @@ final readonly class NonmemberSide
      *                                    step, where there is something to pay, those offered for the
      *                                    checkout the event says its seats ask ({@see EventPaymentChoice});
      *                                    none otherwise.
+     * @param  ?string  $joinKey  On the form, at an event that waits by pricing level with a level sold out,
+     *                            the idempotency key of joining that level's waiting list from under it;
+     *                            null otherwise.
      */
     public function __construct(
         public string $state,
@@ -220,6 +231,7 @@ final readonly class NonmemberSide
         public ?DonationLinePart $donation = null,
         public ?string $etag = null,
         public PaymentChoice $payChoice = new PaymentChoice([]),
+        public ?string $joinKey = null,
     ) {}
 
     /**

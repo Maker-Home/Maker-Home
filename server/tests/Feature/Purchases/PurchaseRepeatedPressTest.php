@@ -14,7 +14,7 @@ use App\Services\Purchases\Purchases;
  * got the first answer sends the same act again under a key the server has not seen. A second start of
  * the purchase's checkout begins a second checkout, which charges nothing by itself; completing the first
  * again answers it as it stands, and completing the second is refused while the first's charge is under
- * way and once the purchase is paid. The purchase is charged once and placed once.
+ * way and once the purchase is paid, saying it is paid. The purchase is charged once and placed once.
  */
 final class PurchaseRepeatedPressTest extends PurchasesTestCase
 {
@@ -32,7 +32,8 @@ final class PurchaseRepeatedPressTest extends PurchasesTestCase
         $this->complete($secondId, (string) $second->json('secret'), 'succeeded', [], ['Idempotency-Key' => 'second-pay-press-001'])->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
         $this->work();
         $this->complete($firstId, (string) $first->json('secret'), 'succeeded', [], ['Idempotency-Key' => 'first-pay-press-0003'])->assertStatus(202)->assertJsonPath('state', 'succeeded');
-        $this->complete($secondId, (string) $second->json('secret'), 'succeeded', [], ['Idempotency-Key' => 'second-pay-press-002'])->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
+        $this->complete($secondId, (string) $second->json('secret'), 'succeeded', [], ['Idempotency-Key' => 'second-pay-press-002'])->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired')
+            ->assertJsonPath('error.message', "You've paid for this already, so there's nothing more to pay.");
 
         $references = [$this->checkoutOf($firstId)->charge_reference, $this->checkoutOf($secondId)->charge_reference];
         $this->assertSame(1, $this->stored(Charge::class)->whereIn('public_id', $references)->count());

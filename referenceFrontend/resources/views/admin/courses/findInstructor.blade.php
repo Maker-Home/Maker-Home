@@ -44,6 +44,7 @@
                                 <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0" data-mh-page>
                                     @csrf
                                     @method('put')
+                                    <input type="hidden" name="{{ FindCourseInstructor::FIND }}" value="{{ $find ?? '' }}">
                                     <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
                                 </form>
                             </li>

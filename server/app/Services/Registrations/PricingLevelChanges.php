@@ -263,8 +263,9 @@ final readonly class PricingLevelChanges
 
     /**
      * What follows the charge of a change paid with the saved method once it ends: where it failed or was
-     * dropped, the invoice of the difference is voided whole, so nothing is owed, and the registration keeps
-     * its level; the seat of the new level it held is let go with the charge's state. A charge that
+     * dropped, the invoice of the difference is voided whole, so nothing is owed, the registration keeps
+     * its level, and the payer is told why, by a job pushed in this transaction, so a change rolled back
+     * tells nobody; the seat of the new level it held is let go with the charge's state. A charge that
      * succeeded is followed by the handler of its lines ({@see recordPaid()}). Told by the charge worker
      * inside the transaction that records the outcome.
      *
@@ -283,6 +284,10 @@ final readonly class PricingLevelChanges
         $voided = $this->ledger->voidWhole($invoice, 'The option did not change, as the charge for it did not go through.');
         if ($voided instanceof Refusal) {
             $this->log->error('The invoice of a failed change of option was not voided', ['pricingLevelChangeId' => $change->public_id, 'invoiceId' => $invoice->public_id, 'code' => $voided->code->value]);
+        }
+        $registrationId = Registration::query()->whereKey($change->event_registration_id)->value('public_id');
+        if (is_string($registrationId)) {
+            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::LEVEL_CHANGE_FAILED, $registrationId, $change->public_id));
         }
         $this->log->info('A change of option failed, its charge did not go through', ['pricingLevelChangeId' => $change->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
     }

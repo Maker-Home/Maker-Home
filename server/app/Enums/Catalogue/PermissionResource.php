@@ -206,6 +206,8 @@ enum PermissionResource: string
 
     case MessagesNotificationPreference = 'messages.notificationPreference';
 
+    case MessagesPeopleSet = 'messages.peopleSet';
+
     case MessagesPhoneConfirmation = 'messages.phoneConfirmation';
 
     case MessagesTextConsent = 'messages.textConsent';
@@ -435,6 +437,7 @@ enum PermissionResource: string
             self::MessagesMessageTransport => 'messages',
             self::MessagesNotification => 'messages',
             self::MessagesNotificationPreference => 'messages',
+            self::MessagesPeopleSet => 'mailingLists',
             self::MessagesPhoneConfirmation => 'messages',
             self::MessagesTextConsent => 'messages',
             self::MoneyAccount => 'billing',

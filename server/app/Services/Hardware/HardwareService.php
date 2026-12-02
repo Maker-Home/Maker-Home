@@ -9,6 +9,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Hardware\CannotUnlockReason;
 use App\Enums\Hardware\HardwareState;
+use App\Http\Middleware\ResolveInputIds;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -261,15 +262,19 @@ final readonly class HardwareService
      * a reader no longer at its tool cannot speak for it (ACC-9). The caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  Tool|Area  $location  Where it goes, of a type its type allows, not retired and locked, so two
-     *                               acts at once count in turn.
+     * @param  Tool|Area  $location  Where it goes, of a type its type allows, and locked, so two acts at once
+     *                               count in turn.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
-     *                          is retired, or gone, by the time it is locked, or `locationFull` where the
-     *                          location has as much hardware as it may.
+     *                          is retired, or gone, by the time it is locked, `unknownReference` for a
+     *                          location that is retired, as the API answers one, or `locationFull` where
+     *                          the location has as much hardware as it may.
      */
     public function setLocation(Hardware $hardware, Tool|Area $location): Hardware|Refusal
     {
         return $this->act($hardware, function (Hardware $locked) use ($location): Hardware|Refusal {
+            if ($location->retired_at !== null) {
+                return ResolveInputIds::unknown('id');
+            }
             $toolId = $location instanceof Tool ? $location->id : null;
             $areaId = $location instanceof Area ? $location->id : null;
             if ($locked->tool_id === $toolId && $locked->area_id === $areaId) {

@@ -381,6 +381,20 @@ final class CheckoutPageTest extends CheckoutTestCase
         $page->assertSee('name="idempotencyKey" value="'.$key.'"', false)->assertDontSee('anEntryNeverDrawnBack');
     }
 
+    public function test_a_completion_cut_off_after_it_was_sent_draws_the_form_again_with_the_key_it_was_sent_under(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->cutOff('POST', $this->api().'/complete');
+        $key = str_repeat('cf', 16);
+
+        $this->post($this->path().'/completions', ['entry' => '{"testOutcome":"succeeded","marker":"anEntryNeverDrawnBack"}', 'idempotencyKey' => $key])->assertRedirect($this->path());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $page = $this->get($this->path());
+        $page->assertSee('name="idempotencyKey" value="'.$key.'"', false)->assertDontSee('anEntryNeverDrawnBack');
+    }
+
     public function test_a_completion_refused_for_a_reason_that_changed_nothing_draws_the_form_again_with_a_new_key(): void
     {
         $this->keepCheckout(self::fields());

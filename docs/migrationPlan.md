@@ -101,9 +101,9 @@ The fields of step 2.9, as the project lead named them. The account inventory fo
 | Field in Wild Apricot | What it holds | Where it goes in the member system |
 |---|---|---|
 | `primary_hidcardno` | The number of the member's access card, as the card system knows it: a 26-bit card's facility code and card number, written like 123-45678, which the import keeps as 12345678 (ACC-6) | An access card of the person, assigned by the import with the record's link and this field kept on it (MIG-2). It opens doors once they move (stage 7) |
-| `primary_memberid` | The member id kept beside the first card. It is all but empty in the account. What uses it today is to confirm | To confirm. Whether it stays in the import is question 85 |
+| `primary_memberid` | The member id kept beside the first card. It is all but empty in the account | Not brought (MIG-2) |
 | `secondary_hidcardno` | The number of the member's second access card, where they have two (ACC-6) | A second access card of the same person, assigned the same way (MIG-2) |
-| `secondary_memberid` | The member id kept beside the second card. It is all but empty in the account | To confirm. Whether it stays in the import is question 85 |
+| `secondary_memberid` | The member id kept beside the second card. It is all but empty in the account | Not brought (MIG-2) |
 | `slackid` | The id of the member's Slack account | The person's chat account, tied by the import. Matching by email address serves a member with none (step 6.6) |
 | `Paypal Email` | The address of the PayPal account a legacy subscriber pays from | Matches a legacy PayPal payment to its member where the subscription id does not (step 2.7) |
 | `Paypal Subscription ID` | The id of a legacy subscriber's PayPal subscription | The tie between a PayPal payment and its member (step 2.7) |

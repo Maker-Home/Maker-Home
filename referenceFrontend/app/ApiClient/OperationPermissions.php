@@ -521,7 +521,7 @@ final class OperationPermissions
         'requestListSubscription' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listPersonSubscriptions' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'changePersonSubscription' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
-        'listPeopleSets' => ['permission' => PermissionKey::MessagesMailingListView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'listPeopleSets' => ['permission' => PermissionKey::MessagesPeopleSetView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listDocuments' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
         'createDocument' => ['permission' => PermissionKey::MessagesDocumentCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readDocument' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],

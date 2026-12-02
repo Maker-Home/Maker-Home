@@ -46,7 +46,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     private const array FRONT = ['set' => 'roleHolders', 'record' => ['id' => 'frontxxxxxxxxxxxxxxxxx', 'etag' => '"r1bbe16f29809534cfd4d8611e062fec8"', 'name' => 'Front desk']];
 
     /** What a person who manages channels holds. */
-    private const array MANAGES = ['messages.directorySync.view', 'messages.chatChannel.view', 'messages.directorySync.create', 'messages.directorySync.delete', 'messages.mailingList.view'];
+    private const array MANAGES = ['messages.directorySync.view', 'messages.chatChannel.view', 'messages.directorySync.create', 'messages.directorySync.delete', 'messages.peopleSet.view'];
 
     public function test_the_list_shows_each_syncs_directory_channel_removal_sync_and_status_and_reads_the_syncs_the_sets_and_the_services(): void
     {
@@ -144,14 +144,14 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
         $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
-        $this->api->fallback('GET', '/api/v1/peopleSets', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'messages.mailingList.view'));
+        $this->api->fallback('GET', '/api/v1/peopleSets', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'messages.peopleSet.view'));
 
         $html = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
         $this->assertSame(1, preg_match('#data-testid="directorySyncParts">.*?</fieldset>#s', $html, $found));
         $parts = $found[0] ?? '';
 
         $this->assertStringContainsString('You do not have permission to see the parts of the directory, so you can&#039;t choose one.', $parts);
-        $this->assertStringContainsString('messages.mailingList.view', $parts);
+        $this->assertStringContainsString('messages.peopleSet.view', $parts);
     }
 
     public function test_the_form_says_how_many_channels_it_shows_where_the_chat_services_hold_more_than_one_request_reads(): void
@@ -383,7 +383,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'addDirectorySync');
         self::assertControlDisabled($page, 'stopDirectorySync');
         $this->assertControlsDisabledNotLeftOut('/admin/directorySyncs', [PermissionKey::MessagesDirectorySyncView], $script);
-        $this->signInHolding(['messages.directorySync.view', 'messages.chatChannel.view', 'messages.mailingList.view']);
+        $this->signInHolding(['messages.directorySync.view', 'messages.chatChannel.view', 'messages.peopleSet.view']);
         $script();
         $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
         $this->scriptChoices();
@@ -433,7 +433,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
             $this->scriptChoices();
             $this->api->answer('GET', self::CHANNELS.'/'.A::id('team'), 200, self::channel('team', 'front-team', self::FRONT));
         };
-        $this->signInHolding(['messages.directorySync.view', 'messages.mailingList.view']);
+        $this->signInHolding(['messages.directorySync.view', 'messages.peopleSet.view']);
         $script();
 
         $html = (string) $this->get('/admin/directorySyncs/'.A::id('team'))->assertOk()->getContent();
@@ -442,7 +442,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         InPlace::assertDisabledIn($head, 'save');
         InPlace::assertDisabledIn($head, 'stopDirectorySync');
         $this->assertStringContainsString('<fieldset disabled data-testid="directorySyncFields">', $html);
-        $this->assertControlsDisabledNotLeftOut('/admin/directorySyncs/'.A::id('team'), [PermissionKey::MessagesDirectorySyncView, PermissionKey::MessagesMailingListView], $script, ['discard', 'discardItem']);
+        $this->assertControlsDisabledNotLeftOut('/admin/directorySyncs/'.A::id('team'), [PermissionKey::MessagesDirectorySyncView, PermissionKey::MessagesPeopleSetView], $script, ['discard', 'discardItem']);
     }
 
     /**

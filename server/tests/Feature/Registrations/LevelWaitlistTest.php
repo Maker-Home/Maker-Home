@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * Waiting for a pricing level (docs/design.md EVT-31, EVT-43, EVT-6): an event limits its seats by its own
  * number or by numbers on its levels, never both, and with numbers on its levels its seats are their sum, or
  * no limit where a level has none. Such an event has a waiting list for each level with a number and none of
- * its own: a person joins a level's list once that level is sold out, also while another level has seats,
+ * its own: a person, or a visitor by their address, joins a level's list once that level is sold out, also
+ * while another level has seats,
  * their place is their place in that list, a seat that frees in a level is offered to that level's list, and
  * an offered seat is taken at that level. A level with no number has no list. An event limited by its own
  * number keeps its one list, and the level is chosen as the seat is taken.
@@ -74,6 +75,20 @@ final class LevelWaitlistTest extends EventWalkInsTestCase
         $purchase = $this->purchase((string) $taken->json('purchase.id'));
         $seats = $this->stored(EventPurchaseSeat::class)->whereIn('event_purchase_id', $this->stored(EventPurchase::class)->where('purchase_id', $purchase->id)->pluck('id'))->sole();
         $this->assertSame($this->levelKeyOf($event, 'VIP'), $seats->pricing_level_id, 'The offered seat is taken at its level.');
+    }
+
+    public function test_a_visitor_waits_for_a_level_sold_out_while_another_has_seats(): void
+    {
+        $event = $this->leveledEvent([['Regular', 2000, 3000, null, 2], ['VIP', 2000, 3000, 2500, 1]]);
+        $ids = $this->levelIds($event);
+        $holder = $this->member();
+        $this->signAgreement($holder);
+        $this->registerWith($holder, $event, null, ['pricingLevelIds' => [$ids['VIP']]])->assertStatus(201);
+
+        $this->join($event, [...$this->visitor(), 'pricingLevelId' => $ids['Regular']])->assertStatus(409)->assertJsonPath('error.code', 'eventNotFull');
+        $place = $this->join($event, [...$this->visitor(), 'pricingLevelId' => $ids['VIP']])->assertStatus(201)->assertJsonPath('pricingLevel', ['id' => $ids['VIP'], 'name' => 'VIP']);
+
+        $this->assertSame($this->levelKeyOf($event, 'VIP'), $this->entry((string) $place->json('id'))->pricing_level_id);
     }
 
     public function test_where_everyone_is_told_a_seat_that_frees_in_a_level_is_told_to_that_levels_list_alone(): void

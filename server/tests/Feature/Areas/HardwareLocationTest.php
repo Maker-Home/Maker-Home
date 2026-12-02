@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\RefusalCode;
+use App\Models\Areas\Area as AreaRecord;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\Hardware\HardwareService;
+use App\Support\Refusal;
 
 /**
- * Locating hardware (docs/design.md HW-5, SEC-59, R605): a piece is located at a tool or an area, moved and
+ * Locating hardware (docs/design.md HW-5, SEC-59): a piece is located at a tool or an area, moved and
  * cleared, its key unchanged, behind a recent reauthentication; at most eight pieces are located at one place; a
  * retired place is not found; and a tool's read carries the pieces located there while a row of the list
  * does not, and leaves them out for a caller who may not see hardware. The area a piece belongs to is
@@ -80,6 +84,22 @@ final class HardwareLocationTest extends AreasTestCase
         $this->reauthentications->given = true;
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(404);
+    }
+
+    public function test_the_service_refuses_a_retired_area_as_the_api_does(): void
+    {
+        $admin = $this->manager();
+        $areaId = $this->area($admin['headers']);
+        $reader = $this->addReader($admin['headers']);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId, headers: $admin['headers'])->assertStatus(200);
+        $retired = $this->stored(AreaRecord::class)->where('public_id', $areaId)->firstOrFail();
+        $piece = $this->stored(Hardware::class)->where('public_id', $reader['id'])->firstOrFail();
+
+        $refused = $this->app->make(HardwareService::class)->setLocation($piece, $retired);
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::UnknownReference, $refused->code);
+        $this->assertNull($this->stored(Hardware::class)->where('public_id', $reader['id'])->value('area_id'), 'It is located nowhere still.');
     }
 
     public function test_a_ninth_piece_at_one_place_is_refused(): void

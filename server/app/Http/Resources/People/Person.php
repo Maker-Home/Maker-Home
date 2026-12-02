@@ -226,8 +226,8 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?array $memberships;
 
-    /** @var list<GivenRole> The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. */
-    #[Visibility(VisibilityClass::Roles)] #[ReadAlone]
+    /** @var list<GivenRole> The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records. */
+    #[Visibility(VisibilityClass::Roles)] #[ReadAlone] #[Derived]
     public ?array $roles;
 
     /** @var ?NoShowWarning Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21). */

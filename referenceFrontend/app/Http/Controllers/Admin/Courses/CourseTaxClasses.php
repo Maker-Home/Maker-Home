@@ -9,7 +9,6 @@ use App\ApiClient\Course;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Omitted;
 use App\ApiClient\PendingCall;
-use App\ApiClient\PricingLevel;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCourseTaxClassRequest;
 use App\ApiClient\TaxClass;
@@ -184,15 +183,14 @@ final readonly class CourseTaxClasses
             return [];
         }
         $read = $this->pool->readCourse($courseId)->answer();
-        // Where it was made with several levels, the classes chosen are each level's (EVT-43).
+        $rows = LevelTaxClasses::chosenInRows($request);
+        // Where it was made with several levels, each level's lines are those chosen in the row it was made from, or those chosen for the whole of it (EVT-43).
         $levels = $read instanceof Refusal ? [] : LevelTaxClasses::drawnLevels($read->pricingLevels);
         if ($levels !== []) {
-            $chosen = FormInput::named($request, self::FIELD);
-
-            return $this->toSetByLevel(LevelTaxClasses::current($read->taxClasses, $levels), array_fill_keys(array_map(static fn (PricingLevel $level): string => $level->id, $levels), $chosen), $request);
+            return $this->toSetByLevel(LevelTaxClasses::current($read->taxClasses, $levels), LevelTaxClasses::byLevel($rows, $levels, FormInput::named($request, self::FIELD)), $request);
         }
 
-        return $this->toSet(($read instanceof Refusal ? null : EventTaxClasses::current($read->taxClasses)) ?? EventTaxClasses::ofTheirTypes(), $request);
+        return $this->toSet(($read instanceof Refusal ? null : EventTaxClasses::current($read->taxClasses)) ?? EventTaxClasses::ofTheirTypes(), $request, LevelTaxClasses::apartInRows($rows) ? $rows[0] : FormInput::named($request, self::FIELD));
     }
 
     /**
@@ -252,11 +250,12 @@ final readonly class CourseTaxClasses
      *
      * @param  ?array<string, ?string>  $current  The class of each line to compare with; null where nothing is to be set.
      * @param  Request  $request  The form.
+     * @param  ?array<string, string>  $chosen  The lines chosen; null for the form's own fields of the record's lines.
      * @return list<array{line: InvoiceLineType, body: SetCourseTaxClassRequest, level: ?string}>
      */
-    private function toSet(?array $current, Request $request): array
+    private function toSet(?array $current, Request $request, ?array $chosen = null): array
     {
-        $chosen = FormInput::named($request, self::FIELD);
+        $chosen ??= FormInput::named($request, self::FIELD);
         if ($current === null || $chosen === []) {
             return [];
         }

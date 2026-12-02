@@ -27,8 +27,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * audit entry, and taken from the tag the read gives, answering the person with their new tag. A merge is
  * guarded by the person it keeps. A personal token and an integration key are held to it as a person is. No
  * caller writes a person they may not read: a write of a person is given only to a caller who sees their name
- * (R129). A membership or a charge of the person leaves the tag, as their standing and balance are worked out
- * at each read.
+ * (R129). A membership, a charge or a role of the person leaves the tag, as their standing, balance and roles are
+ * worked out at each read.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -87,12 +87,17 @@ final class PersonTagsTest extends KeyActsTestCase
         $this->assertNull($this->stored(Person::class)->whereKey($person->id)->sole()->stated_age);
     }
 
-    public function test_a_membership_and_a_charge_of_the_person_leave_the_tag(): void
+    public function test_a_membership_a_charge_and_a_role_of_the_person_leave_the_tag(): void
     {
-        [, $as] = $this->signedIn([...self::WRITER, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([...self::WRITER, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView, Permission::SystemRoleView]);
         $changes = [
             'a membership' => fn (Person $person): mixed => $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person),
             'a charge' => fn (Person $person): mixed => $this->app->make(LedgerFixture::class)->invoice($person),
+            'a role' => function (Person $person): bool {
+                $this->give($person, [Permission::MembersPersonView]);
+
+                return true;
+            },
         ];
 
         foreach ($changes as $name => $change) {
@@ -102,7 +107,7 @@ final class PersonTagsTest extends KeyActsTestCase
             $change($person);
             $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
 
-            $this->assertNotEquals([$before->json('standing'), $before->json('balance')], [$after->json('standing'), $after->json('balance')], "{$name} shows");
+            $this->assertNotEquals([$before->json('standing'), $before->json('balance'), $before->json('roles')], [$after->json('standing'), $after->json('balance'), $after->json('roles')], "{$name} shows");
             $this->assertSame($before->json('etag'), $after->json('etag'), "{$name} leaves the tag");
         }
     }

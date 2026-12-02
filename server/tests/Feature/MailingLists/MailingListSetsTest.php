@@ -27,7 +27,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 {
     public function test_each_set_says_the_type_of_record_it_is_chosen_with(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
+        [, $as] = $this->signedIn([Permission::MessagesPeopleSetView]);
 
         $sets = (array) $this->callOperation('GET', '/api/v1/peopleSets?limit=200', headers: $as)->assertStatus(200)->json('items');
 

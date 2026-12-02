@@ -12,7 +12,8 @@
       drawn from its own read ($classEvent), which answers its course's while it follows it and what it
       recorded once over or canceled, and its sold out levels, which are the event's alone; where
       $ownPrices says so, a general event's pricing levels (admin.shared.pricingLevels, $levels, null for a
-      new event, in $currency; a class's are given too, for what is sold out), the tax classes of the seat and of the materials fee with on whose advice
+      new event, in $currency; a class's are given too, for what is sold out), the tax classes of the seat and of the materials fee with on whose advice,
+      on a new event that starts from none each level's in its row (admin.shared.pricingLevelRow)
       ($taxChoices, App\Http\Controllers\Admin\Events\EventTaxClasses::choices(), null where none is
       asked): only while at least one class is taxed, disabled with the kit's sentence for a person who may
       not set them, and the table's refusal in their place where it could not be read; its seats, its change
@@ -107,7 +108,8 @@
             <p class="form-hint mt-0">
                 {{ $fromLabel !== null ? 'Left empty, its pricing levels are those of the event it starts from. ' : '' }}Where registration is not needed, none is sent. An event for members takes no nonmember's price.
             </p>
-            @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '', 'nonmemberWhy' => 'Only for an event for members and nonmembers.'])
+            @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '', 'nonmemberWhy' => 'Only for an event for members and nonmembers.',
+                'rowTaxChoices' => ($levels ?? null) === null && $fromLabel === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null])
             @if ($soldOut !== [])
                 <p class="mb-3" data-testid="pricingLevelsSoldOut">{{ $soldOutWords }}</p>
             @endif
@@ -139,7 +141,7 @@
                             @endforeach
                         </fieldset>
                     @endforeach
-                    @foreach ($eventTaxLevels !== [] ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
+                    @foreach ($eventTaxLevels !== [] || (($levels ?? null) === null && $fromLabel === null) ? [] : [[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
                         @php
                             $taxField = EventTaxClasses::FIELD.'.'.$taxLine->value;
                             $taxId = $form.'-'.EventTaxClasses::FIELD.'-'.$taxLine->value;

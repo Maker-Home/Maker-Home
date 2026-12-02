@@ -6,17 +6,23 @@ namespace Tests\Feature\Courses;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceType;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Support\Courses\NewCourse;
+use App\Support\Events\EventPlaceInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Events\SetUpForEvents;
 
 /**
  * readCourseNeighbors (docs/design.md ADM-1, R526): a course's place in the list of courses under the
  * list's own search, filters and order, as listing the courses gives it to the caller. The courses on
- * either side are those beside it on the list's own pages, by name either way; a course the search no
+ * either side are those beside it on the list's own pages, by name and by the last class either way, a
+ * tie of courses never offered and one of classes that started together broken as the list breaks it; a course the search no
  * longer keeps keeps its place; a caller who reads the courses they can come to steps through those alone,
  * and is refused a course they cannot come to as reading it is; the filters on demand and another person
  * as the instructor are refused as the list refuses them, and counted so, a caller whose powers are not
@@ -47,6 +53,41 @@ final class ReadCourseNeighborsTest extends CoursesTestCase
         }
         $bravo = $this->stored(Course::class)->where('name', "Bravo {$tail}")->sole();
         $this->assertSame("Alpha {$tail}", $this->callOperation('GET', "/api/v1/courses/{$bravo->public_id}/neighbors?search={$tail}", headers: $as)->json('previous.name'), 'A neighbor is named by its name.');
+    }
+
+    public function test_stepping_by_the_last_class_either_way_follows_the_lists_own_pages_across_a_tie(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseView]);
+        $tail = $this->unknownId()->value;
+        $never = [$this->made("Drawing {$tail}")->public_id, $this->made("Anodizing {$tail}")->public_id];
+        $older = $this->made("Brazing {$tail}", offered: true);
+        $newer = $this->made("Casting {$tail}", offered: true);
+        $together = $this->made("Etching {$tail}", offered: true);
+        $events = $this->app->make(EventFixture::class);
+        $category = $this->app->make(SetUpForEvents::class)->category();
+        $day = CarbonImmutable::now()->utc()->startOfDay();
+        $place = new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot');
+        $events->event('Class', [$category], $place, $day->addDays(1)->setTime(18, 0)->toDateTimeImmutable(), ['courseId' => $older->public_id]);
+        foreach ([$newer, $together] as $course) {
+            $events->event('Class', [$category], $place, $day->addDays(3)->setTime(18, 0)->toDateTimeImmutable(), ['courseId' => $course->public_id]);
+        }
+        $this->travel(5)->days();
+
+        foreach (['lastClass', '-lastClass'] as $sort) {
+            $query = http_build_query(['search' => $tail, 'sort' => $sort]);
+            $listed = $this->listedIds('/api/v1/courses?'.$query, $as);
+            $ties = [$never, [$older->public_id], [$newer->public_id, $together->public_id]];
+            $groups = $sort === 'lastClass' ? $ties : array_reverse($ties);
+            $this->assertEqualsCanonicalizing($groups[0], array_slice($listed, 0, count($groups[0])), "The first of the order, {$sort}.");
+            $this->assertEqualsCanonicalizing($groups[2], array_slice($listed, 3), "The last of the order, {$sort}.");
+            foreach ($listed as $place => $id) {
+                $placed = $this->callOperation('GET', "/api/v1/courses/{$id}/neighbors?{$query}", headers: $as)->assertStatus(200);
+
+                $this->assertSame($listed[$place - 1] ?? null, $placed->json('previous.id'), "Before the course at {$place}, {$sort}.");
+                $this->assertSame($listed[$place + 1] ?? null, $placed->json('next.id'), "After the course at {$place}, {$sort}.");
+                $this->assertSame([$place + 1, 5, true], [$placed->json('place'), $placed->json('totalSize'), $placed->json('inList')]);
+            }
+        }
     }
 
     public function test_a_course_the_search_no_longer_keeps_keeps_its_place(): void
@@ -129,10 +170,13 @@ final class ReadCourseNeighborsTest extends CoursesTestCase
      *
      * @param  string  $name  Its name.
      * @param  EventAudience  $audience  Who can come.
+     * @param  bool  $offered  Whether it is free to nonmembers too, so a class of it can be made for everyone.
      */
-    private function made(string $name, EventAudience $audience = EventAudience::Everyone): Course
+    private function made(string $name, EventAudience $audience = EventAudience::Everyone, bool $offered = false): Course
     {
-        return $this->courses->course(new NewCourse($name, '', [new PricingLevelInput(null, null, null, new Money(0, self::CURRENCY), null, null, null)], 3600, 5, [], $audience));
+        $free = new Money(0, self::CURRENCY);
+
+        return $this->courses->course(new NewCourse($name, '', [new PricingLevelInput(null, null, null, $free, $offered ? $free : null, null, null)], 3600, 5, [], $audience));
     }
 
     /**
