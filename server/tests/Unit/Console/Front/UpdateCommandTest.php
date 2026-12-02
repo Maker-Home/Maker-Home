@@ -58,7 +58,7 @@ final class UpdateCommandTest extends TestCase
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git pull --ff-only',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server composer install --no-interaction',
-            'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:db:upgrade',
+            'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:upgrade',
             'docker compose up -d mh-worker mh-long-worker',
             'docker compose restart mh-worker mh-long-worker',
         ], $processes->commandLines());
@@ -79,22 +79,22 @@ final class UpdateCommandTest extends TestCase
             self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel',
             self::COMPOSE.' ps --all --quiet mh-worker',
             self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker',
-            self::SERVER.' php artisan mh:backup:run --for='.self::PERSON,
+            self::SERVER.' php -d memory_limit=1G artisan mh:backup:run --for='.self::PERSON,
             'git pull --ff-only',
             'git rev-parse HEAD',
             self::COMPOSE.' up -d --build mh-server mh-frontend',
             self::COMPOSE.' run --rm -T -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts',
             self::COMPOSE.' run --rm -T -w /srv/makerhome/server mh-composer composer run-script pre-autoload-dump',
             self::COMPOSE.' run --rm -T -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts',
-            self::SERVER.' php artisan package:discover',
+            self::SERVER.' php -d memory_limit=1G artisan package:discover',
             self::FRONTEND.' php artisan package:discover',
-            self::SERVER.' php artisan route:cache',
-            self::SERVER.' php artisan view:cache',
+            self::SERVER.' php -d memory_limit=1G artisan route:cache',
+            self::SERVER.' php -d memory_limit=1G artisan view:cache',
             self::FRONTEND.' php artisan route:cache',
             self::FRONTEND.' php artisan view:cache',
-            self::SERVER.' php artisan mh:db:upgrade',
-            self::SERVER.' php artisan mh:plugins:waiting',
-            self::SERVER.' php artisan mh:seams:waiting --once-whole',
+            self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade',
+            self::SERVER.' php -d memory_limit=1G artisan mh:plugins:waiting',
+            self::SERVER.' php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
             self::COMPOSE.' restart mh-server mh-frontend',
             self::COMPOSE.' up -d --build --scale mh-worker=1',
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says.');
@@ -112,7 +112,7 @@ final class UpdateCommandTest extends TestCase
 
         $this->assertSame(1, $this->update($processes, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
         $lines = $processes->commandLines();
-        $this->assertSame(self::SERVER.' php artisan route:cache', end($lines), 'Nothing after: no migration, no restart, no service started.');
+        $this->assertSame(self::SERVER.' php -d memory_limit=1G artisan route:cache', end($lines), 'Nothing after: no migration, no restart, no service started.');
         $this->assertStringContainsString('The routes and views of server/ could not be built; the migrations were not run.', $terminal->errors());
         $this->assertStringContainsString('stay stopped', $terminal->errors());
     }
@@ -123,7 +123,7 @@ final class UpdateCommandTest extends TestCase
 
         $this->assertSame(0, $this->update($processes, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
         $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::COMPOSE.' --profile tunnel stop mh-tunnel'), 'A kill once the connector is stopped leaves a line that says so.');
-        $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::SERVER.' php artisan mh:backup:run --for='.self::PERSON));
+        $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run --for='.self::PERSON));
         $this->assertSame(self::BACKED_UP.', with the connector stopped; unfinished', $processes->lastLineAt('git pull --ff-only'));
     }
 
@@ -136,7 +136,7 @@ final class UpdateCommandTest extends TestCase
 
         $this->assertSame(0, $this->update($again, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
         $lines = $again->commandLines();
-        $this->assertContains(self::SERVER.' php artisan mh:backup:run --for='.self::PERSON, $lines, 'The backup the killed run never finished is taken.');
+        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run --for='.self::PERSON, $lines, 'The backup the killed run never finished is taken.');
         $this->assertNotContains(self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel', $lines, 'The line says the connector was stopped; it is not asked again.');
         $this->assertSame(self::COMPOSE.' --profile tunnel up -d mh-tunnel', end($lines));
         $this->assertStringContainsString('it had taken no backup yet', $terminal->output());
@@ -220,7 +220,7 @@ final class UpdateCommandTest extends TestCase
         $afterTerminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failedMigrations, new FixedHostFacts([], '1000:1000'), $afterTerminal, true)->run(['--for='.self::PERSON]));
         $lines = $failedMigrations->commandLines();
-        $this->assertStringEndsWith('php artisan mh:db:upgrade', (string) end($lines), 'Nothing after the failed migrations: no service is started.');
+        $this->assertStringEndsWith('php -d memory_limit=1G artisan mh:db:upgrade', (string) end($lines), 'Nothing after the failed migrations: no service is started.');
         $this->assertStringContainsString('stay stopped', $afterTerminal->errors());
         $this->assertStringContainsString('The version left is '.self::LEFT, $afterTerminal->errors());
     }
@@ -281,7 +281,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
         $this->assertSame(0, $this->update($again, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::OTHER]));
 
-        $this->assertContains(self::SERVER.' php artisan mh:backup:run --for='.self::OTHER, $again->commandLines());
+        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run --for='.self::OTHER, $again->commandLines());
         $this->assertStringContainsString('abandoned', $terminal->output());
         $this->assertSame(
             self::BACKED_UP."; abandoned\n"
@@ -304,16 +304,16 @@ final class UpdateCommandTest extends TestCase
             'git symbolic-ref -q HEAD',
             'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
             'git rev-parse HEAD',
-            'php artisan mh:backup:run --for='.self::PERSON,
+            'php -d memory_limit=1G artisan mh:backup:run --for='.self::PERSON,
             'git pull --ff-only',
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
-            'php artisan route:cache',
-            'php artisan view:cache',
-            'php artisan mh:db:upgrade',
-            'php artisan mh:plugins:waiting',
-            'php artisan mh:seams:waiting --once-whole',
-            'php artisan queue:restart',
+            'php -d memory_limit=1G artisan route:cache',
+            'php -d memory_limit=1G artisan view:cache',
+            'php -d memory_limit=1G artisan mh:db:upgrade',
+            'php -d memory_limit=1G artisan mh:plugins:waiting',
+            'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            'php -d memory_limit=1G artisan queue:restart',
         ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one takes a backup of its own.');
         $this->assertStringStartsWith(self::BACKED_UP."; abandoned\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
     }
@@ -404,7 +404,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for='.self::PERSON]));
-        $this->assertSame('php artisan mh:plugins:waiting', $processes->commandLines()[11]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[11]);
         $this->assertStringContainsString('waiting for an admin', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -416,7 +416,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for='.self::PERSON]));
-        $this->assertSame('php artisan mh:seams:waiting --once-whole', $processes->commandLines()[12]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:seams:waiting --once-whole', $processes->commandLines()[12]);
         $this->assertStringContainsString('A seam or a registration is still missing', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -446,16 +446,16 @@ final class UpdateCommandTest extends TestCase
             'git symbolic-ref -q HEAD',
             'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
             'git rev-parse HEAD',
-            'php artisan mh:backup:run --for='.self::PERSON,
+            'php -d memory_limit=1G artisan mh:backup:run --for='.self::PERSON,
             'git pull --ff-only',
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
-            'php artisan route:cache',
-            'php artisan view:cache',
-            'php artisan mh:db:upgrade',
-            'php artisan mh:plugins:waiting',
-            'php artisan mh:seams:waiting --once-whole',
-            'php artisan queue:restart',
+            'php -d memory_limit=1G artisan route:cache',
+            'php -d memory_limit=1G artisan view:cache',
+            'php -d memory_limit=1G artisan mh:db:upgrade',
+            'php -d memory_limit=1G artisan mh:plugins:waiting',
+            'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            'php -d memory_limit=1G artisan queue:restart',
         ], $processes->commandLines());
     }
 
@@ -497,7 +497,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for='.self::PERSON]));
-        $this->assertSame('php artisan mh:db:upgrade', $processes->commandLines()[10]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[10]);
         $this->assertCount(11, $processes->commandLines(), 'Nothing after the failed migrations.');
         $this->assertStringContainsString('The migrations failed', $terminal->errors());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->errors());

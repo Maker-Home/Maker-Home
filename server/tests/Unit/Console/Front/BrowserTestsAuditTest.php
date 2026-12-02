@@ -47,7 +47,7 @@ final class BrowserTestsAuditTest extends TestCase
         $this->assertSame('npm --version', $lines[1]);
         $this->assertSame('docker compose run --rm --no-deps -T --user 1000:1000 -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -w /srv/makerhome/tests/e2e mh-playwright npm audit --json --package-lock-only', $lines[2]);
         $this->assertSame($this->checkout, $processes->runs()[2]['workingDirectory']);
-        $this->assertMatchesRegularExpression('#^docker compose exec -T --user 1000:1000 .* mh-server php artisan mh:lint --npm-report=\.\./tests/e2e/runs/npmAudit[0-9a-f]{16}\.json$#', $lines[3]);
+        $this->assertMatchesRegularExpression('#^docker compose exec -T --user 1000:1000 .* mh-server php -d memory_limit=1G artisan mh:lint --npm-report=\.\./tests/e2e/runs/npmAudit[0-9a-f]{16}\.json$#', $lines[3]);
         $this->assertSame([], glob($this->checkout.'/tests/e2e/runs/npmAudit*.json'), 'The report is removed once artisan has ended.');
     }
 
@@ -64,7 +64,7 @@ final class BrowserTestsAuditTest extends TestCase
         $runs = $processes->runs();
         $this->assertSame('npm audit --json --package-lock-only', implode(' ', $runs[2]['command']));
         $this->assertSame($this->checkout.'/tests/e2e', $runs[2]['workingDirectory']);
-        $this->assertStringContainsString('php artisan mh:lint --npm-report=../tests/e2e/runs/npmAudit', $processes->commandLines()[3]);
+        $this->assertStringContainsString('php -d memory_limit=1G artisan mh:lint --npm-report=../tests/e2e/runs/npmAudit', $processes->commandLines()[3]);
     }
 
     public function test_where_artisan_runs_here_with_npm_nothing_is_run_for_it(): void
@@ -73,7 +73,7 @@ final class BrowserTestsAuditTest extends TestCase
 
         $this->front($processes, new FixedHostFacts(['pdo_pgsql']))->run(['lint']);
 
-        $this->assertSame(['php artisan list --format=json', 'npm --version', 'php artisan mh:lint'], $processes->commandLines());
+        $this->assertSame(['php artisan list --format=json', 'npm --version', 'php -d memory_limit=1G artisan mh:lint'], $processes->commandLines());
     }
 
     public function test_where_npm_runs_nowhere_artisan_is_handed_no_report(): void
@@ -87,7 +87,7 @@ final class BrowserTestsAuditTest extends TestCase
         $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint']);
 
         $last = $processes->commandLines()[3];
-        $this->assertStringEndsWith('php artisan mh:lint', $last);
+        $this->assertStringEndsWith('php -d memory_limit=1G artisan mh:lint', $last);
         $this->assertStringNotContainsString('--npm-report', $last);
     }
 
