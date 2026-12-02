@@ -83,7 +83,7 @@
                                 <td>@if ($listed->standing !== null)@include('admin.people.standing', ['standing' => $listed->standing])@endif</td>
                             @endisset
                             @isset($columns['email'])
-                                <td>{{ $listed->email ?? '' }}</td>
+                                <td data-break>{{ $listed->email ?? '' }}</td>
                             @endisset
                             @isset($columns['phone'])
                                 <td data-minor>{{ $listed->phone ?? '' }}</td>

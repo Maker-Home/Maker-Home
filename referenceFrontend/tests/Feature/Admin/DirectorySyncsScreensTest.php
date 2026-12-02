@@ -139,6 +139,21 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $form->getContent());
     }
 
+    public function test_the_form_for_a_person_who_may_not_see_the_parts_of_the_directory_says_so_in_their_place(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
+        $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
+        $this->api->fallback('GET', '/api/v1/peopleSets', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'messages.mailingList.view'));
+
+        $html = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('#data-testid="directorySyncParts">.*?</fieldset>#s', $html, $found));
+        $parts = $found[0] ?? '';
+
+        $this->assertStringContainsString('You do not have permission to see the parts of the directory, so you can&#039;t choose one.', $parts);
+        $this->assertStringContainsString('messages.mailingList.view', $parts);
+    }
+
     public function test_the_form_says_how_many_channels_it_shows_where_the_chat_services_hold_more_than_one_request_reads(): void
     {
         $this->signInHolding(self::MANAGES);

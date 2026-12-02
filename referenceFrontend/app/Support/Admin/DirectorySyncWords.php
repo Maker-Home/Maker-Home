@@ -8,6 +8,8 @@ use App\ApiClient\DirectorySync;
 use App\ApiClient\DirectorySyncTransport;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\PeopleSetKey;
+use App\ApiClient\RefusalCode;
+use App\Support\Api\ShownRefusal;
 
 /**
  * What the Directory sync page, its form and a course's Synced course directory card say (docs/design.md
@@ -85,6 +87,20 @@ final readonly class DirectorySyncWords
 
     /** The parts of the directory that name a record, by the set's key. */
     private const array NAMES_RECORD = ['onPlan', 'roleHolders', 'certificationHolders', 'eventRegistrants', 'completedCourse'];
+
+    /**
+     * The refusal of the read of the parts of the directory, as the form's Directory draws it: for a person
+     * who may not see them, what they can't see, with the permission that shows them; any other refusal in
+     * the API's words.
+     *
+     * @param  ShownRefusal  $refused  The refusal of `listPeopleSets`.
+     */
+    public static function partsRefused(ShownRefusal $refused): ShownRefusal
+    {
+        return $refused->knownCode() === RefusalCode::PermissionMissing
+            ? new ShownRefusal($refused->code, "You do not have permission to see the parts of the directory, so you can't choose one.", [], $refused->permission)
+            : $refused;
+    }
 
     /**
      * A part of the directory without its record, as the form's radios name it: the words of a set the

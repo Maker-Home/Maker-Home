@@ -63,7 +63,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('>Ada Sample</a>', $full, 'The row leads with the display name.');
         $this->assertStringContainsString('<th scope="col">Standing</th>', $full);
         $this->assertMatchesRegularExpression('#<td data-label="Standing"><span class="badge bg-warning-lt" data-testid="standingBadge">Payment late \(grace period\)</span>\s*</td>#', $full);
-        $this->assertStringContainsString('<td data-label="Email">sample@example.org</td>', $full);
+        $this->assertStringContainsString('<td data-break="" data-label="Email">sample@example.org</td>', $full, 'An email address may break inside it, so the table shrinks to fit its card between a phone and a wide desktop.');
         $this->assertStringContainsString('<td data-minor="" data-label="Phone">+15555550100</td>', $full, 'The phone is left out of a row as a phone draws it.');
         $this->assertStringContainsString('data-label="Created"', $full);
         $this->assertStringContainsString('Name Only', $bare);

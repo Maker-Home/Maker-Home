@@ -105,7 +105,7 @@ final readonly class DocumentScreen
             return $document;
         }
 
-        return [$document, $versionsAsked?->answer() ?? $document->included->versions ?? (IncludeStatus::of($document->includable, $document->includeWaiting, DocumentInclude::Versions) ?? IncludeStatus::Failed)->shown()];
+        return [$document, $versionsAsked?->answer() ?? $document->included->versions ?? IncludeStatus::shownOf($document->includable, $document->includeWaiting, DocumentInclude::Versions, 'this document\'s versions')];
     }
 
     /**

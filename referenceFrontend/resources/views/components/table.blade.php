@@ -4,7 +4,10 @@
     `data-minor` is left out, and the row's actions come last, as buttons. The component writes the
     headings: `headings` are the columns' headings in order, and each cell of the rows (the slot, `<tr>`
     elements) is given its column's (App\Support\Kit\TableCells). `actions` says the last column holds
-    the row's actions; its heading is read by a screen reader alone.
+    the row's actions; its heading is read by a screen reader alone. Between a phone and a wide desktop
+    (62rem to 90rem) the table shrinks to fit its card, with tighter, smaller cells and headings and
+    statuses that wrap, and leaves nothing out; a cell marked `data-break` holds one long string, an email
+    address, and breaks inside it where it must.
 
     `scroll` is for the two tables that cannot stack (the roles against the areas, an entry's changes in
     the audit trail): the table scrolls sideways inside its own box, which can be reached by the keyboard,

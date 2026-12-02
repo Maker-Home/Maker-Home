@@ -1757,6 +1757,36 @@ a.mh-icon-tile--badge:hover {
     }
 }
 
+/*
+ * Between a phone and a wide desktop a table shrinks to fit its card, and leaves nothing out: its cells
+ * are tighter and smaller, a heading or a status wraps between its words, and a cell marked `data-break`,
+ * which holds one long string such as an email address, breaks inside it where it must. One that still
+ * cannot fit scrolls inside its box (`wide`), never the page.
+ */
+@media (62rem <= width < 90rem) {
+    .mh-table:not(.mh-table--scroll) > :is(thead, tbody) > tr > :is(th, td) {
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+    }
+
+    .mh-table:not(.mh-table--scroll) td[data-break] {
+        overflow-wrap: anywhere;
+    }
+
+    .mh-table:not(.mh-table--scroll) > thead > tr > th,
+    .mh-table:not(.mh-table--scroll) .badge {
+        white-space: normal;
+    }
+
+    .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody) > tr > :first-child {
+        padding-left: 1rem;
+    }
+
+    .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody) > tr > :last-child {
+        padding-right: 1rem;
+    }
+}
+
 /* The two tables that cannot stack scroll inside their own box, their first column in view. */
 .mh-table-box {
     position: relative;

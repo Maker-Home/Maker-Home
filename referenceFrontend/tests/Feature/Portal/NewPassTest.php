@@ -49,6 +49,20 @@ final class NewPassTest extends PortalTestCase
         $this->assertStringContainsString('>Send</button>', $html);
     }
 
+    public function test_a_coming_registration_off_the_drawn_page_of_every_registration_takes_its_pass_from_the_events_yours(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
+        $yours = ['registration' => [...C::yoursRegistration(A::id('coming'), mayCancel: false), 'passIssuedAt' => A::MOMENT], 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'nonmember'])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('old', 'An old class', 'confirmed', false)]));
+
+        $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
+
+        $this->assertStringContainsString('id="newPass'.A::id('coming').'"', $coming);
+        self::keyOf($coming, 'newPass'.A::id('coming'));
+    }
+
     public function test_send_asks_for_a_new_pass_with_its_key_and_redraws_the_row_saying_it_is_on_its_way(): void
     {
         $this->signInAsMember();

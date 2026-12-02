@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\Store\ShowRecurringItem;
 use App\Http\Controllers\Admin\Store\ShowUnit;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
@@ -375,6 +376,17 @@ final class StorePageTest extends AdminScreenTestCase
             ->assertRedirect('/admin/store/new')->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertSame([], $this->changes(), 'No item is made without the class chosen.');
+    }
+
+    public function test_units_the_items_read_does_not_offer_say_the_admin_may_not_see_them(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/units', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.itemUnit.view'));
+
+        $units = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), 'itemUnits');
+
+        $this->assertStringContainsString('You do not have permission to see this item\'s units.', $units);
+        $this->assertStringNotContainsString(IncludeStatus::Failed->sentence(), $units);
     }
 
     public function test_a_retired_unit_has_no_save_and_no_more_and_its_fields_are_disabled(): void

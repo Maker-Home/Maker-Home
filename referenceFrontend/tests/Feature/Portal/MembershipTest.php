@@ -214,6 +214,7 @@ final class MembershipTest extends PortalTestCase
             ->assertSee('<a class="btn btn-link" href="http://localhost/portal/payments" data-testid="keepMembershipLink">Keep membership</a>', false);
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="cancelMembershipForm" data-mh-page>.*value="PUT".*Cancel membership</button>#s', (string) $page->getContent());
         $this->assertSame([], $this->api->callsTo('POST', self::cancellation()), 'Opening the page cancels nothing.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/recurringItems'), 'The extra services come with the record.');
     }
 
     public function test_canceled_in_grace_it_ends_today(): void

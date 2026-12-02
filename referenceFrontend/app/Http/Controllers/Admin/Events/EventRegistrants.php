@@ -101,16 +101,15 @@ final readonly class EventRegistrants
     }
 
     /**
-     * The first page of the registrations, as the event's read gave it; why it was not given where the admin may
-     * be given it, as the card draws a refusal in its place.
+     * The first page of the registrations, as the event's read gave it; why it was not given, as the card draws
+     * a refusal in its place.
      *
      * @param  CalendarEvent  $event  The event, read with its registrations included.
      */
     private function first(CalendarEvent $event): RegistrantList|ShownRefusal
     {
         return $event->included->registrations
-            ?? IncludeStatus::of($event->includable, $event->includeWaiting, EventInclude::Registrations)?->shown()
-            ?? IncludeStatus::Failed->shown();
+            ?? IncludeStatus::shownOf($event->includable, $event->includeWaiting, EventInclude::Registrations, 'this event\'s registrations');
     }
 
     /**

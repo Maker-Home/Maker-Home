@@ -186,7 +186,7 @@ final readonly class ShowItem
             $read = $askedUnits->answer();
             $units = $read instanceof ItemUnitList ? $read : $this->refusals->forPerson($read, 'listItemUnits');
         } elseif ($unitsDrawn) {
-            $units = $item->included->units ?? self::notIncluded($item, ItemInclude::Units);
+            $units = $item->included->units ?? self::notIncluded($item, ItemInclude::Units, 'this item\'s units');
         }
         $every = $lists && $units !== null ? $this->recurring($itemId) : null;
         $recurring = $query instanceof ListQuery ? $this->recurringPage($query, $askedRecurring) : null;
@@ -341,7 +341,7 @@ final readonly class ShowItem
     {
         $page = $item->included?->waitlistEntries;
         if ($page === null) {
-            return self::notIncluded($item, ItemInclude::WaitlistEntries);
+            return self::notIncluded($item, ItemInclude::WaitlistEntries, 'this item\'s waitlist');
         }
 
         return array_values(array_filter($page->items, static fn (ItemWaitlistEntry $entry): bool => in_array($entry->state, [ItemWaitlistEntryState::Waiting, ItemWaitlistEntryState::Offered], true)));
@@ -352,9 +352,10 @@ final readonly class ShowItem
      *
      * @param  Item  $item  The item as read.
      * @param  ItemInclude  $include  The include.
+     * @param  string  $what  What it holds, as the sentence names it.
      */
-    private static function notIncluded(Item $item, ItemInclude $include): ShownRefusal
+    private static function notIncluded(Item $item, ItemInclude $include, string $what): ShownRefusal
     {
-        return (IncludeStatus::of($item->includable, $item->includeWaiting, $include) ?? IncludeStatus::Failed)->shown();
+        return IncludeStatus::shownOf($item->includable, $item->includeWaiting, $include, $what);
     }
 }

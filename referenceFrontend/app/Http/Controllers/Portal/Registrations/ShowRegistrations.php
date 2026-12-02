@@ -47,8 +47,8 @@ use Psr\Clock\ClockInterface;
  * to appeal has not passed and no appeal of it is on file, which opens in the modal and redraws the past
  * and canceled ones when it closes ({@see self::EARLIER}); once one is on file, its status says where it
  * stands (EVT-22). A registration not canceled that the server says has a working class pass offers Send a
- * new pass ({@see ReissuePass}), in what is coming up or among the past, as the list of every registration
- * answers its `passIssuedAt` (EVT-33); it acts in place as a cancel does, and its row then says the new pass
+ * new pass ({@see ReissuePass}), in what is coming up or among the past, as the event's `yours` or the list of
+ * every registration answers its `passIssuedAt` (EVT-33); it acts in place as a cancel does, and its row then says the new pass
  * is on its way, or its refusal. Making the calendar's address shows a secret
  * once, so it is a page of its own. For a guardian, a line under the head leads to each child's
  * registrations ({@see ShowChildRegistrations}), as their own record names their children.
@@ -141,6 +141,11 @@ final readonly class ShowRegistrations
         }
 
         $passKeys = [];
+        foreach (is_array($coming) ? $coming : [] as $row) {
+            if ($row['passIssued']) {
+                $passKeys[$row['registrationId']] = $this->keys->forForm($request, ReissuePass::form($row['registrationId']));
+            }
+        }
         foreach ($all instanceof RegistrationList ? $all->items : [] as $registration) {
             if ($registration->passIssuedAt !== null && $registration->state !== RegistrationState::Canceled) {
                 $passKeys[$registration->id] = $this->keys->forForm($request, ReissuePass::form($registration->id));

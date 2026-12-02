@@ -74,6 +74,19 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->assertSame(1, substr_count($card, 'data-testid="signForChild"'), 'A part already signed offers nothing.');
         $this->assertStringContainsString('href="/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3" data-mh-modal="" data-mh-target="'.ShowChild::AGREEMENTS.'"', $card);
         $this->assertStringContainsString('>Sign for Sample Child</a>', $card);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/agreements'), 'The agreements come with the record.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/certificationHoldings'), 'The certifications come with the record.');
+    }
+
+    public function test_a_guardians_page_of_their_child_whose_agreements_the_read_does_not_offer_says_they_may_not_see_them(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'documents.agreement.view'));
+
+        $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::AGREEMENTS);
+
+        $this->assertStringContainsString('You do not have permission to see Sample Child\'s agreements.', $card);
+        $this->assertStringNotContainsString('data-testid="signForChild"', $card);
     }
 
     public function test_sign_for_the_child_draws_the_text_and_the_guardians_part_and_signs_it_for_the_child_once(): void

@@ -101,6 +101,24 @@ test.describe('on a phone', () => {
     });
 });
 
+for (const width of [1024, 1280]) {
+    test.describe(`at ${width} pixels`, () => {
+        test.use({ viewport: { width, height: 800 } });
+
+        test('the list\'s table shrinks to fit its card and nothing scrolls sideways', async ({ page, request }) => {
+            await signInAsAdmin(page, request, AS_ADMIN);
+            const name = ownWord('Fits');
+            await runFixture(request, 'adminScreens', 'personNamed', { name });
+
+            await openPage(page, `/admin/people?search=${name}`);
+            await expect(page.getByTestId('people').getByRole('link', { name })).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            const box = page.locator('.mh-table-box');
+            expect(await box.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+        });
+    });
+}
+
 test('an adult found on Add guardian is added as a young person\'s guardian, and the queue lets them go', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const young = ownWord('Young');

@@ -44,6 +44,22 @@ enum IncludeStatus: string
     }
 
     /**
+     * Why an include a read was asked for was not given, as a card draws it in its place: held back or not
+     * given as {@see self::shown()} says it; and, where the read did not offer it, so the caller may not be
+     * given it, that they do not have permission to see it, as a refusal for a missing permission says it.
+     *
+     * @param  list<\BackedEnum|string>|null  $includable  The includes the read offers this caller.
+     * @param  list<\BackedEnum|string>|null  $includeWaiting  The includes held back until the caller confirms it is them.
+     * @param  \BackedEnum  $include  The include asked for and not given.
+     * @param  string  $what  What the include holds, as the sentence names it: "this item's waitlist".
+     */
+    public static function shownOf(?array $includable, ?array $includeWaiting, \BackedEnum $include, string $what): ShownRefusal
+    {
+        return self::of($includable, $includeWaiting, $include)?->shown()
+            ?? new ShownRefusal(RefusalCode::PermissionMissing->value, sprintf('You do not have permission to see %s.', $what));
+    }
+
+    /**
      * Why an include a read was asked for was not given, from the read's own lists: held back where it waits
      * (`includeWaiting`), not given where it was offered (`includable`); null where the caller may not be
      * given it.

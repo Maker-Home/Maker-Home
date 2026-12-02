@@ -1,7 +1,8 @@
 {{--
     The part of the directory a directory sync follows (SLK-4), drawn inside the form that adds one
     (admin.directorySyncs.form) and the form of a directory sync's page (admin.directorySyncs.show), $form the
-    form's name. Directory is one of $sets (listPeopleSets, by key, or its refusal), each a radio in the part's
+    form's name. Directory is one of $sets (listPeopleSets, by key, or its refusal, which for a person who may
+    not see them says so: DirectorySyncWords::partsRefused()), each a radio in the part's
     words (DirectorySyncWords::part()), with the record a part names chosen from $records (by the type of
     record: its records by id, or the refusal of their read, when the field is drawn disabled), as the mailing
     list's fields have them. $chosenSet is the part chosen and $chosenRecords the record chosen in each record's
@@ -21,7 +22,7 @@
 @if ($sets instanceof ShownRefusal)
     <fieldset class="mb-3" data-testid="directorySyncParts">
         <legend class="form-label required">Directory</legend>
-        <x-refusal :refusal="$sets" />
+        <x-refusal :refusal="DirectorySyncWords::partsRefused($sets)" />
     </fieldset>
 @else
     <x-choices class="mb-3" data-testid="directorySyncParts" :name="MailingListInput::SET" :id="$form.'-set'" label="Directory" required stacked :hide-label="false"

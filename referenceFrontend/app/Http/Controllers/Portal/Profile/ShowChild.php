@@ -9,7 +9,9 @@ use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
@@ -17,6 +19,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use App\Support\Portal\CertificationLines;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PortalRefusals;
@@ -38,18 +41,20 @@ use Illuminate\Http\Response;
  * old member system keeps drawn disabled (MIG-25) and a locked legal name drawn disabled without the check's
  * day, which a guardian may not read. It carries the values it was drawn with, so a Save sends only where
  * something was typed otherwise. Save and Discard redraw the head, which names the child, and the form in
- * place ({@see self::DETAILS}).
+ * place ({@see self::DETAILS}). The child's agreements and certifications come with their record, as its
+ * includes, in the one read.
  *
- * Agreements (AGR-8, `listPersonAgreements`): each agreement the child stands in, with who has signed its
+ * Agreements (AGR-8, the include `agreements`): each agreement the child stands in, with who has signed its
  * two parts and what is still to sign ({@see MinorSignatures}). Where the guardian's part is still to
  * sign, or a newer version asks it again, Sign for {child} opens the agreement's text and the guardian's
  * part in the modal ({@see ShowChildAgreement}), and signing redraws the card ({@see self::AGREEMENTS}). A
- * part already signed says so and offers nothing.
+ * part already signed says so and offers nothing. Where the read does not offer them, the card says the
+ * guardian does not have permission to see them.
  *
- * Certifications (POR-9, `listPersonCertificationHoldings`): the child's, drawn as on the guardian's own
+ * Certifications (POR-9, the include `certificationHoldings`): the child's, drawn as on the guardian's own
  * profile ({@see CertificationLines}), where the server lets the guardian read them. The server gives a
- * person's certifications to the person and to an adult of their household, so where it refuses the
- * guardian, as it does a guardian outside the child's household, the card is left out.
+ * person's certifications to the person and to an adult of their household, so where it does not give them
+ * to the guardian, as to a guardian outside the child's household, the card is left out.
  */
 final readonly class ShowChild
 {
@@ -97,13 +102,13 @@ final readonly class ShowChild
         if (! $this->person->isGuardianOf($personId)) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'readPerson', 'Your child');
         }
-        $child = $this->pool->readPerson($personId)->answer();
+        $child = $this->pool->readPerson($personId, PersonInclude::Agreements->value.','.PersonInclude::CertificationHoldings->value)->answer();
         if ($child instanceof Refusal) {
             return $this->answers->refusedPage($child, 'readPerson', 'Your child');
         }
 
-        $agreements = $this->pool->listPersonAgreements($personId)->answer();
-        $certifications = $this->pool->listPersonCertificationHoldings($personId)->answer();
+        $agreements = $child->included->agreements ?? self::notIncluded($child, PersonInclude::Agreements);
+        $certifications = $child->included?->certificationHoldings;
 
         $certified = $certifications instanceof CertificationHoldingList;
         $hasAgreements = ! $agreements instanceof PersonAgreementList || $agreements->items !== [];
@@ -119,10 +124,32 @@ final readonly class ShowChild
             'acceptedOn' => null,
             'othersSaved' => null,
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $child), $agreements->items) : [],
-            'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
+            'agreementsRefused' => match (true) {
+                $agreements instanceof Refusal => $this->refusals->forPerson($agreements, 'readPerson'),
+                $agreements instanceof ShownRefusal => $agreements,
+                default => null,
+            },
             'faults' => FormFaults::fromSession($this->session),
             'certifications' => $certified ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : null,
         ])->render());
+    }
+
+    /**
+     * Why the child's agreements were not given beside their record: the server could not read them just
+     * then, where the read offered them; and otherwise that the guardian may not see them.
+     *
+     * @param  Person  $child  The child, as read.
+     * @param  PersonInclude  $include  The include.
+     */
+    private static function notIncluded(Person $child, PersonInclude $include): Refusal|ShownRefusal
+    {
+        foreach ($child->includable ?? [] as $offered) {
+            if ($offered === $include || $offered === $include->value) {
+                return PortalRefusals::unreadable();
+            }
+        }
+
+        return new ShownRefusal(RefusalCode::PermissionMissing->value, sprintf('You do not have permission to see %s\'s agreements.', $child->displayName));
     }
 
     /**
