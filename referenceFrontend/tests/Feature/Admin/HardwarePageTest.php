@@ -175,6 +175,31 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame('new secret', $sent['password'] ?? null, 'A secret typed is sent as typed.');
     }
 
+    public function test_a_setting_used_with_another_settings_choice_is_drawn_disabled_with_its_words_until_that_choice_and_is_left_out_while_disabled(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $camera = self::camera();
+        $this->scriptForm($camera);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([]));
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+
+        $quickReply = self::element($html, '[data-testid="hardwareSettingUsedallowedQuickReply"]');
+        $this->assertFalse($quickReply->hasAttribute('disabled'), 'Used where the governing choice is the one it names.');
+        $this->assertSame('settings[allowedSays]:quickReply', $quickReply->getAttribute('data-mh-enabled-when'), 'The kit\'s script enables it as the select changes.');
+        $speech = self::element($html, '[data-testid="hardwareSettingUsedallowedSpeech"]');
+        $this->assertTrue($speech->hasAttribute('disabled'), 'Drawn disabled while the governing select holds another choice.');
+        $this->assertStringContainsString('Used only where When allowed, the camera is Speech.', $speech->textContent ?? '');
+        $this->assertStringContainsString('Used only where When refused, the camera is Quick reply.', self::element($html, '[data-testid="hardwareSettingUsedrefusedQuickReply"]')->textContent ?? '');
+
+        $fields = self::fieldsOf($html);
+        $fields['settings']['address'] = '192.0.2.1';
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+        $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body']['settings'] ?? null);
+        $this->assertSame(3, $sent['allowedQuickReply'] ?? null);
+        $this->assertArrayNotHasKey('allowedSpeech', $sent, 'A field the browser does not send, being disabled, is left out, and the server takes its default.');
+    }
+
     public function test_a_refused_save_puts_back_what_was_typed_but_a_secret(): void
     {
         $this->signInHolding(self::MANAGER);
@@ -586,8 +611,8 @@ final class HardwarePageTest extends AdminScreenTestCase
      */
     private static function camera(): array
     {
-        $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'door' => A::id('back'), 'openSeconds' => 10,
-            'allowedSays' => 'nothing', 'allowedQuickReply' => null, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
+        $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'framesPerSecond' => 4, 'decodeFrames' => 'all', 'door' => A::id('back'), 'openSeconds' => 10,
+            'allowedSays' => 'quickReply', 'allowedQuickReply' => 3, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
 
         return ['type' => 'cameraReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
     }

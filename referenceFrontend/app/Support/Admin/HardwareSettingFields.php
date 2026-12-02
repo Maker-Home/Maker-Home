@@ -43,7 +43,7 @@ final readonly class HardwareSettingFields
      * does not know.
      *
      * @param  Hardware  $hardware  The piece.
-     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, maxLength: ?int}>
+     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, usedWhen: ?array{setting: string, choices: list<string>}, maxLength: ?int}>
      */
     public static function of(Hardware $hardware): array
     {
@@ -54,7 +54,7 @@ final readonly class HardwareSettingFields
      * The settings a type states, as {@see of()} gives them.
      *
      * @param  HardwareType  $type  The type.
-     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, maxLength: ?int}>
+     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, usedWhen: ?array{setting: string, choices: list<string>}, maxLength: ?int}>
      */
     public static function ofType(HardwareType $type): array
     {
@@ -71,6 +71,11 @@ final readonly class HardwareSettingFields
             }
             $choices = array_values(array_filter(is_array($row['choices'] ?? null) ? $row['choices'] : [], is_string(...)));
             $labels = array_values(array_filter(is_array($row['choiceLabels'] ?? null) ? $row['choiceLabels'] : [], is_string(...)));
+            $usedWhen = null;
+            $when = $row['usedWhen'] ?? null;
+            if (is_array($when) && is_string($when['setting'] ?? null) && is_array($when['choices'] ?? null)) {
+                $usedWhen = ['setting' => $when['setting'], 'choices' => array_values(array_filter($when['choices'], is_string(...)))];
+            }
             $settings[] = [
                 'name' => is_string($row['name'] ?? null) ? $row['name'] : '',
                 'type' => is_string($row['type'] ?? null) ? $row['type'] : 'text',
@@ -80,6 +85,7 @@ final readonly class HardwareSettingFields
                 'ranges' => $ranges,
                 'choices' => $choices,
                 'choiceLabels' => count($labels) === count($choices) ? array_combine($choices, $labels) : [],
+                'usedWhen' => $usedWhen,
                 'maxLength' => is_int($row['maxLength'] ?? null) ? $row['maxLength'] : null,
             ];
         }
@@ -191,7 +197,11 @@ final readonly class HardwareSettingFields
             return null;
         }
         $typed = [];
+        $left = [];
         foreach (self::ofType($type) as $setting) {
+            if ($setting['usedWhen'] !== null && ! array_key_exists($setting['name'], $sent)) {
+                $left[$setting['name']] = true;
+            }
             $field = $sent[$setting['name']] ?? '';
             $typed[$setting['name']] = is_string($field) ? ($setting['type'] === 'secret' ? $field : trim($field)) : '';
         }
@@ -201,6 +211,9 @@ final readonly class HardwareSettingFields
         $values = new \stdClass;
         foreach (self::ofType($type) as $setting) {
             $text = $typed[$setting['name']];
+            if (isset($left[$setting['name']])) {
+                continue;
+            }
             if ($setting['type'] === 'secret') {
                 if ($text !== '') {
                     $values->{$setting['name']} = $text;
@@ -226,6 +239,40 @@ final readonly class HardwareSettingFields
         }
 
         return new SetHardwareSettingsRequest($values);
+    }
+
+    /**
+     * The words that say when a setting used with some choices of another is used, as its hint ends: "Used
+     * only where When allowed, the camera is Quick reply."; empty for a setting always used.
+     *
+     * @param  array{usedWhen: ?array{setting: string, choices: list<string>}}  $setting  The setting, as {@see ofType()} gives it.
+     * @param  list<array{name: string, label: string, choiceLabels: array<string, string>}>  $settings  Every setting of its type.
+     */
+    public static function usedWhenWords(array $setting, array $settings): string
+    {
+        $when = $setting['usedWhen'];
+        if ($when === null) {
+            return '';
+        }
+        $governing = array_values(array_filter($settings, static fn (array $other): bool => $other['name'] === $when['setting']))[0] ?? null;
+        if ($governing === null) {
+            return '';
+        }
+        $choices = array_map(static fn (string $choice): string => $governing['choiceLabels'][$choice] ?? Words::of($choice), $when['choices']);
+
+        return 'Used only where '.$governing['label'].' is '.implode(' or ', $choices).'.';
+    }
+
+    /**
+     * Whether a setting used with some choices of another is used with the value that other holds now, as
+     * its field holds it; true for a setting always used.
+     *
+     * @param  array{usedWhen: ?array{setting: string, choices: list<string>}}  $setting  The setting, as {@see ofType()} gives it.
+     * @param  array<string, string>  $values  Each setting's value as its field holds it, by name.
+     */
+    public static function usedNow(array $setting, array $values): bool
+    {
+        return $setting['usedWhen'] === null || in_array($values[$setting['usedWhen']['setting']] ?? '', $setting['usedWhen']['choices'], true);
     }
 
     /**

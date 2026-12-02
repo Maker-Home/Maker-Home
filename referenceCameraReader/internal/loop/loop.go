@@ -160,6 +160,8 @@ type read struct {
 // streamSettings are the settings that open the stream: a change of any reopens it.
 type streamSettings struct {
 	cameraType, address, user, password, streamPath string
+	framesPerSecond                                 int
+	keyFramesOnly                                   bool
 }
 
 // speech is one answer to speak: what the settings say for it, through the speaker of the time.
@@ -205,7 +207,8 @@ func (l *loop) apply(ctx context.Context, hardware server.Hardware) {
 	}
 	l.hardware, l.known = hardware, true
 	s := hardware.Settings
-	wanted := streamSettings{s.CameraType, s.Address, s.User, s.Password, s.StreamPath}
+	keyFramesOnly := s.DecodeFrames == server.DecodeKeyFramesOnly
+	wanted := streamSettings{s.CameraType, s.Address, s.User, s.Password, s.StreamPath, s.FramesPerSecond, keyFramesOnly}
 	if wanted == l.opened && l.close != nil {
 		return
 	}
@@ -228,7 +231,11 @@ func (l *loop) apply(ctx context.Context, hardware server.Hardware) {
 		return
 	}
 	l.faults.clear("stream")
-	settings := cameras.Settings{Address: s.Address, User: s.User, Password: s.Password, StreamPath: s.StreamPath, Tools: l.o.Tools}
+	fps := s.FramesPerSecond
+	if fps == server.NoNumber {
+		fps = 0
+	}
+	settings := cameras.Settings{Address: s.Address, User: s.User, Password: s.Password, StreamPath: s.StreamPath, FramesPerSecond: fps, KeyFramesOnly: keyFramesOnly, Tools: l.o.Tools}
 	if profile.Speaker != nil {
 		l.speaker = profile.Speaker(settings)
 	}

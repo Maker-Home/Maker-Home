@@ -43,7 +43,7 @@ The program restarts a camera's stuck loop by itself. systemd restarts the whole
 ## Set a camera up
 
 1. On the Hardware page, add a Camera reader at the door's area.
-2. Fill its settings: the camera type, its address, user and password, the door to open, and what it says.
+2. Fill its settings: the camera type, its address, user and password, the door to open, and what it says. Frames per second and key frames only tune how much video it decodes.
 3. Set it up. The page shows its key once.
 4. On the host:
 

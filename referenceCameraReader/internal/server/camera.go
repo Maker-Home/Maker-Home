@@ -32,6 +32,10 @@ type Settings struct {
 	// memory, and never logged.
 	Password   string
 	StreamPath string
+	// FramesPerSecond is how many frames a second are read, NoNumber where it is empty. DecodeFrames is
+	// all, or keyFramesOnly to decode the stream's key frames alone, empty where it is not set.
+	FramesPerSecond int
+	DecodeFrames    string
 	// Door is the id of the hardware whose door opens when a code is allowed, empty for none.
 	Door        string
 	OpenSeconds int
@@ -43,6 +47,10 @@ type Settings struct {
 	RefusedQuickReply int
 	RefusedSpeech     string
 }
+
+// DecodeKeyFramesOnly is the setting decodeFrames that decodes the stream's key frames alone; all, or
+// empty, decodes every frame.
+const DecodeKeyFramesOnly = "keyFramesOnly"
 
 // NoNumber is a number setting that is empty.
 const NoNumber = -1
@@ -119,6 +127,8 @@ func settingsOf(raw json.RawMessage) Settings {
 		User:              text("user"),
 		Password:          text("password"),
 		StreamPath:        text("streamPath"),
+		FramesPerSecond:   number("framesPerSecond"),
+		DecodeFrames:      text("decodeFrames"),
 		Door:              text("door"),
 		OpenSeconds:       number("openSeconds"),
 		AllowedSays:       text("allowedSays"),

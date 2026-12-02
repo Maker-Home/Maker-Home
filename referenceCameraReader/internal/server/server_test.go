@@ -34,14 +34,14 @@ func client(t *testing.T, a *apitest.API) *server.Client {
 
 func TestCurrentReadsTheCameraAndEverySettingWithTheKeyInItsOwnHeader(t *testing.T) {
 	a := api(t)
-	a.Set(key, map[string]any{"cameraType": "reolinkDoorbell", "streamPath": "/h264Preview_01_main", "door": "hw0000000000000000000d", "openSeconds": 12,
+	a.Set(key, map[string]any{"cameraType": "reolinkDoorbell", "streamPath": "/h264Preview_01_main", "framesPerSecond": 2, "decodeFrames": "keyFramesOnly", "door": "hw0000000000000000000d", "openSeconds": 12,
 		"allowedSays": "quickReply", "allowedQuickReply": 2, "refusedSays": "speech", "refusedSpeech": "Sorry,\nnot today"})
 	found, err := client(t, a).Current(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := server.Settings{CameraType: "reolinkDoorbell", Address: "192.0.2.1", User: "admin", Password: "camera-password-1", StreamPath: "/h264Preview_01_main",
-		Door: "hw0000000000000000000d", OpenSeconds: 12, AllowedSays: "quickReply", AllowedQuickReply: 2, RefusedSays: "speech", RefusedQuickReply: server.NoNumber, RefusedSpeech: "Sorry, not today"}
+		FramesPerSecond: 2, DecodeFrames: "keyFramesOnly", Door: "hw0000000000000000000d", OpenSeconds: 12, AllowedSays: "quickReply", AllowedQuickReply: 2, RefusedSays: "speech", RefusedQuickReply: server.NoNumber, RefusedSpeech: "Sorry, not today"}
 	if found.ID != "hw0000000000000000000c" || found.Name != "Front door camera" || !found.InService || found.Every != 120*time.Second || found.Settings != want {
 		t.Fatalf("read %+v", found)
 	}

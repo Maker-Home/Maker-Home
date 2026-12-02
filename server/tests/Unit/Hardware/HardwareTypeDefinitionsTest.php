@@ -46,4 +46,24 @@ final class HardwareTypeDefinitionsTest extends TestCase
         $this->assertSame(['Reolink video doorbell', 'Any RTSP camera'], $rows['cameraReader.cameraType']['choiceLabels'], 'Each value has its words, in its order.');
         $this->assertSame([], $rows['legacyReader.lockOnLevel']['choiceLabels'], 'Values that read well carry none.');
     }
+
+    public function test_a_setting_used_with_some_choices_of_another_says_which_in_its_catalogue_row(): void
+    {
+        $rows = [];
+        foreach (HardwareType::CameraReader->settings() as $setting) {
+            $rows[$setting->name] = $setting->toCatalogue();
+        }
+
+        $this->assertSame(['setting' => 'allowedSays', 'choices' => ['quickReply']], $rows['allowedQuickReply']['usedWhen']);
+        $this->assertSame(['setting' => 'allowedSays', 'choices' => ['speech']], $rows['allowedSpeech']['usedWhen']);
+        $this->assertSame(['setting' => 'refusedSays', 'choices' => ['quickReply']], $rows['refusedQuickReply']['usedWhen']);
+        $this->assertSame(['setting' => 'refusedSays', 'choices' => ['speech']], $rows['refusedSpeech']['usedWhen']);
+        $this->assertNull($rows['address']['usedWhen'], 'A setting always used says none.');
+        foreach ($rows as $name => $row) {
+            if ($row['usedWhen'] !== null) {
+                $this->assertContains($row['usedWhen']['setting'], array_keys($rows), "{$name} names a setting of its own type.");
+                $this->assertSame([], array_diff($row['usedWhen']['choices'], $rows[$row['usedWhen']['setting']]['choices']), "{$name} names choices that setting has.");
+            }
+        }
+    }
 }

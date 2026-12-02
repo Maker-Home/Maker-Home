@@ -62,7 +62,7 @@ func TestTheStreamIsReadWholeFrameByFrameAndItsLossSaysNoPassword(t *testing.T) 
 	}
 	given, _ := os.ReadFile(args)
 	address := "rtsp://admin:camera-password-1@192.0.2.1:554/h264Preview_01_sub"
-	want := append(ProbeArgs(address), ReadArgs(address)...)
+	want := append(ProbeArgs(address), ReadArgs(address, 0, false)...)
 	if got := strings.Split(strings.TrimSpace(string(given)), "\n"); !slices.Equal(got, want) {
 		t.Fatalf("the programs were given %q, want %q", got, want)
 	}
@@ -113,5 +113,29 @@ func TestAHungFfmpegIsKilledAndClosingItNeverHangs(t *testing.T) {
 	case <-closed:
 	case <-time.After(3 * waitDelay):
 		t.Fatal("closing a hung ffmpeg hung")
+	}
+}
+
+func TestTheDecodingSettingsShapeFfmpegsArguments(t *testing.T) {
+	const address = "rtsp://192.0.2.1:554/"
+	head := []string{"-nostdin", "-loglevel", "error", "-rtsp_transport", "tcp", "-fflags", "nobuffer", "-flags", "low_delay", "-analyzeduration", "0", "-probesize", "32"}
+	tail := func(filter string) []string {
+		return []string{"-i", address, "-an", "-vf", filter, "-f", "rawvideo", "pipe:1"}
+	}
+	cases := map[string]struct {
+		fps           int
+		keyFramesOnly bool
+		want          []string
+	}{
+		"empty takes the default":        {0, false, append(append([]string{}, head...), tail("fps=4,format=gray")...)},
+		"two a second":                   {2, false, append(append([]string{}, head...), tail("fps=2,format=gray")...)},
+		"ten, the most":                  {10, false, append(append([]string{}, head...), tail("fps=10,format=gray")...)},
+		"too many takes the default":     {11, false, append(append([]string{}, head...), tail("fps=4,format=gray")...)},
+		"key frames alone, as they come": {6, true, append(append(append([]string{}, head...), "-skip_frame", "nokey"), tail("format=gray")...)},
+	}
+	for name, c := range cases {
+		if got := ReadArgs(address, c.fps, c.keyFramesOnly); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
 	}
 }

@@ -20,7 +20,8 @@ use App\Support\HardwareReleases\ReleaseFacts;
  * to by the unlock any admin uses (HW-16), and speaks the answer through the camera. It reads no card. It is
  * located at an area alone, since at a tool the check opens a session that a camera cannot end. It draws
  * nothing, takes no releases, and is installed by hand. Its settings say how its camera's stream is opened,
- * the camera's address, user, password and stream path, the door it opens and for how long, and what the
+ * the camera's address, user, password and stream path, how many frames a second are read and which
+ * are decoded, the door it opens and for how long, and what the
  * camera says when a code is allowed and when it is refused. A camera type is a name the program knows; the
  * server knows only which of them have recorded messages.
  */
@@ -161,14 +162,16 @@ final readonly class CameraReader implements HardwareTypeDefinition
             new HardwareSetting('user', HardwareSettingType::Text, true, null, 'Camera user', maxLength: 64, pattern: self::ONE_LINE_PATTERN, format: 'the user on one line, at most 64 characters'),
             new HardwareSetting('password', HardwareSettingType::Secret, true, null, 'Camera password', maxLength: 128, format: 'the password on one line, at most 128 characters'),
             new HardwareSetting('streamPath', HardwareSettingType::Text, true, null, 'Stream path', 'Left empty, the camera type\'s usual path is used.', maxLength: 200, pattern: '^/[^\s]*$', format: 'a path that begins with a slash and holds no space, at most 200 characters'),
+            new HardwareSetting('framesPerSecond', HardwareSettingType::Integer, false, 4, 'Frames read a second', 'How many frames a second are read for a code. More reads a code sooner and costs more processing.', ranges: [[1, 10]]),
+            new HardwareSetting('decodeFrames', HardwareSettingType::Choice, false, 'all', 'Frames decoded', 'Key frames only costs far less processing on a large stream, and reads a code only as often as the camera sends a key frame, usually every second or two.', choices: ['all', 'keyFramesOnly'], choiceLabels: ['Every frame', 'Key frames only']),
             new HardwareSetting('door', HardwareSettingType::Hardware, true, null, 'Door to open', 'The hardware whose door opens when a code is allowed. Left empty, nothing opens.', format: 'hardware that holds a lock'),
             new HardwareSetting('openSeconds', HardwareSettingType::Integer, false, 10, 'Open for (seconds)', ranges: [[5, 60]]),
             new HardwareSetting('allowedSays', HardwareSettingType::Choice, false, 'nothing', 'When allowed, the camera', choices: self::SAYS),
-            new HardwareSetting('allowedQuickReply', HardwareSettingType::Integer, true, null, 'Allowed quick reply', 'The number of the message recorded on the camera.', ranges: [[0, 99]]),
-            new HardwareSetting('allowedSpeech', HardwareSettingType::Text, true, null, 'Allowed words', 'Spoken through the camera, such as Welcome.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters'),
+            new HardwareSetting('allowedQuickReply', HardwareSettingType::Integer, true, null, 'Allowed quick reply', 'The number of the message recorded on the camera.', ranges: [[0, 99]], usedWhen: ['setting' => 'allowedSays', 'choices' => [self::QUICK_REPLY]]),
+            new HardwareSetting('allowedSpeech', HardwareSettingType::Text, true, null, 'Allowed words', 'Spoken through the camera, such as Welcome.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters', usedWhen: ['setting' => 'allowedSays', 'choices' => [self::SPEECH]]),
             new HardwareSetting('refusedSays', HardwareSettingType::Choice, false, 'nothing', 'When refused, the camera', choices: self::SAYS),
-            new HardwareSetting('refusedQuickReply', HardwareSettingType::Integer, true, null, 'Refused quick reply', 'The number of the message recorded on the camera.', ranges: [[0, 99]]),
-            new HardwareSetting('refusedSpeech', HardwareSettingType::Text, true, null, 'Refused words', 'Spoken through the camera, such as Not allowed.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters'),
+            new HardwareSetting('refusedQuickReply', HardwareSettingType::Integer, true, null, 'Refused quick reply', 'The number of the message recorded on the camera.', ranges: [[0, 99]], usedWhen: ['setting' => 'refusedSays', 'choices' => [self::QUICK_REPLY]]),
+            new HardwareSetting('refusedSpeech', HardwareSettingType::Text, true, null, 'Refused words', 'Spoken through the camera, such as Not allowed.', maxLength: 200, pattern: self::ONE_LINE_PATTERN, format: 'the words on one line, at most 200 characters', usedWhen: ['setting' => 'refusedSays', 'choices' => [self::SPEECH]]),
         ];
     }
 

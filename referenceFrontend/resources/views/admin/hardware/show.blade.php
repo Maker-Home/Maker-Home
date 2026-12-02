@@ -54,6 +54,10 @@
     is unlocked, and by whom or for which event. A legacy piece's status carries a red Plain HTTP (SEC-68), and
     where $plainHttpOn, the setting as read, is false, HardwareWords::PLAIN_HTTP_OFF. Under it, for a piece whose
     type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
+    The card Settings draws each setting its type states (App\Support\Admin\HardwareSettingFields). A setting
+    used only with some choices of another stands in a fieldset marked data-mh-enabled-when
+    (public/assets/formFits.js), drawn disabled while that other holds another choice, with words in its hint
+    that say when it is used; disabled, it is not sent, and the server takes it as left out.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -88,6 +92,7 @@
 <x-layouts.admin :title="$piece->name">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="$piece->name" :steps="$steps" :part="ShowHardware::HEAD" :tone="$tone" :form="$retired ? null : ShowHardware::FORM_ID" :save-why-off="$saveWhyOff"
                    :discard="route('admin.hardware.show', ['hardwareId' => $piece->id, ...$kept])" :redraw="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :changed="$faults->form === ChangeHardware::FORM">
@@ -260,10 +265,14 @@
                             <input type="hidden" name="{{ HardwareSettingFields::DRAWN_TYPE }}" value="{{ $piece->type instanceof \App\ApiClient\HardwareType ? $piece->type->value : '' }}">
                             <p class="text-secondary">The hardware reads these with its key, and hears of a change at once.</p>
                             <fieldset @disabled(! $settingsOpen) data-testid="hardwareSettingsGroup">
+                                @php($nowValues = $typed ? array_map(static fn (string $name): string => (string) old(HardwareSettingFields::FIELD.'.'.$name, ''), array_combine(array_keys($settingValues), array_keys($settingValues))) : $settingValues)
                                 @foreach ($settings as $setting)
                                     @php($field = HardwareSettingFields::FIELD.'.'.$setting['name'])
                                     @php($shown = $typed ? (string) old($field, '') : $settingValues[$setting['name']])
-                                    @php($hint = trim($setting['description'].($setting['type'] === 'integer' && $setting['ranges'] !== [] ? ' '.HardwareSettingFields::rangesInWords($setting['ranges']).'.' : '').($setting['nullable'] ? ' Leave it empty for none.' : '')))
+                                    @php($hint = trim($setting['description'].($setting['type'] === 'integer' && $setting['ranges'] !== [] ? ' '.HardwareSettingFields::rangesInWords($setting['ranges']).'.' : '').($setting['nullable'] ? ' Leave it empty for none.' : '').' '.HardwareSettingFields::usedWhenWords($setting, $settings)))
+                                    @if ($setting['usedWhen'] !== null)
+                                        <fieldset data-mh-enabled-when="{{ HardwareSettingFields::FIELD.'['.$setting['usedWhen']['setting'].']:'.implode(' ', $setting['usedWhen']['choices']) }}" @disabled(! HardwareSettingFields::usedNow($setting, $nowValues)) data-testid="{{ 'hardwareSettingUsed'.$setting['name'] }}">
+                                    @endif
                                     @if ($setting['type'] === 'choice')
                                         <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="select" :hint="$hint" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
                                             @if ($setting['nullable'])
@@ -293,6 +302,9 @@
                                     @else
                                         <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :value="$shown" :hint="$hint"
                                                  :required="! $setting['nullable'] && $settingsOpen" :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']" />
+                                    @endif
+                                    @if ($setting['usedWhen'] !== null)
+                                        </fieldset>
                                     @endif
                                 @endforeach
                                 @unless ($settingsOpen || $retired)

@@ -334,3 +334,20 @@ func TestARestartedLoopReportsItOnceAndThenClearsIt(t *testing.T) {
 		return carried && cleared
 	})
 }
+
+func TestAChangeOfTheDecodingSettingsReopensTheStreamWithThem(t *testing.T) {
+	c := start(t, "cam-decode", map[string]any{})
+	eventually(t, "the stream", func() bool {
+		opened, ok := apitest.StandIn.Opened(c.address)
+		return ok && opened.FramesPerSecond == 4 && !opened.KeyFramesOnly
+	})
+	c.api.Set(key, map[string]any{"framesPerSecond": 2})
+	c.hooks <- struct{}{}
+	eventually(t, "the stream at two a second", func() bool { opened, _ := apitest.StandIn.Opened(c.address); return opened.FramesPerSecond == 2 })
+	c.api.Set(key, map[string]any{"decodeFrames": "keyFramesOnly"})
+	c.hooks <- struct{}{}
+	eventually(t, "the stream with key frames alone", func() bool {
+		opened, _ := apitest.StandIn.Opened(c.address)
+		return opened.KeyFramesOnly && opened.FramesPerSecond == 2
+	})
+}

@@ -29,9 +29,13 @@ const Name = "rtsp"
 // which many cameras answer with their main stream.
 const DefaultStreamPath = "/"
 
-// FramesPerSecond is how many frames a second are read. A code held up to the camera is read within a
+// FramesPerSecond is how many frames a second are read where the setting framesPerSecond is empty or
+// outside MostFramesPerSecond. A code held up to the camera is read within a
 // quarter of a second, and the host decodes little.
 const FramesPerSecond = 4
+
+// MostFramesPerSecond is the most frames a second the setting may ask for.
+const MostFramesPerSecond = 10
 
 // probeTimeout is the longest ffprobe may take to say the frame's size.
 const probeTimeout = 15 * time.Second
@@ -60,12 +64,24 @@ func ProbeArgs(address string) []string {
 	return []string{"-v", "error", "-rtsp_transport", "tcp", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", address}
 }
 
-// ReadArgs are ffmpeg's arguments, which read the stream's video as grayscale frames, whole, at
-// FramesPerSecond, with no sound. The stream is live, so ffmpeg is told not to buffer it and not to
+// ReadArgs are ffmpeg's arguments, which read the stream's video as grayscale frames, whole, at fps
+// frames a second, FramesPerSecond where fps is outside 1 to MostFramesPerSecond, with no sound. With
+// keyFramesOnly, ffmpeg decodes the key frames alone (-skip_frame nokey, before the input) and each is
+// read as it comes, with no fps filter. The stream is live, so ffmpeg is told not to buffer it and not to
 // study it before decoding (nobuffer, low_delay, no analysis window, the smallest probe): the SDP already
 // says what the video is, and without them the first frame of a slow stream came after the loop's wait.
-func ReadArgs(address string) []string {
-	return []string{"-nostdin", "-loglevel", "error", "-rtsp_transport", "tcp", "-fflags", "nobuffer", "-flags", "low_delay", "-analyzeduration", "0", "-probesize", "32", "-i", address, "-an", "-vf", "fps=" + strconv.Itoa(FramesPerSecond) + ",format=gray", "-f", "rawvideo", "pipe:1"}
+func ReadArgs(address string, fps int, keyFramesOnly bool) []string {
+	args := []string{"-nostdin", "-loglevel", "error", "-rtsp_transport", "tcp", "-fflags", "nobuffer", "-flags", "low_delay", "-analyzeduration", "0", "-probesize", "32"}
+	filter := "format=gray"
+	if keyFramesOnly {
+		args = append(args, "-skip_frame", "nokey")
+	} else {
+		if fps < 1 || fps > MostFramesPerSecond {
+			fps = FramesPerSecond
+		}
+		filter = "fps=" + strconv.Itoa(fps) + "," + filter
+	}
+	return append(args, "-i", address, "-an", "-vf", filter, "-f", "rawvideo", "pipe:1")
 }
 
 // Open opens a camera's stream at the settings' path, or at defaultPath where they give none. The
@@ -82,7 +98,7 @@ func Open(ctx context.Context, settings cameras.Settings, defaultPath string) (c
 		return nil, err
 	}
 	child, cancel := context.WithCancel(context.Background())
-	command := exec.CommandContext(child, settings.Tools.FFmpeg, ReadArgs(text)...)
+	command := exec.CommandContext(child, settings.Tools.FFmpeg, ReadArgs(text, settings.FramesPerSecond, settings.KeyFramesOnly)...)
 	// Close cancels the context, which kills ffmpeg; one whose output is held open is let go after
 	// waitDelay more, so a hung ffmpeg never holds the loop.
 	command.WaitDelay = waitDelay

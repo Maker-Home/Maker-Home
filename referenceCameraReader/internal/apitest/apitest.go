@@ -100,7 +100,7 @@ func (a *API) Add(key, id, name, address string) *Camera {
 	a.Lock()
 	defer a.Unlock()
 	camera := &Camera{ID: id, Name: name, State: "online", InService: true, Settings: map[string]any{
-		"cameraType": StandInType, "address": address, "user": "admin", "password": "camera-password-1", "streamPath": nil,
+		"cameraType": StandInType, "address": address, "user": "admin", "password": "camera-password-1", "streamPath": nil, "framesPerSecond": 4, "decodeFrames": "all",
 		"door": nil, "openSeconds": 10,
 		"allowedSays": "nothing", "allowedQuickReply": nil, "allowedSpeech": nil,
 		"refusedSays": "nothing", "refusedQuickReply": nil, "refusedSpeech": nil,

@@ -55,7 +55,11 @@ type Settings struct {
 	User       string
 	Password   string
 	StreamPath string
-	Tools      Tools
+	// FramesPerSecond is how many frames a second are read, the profile's own where it is 0.
+	// KeyFramesOnly decodes the stream's key frames alone, each read as it comes.
+	FramesPerSecond int
+	KeyFramesOnly   bool
+	Tools           Tools
 }
 
 // Profile is a camera type: its name, as the setting cameraType names it, the path of its usual stream,
