@@ -222,7 +222,7 @@ func TestTwoCamerasRunEachByItsKeyAHookForEitherReachesBothAndARefusedKeyStopsOn
 	stopped.Add(1)
 	go func() {
 		defer stopped.Done()
-		run(ctx, settings.Settings{HookPort: port, SpeechCommand: settings.DefaultSpeechCommand}, state, api.Client(), slog.New(slog.DiscardHandler), 100*time.Millisecond)
+		run(ctx, settings.Settings{HookPort: port, SpeechCommand: settings.DefaultSpeechCommand}, state, api.Client(), slog.New(slog.DiscardHandler), 100*time.Millisecond, nil, time.Second)
 	}()
 	defer func() { cancel(); stopped.Wait() }()
 	reads := func(key string) int {

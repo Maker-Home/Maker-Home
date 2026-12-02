@@ -9,12 +9,19 @@ After=network-online.target time-sync.target
 StartLimitIntervalSec=0
 
 [Service]
-Type=exec
+Type=notify
 User=makerhome-camera-reader
 Group=makerhome-camera-reader
 ExecStart=/usr/local/bin/makerhome-camera-reader -settings /etc/makerhome-camera-reader/settings.json -state /var/lib/makerhome-camera-reader
 Restart=always
 RestartSec=5
+# The watchdog: the program says it is ready once its cameras' loops and the hook's listener are up, then
+# that it is alive every 10 seconds, only while the listener serves and every camera's loop makes
+# progress. One that says nothing for 30 seconds, stuck or dead, is killed, at once where it does not die
+# within 10 seconds of being told, and started again.
+WatchdogSec=30
+NotifyAccess=main
+TimeoutAbortSec=10
 UMask=0077
 # The program's own folder, the only place it can write: the cameras' keys set-up saves and the server
 # the first key named.

@@ -27,6 +27,12 @@ How the reference camera reader is written. It is a Go program, as the reference
 - The answer is spoken after the door is opened, by the setting for it: nothing, a quick reply by its number, or words. One answer waiting to be spoken is replaced by a newer one.
 - The faults are `streamLost`, `noAddress` and `cameraTypeUnknown` of the part `stream`, `speechFailed` of `speech`, and `doorNotOpened` of `door`, with the server's code. A stream that cannot be opened, or is lost, or gives no frame for 10 seconds, is opened again after 5 seconds, doubling to 30, and the fault clears with the next frame.
 
+## From power on
+- The service is `Type=notify`. The program reads its settings, opens the hook's listener, starts a loop for each camera whose key it holds, and only then tells the service manager it is ready, once, over the socket `NOTIFY_SOCKET` names.
+- It then tells the service manager's watchdog it is alive every third of the watchdog's time, from `WATCHDOG_USEC`, 30 seconds in the unit, only while it is well: the hook's listener, where it was opened, still serving; its own look for keys made within three of its 10 seconds; and every camera's loop making progress within twice its key's pace. A state read the loop takes, a try to open its stream and a frame are each progress, so a camera whose stream is down, a fault it is handling, keeps the program well, and only a stuck loop does not. Becoming unwell and well again is logged once each.
+- A program that says nothing for 30 seconds is killed, at once where it does not die within 10 seconds, and started again 5 seconds later, however often (`Restart=always`, `StartLimitIntervalSec=0`). Where nothing names a socket, as in a test, nothing is sent.
+- A child that outlives its context is killed, and one whose output a child of its own holds open is let go after 2 seconds more (`WaitDelay`), and a stream's reader closes that output itself, so a hung ffmpeg, ffprobe or speech command never holds a loop.
+
 ## Camera types
 - A camera type is a folder under `internal/cameras` that registers a profile under the name the setting `cameraType` uses, and one line in `internal/cameras/builtin`. The loop and the settings do not change. Nothing outside a profile names a camera's maker.
 - The generic type, `rtsp`, reads any RTSP camera and speaks by the ONVIF audio backchannel. `reolinkDoorbell` reads the Reolink wired Video Doorbell, plays its quick replies by its HTTP API and speaks as the generic type does.
@@ -70,5 +76,6 @@ Pins, latches, scanners, inputs and outputs as plugins, screens and layouts, Wi-
 
 ## Tests
 - `go test ./...` passes on any machine, with no camera, no ffmpeg, no speech engine and no network, against the stand-in API over TLS and the stand-in camera type. ffprobe, ffmpeg and the speech command are stood in for by short scripts, an RTSP server on the loopback address stands in for a camera's back channel, and an HTTP server for the doorbell's API.
+- The watchdog has tests: ready sent once and then the pet; the pet sent while well and withheld while a loop is stuck, the listener stopped or the look stopped; a stream that is down still progress; the watchdog's time read; and the unit's lines. A hung ffmpeg holding its output open is closed with no hang.
 - The key, the check, the unlock and the hook have the full set: set-up in each answer and with a key held, the reset, the command line, each refusal, the badge's repeat guard, the code sent byte for byte, a refused unlock reported, a key the server refuses ending only its camera, and a hook for one camera reaching every camera.
 - Elsewhere a test for each behaviour: each code in its picture, each setting read, the stream reopened on a change, each fault, the speech command and the encoders, the back channel's law remembered, and the doorbell's quick reply.

@@ -86,3 +86,32 @@ func TestAProgramThatIsNotThereSaysSo(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestAHungFfmpegIsKilledAndClosingItNeverHangs(t *testing.T) {
+	folder := t.TempDir()
+	write := func(name, text string) string {
+		path := filepath.Join(folder, name)
+		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+text), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	// ffmpeg gives nothing, and leaves a child of its own holding its output open.
+	tools := cameras.Tools{FFprobe: write("ffprobe", "echo 16,16\n"), FFmpeg: write("ffmpeg", "sleep 600 &\nsleep 600\n")}
+	stream, err := Open(context.Background(), cameras.Settings{Address: "192.0.2.1", Tools: tools}, DefaultStreamPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	if _, err := stream.Next(ctx); err == nil {
+		t.Fatal("a hung ffmpeg gave a frame")
+	}
+	closed := make(chan struct{})
+	go func() { _ = stream.Close(); close(closed) }()
+	select {
+	case <-closed:
+	case <-time.After(3 * waitDelay):
+		t.Fatal("closing a hung ffmpeg hung")
+	}
+}

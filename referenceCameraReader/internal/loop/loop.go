@@ -51,6 +51,8 @@ type Options struct {
 	// RetryMost the longest it grows to: 5 and 30 seconds where they are zero.
 	Retry     time.Duration
 	RetryMost time.Duration
+	// Health is told of the loop's progress, and is nil where nothing watches it.
+	Health *Health
 	// FrameWait is the longest the stream may give no frame before it counts as lost, 10 seconds where
 	// it is zero.
 	FrameWait time.Duration
@@ -172,6 +174,7 @@ func (l *loop) run(ctx context.Context, speak chan speech) error {
 		case <-ctx.Done():
 			return nil
 		case r := <-l.reads:
+			l.o.Health.tick()
 			if errors.Is(r.err, server.ErrKeyRefused) {
 				l.o.Log.Info("the server no longer takes the camera's key, and the camera stops")
 				return ErrKeyRefused
@@ -315,6 +318,7 @@ func (l *loop) watch(ctx context.Context, profile cameras.Profile, settings came
 	decoder := decode.New()
 	wait := l.o.Retry
 	for ctx.Err() == nil {
+		l.o.Health.tick()
 		stream, err := profile.Open(ctx, settings)
 		if err == nil {
 			framed := false
@@ -355,6 +359,7 @@ func (l *loop) frames(ctx context.Context, stream cameras.Stream, decoder *decod
 			return err
 		}
 		wait = l.o.FrameWait
+		l.o.Health.tick()
 		seen()
 		if code, ok := decoder.Read(frame); ok {
 			select {
@@ -463,10 +468,12 @@ func (l *loop) readState(ctx context.Context) {
 		case err == nil:
 			if hardware.Every > 0 {
 				every = hardware.Every
+				l.o.Health.pace(every)
 			}
 			next = max(every/2, fewestBetween)
 		case errors.Is(err, server.ErrOverLimit):
 			next = max(next, server.RetryAfter(err))
+			l.o.Health.pace(max(every, next))
 			l.o.Log.Info("the state read was refused", "error", err)
 		case !errors.Is(err, server.ErrKeyRefused):
 			l.o.Log.Info("the state read failed", "error", err)
@@ -542,4 +549,43 @@ func (f *faults) list() []server.Fault {
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Part < list[j].Part })
 	return list
+}
+
+// Health is a loop's progress, for the watchdog: when it last made any, and the pace it is to make it at.
+// A loop makes progress at each state read the loop takes, each try to open its stream, and each frame,
+// so a camera whose stream is down still makes it, and only a loop that is stuck stops.
+type Health struct {
+	mu    sync.Mutex
+	last  time.Time
+	every time.Duration
+}
+
+// NewHealth is the health of a loop that starts now.
+func NewHealth() *Health {
+	return &Health{last: time.Now(), every: DefaultEvery}
+}
+
+func (h *Health) tick() {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.last = time.Now()
+}
+
+func (h *Health) pace(every time.Duration) {
+	if h == nil || every <= 0 {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.every = every
+}
+
+// Stuck says whether the loop has made no progress in twice its pace, as of now.
+func (h *Health) Stuck(now time.Time) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return now.Sub(h.last) > 2*h.every
 }

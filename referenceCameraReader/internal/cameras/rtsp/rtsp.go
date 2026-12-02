@@ -36,6 +36,9 @@ const FramesPerSecond = 4
 // probeTimeout is the longest ffprobe may take to say the frame's size.
 const probeTimeout = 15 * time.Second
 
+// waitDelay is how long a killed child's output may stay open before it is let go.
+const waitDelay = 2 * time.Second
+
 // largest is the most pixels a frame may have: a 4K frame.
 const largest = 3840 * 2160
 
@@ -80,6 +83,9 @@ func Open(ctx context.Context, settings cameras.Settings, defaultPath string) (c
 	}
 	child, cancel := context.WithCancel(context.Background())
 	command := exec.CommandContext(child, settings.Tools.FFmpeg, ReadArgs(text)...)
+	// Close cancels the context, which kills ffmpeg; one whose output is held open is let go after
+	// waitDelay more, so a hung ffmpeg never holds the loop.
+	command.WaitDelay = waitDelay
 	said := &tail{secret: settings.Password}
 	command.Stderr = said
 	out, err := command.StdoutPipe()
@@ -91,7 +97,7 @@ func Open(ctx context.Context, settings cameras.Settings, defaultPath string) (c
 		cancel()
 		return nil, fmt.Errorf("starting ffmpeg: %w", err)
 	}
-	s := &stream{width: width, height: height, frames: make(chan []byte, 1), cancel: cancel, done: make(chan struct{})}
+	s := &stream{width: width, height: height, frames: make(chan []byte, 1), cancel: cancel, done: make(chan struct{}), out: out}
 	go s.read(bufio.NewReaderSize(out, width*height), command, said)
 	return s, nil
 }
@@ -101,6 +107,7 @@ func probe(ctx context.Context, program, address, password string) (int, int, er
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	command := exec.CommandContext(ctx, program, ProbeArgs(address)...)
+	command.WaitDelay = waitDelay
 	said := &tail{secret: password}
 	command.Stderr = said
 	out, err := command.Output()
@@ -132,6 +139,7 @@ type stream struct {
 	frames        chan []byte
 	cancel        context.CancelFunc
 	done          chan struct{}
+	out           io.Closer
 
 	mu  sync.Mutex
 	err error
@@ -170,9 +178,16 @@ func (s *stream) Next(ctx context.Context) (cameras.Frame, error) {
 	}
 }
 
+// Close kills ffmpeg and waits for its reader to end. Where its output is still held open after
+// waitDelay, by a child of its own, the output is closed here, so Close always returns.
 func (s *stream) Close() error {
 	s.cancel()
-	<-s.done
+	select {
+	case <-s.done:
+	case <-time.After(waitDelay):
+		_ = s.out.Close()
+		<-s.done
+	}
 	return nil
 }
 

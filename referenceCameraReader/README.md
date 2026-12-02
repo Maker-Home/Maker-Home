@@ -27,6 +27,8 @@ sudo sh install.sh
 
 Read it first; it's short. Run it again to update. It never overwrites the settings or a key. `journalctl -u makerhome-camera-reader -f` shows what it's doing.
 
+systemd keeps it running: it restarts the program if it stops, or if it stops telling systemd it's well for 30 seconds.
+
 ## Settings
 
 `/etc/makerhome-camera-reader/settings.json`, from [`etc/settings.example.json`](etc/settings.example.json). Every field is optional, and `{}` works. Nothing about a camera goes here.

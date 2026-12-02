@@ -21,6 +21,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -123,17 +124,24 @@ func main() {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		log.Info("the camera reader has started", "version", version, "cameraTypes", strings.Join(cameras.Names(), ","))
-		run(ctx, s, o.state, &http.Client{Timeout: callTimeout}, log, keysEvery)
+		n := newNotifier(os.Getenv("NOTIFY_SOCKET"))
+		watchdog := watchdogTime(os.Getenv("WATCHDOG_USEC"))
+		if n != nil {
+			log.Info("the program tells the service manager's watchdog it is alive while it is well", "every", (watchdog / 3).String())
+		}
+		run(ctx, s, o.state, &http.Client{Timeout: callTimeout}, log, keysEvery, n, watchdog)
 		log.Info("the camera reader has stopped")
 	}
 }
 
 // run serves every camera whose key is in the program's folder until the context ends: a loop for each,
 // started when its key appears and stopped when it goes, and one listener for the server's hook, which
-// makes every camera read its state.
-func run(ctx context.Context, s settings.Settings, state string, client *http.Client, log *slog.Logger, every time.Duration) {
+// makes every camera read its state. Once the listener and the first cameras' loops are up it tells the
+// service manager it is ready, and then that it is alive while it is well (watchdog.go).
+func run(ctx context.Context, s settings.Settings, state string, client *http.Client, log *slog.Logger, every time.Duration, n *notifier, watchdog time.Duration) {
 	h := home{fixed: s.Server, state: state}
 	c := &cameraSet{running: map[string]*running{}}
+	w := &wellness{cameras: c, every: every}
 	port := s.HookPort
 	listener, err := hooks.Listen(port)
 	if err != nil {
@@ -144,7 +152,7 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 	}
 	if listener != nil {
 		log.Info("the program takes the server's hook", "port", port)
-		takeHooks(ctx, listener, h, c, log)
+		takeHooks(ctx, listener, h, c, w, log)
 	}
 	maker := speech.Maker{Command: s.SpeechCommand}
 	tools := cameras.Tools{FFmpeg: s.FFmpeg, FFprobe: s.FFprobe}
@@ -152,7 +160,9 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 	defer loops.Wait()
 	defer c.stopAll()
 	saidNoServer := false
+	readied := false
 	for {
+		w.passed()
 		address, err := h.server()
 		switch {
 		case err != nil:
@@ -171,6 +181,13 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 				return startCamera(ctx, &loops, id, key, address, port, client, maker, tools, h, log)
 			})
 		}
+		if !readied {
+			readied = true
+			if err := n.ready(); err != nil {
+				log.Error("the service manager could not be told the program is ready", "error", err)
+			}
+			go pet(ctx, n, watchdog, w.well, log)
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -181,10 +198,11 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 
 // running is one camera's loop, with what it was started with.
 type running struct {
-	key   string
-	hooks chan struct{}
-	stop  func()
-	ended chan struct{}
+	key    string
+	hooks  chan struct{}
+	health *loop.Health
+	stop   func()
+	ended  chan struct{}
 }
 
 // cameraSet is the cameras' loops, by the hardware's id.
@@ -243,11 +261,66 @@ func (c *cameraSet) stopAll() {
 	}
 }
 
+// stuck is the id of a camera whose loop runs and has made no progress in twice its pace, empty for
+// none. A loop that ended is no camera's fault: the next look in the folder stops it.
+func (c *cameraSet) stuck(now time.Time) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for id, r := range c.running {
+		select {
+		case <-r.ended:
+			continue
+		default:
+		}
+		if r.health != nil && r.health.Stuck(now) {
+			return id
+		}
+	}
+	return ""
+}
+
+// wellness is whether the program is well, for the watchdog: the hook's listener serving where it was
+// opened, the program's own look in its folder made within three of its times, and every camera's loop
+// making progress.
+type wellness struct {
+	cameras   *cameraSet
+	every     time.Duration
+	hooksDown atomic.Bool
+	last      atomic.Int64
+	// now is the clock, time.Now where it is nil.
+	now func() time.Time
+}
+
+func (w *wellness) clock() time.Time {
+	if w.now != nil {
+		return w.now()
+	}
+	return time.Now()
+}
+
+// passed records a look in the folder.
+func (w *wellness) passed() { w.last.Store(w.clock().UnixNano()) }
+
+// well says whether the program is well, and why not where it is not.
+func (w *wellness) well() (bool, string) {
+	now := w.clock()
+	switch {
+	case w.hooksDown.Load():
+		return false, "the hook's listener stopped"
+	case now.Sub(time.Unix(0, w.last.Load())) > 3*w.every:
+		return false, "the program stopped looking for its cameras"
+	}
+	if id := w.cameras.stuck(now); id != "" {
+		return false, "the loop of the camera " + id + " is stuck"
+	}
+	return true, ""
+}
+
 // startCamera starts one camera's loop. A loop the server refuses the key of removes that key, where it
 // is still the one in the file, and ends.
 func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address string, port int, client *http.Client, maker speech.Maker, tools cameras.Tools, h home, log *slog.Logger) *running {
 	ctx, cancel := context.WithCancel(ctx)
-	r := &running{key: key, hooks: make(chan struct{}, 1), ended: make(chan struct{})}
+	r := &running{key: key, hooks: make(chan struct{}, 1), health: loop.NewHealth(), ended: make(chan struct{})}
 	r.stop = func() { cancel(); <-r.ended }
 	camLog := log.With("hardware", id)
 	caller, err := server.New(address, key, version, client)
@@ -263,7 +336,7 @@ func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address st
 		defer loops.Done()
 		defer close(r.ended)
 		camLog.Info("the camera's loop has started")
-		err := loop.Run(ctx, loop.Options{Caller: caller, Hooks: r.hooks, Tools: tools, Speech: maker.Make, Log: camLog, CallTimeout: callTimeout})
+		err := loop.Run(ctx, loop.Options{Caller: caller, Hooks: r.hooks, Tools: tools, Speech: maker.Make, Log: camLog, CallTimeout: callTimeout, Health: r.health})
 		if errors.Is(err, loop.ErrKeyRefused) {
 			if err := h.forgetKey(id, key); err != nil {
 				camLog.Error("the key the server refused could not be removed", "error", err)
@@ -275,7 +348,7 @@ func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address st
 
 // takeHooks serves the server's hook on a listener until the context ends, each checked with the secret
 // of every key the program holds now, and tells every camera of each that passes.
-func takeHooks(ctx context.Context, listener net.Listener, h home, c *cameraSet, log *slog.Logger) {
+func takeHooks(ctx context.Context, listener net.Listener, h home, c *cameraSet, w *wellness, log *slog.Logger) {
 	web := hooks.Server(&hooks.Handler{
 		Keys: &hooks.Keyed{Keys: func() []string {
 			keys, _ := h.keys()
@@ -295,6 +368,7 @@ func takeHooks(ctx context.Context, listener net.Listener, h home, c *cameraSet,
 	go func() {
 		if err := web.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("the program stopped taking hooks", "error", err)
+			w.hooksDown.Store(true)
 		}
 	}()
 }

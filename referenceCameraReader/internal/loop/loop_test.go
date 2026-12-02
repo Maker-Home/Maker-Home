@@ -46,6 +46,7 @@ type camera struct {
 	log     *safeLog
 	cancel  context.CancelFunc
 	done    chan error
+	health  *Health
 }
 
 // start runs a camera's loop until the test ends, the camera showing nothing, saying nothing, with no
@@ -64,7 +65,7 @@ func start(t *testing.T, address string, settings map[string]any) *camera {
 		t.Fatal(err)
 	}
 	caller.Hooking(&server.HookPort{Port: 8437})
-	c := &camera{api: api, address: address, hooks: make(chan struct{}, 1), log: &safeLog{}, done: make(chan error, 1)}
+	c := &camera{api: api, address: address, hooks: make(chan struct{}, 1), log: &safeLog{}, done: make(chan error, 1), health: NewHealth()}
 	ctx, cancel := context.WithCancel(context.Background())
 	c.cancel = cancel
 	speech := func(ctx context.Context, words string) ([]int16, error) {
@@ -74,7 +75,7 @@ func start(t *testing.T, address string, settings map[string]any) *camera {
 		return make([]int16, 8*len(words)), nil
 	}
 	go func() {
-		c.done <- Run(ctx, Options{Caller: caller, Hooks: c.hooks, Speech: speech, Log: slog.New(slog.NewTextHandler(c.log, nil)), CallTimeout: 2 * time.Second, Retry: 50 * time.Millisecond, RetryMost: 100 * time.Millisecond, FrameWait: time.Second})
+		c.done <- Run(ctx, Options{Caller: caller, Hooks: c.hooks, Speech: speech, Log: slog.New(slog.NewTextHandler(c.log, nil)), CallTimeout: 2 * time.Second, Retry: 50 * time.Millisecond, RetryMost: 100 * time.Millisecond, FrameWait: time.Second, Health: c.health})
 	}()
 	t.Cleanup(func() {
 		cancel()
@@ -223,6 +224,11 @@ func TestAStreamThatCannotBeOpenedIsAFaultThatClearsWhenItIsRead(t *testing.T) {
 	c := start(t, "cam-fail", map[string]any{})
 	apitest.StandIn.Fail("cam-fail", true)
 	eventually(t, "the stream's fault", func() bool { return c.faults() == "streamLost" })
+	// A stream that is down is a fault the loop is handling: each try to open it is progress.
+	c.health.mu.Lock()
+	c.health.last = time.Now().Add(-time.Hour)
+	c.health.mu.Unlock()
+	eventually(t, "progress while the stream is down", func() bool { return !c.health.Stuck(time.Now()) })
 	apitest.StandIn.Fail("cam-fail", false)
 	eventually(t, "the fault to clear", func() bool { return c.faults() == "" && len(c.api.Sent("/api/v1/hardware/current/health")) > 1 })
 }
@@ -283,5 +289,20 @@ func TestOpenSecondsAreHeldToTheirBounds(t *testing.T) {
 		if got := openSeconds(given); got != want {
 			t.Errorf("%d: %d, want %d", given, got, want)
 		}
+	}
+}
+
+func TestALoopThatMakesNoProgressInTwiceItsPaceIsStuck(t *testing.T) {
+	h := NewHealth()
+	h.pace(30 * time.Second)
+	if h.Stuck(time.Now().Add(59 * time.Second)) {
+		t.Fatal("stuck within twice its pace")
+	}
+	if !h.Stuck(time.Now().Add(61 * time.Second)) {
+		t.Fatal("not stuck after twice its pace")
+	}
+	h.tick()
+	if h.Stuck(time.Now().Add(59 * time.Second)) {
+		t.Fatal("progress did not count")
 	}
 }

@@ -66,6 +66,9 @@ func (m Maker) Make(ctx context.Context, words string) ([]int16, error) {
 	defer cancel()
 	command := exec.CommandContext(ctx, m.Command[0], args...)
 	command.Dir = folder
+	// A command that outlives its time is killed, and one whose output is held open is let go after a
+	// second more, so a hung command never holds the loop.
+	command.WaitDelay = time.Second
 	if err := command.Run(); err != nil {
 		// The error names the program and how it ended, never its arguments.
 		return nil, fmt.Errorf("running the speech command %s: %w", filepath.Base(m.Command[0]), err)
