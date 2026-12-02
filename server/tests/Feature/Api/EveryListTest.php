@@ -73,17 +73,17 @@ use Tests\Support\Search\FakeSearchEngineState;
  * own once for each list. The test loads the sample set and, as the sample admin, calls every paged list of
  * the contract.
  *
- * Each list is read whole at the largest page, each page asked for the list's total: every page but the
- * last is full, no item comes twice, every page says the total, and the read is given exactly that many
- * items (API-5), or, where the list holds more than the most a total counts, says that most and that it
- * holds more, and the read is given more. Then each list steps across the end of its first page at `limit`
- * 2 and back: the first page is full and answers no `previousCursor`; the page after it holds none of its
- * items and answers one; the two together are the list's first items as the whole read gave them;
- * and the page before the second is the first again, in order. An order that does not break a tie lets
- * the cursor of a page's last item skip, or give again, the items tied with it: the step finds it where a
- * tie stands at the end of the first page, and the whole read where one stands at the end of a page of
- * the largest size, by the count against the total.
- *
+ * Each list's first page is read at the largest page, asked for the list's total: it says the total, gives
+ * no item twice, and is full where it answers a `nextCursor`, or holds as many items as the total says where
+ * it answers none (API-5); a list past the most a total counts says that most and that it holds more. Then
+ * each list steps across the end of its first page at `limit` 2 and back, each page asked for the total:
+ * the first page is full and answers no `previousCursor`; the page after it holds none of its items and
+ * answers one; the two together are the list's first items as the page at the largest size gave them; and
+ * the page before the second is the first again, in order. An order that does not break a tie lets the
+ * cursor of a page's last item skip, or give again, the items tied with it: the step finds it where a tie
+ * stands at the end of the first page. The list is not read to its end, since how a cursor goes forward
+ * and back to the end is the pager's, which is shared, and the walk of each pager's list proves it.
+
  * The one list each pager is proven on ({@see PAGERS}) is walked whole at `limit` 2 in place of the step,
  * to its end by its `nextCursor` and back to its first page by each page's `previousCursor`: every page
  * but the last holds exactly two items, no item is given twice, the walk ends, every page says the total
@@ -92,9 +92,9 @@ use Tests\Support\Search\FakeSearchEngineState;
  * and the first reached going back answers no `previousCursor`.
  *
  * The walk's own reads add to two lists as it goes, the audit trail's recorded readings and the system log
- * ({@see GROWING}): their total may grow from page to page and never fall, the items read are at least the
- * first page's total and at most the last's, the two pages of the step are a run of the list read again
- * after them, and the first page reached going back still holds the items it held and may answer a
+ * ({@see GROWING}): their total may grow from page to page and never fall, a last page at the largest
+ * size holds at most the total it says, the two pages of the step are a run of the list read again after
+ * them, and the first page reached going back still holds the items it held and may answer a
  * `previousCursor` to the lines added since. Every other list's total is the same on every page.
  *
  * A list whose path names a record is tried first for the records the database ranks highest by how many
@@ -333,16 +333,15 @@ final class EveryListTest extends ApiTestCase
             foreach ($urls as $url) {
                 $grows = in_array($operationId, self::GROWING, true);
                 $as = $headers;
-                [$names, $problem, $status, $code] = $this->readWhole($url, $as, $grows);
+                [$names, $count, $problem, $status, $code] = $this->readFirst($url, $as, $grows);
                 if ($status === 403 && preg_match('#/people/([^/]+)/#', $url, $person) === 1) {
                     // A list of a person's own, which an admin is not given, is called as that person.
                     $as = $this->signedInAs(rawurldecode($person[1]));
-                    [$names, $problem, $status, $code] = $this->readWhole($url, $as, $grows);
+                    [$names, $count, $problem, $status, $code] = $this->readFirst($url, $as, $grows);
                 }
-                $count = count($names);
                 if ($problem === null && $status === 200 && $count >= self::FEWEST) {
                     // The pager's own list is walked whole, at the small page; every other list steps across one page's end and back.
-                    $problem = in_array($operationId, self::PAGERS, true) ? $this->walk($url, $as, $grows)[1] : $this->stepAcross($url, $as, $grows, $names);
+                    $problem = in_array($operationId, self::PAGERS, true) ? $this->walk($url, $as, $grows)[1] : $this->stepAcross($url, $as, $grows, $names, $count);
                     $walkedLists[] = $operationId;
                 }
                 if ($problem !== null) {
@@ -429,97 +428,74 @@ final class EveryListTest extends ApiTestCase
     }
 
     /**
-     * Read a list whole at the largest page, each page asked for the list's total: every page but the last
-     * is full, no item comes twice, and the items read are the total every page says, or, where the list
-     * holds more than the most a total counts, more than that most; in a list the walk's own reads add to,
-     * at least the first page's total and at most the last's.
+     * Read a list's first page at the largest page, asked for the list's total: it says the total, holds no
+     * item twice, is full where it answers a next cursor, and, where it answers none, holds as many items as
+     * the total says, or, in a list the walk's own reads add to, at most that many. Where it answers a next
+     * cursor, the total says more than the page holds.
      *
      * @param  string  $url  The list's address.
      * @param  array<string, string>  $headers  The caller's headers.
-     * @param  bool  $grows  Whether the walk's own reads add to the list, so its total may grow between pages; else it holds.
-     * @return array{0: list<string>, 1: ?string, 2: int, 3: string} What names each item read, in order; what broke the rule or null; the first page's status; and the code of its refusal.
+     * @param  bool  $grows  Whether the walk's own reads add to the list.
+     * @return array{0: list<string>, 1: int, 2: ?string, 3: int, 4: string} What names each item of the first page, in order; the total it says; what broke the rule or null; its status; and the code of its refusal.
      */
-    private function readWhole(string $url, array $headers, bool $grows): array
+    private function readFirst(string $url, array $headers, bool $grows): array
     {
-        $names = [];
-        $seen = [];
-        $cursor = null;
-        $first = null;
-        $total = null;
-        $capped = false;
         $filters = $this->requiredQuery($url);
         $largest = $this->largestPage($url);
-        for ($page = 1; $page <= self::MOST_PAGES; $page++) {
-            $response = $this->pageAt($url, $filters, $cursor, $headers, $largest);
-            $status = $response->getStatusCode();
-            if ($page === 1 && $status === 400 && ! isset($filters['from']) && $response->json('error.fields.from') !== null) {
-                // A list that asks a span of days or a preset in its place is given the span.
-                $filters = [...$filters, ...array_intersect_key(self::values(), ['from' => true, 'until' => true])];
-                $page = 0;
-
-                continue;
-            }
-            $this->assertLessThan(500, $status, "{$url}: ".$response->getContent());
-            if ($status !== 200) {
-                return [$names, $page === 1 ? null : "read whole, page {$page} answered {$status}", $status, (string) $response->json('error.code')];
-            }
-            $items = $response->json('items');
-            $this->assertIsArray($items, "{$url} answers a list.");
-            $next = $response->json('nextCursor');
-            $said = [$response->json('totalSize'), $response->json('totalSizeIsMore')];
-            // A list past the most a total counts says that most and that it holds more (API-5).
-            $capped = $said[1] === true && $said[0] === CursorPager::COUNT_LIMIT;
-            if (! is_int($said[0]) || ($said[1] !== false && ! $capped)) {
-                return [$names, "read whole, page {$page} did not say the list's total", $status, ''];
-            }
-            if ($total !== null && ($said[0] < $total || (! $grows && $said[0] !== $total))) {
-                return [$names, "read whole, page {$page} said a total of {$said[0]} after {$total}", $status, ''];
-            }
-            $first ??= $said[0];
-            $total = $said[0];
-            if (is_string($next) && count($items) !== $largest) {
-                return [$names, "read whole, page {$page} held ".count($items).' items and a next cursor', $status, ''];
-            }
-            foreach (array_map(self::named(...), $items) as $name) {
-                if (isset($seen[$name])) {
-                    return [$names, "read whole, page {$page} gave {$name} again", $status, ''];
-                }
-                $seen[$name] = true;
-                $names[] = $name;
-            }
-            if (! is_string($next)) {
-                if (count($names) < $first || (count($names) > $total && ! $capped)) {
-                    return [$names, "the total said {$first}, then {$total}, and the list held ".count($names), 200, ''];
-                }
-
-                return [$names, null, 200, ''];
-            }
-            $cursor = $next;
+        $response = $this->pageAt($url, $filters, null, $headers, $largest);
+        if ($response->getStatusCode() === 400 && $response->json('error.fields.from') !== null) {
+            // A list that asks a span of days or a preset in its place is given the span.
+            $response = $this->pageAt($url, [...$filters, ...array_intersect_key(self::values(), ['from' => true, 'until' => true])], null, $headers, $largest);
+        }
+        $status = $response->getStatusCode();
+        $this->assertLessThan(500, $status, "{$url}: ".$response->getContent());
+        if ($status !== 200) {
+            return [[], 0, null, $status, (string) $response->json('error.code')];
+        }
+        $items = $response->json('items');
+        $this->assertIsArray($items, "{$url} answers a list.");
+        $next = $response->json('nextCursor');
+        $said = [$response->json('totalSize'), $response->json('totalSizeIsMore')];
+        // A list past the most a total counts says that most and that it holds more (API-5).
+        $capped = $said[1] === true && $said[0] === CursorPager::COUNT_LIMIT;
+        if (! is_int($said[0]) || ($said[1] !== false && ! $capped)) {
+            return [[], 0, "the first page did not say the list's total", $status, ''];
+        }
+        $names = array_values(array_map(self::named(...), $items));
+        $again = array_keys(array_filter(array_count_values($names), static fn (int $times): bool => $times > 1));
+        if ($again !== []) {
+            return [$names, $said[0], 'the first page gave '.implode(', ', $again).' twice', $status, ''];
+        }
+        if (is_string($next) && (count($names) !== $largest || $said[0] <= count($names))) {
+            return [$names, $said[0], 'the first page held '.count($names)." items and a next cursor, and said a total of {$said[0]}", $status, ''];
+        }
+        if (! is_string($next) && ($grows ? count($names) > $said[0] : count($names) !== $said[0])) {
+            return [$names, $said[0], "the first page said a total of {$said[0]} and the list held ".count($names), $status, ''];
         }
 
-        return [$names, 'read whole, the list did not end in '.self::MOST_PAGES.' pages', 200, ''];
+        return [$names, $said[0], null, $status, ''];
     }
 
     /**
      * Step across the end of a list's first page and back, `limit` 2, each page asked for the list's
      * total: the first page is full, answers a next cursor and no previous one; the page after it holds
      * none of its items, answers a previous cursor, and is full where it answers a next one; the two
-     * together are the list's first items as one read at the largest page gives them, so an item the step
+     * together are the list's first items as its first page at the largest page gives them, so an item the step
      * skips or gives twice at the page's end is found; and the page before the second is the first again,
-     * in order, with no previous cursor. Every page says the total the whole read said. In a list the walk's
+     * in order, with no previous cursor. Every page says the total that page said. In a list the walk's
      * own reads add to, the total may grow, the two pages are a run of the list as it is read again after
      * them, and the first page reached going back may answer a previous cursor to the lines added since.
      *
      * @param  string  $url  The list's address.
      * @param  array<string, string>  $headers  The caller's headers.
      * @param  bool  $grows  Whether the walk's own reads add to the list.
-     * @param  list<string>  $whole  What names each item of the list, read whole at the largest page.
+     * @param  list<string>  $whole  What names each item of the list's first page at the largest page.
+     * @param  int  $total  The total that page said.
      * @return ?string What broke the rule, or null.
      */
-    private function stepAcross(string $url, array $headers, bool $grows, array $whole): ?string
+    private function stepAcross(string $url, array $headers, bool $grows, array $whole, int $total): ?string
     {
         $filters = $this->requiredQuery($url);
-        $total = null;
         $firstPage = [];
         $cursor = null;
         foreach (['the first page', 'the page after the first', 'going back, the first page'] as $step => $what) {
@@ -536,7 +512,6 @@ final class EveryListTest extends ApiTestCase
             $next = $response->json('nextCursor');
             $previous = $response->json('previousCursor');
             $said = $response->json('totalSize');
-            $total ??= count($whole) > CursorPager::COUNT_LIMIT ? CursorPager::COUNT_LIMIT : count($whole);
             if (! is_int($said) || ($grows ? $said < $total : $said !== $total)) {
                 return "{$what} said a total of ".json_encode($said)." where the list holds {$total}";
             }

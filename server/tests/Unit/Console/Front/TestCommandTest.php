@@ -190,7 +190,7 @@ final class TestCommandTest extends TestCase
         ], $processes->commandLines());
         $this->assertSame([2], $processes->atOnce());
         $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[4]['workingDirectory']);
-        $this->assertStringContainsString("Running 3 rule test classes, 2 at once.\n", $terminal->output());
+        $this->assertStringContainsString("Running 3 rule test runs, 2 at once.\n", $terminal->output());
         $this->assertMatchesRegularExpression('#^Rule test server/tests/Feature/Api/EveryListTest\.php\nserver/tests/Feature/Api/EveryListTest\.php: holds in \d+\.\ds$#m', $terminal->output());
         $this->assertStringEndsWith("mh test rules: all hold.\n", $terminal->output());
     }
@@ -208,6 +208,34 @@ final class TestCommandTest extends TestCase
         $this->assertCount(4, $processes->runs());
         $this->assertStringEndsWith("mh test rules: failed: server/tests/Feature/Permissions/RefusalRuleTest.php, server/tests/Feature/Api/EveryListTest.php.\n", $terminal->output());
         $this->assertArrayHasKey('test rules', Menu::FRONT_COMMANDS);
+    }
+
+    public function test_rules_runs_each_test_of_a_slow_class_as_a_run_of_its_own_unless_one_depends_on_another(): void
+    {
+        mkdir($this->checkout.'/server/tests/Feature', 0700, true);
+        $slow = "#[Group('slow')]\nfinal class %s\n{\n    public function test_one(): void {}\n\n    %s\n    public function test_two(): void {}\n}\n";
+        file_put_contents($this->checkout.'/server/tests/Feature/WalkTest.php', sprintf($slow, 'WalkTest', ''));
+        file_put_contents($this->checkout.'/server/tests/Feature/ChainTest.php', sprintf($slow, 'ChainTest', "#[Depends('test_one')]"));
+        file_put_contents($this->checkout.'/server/tests/Feature/QuickTest.php', "final class QuickTest\n{\n    public function test_one(): void {}\n\n    public function test_two(): void {}\n}\n");
+        $processes = new RecordingProcessRunner([0, 1, 0, 0], [
+            $this->fileListing($this->checkout.'/server/tests/Feature/QuickTest.php', $this->checkout.'/server/tests/Feature/WalkTest.php', $this->checkout.'/server/tests/Feature/ChainTest.php'),
+        ]);
+        $terminal = new MemoryTerminal;
+
+        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql'], environment: ['MH_ENVIRONMENT' => 'local'], processors: 8), $terminal)->run(['rules']);
+
+        $this->assertSame(1, $exit);
+        $choose = '--group rules --exclude-group sandbox --exclude-group stage';
+        // The slow classes start first, the one whose tests depend on each other run whole.
+        $this->assertSame([
+            "php vendor/bin/phpunit --list-test-files {$choose}",
+            "php vendor/bin/phpunit --no-progress {$choose} --filter /::test_one\\b/ tests/Feature/WalkTest.php",
+            "php vendor/bin/phpunit --no-progress {$choose} --filter /::test_two\\b/ tests/Feature/WalkTest.php",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/ChainTest.php",
+            "php vendor/bin/phpunit --no-progress {$choose} tests/Feature/QuickTest.php",
+        ], $processes->commandLines());
+        $this->assertStringContainsString("Running 4 rule test runs, 4 at once.\n", $terminal->output());
+        $this->assertStringEndsWith("mh test rules: failed: server/tests/Feature/WalkTest.php::test_two.\n", $terminal->output());
     }
 
     public function test_the_frontends_suites_run_their_classes_beside_each_other_in_runs_of_about_equal_size_and_add_up_the_counts(): void
