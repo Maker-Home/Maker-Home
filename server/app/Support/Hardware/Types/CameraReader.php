@@ -156,7 +156,7 @@ final readonly class CameraReader implements HardwareTypeDefinition
     public function settings(): array
     {
         return [
-            new HardwareSetting('cameraType', HardwareSettingType::Choice, false, self::PLAIN_RTSP, 'Camera type', 'How the camera\'s stream is opened and how it speaks. Any RTSP camera works as rtsp; a named type adds what that camera can do.', choices: self::CAMERA_TYPES),
+            new HardwareSetting('cameraType', HardwareSettingType::Choice, false, self::PLAIN_RTSP, 'Camera type', 'How the camera\'s stream is opened and how it speaks. Any RTSP camera works as rtsp; a named type adds what that camera can do.', choices: self::CAMERA_TYPES, choiceLabels: ['Reolink video doorbell', 'Any RTSP camera']),
             new HardwareSetting('address', HardwareSettingType::Text, false, null, 'Camera address', 'The camera\'s host name or IP address on the building\'s network, with a port where it is not the usual one.', maxLength: 253, pattern: self::ADDRESS_PATTERN, format: 'a host name or an IP address, with a port after a colon where it is not the usual one, such as 192.0.2.1 or 192.0.2.1:554'),
             new HardwareSetting('user', HardwareSettingType::Text, true, null, 'Camera user', maxLength: 64, pattern: self::ONE_LINE_PATTERN, format: 'the user on one line, at most 64 characters'),
             new HardwareSetting('password', HardwareSettingType::Secret, true, null, 'Camera password', maxLength: 128, format: 'the password on one line, at most 128 characters'),

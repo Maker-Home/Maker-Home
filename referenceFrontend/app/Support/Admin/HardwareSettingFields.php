@@ -43,7 +43,7 @@ final readonly class HardwareSettingFields
      * does not know.
      *
      * @param  Hardware  $hardware  The piece.
-     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, maxLength: ?int}>
+     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, maxLength: ?int}>
      */
     public static function of(Hardware $hardware): array
     {
@@ -54,7 +54,7 @@ final readonly class HardwareSettingFields
      * The settings a type states, as {@see of()} gives them.
      *
      * @param  HardwareType  $type  The type.
-     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, maxLength: ?int}>
+     * @return list<array{name: string, type: string, nullable: bool, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: array<string, string>, maxLength: ?int}>
      */
     public static function ofType(HardwareType $type): array
     {
@@ -69,6 +69,8 @@ final readonly class HardwareSettingFields
                     $ranges[] = [$range[0], $range[1]];
                 }
             }
+            $choices = array_values(array_filter(is_array($row['choices'] ?? null) ? $row['choices'] : [], is_string(...)));
+            $labels = array_values(array_filter(is_array($row['choiceLabels'] ?? null) ? $row['choiceLabels'] : [], is_string(...)));
             $settings[] = [
                 'name' => is_string($row['name'] ?? null) ? $row['name'] : '',
                 'type' => is_string($row['type'] ?? null) ? $row['type'] : 'text',
@@ -76,7 +78,8 @@ final readonly class HardwareSettingFields
                 'label' => is_string($row['label'] ?? null) ? $row['label'] : '',
                 'description' => is_string($row['description'] ?? null) ? $row['description'] : '',
                 'ranges' => $ranges,
-                'choices' => array_values(array_filter(is_array($row['choices'] ?? null) ? $row['choices'] : [], is_string(...))),
+                'choices' => $choices,
+                'choiceLabels' => count($labels) === count($choices) ? array_combine($choices, $labels) : [],
                 'maxLength' => is_int($row['maxLength'] ?? null) ? $row['maxLength'] : null,
             ];
         }
@@ -95,17 +98,19 @@ final readonly class HardwareSettingFields
     }
 
     /**
-     * The hardware a hardware setting may name, each by its id with its words, as the Unlock form names
-     * them (docs/design.md HW-16): every piece the person may see that is not retired and holds a lock.
+     * The hardware a hardware setting may name, each by its id with its words and, where it cannot be unlocked
+     * now, the few words that say why, as the Unlock form draws them (docs/design.md HW-16): every piece the
+     * person may see that is not retired and holds a lock, but the piece whose page it is.
      *
      * @param  list<Hardware>  $pieces  The pieces the person may see.
-     * @return array<string, string> The words, by id, in the order of the words.
+     * @param  string  $own  The id of the piece whose page it is.
+     * @return array<string, array{label: string, off: ?string}> By id, in the order of the words.
      */
-    public static function hardwareChoices(array $pieces): array
+    public static function hardwareChoices(array $pieces, string $own): array
     {
-        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->state !== HardwareState::Retired && $piece->cannotUnlockReason !== CannotUnlockReason::NoLatch));
+        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->id !== $own && $piece->state !== HardwareState::Retired && $piece->cannotUnlockReason !== CannotUnlockReason::NoLatch));
 
-        return array_map(static fn (array $choice): string => $choice['label'], ShowUnlock::choices($latched));
+        return array_map(static fn (array $choice): array => ['label' => $choice['label'], 'off' => $choice['off']], ShowUnlock::choices($latched));
     }
 
     /**

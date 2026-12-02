@@ -67,7 +67,8 @@ use Psr\Clock\ClockInterface;
  * the part that holds the form ({@see self::DETAILS}), so the page asks first where the form holds a change.
  *
  * A piece whose type states a hardware setting reads the hardware the person may see, for its select, which
- * offers each that holds a lock as the Unlock form names it ({@see HardwareSettingFields::hardwareChoices()}).
+ * offers each other piece that holds a lock as the Unlock form names it, one that cannot be unlocked now drawn
+ * disabled with its few words, unless it is the value set ({@see HardwareSettingFields::hardwareChoices()}).
  *
  * For a piece whose type asks the access check, the card Recent activity lists the last hooks sent to it and
  * the last entries of the access record from it ({@see HardwareActivity}).
@@ -205,7 +206,7 @@ final readonly class ShowHardware
             'lines' => ChangeHardware::MOST_LINES,
             'fieldsOpen' => $fieldsOpen,
             'settingsOpen' => ! $retired && $this->access->mayCall('setHardwareSettings'),
-            'hardwareChoices' => $pieces === null || $pieces instanceof Refusal ? [] : HardwareSettingFields::hardwareChoices($pieces['items']),
+            'hardwareChoices' => $pieces === null || $pieces instanceof Refusal ? [] : HardwareSettingFields::hardwareChoices($pieces['items'], $piece->id),
             'saveWhyOff' => $fieldsOpen || $retired ? null : NoPermission::WORDS,
             'buildingNetworkEmpty' => self::buildingNetworkEmpty($askedNetwork),
             'releaseOnFile' => $retired || $askedReleases === null || $this->releaseOnFile($piece, $askedReleases),

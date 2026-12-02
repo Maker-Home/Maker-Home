@@ -38,6 +38,7 @@ final readonly class HardwareSetting
      * @param  ?int  $maxLength  For a text or a secret, the most bytes it may have, since a piece keeps it in that many; null otherwise.
      * @param  ?string  $pattern  For a text, the pattern it matches, as a regular expression without delimiters; null otherwise.
      * @param  string  $format  For a text or a secret, what it must be, in words that follow "Enter"; for a hardware setting, which hardware it may name; empty otherwise.
+     * @param  list<string>  $choiceLabels  For a choice, each value as a person reads it, in the order of the values; empty where the values read well as words.
      */
     public function __construct(
         public string $name,
@@ -51,12 +52,13 @@ final readonly class HardwareSetting
         public ?int $maxLength = null,
         public ?string $pattern = null,
         public string $format = '',
+        public array $choiceLabels = [],
     ) {}
 
     /**
      * Its row in the catalogue of hardware types, every field present.
      *
-     * @return array{name: string, type: string, nullable: bool, default: int|string|null, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, maxLength: ?int, pattern: ?string, format: string}
+     * @return array{name: string, type: string, nullable: bool, default: int|string|null, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, choiceLabels: list<string>, maxLength: ?int, pattern: ?string, format: string}
      */
     public function toCatalogue(): array
     {
@@ -69,6 +71,7 @@ final readonly class HardwareSetting
             'description' => $this->description,
             'ranges' => $this->ranges,
             'choices' => $this->choices,
+            'choiceLabels' => $this->choiceLabels,
             'maxLength' => $this->maxLength,
             'pattern' => $this->pattern,
             'format' => $this->format,

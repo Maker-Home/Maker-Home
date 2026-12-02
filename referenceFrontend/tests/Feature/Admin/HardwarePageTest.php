@@ -141,7 +141,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm($camera);
         $door = ['id' => A::id('back'), 'name' => 'Back door reader', 'location' => ['type' => 'area', 'id' => A::id('yard'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Yard']] + self::piece();
         $display = ['id' => A::id('wall'), 'name' => 'Lobby display', 'type' => 'wallDisplay', 'cannotUnlockReason' => 'noLatch'] + self::piece();
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$door, $display]));
+        $offline = ['id' => A::id('side'), 'name' => 'Side door reader', 'location' => null, 'cannotUnlockReason' => 'noLocation'] + self::piece();
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$door, $display, $offline, $camera]));
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $this->assertSame('password', self::element($html, '#hardwareSettingpassword')->getAttribute('type'));
@@ -150,8 +151,12 @@ final class HardwarePageTest extends AdminScreenTestCase
         $door = self::element($html, '#hardwareSettingdoor');
         $this->assertSame('SELECT', $door->tagName);
         $offered = array_map(static fn (Element $option): string => $option->getAttribute('value') ?? '', iterator_to_array($door->querySelectorAll('option')));
-        $this->assertSame(['', A::id('back')], $offered, 'It offers None and the hardware that holds a lock, and not the wall display.');
+        $this->assertSame(['', A::id('side'), A::id('back')], $offered, 'It offers None and the other hardware that holds a lock, and neither the wall display nor the camera itself.');
         $this->assertSame(A::id('back'), $door->querySelector('option[selected]')?->getAttribute('value'));
+        $side = $door->querySelector('option[value="'.A::id('side').'"]');
+        $this->assertTrue((bool) $side?->hasAttribute('disabled'), 'A piece that cannot be unlocked now is drawn disabled.');
+        $this->assertSame('Side door reader: No location', trim($side->textContent ?? ''));
+        $this->assertSame('Any RTSP camera', trim(self::element($html, '#hardwareSettingcameraType option[selected]')->textContent ?? ''), 'A choice is drawn by its own words.');
 
         $fields = self::fieldsOf($html);
         $this->patch(self::page(), $fields)->assertRedirect(self::page());

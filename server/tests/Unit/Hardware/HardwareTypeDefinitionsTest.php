@@ -32,4 +32,18 @@ final class HardwareTypeDefinitionsTest extends TestCase
         sort($listed);
         $this->assertSame($classes, $listed, 'Each class is named by one case, and each case by its own class.');
     }
+
+    public function test_a_choices_catalogue_row_carries_its_words_where_the_values_do_not_read_as_words(): void
+    {
+        $rows = [];
+        foreach ([HardwareType::CameraReader, HardwareType::LegacyReader] as $type) {
+            foreach ($type->settings() as $setting) {
+                $rows[$type->value.'.'.$setting->name] = $setting->toCatalogue();
+            }
+        }
+
+        $this->assertSame(['reolinkDoorbell', 'rtsp'], $rows['cameraReader.cameraType']['choices']);
+        $this->assertSame(['Reolink video doorbell', 'Any RTSP camera'], $rows['cameraReader.cameraType']['choiceLabels'], 'Each value has its words, in its order.');
+        $this->assertSame([], $rows['legacyReader.lockOnLevel']['choiceLabels'], 'Values that read well carry none.');
+    }
 }

@@ -270,7 +270,7 @@
                                                 <option value="" @selected($shown === '')>None</option>
                                             @endif
                                             @foreach ($setting['choices'] as $choice)
-                                                <option value="{{ $choice }}" @selected($shown === $choice)>{{ \App\Support\Admin\Words::of($choice) }}</option>
+                                                <option value="{{ $choice }}" @selected($shown === $choice)>{{ $setting['choiceLabels'][$choice] ?? \App\Support\Admin\Words::of($choice) }}</option>
                                             @endforeach
                                         </x-field>
                                     @elseif ($setting['type'] === 'hardware')
@@ -281,8 +281,8 @@
                                             @if ($shown !== '' && ! array_key_exists($shown, $hardwareChoices))
                                                 <option value="{{ $shown }}" selected>{{ HardwareWords::HARDWARE_NOT_SEEN }}</option>
                                             @endif
-                                            @foreach ($hardwareChoices as $choiceId => $choiceWords)
-                                                <option value="{{ $choiceId }}" @selected($shown === (string) $choiceId)>{{ $choiceWords }}</option>
+                                            @foreach ($hardwareChoices as $choiceId => $choice)
+                                                <option value="{{ $choiceId }}" @selected($shown === (string) $choiceId) @disabled($choice['off'] !== null && $shown !== (string) $choiceId)>{{ $choice['label'].($choice['off'] !== null ? ': '.$choice['off'] : '') }}</option>
                                             @endforeach
                                         </x-field>
                                     @elseif ($setting['type'] === 'secret')
