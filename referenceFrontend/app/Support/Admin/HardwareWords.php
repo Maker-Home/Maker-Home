@@ -65,7 +65,7 @@ final readonly class HardwareWords
             HardwareType::Reader => 'Reader',
             HardwareType::WallDisplay => 'Wall display',
             HardwareType::LegacyReader => 'Legacy reader',
-            HardwareType::CameraReader => 'Camera reader',
+            HardwareType::CameraBarcodeReader => 'Camera barcode reader',
             default => Words::of($type),
         };
     }

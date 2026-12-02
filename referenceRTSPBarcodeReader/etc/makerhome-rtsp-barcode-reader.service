@@ -1,0 +1,57 @@
+# The MakerHome camera barcode reader, run as a service of its own user on the server host. It holds each
+# camera's key, calls the server, reads each camera's video through ffmpeg, speaks through each camera,
+# and takes the server's hook on its hookPort. etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome camera barcode reader
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+# Keep restarting however often it exits.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=makerhome-rtsp-barcode-reader
+Group=makerhome-rtsp-barcode-reader
+ExecStart=/usr/local/bin/makerhome-rtsp-barcode-reader -settings /etc/makerhome-rtsp-barcode-reader/settings.json -state /var/lib/makerhome-rtsp-barcode-reader
+Restart=always
+RestartSec=5
+# The watchdog: the program says it is ready once its cameras' loops and the hook's listener are up, then
+# that it is alive every 10 seconds, only while the listener serves and every camera's loop makes
+# progress. One that says nothing for 30 seconds, stuck or dead, is killed, at once where it does not die
+# within 10 seconds of being told, and started again.
+WatchdogSec=30
+NotifyAccess=main
+TimeoutAbortSec=10
+UMask=0077
+# The program's own folder, the only place it can write: the cameras' keys set-up saves and the server
+# the first key named.
+StateDirectory=makerhome-rtsp-barcode-reader
+StateDirectoryMode=0700
+
+# Hardening. ffmpeg and the speech command run as its children, under the same rules: they need no
+# device but /dev/null, which PrivateDevices keeps, and write only to the private /tmp.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/makerhome-rtsp-barcode-reader
+ReadOnlyPaths=/etc/makerhome-rtsp-barcode-reader
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -142,7 +142,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $door = ['id' => A::id('back'), 'name' => 'Back door reader', 'location' => ['type' => 'area', 'id' => A::id('yard'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Yard']] + self::piece();
         $display = ['id' => A::id('wall'), 'name' => 'Lobby display', 'type' => 'wallDisplay', 'cannotUnlockReason' => 'noLatch'] + self::piece();
         $offline = ['id' => A::id('side'), 'name' => 'Side door reader', 'location' => null, 'cannotUnlockReason' => 'noLocation'] + self::piece();
-        $otherCamera = ['id' => A::id('cam2'), 'name' => 'Back camera', 'type' => 'cameraReader', 'cannotUnlockReason' => 'noLatch'] + self::piece();
+        $otherCamera = ['id' => A::id('cam2'), 'name' => 'Back camera', 'type' => 'cameraBarcodeReader', 'cannotUnlockReason' => 'noLatch'] + self::piece();
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$door, $display, $offline, $camera, $otherCamera]));
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -606,7 +606,7 @@ final class HardwarePageTest extends AdminScreenTestCase
     }
 
     /**
-     * A camera reader, its password set and its door the back door's reader (HW-17, HW-18).
+     * A camera barcode reader, its password set and its door the back door's reader (HW-17, HW-18).
      *
      * @return array<string, mixed>
      */
@@ -615,7 +615,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'framesPerSecond' => 4, 'decodeFrames' => 'all', 'door' => A::id('back'), 'openSeconds' => 10,
             'allowedSays' => 'quickReply', 'allowedQuickReply' => 3, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
 
-        return ['type' => 'cameraReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
+        return ['type' => 'cameraBarcodeReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
     }
 
     /**

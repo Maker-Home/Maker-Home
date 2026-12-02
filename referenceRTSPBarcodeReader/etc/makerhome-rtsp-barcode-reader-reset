@@ -1,0 +1,20 @@
+#!/bin/sh
+# Resets the MakerHome camera barcode reader on the server host, so its cameras can be set up again with their
+# keys: it stops the program, clears every camera's key set-up saved and the server it learned, and
+# starts it again. Nothing else is touched: not the settings. etc/install.sh puts it in place. Run it as
+# root:
+#
+#   sudo makerhome-rtsp-barcode-reader-reset
+#
+# Nothing the server sends resets the program. This is the one way.
+set -eu
+
+[ "$(id -u)" = 0 ] || { echo "reset: run it as root, with sudo" >&2; exit 1; }
+
+systemctl stop makerhome-rtsp-barcode-reader
+echo "reset: stopped the camera barcode reader"
+status=0
+/usr/local/bin/makerhome-rtsp-barcode-reader -reset -state /var/lib/makerhome-rtsp-barcode-reader || status=$?
+systemctl start makerhome-rtsp-barcode-reader
+echo "reset: started the camera barcode reader again"
+exit "$status"

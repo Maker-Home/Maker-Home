@@ -11,7 +11,7 @@ use App\Enums\Hardware\HardwareKeyDelivery;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwarePreset;
 use App\Support\Hardware\HardwareSetting;
-use App\Support\Hardware\Types\CameraReader;
+use App\Support\Hardware\Types\CameraBarcodeReader;
 use App\Support\Hardware\Types\CheckInTablet;
 use App\Support\Hardware\Types\LegacyReader;
 use App\Support\Hardware\Types\Reader;
@@ -69,7 +69,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * or a class pass, and it asks the access check as a reader does, opens the door it is set to by the
      * unlock any admin uses (HW-16), and speaks the answer through the camera. It reads no card.
      */
-    case CameraReader = 'cameraReader';
+    case CameraBarcodeReader = 'cameraBarcodeReader';
 
     /**
      * The class that states this type's facts, in `app/Support/Hardware/Types/`: the one list of the types'
@@ -82,7 +82,7 @@ enum HardwareType: string implements CatalogueEntryInPath
             self::WallDisplay => new WallDisplay,
             self::CheckInTablet => new CheckInTablet,
             self::LegacyReader => new LegacyReader,
-            self::CameraReader => new CameraReader,
+            self::CameraBarcodeReader => new CameraBarcodeReader,
         };
     }
 
@@ -123,7 +123,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * reader starts from the codes a camera reads, and reads cards once an admin says it does. A wall
      * display and a check-in tablet ask no access check, so what they read is used by nothing, a check-in
      * reading a badge and a class pass whatever reads them; every piece reads one type at least, and they
-     * start as a reader does. A legacy reader reads the access card, the one type it may read. A camera reader
+     * start as a reader does. A legacy reader reads the access card, the one type it may read. A camera barcode reader
      * reads the codes, and no card.
      *
      * @return list<AccessCredentialType>
@@ -135,7 +135,7 @@ enum HardwareType: string implements CatalogueEntryInPath
 
     /**
      * The types of credential a piece of this type may read (ACC-24): adding a piece, and setting what it
-     * reads, take none outside them. A legacy reader reads access cards only, and a camera reader the codes
+     * reads, take none outside them. A legacy reader reads access cards only, and a camera barcode reader the codes
      * a camera reads.
      *
      * @return list<AccessCredentialType> In the order of the cases.

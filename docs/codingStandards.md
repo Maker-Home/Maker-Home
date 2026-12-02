@@ -17,7 +17,7 @@ One repository, with a folder for each part that is deployed, named for its role
 | `referenceFrontend/` | The reference frontend, a second Laravel app: its own `app/`, `bootstrap/`, `config/`, `routes/`, `resources/views/`, `public/`, `artisan` and `tests/` |
 | `referenceReader/` | The reference reader, a Go program (`docs/design.md` section 10.7, ACC-23). How its code is written is `referenceReader/standards.md`, and not this document |
 | `referenceWallDisplay/` | The reference wall display, a Go program, with the set-up of the kiosk browser on its device (`docs/design.md` HW-14). How its code is written is `referenceWallDisplay/standards.md`, which keeps the reader's where they fit, and not this document |
-| `referenceCameraReader/` | The reference camera reader, a Go program that runs on the server host and reads codes shown to cameras at doors (`docs/design.md` HW-18). How its code is written is `referenceCameraReader/standards.md`, which keeps the reader's where they fit, and not this document |
+| `referenceRTSPBarcodeReader/` | The reference camera barcode reader, a Go program that runs on the server host and reads codes shown to cameras at doors (`docs/design.md` HW-18). How its code is written is `referenceRTSPBarcodeReader/standards.md`, which keeps the reader's where they fit, and not this document |
 | `referenceReaderArduino/` | The reference reader for an Arduino, a C++ sketch for a legacy reader, which cannot speak HTTPS (`docs/design.md` ACC-21, SEC-68). How its code is written is `referenceReaderArduino/standards.md`, and not this document |
 | `tests/e2e/` | The browser tests, which drive the frontend against a real server |
 | `dev/` | The `Dockerfile`, and the entrypoints and service configuration for the containers |
@@ -651,7 +651,7 @@ The rules for writing the files:
 - A comment explains what the code cannot say (the invariant, the hazard, the unit) in the project's words.
 
 ## Hardware and network
-- The reference reader is written in Go, and the rules for its code are `referenceReader/standards.md`. The reference wall display is too, and its rules are `referenceWallDisplay/standards.md`, and so is the reference camera reader, whose rules are `referenceCameraReader/standards.md`. This section holds for the three, with **Comments, documentation and voice** and **Git**. The reference reader for an Arduino is a C++ sketch, and its rules are `referenceReaderArduino/standards.md`.
+- The reference reader is written in Go, and the rules for its code are `referenceReader/standards.md`. The reference wall display is too, and its rules are `referenceWallDisplay/standards.md`, and so is the reference camera barcode reader, whose rules are `referenceRTSPBarcodeReader/standards.md`. This section holds for the three, with **Comments, documentation and voice** and **Git**. The reference reader for an Arduino is a C++ sketch, and its rules are `referenceReaderArduino/standards.md`.
 - An off-the-shelf part (a scanner module, a door controller) is understood from its vendor manual first. Keep the manual under the part's docs folder with its source and version, and cite sections.
 - A piece of hardware holds one integration key, a regular key made with its type's preset and tied to it, which holds what it was given only where its hardware reaches (`docs/design.md` HW-2, HW-3, ACC-24). A type's preset is kept in one place, the catalogue of types. The key is made by the operation that makes any key when the hardware is set up, and is shown once, as text and as a QR code, and no page, log or answer but that one ever holds it (HW-4). No hardware, and no firmware image, ever carries a key that works for another piece of hardware or for the API at large.
 - A type's preset names the building's network as the key's allowed network, so a device's key made with it works only on a connection straight to the server from that network (`docs/design.md` SEC-60). The check is the API layer's (**API**), the same for every key, and nothing gives hardware a way around it. A test that calls with a key that names the building's network first puts its own address on the building's list, through the one helper, `Tests\Support\Hardware\BuildingNetwork`.
@@ -691,7 +691,7 @@ mh test phpunit                The server's two PHPUnit suites, then the fronten
 mh test phpunit unit           Unit tests only
 mh test phpunit integration    Integration tests only
 mh test phpunit frontend       The frontend's two suites alone. `server` in its place runs the server's alone
-mh test go                     The Go programs' vet and tests, the reader's, the wall display's and the camera reader's
+mh test go                     The Go programs' vet and tests, the reader's, the wall display's and the camera barcode reader's
 mh test e2e                    Every browser test, with an HTML report
 mh test e2e portal             One browser project
 mh test stage                  The test that brings a real browser stage up and takes it down. Left out of the default runs

@@ -15,7 +15,7 @@ import (
 // at a third of the watchdog's time, only while it is well: the page's listener answering, the hook's
 // listener serving, and the loop not hung. A display that stops telling it, stuck or dead, is killed and
 // started again. It uses the service manager's own notify protocol, one datagram to the socket
-// NOTIFY_SOCKET names, with the standard library alone. The reference reader and the camera reader do
+// NOTIFY_SOCKET names, with the standard library alone. The reference reader and the camera barcode reader do
 // the same, each in a module of its own: they share no code.
 
 // notifier sends datagrams to the service manager's socket. Where the display is not run by the

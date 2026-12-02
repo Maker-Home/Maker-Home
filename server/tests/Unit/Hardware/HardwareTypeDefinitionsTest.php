@@ -36,21 +36,21 @@ final class HardwareTypeDefinitionsTest extends TestCase
     public function test_a_choices_catalogue_row_carries_its_words_where_the_values_do_not_read_as_words(): void
     {
         $rows = [];
-        foreach ([HardwareType::CameraReader, HardwareType::LegacyReader] as $type) {
+        foreach ([HardwareType::CameraBarcodeReader, HardwareType::LegacyReader] as $type) {
             foreach ($type->settings() as $setting) {
                 $rows[$type->value.'.'.$setting->name] = $setting->toCatalogue();
             }
         }
 
-        $this->assertSame(['reolinkDoorbell', 'rtsp'], $rows['cameraReader.cameraType']['choices']);
-        $this->assertSame(['Reolink video doorbell', 'Any RTSP camera'], $rows['cameraReader.cameraType']['choiceLabels'], 'Each value has its words, in its order.');
+        $this->assertSame(['reolinkDoorbell', 'rtsp'], $rows['cameraBarcodeReader.cameraType']['choices']);
+        $this->assertSame(['Reolink video doorbell', 'Any RTSP camera'], $rows['cameraBarcodeReader.cameraType']['choiceLabels'], 'Each value has its words, in its order.');
         $this->assertSame([], $rows['legacyReader.lockOnLevel']['choiceLabels'], 'Values that read well carry none.');
     }
 
     public function test_a_setting_used_with_some_choices_of_another_says_which_in_its_catalogue_row(): void
     {
         $rows = [];
-        foreach (HardwareType::CameraReader->settings() as $setting) {
+        foreach (HardwareType::CameraBarcodeReader->settings() as $setting) {
             $rows[$setting->name] = $setting->toCatalogue();
         }
 

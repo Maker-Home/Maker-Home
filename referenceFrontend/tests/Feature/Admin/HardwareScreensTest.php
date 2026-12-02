@@ -1038,9 +1038,9 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertFalse((bool) $document->querySelector('option[value="area:'.A::id('main').'"]')?->hasAttribute('data-mh-enabled-when'), 'An area is offered to every type.');
         $badge = $document->querySelector('[data-testid="credentialType-badge"]');
         $this->assertNotNull($badge);
-        $this->assertSame('type:reader wallDisplay checkInTablet cameraReader', $badge->getAttribute('data-mh-enabled-when'));
+        $this->assertSame('type:reader wallDisplay checkInTablet cameraBarcodeReader', $badge->getAttribute('data-mh-enabled-when'));
         $this->assertStringContainsString('A legacy reader reads access cards only.', (string) $badge->textContent);
-        $this->assertSame('type:reader wallDisplay checkInTablet legacyReader', $document->querySelector('[data-testid="credentialType-accessCard"]')?->getAttribute('data-mh-enabled-when'), 'A camera reader reads no card.');
+        $this->assertSame('type:reader wallDisplay checkInTablet legacyReader', $document->querySelector('[data-testid="credentialType-accessCard"]')?->getAttribute('data-mh-enabled-when'), 'A camera barcode reader reads no card.');
 
         $this->api->answer('POST', '/api/v1/hardware', 201, $this->legacy());
         $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Side door', 'type' => 'legacyReader', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware');

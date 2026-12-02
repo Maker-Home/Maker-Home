@@ -128,7 +128,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                program: [referenceReader, referenceWallDisplay, referenceCameraReader]
+                program: [referenceReader, referenceWallDisplay, referenceRTSPBarcodeReader]
         defaults:
             run:
                 working-directory: ${{ matrix.program }}

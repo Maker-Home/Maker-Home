@@ -161,7 +161,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             // A key in place already, made by a test before, stands as well.
             $this->app->make(HardwareReleaseKeys::class)->make(HardwareType::Reader);
             $pieces = $this->app->make(HardwareService::class);
-            $camera = $pieces->add('Census camera '.$this->ids->next()->value, HardwareType::CameraReader, ActedBy::system());
+            $camera = $pieces->add('Census camera '.$this->ids->next()->value, HardwareType::CameraBarcodeReader, ActedBy::system());
             $this->assertInstanceOf(Hardware::class, $camera);
             $this->assertInstanceOf(Hardware::class, $pieces->setSettings($camera, ['address' => '192.0.2.1', 'password' => 'census-camera']));
             $types = new PurchaseTypes;

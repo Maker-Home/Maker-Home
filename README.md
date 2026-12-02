@@ -2,7 +2,7 @@
 
 MakerHome is the member system Tampa Hackerspace is building to replace Wild Apricot. It keeps the member roll, takes dues and class fees, runs the calendar, knows who is signed off on which tool, and opens doors and machines for the people allowed to use them.
 
-It is an API server and a reference web frontend, both Laravel apps, with three small Go programs for hardware: a card reader for doors and machines, a wall display, and a camera reader that reads a badge shown to a camera at a door. What is built so far is the Built column of the feature table in [`docs/overview.md`](docs/overview.md).
+It is an API server and a reference web frontend, both Laravel apps, with three small Go programs for hardware: a card reader for doors and machines, a wall display, and a camera barcode reader that reads a badge shown to a camera at a door. What is built so far is the Built column of the feature table in [`docs/overview.md`](docs/overview.md).
 
 ![The public calendar](.github/readme/calendar.png)
 
@@ -28,7 +28,7 @@ Every feature, and whether it is built yet, is in the table at the top of [`docs
 | [`referenceReader/`](referenceReader/README.md) | The reference reader: a Go program on a Raspberry Pi that scans a badge or a card at a door or a machine and switches a relay |
 | [`referenceReaderArduino/`](referenceReaderArduino/README.md) | A legacy door reader on an Arduino board, kept until such boards are replaced |
 | [`referenceWallDisplay/`](referenceWallDisplay/README.md) | The reference wall display: a Go program that shows who is in the building or the events coming up on a TV |
-| [`referenceCameraReader/`](referenceCameraReader/README.md) | The reference camera reader: a Go program on the server host that reads a badge or a class pass off a phone screen in any camera's video stream, opens the door and answers through the camera's speaker |
+| [`referenceRTSPBarcodeReader/`](referenceRTSPBarcodeReader/README.md) | The reference camera barcode reader: a Go program on the server host that reads a badge or a class pass off a phone screen in any camera's video stream, opens the door and answers through the camera's speaker |
 | [`tests/e2e/`](tests/e2e/README.md) | The browser tests |
 | [`dev/`](dev/README.md) | The development containers |
 | [`production/`](production/README.md) | How it runs on a real host |

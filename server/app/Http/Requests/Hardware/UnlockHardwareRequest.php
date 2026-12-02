@@ -14,7 +14,7 @@ use Illuminate\Validation\Validator;
 /**
  * The input of unlocking a piece of hardware by hand (docs/design.md HW-16): for how long, in seconds, from
  * 5 seconds to the limit `doorUnlockMaxSeconds` as it stands now, which the rules cannot state. The
- * shortest is a camera reader's, which opens its door for a few seconds (HW-18).
+ * shortest is a camera barcode reader's, which opens its door for a few seconds (HW-18).
  */
 #[Describes('The unlock, which replaces any unlock of this hardware that holds.')]
 #[Describes('For how long, in seconds: at least 5, and at most the setting doorUnlockMaxSeconds, eight hours until it is changed.', field: 'seconds', checkedBeyondRules: true)]
