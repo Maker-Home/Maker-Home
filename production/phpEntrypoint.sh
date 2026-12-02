@@ -19,7 +19,8 @@
 # opens a stream by name for its work: the scheduler appends each minute's run to /proc/1/fd/2
 # (--run-output-file), and where the account cannot, no run starts, the nightly backup among them. So a
 # file a command is to append its runs to is tried as the account, after root is dropped, and a service
-# that cannot write it stops at start, saying why, where it would otherwise stay up running nothing.
+# that cannot write it stops at start, saying why, where it would otherwise stay up running nothing. The
+# trial goes through the child's own file table, since the account may not look inside root's.
 # Development: dev/phpEntrypoint.sh, which opens the storage folder to every account instead.
 set -euo pipefail
 
@@ -73,7 +74,14 @@ for argument in "$@"; do
     case "$argument" in
         --run-output-file=*)
             runOutput="${argument#--run-output-file=}"
-            if ! setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups sh -c ': >> "$1"' sh "$runOutput"; then
+            # This script is the container's process 1 and the child inherits its streams, so the child tries
+            # the stream through its own file table: a process that is not root may not look inside root's,
+            # and process 1 is root until the exec below.
+            tried="$runOutput"
+            case "$runOutput" in
+                /proc/1/fd/*) tried="/proc/self/fd/${runOutput#/proc/1/fd/}" ;;
+            esac
+            if ! setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups sh -c ': >> "$1"' sh "$tried"; then
                 echo "The account $owner cannot append to $runOutput, where each of this service's runs writes its output, so no run could start; the container's standard error could not be given to it. Nothing was started." >&2
                 exit 1
             fi

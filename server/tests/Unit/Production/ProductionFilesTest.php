@@ -408,13 +408,14 @@ final class ProductionFilesTest extends TestCase
     public function test_the_entrypoint_stops_a_service_whose_account_cannot_write_where_its_runs_are_written(): void
     {
         $entrypoint = (string) file_get_contents(self::root().'/production/phpEntrypoint.sh');
-        $check = (int) strpos($entrypoint, 'setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups sh -c \': >> "$1"\' sh "$runOutput"');
+        $check = (int) strpos($entrypoint, 'setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups sh -c \': >> "$1"\' sh "$tried"');
 
         $this->assertGreaterThan(0, $check, 'The stream is tried as the account, after root is dropped.');
         $this->assertGreaterThan((int) strpos($entrypoint, 'chown --dereference'), $check, 'It is tried once the streams have been given to the account.');
         $this->assertLessThan((int) strpos($entrypoint, 'exec setpriv'), $check);
         $this->assertStringContainsString('--run-output-file=*)', $entrypoint);
-        $this->assertMatchesRegularExpression('/sh "\$runOutput"; then\n\s+echo "[^"]+" >&2\n\s+exit 1\n/', $entrypoint, 'A service that cannot write its runs stops at start, saying why.');
+        $this->assertMatchesRegularExpression('/sh "\$tried"; then\n\s+echo "[^"]+" >&2\n\s+exit 1\n/', $entrypoint, 'A service that cannot write its runs stops at start, saying why.');
+        $this->assertStringContainsString('/proc/1/fd/*) tried="/proc/self/fd/${runOutput#/proc/1/fd/}"', $entrypoint, 'The stream is tried through the child\'s own file table: the account may not look inside root\'s, and process 1 is root until the exec.');
         $this->assertStringContainsString('"--run-output-file=/proc/1/fd/2"', self::services(self::production())['mh-scheduler'], 'The scheduler is the service the check is for.');
     }
 
