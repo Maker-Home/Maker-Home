@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"makerhome/referenceWallDisplay/internal/server"
@@ -49,6 +50,8 @@ type Loop struct {
 	// nil where the display takes no hooks. It holds one at most, so hooks that come while one waits are
 	// one, and the loop makes one read for them.
 	Hooks <-chan struct{}
+	// Health is told of the loop's progress, and is nil where nothing watches it.
+	Health *Health
 
 	every     time.Duration
 	misses    int
@@ -67,7 +70,11 @@ const OrgEvery = time.Hour
 func (l *Loop) Run(ctx context.Context) {
 	for {
 		began := time.Now()
+		l.Health.tick()
 		wait := l.Step(ctx)
+		l.Health.tick()
+		// A wait the server's rate limit asked for, longer than the pace, is no stall.
+		l.Health.pace(max(l.heartbeat(), wait))
 		timer := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
@@ -192,11 +199,15 @@ func (l *Loop) readAnnouncements(ctx context.Context, caller Caller) {
 
 // pace is half the heartbeat's pace, and never under Shortest.
 func (l *Loop) pace() time.Duration {
-	every := l.every
-	if every <= 0 {
-		every = FirstPace
+	return max(l.heartbeat()/2, Shortest)
+}
+
+// heartbeat is the pace the server named, and FirstPace until it names one.
+func (l *Loop) heartbeat() time.Duration {
+	if l.every <= 0 {
+		return FirstPace
 	}
-	return max(every/2, Shortest)
+	return l.every
 }
 
 // failed is what a call that failed shows, and how long to wait before the next step. name is the
@@ -270,4 +281,44 @@ func (l *Loop) log() *slog.Logger {
 		return slog.New(slog.DiscardHandler)
 	}
 	return l.Log
+}
+
+// Health is the loop's progress, for the watchdog: when it last made any, and the pace it is to make it
+// at. The loop makes progress as each step begins and ends, a step being the state read, the screen's
+// read and the health report, whether or not they are answered, and a step is made at least every half
+// of the pace, so only a loop that is stuck stops.
+type Health struct {
+	mu    sync.Mutex
+	last  time.Time
+	every time.Duration
+}
+
+// NewHealth is the health of a loop that starts now, at the first pace.
+func NewHealth() *Health {
+	return &Health{last: time.Now(), every: FirstPace}
+}
+
+func (h *Health) tick() {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.last = time.Now()
+}
+
+func (h *Health) pace(every time.Duration) {
+	if h == nil || every <= 0 {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.every = every
+}
+
+// Stuck says whether the loop has made no progress in twice its pace, as of now.
+func (h *Health) Stuck(now time.Time) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return now.Sub(h.last) > 2*h.every
 }

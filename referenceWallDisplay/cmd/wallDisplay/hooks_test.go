@@ -31,7 +31,7 @@ func hooked(t *testing.T, api *apitest.API) *screens.Board {
 	board := &screens.Board{}
 	loop := &screens.Loop{
 		Board: board,
-		Hooks: takeHooks(ctx, hooks.Limited(listener, 8), h, slog.New(slog.DiscardHandler)),
+		Hooks: takeHooks(ctx, hooks.Limited(listener, 8), h, nil, slog.New(slog.DiscardHandler)),
 		Connect: func() (screens.Caller, error) {
 			address, key, err := h.current()
 			if err != nil {
@@ -80,7 +80,7 @@ func TestAHookPortThatCannotBeTakenIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer taken.Close()
-	if _, err := listenForHooks(context.Background(), taken.Addr().(*net.TCPAddr).Port, home{state: t.TempDir()}, slog.New(slog.DiscardHandler)); err == nil {
+	if _, err := listenForHooks(context.Background(), taken.Addr().(*net.TCPAddr).Port, home{state: t.TempDir()}, nil, slog.New(slog.DiscardHandler)); err == nil {
 		t.Fatal("a port already taken was taken")
 	}
 }

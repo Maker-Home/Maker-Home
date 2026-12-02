@@ -52,12 +52,19 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 - What a layout reads about people is dropped once its last good read is 300 seconds old by the monotonic clock. The page's script empties the elements marked `data-names` when no `/version` has answered for 300 seconds.
 - `/version` rises whenever what `/` would draw changes, and never otherwise.
 
+## Kept alive
+- The service is `Type=notify`. The display tells the service manager it is ready once, when its loop runs and the page's own address answers, over the socket `NOTIFY_SOCKET` names.
+- The display's own watchdog acts first. Every 10 seconds it looks at the loop's progress: each step, the state read, the screen's read and the health report, begins and ends as progress, whether or not the server answers. A loop that has made none within twice its pace, the heartbeat's or a longer wait the server's rate limit asked for, is restarted: its context ends, it has 10 seconds to end, and a new loop starts. A loop that ends by itself is started again too. Each restart is logged.
+- The service manager's watchdog is second. The display tells it that it is alive every third of the watchdog's time, from `WATCHDOG_USEC`, 30 seconds in the unit, while a loop is restarted too, and withholds it only while it is not well: the page's own address not answering `/version`, the hook's listener, where it was opened, stopped, or a loop that did not end in time when it was restarted, which is left as it is and not started again. Becoming unwell and well again is logged once each.
+- A display that says nothing for 30 seconds is killed, at once where it does not die within 10 seconds, and started again 5 seconds later, however often. Where nothing names a socket, as in a test, nothing is sent. `cmd/wallDisplay/watchdog.go` is a copy of the camera reader's, with the display's words.
+
 ## The kiosk browser
 - The browser never holds the key and never calls the API. It opens only the program's own address.
 - It runs as its own user, `makerhome-kiosk`, which can read none of the program's files, inside `cage` on the screen's console, with a profile made afresh at each start.
 - The login prompt on that console is masked. SSH is the only way in.
 
 ## Tests
+- The watchdog has tests: ready sent once and then the pet; the pet withheld while not well; a stuck loop restarted with the pet going on; a loop whose restart hangs stopping the pet; a page that does not answer and a stopped hook listener not well; a step as progress; and the unit's lines.
 - `go test ./...` passes on any machine, with no Pi and no network, against the stand-in in `internal/apitest` over TLS.
 - Each screen, each of the program's own screens, each refusal the loop meets, paging and its caps, the 300-second clear, set-up in each answer, the reset, and the listener's rules have a test.
 - The hook has tests, in `internal/hooks`, in the loop and against the stand-in: the secret and a signature checked against the server's own fixture, byte for byte; a wrong signature, a time too old and too far ahead, another path, another method and a body too large each refused with nothing heard; a display with no key refusing every hook; a hook's read waiting a second after the last and out a rate limit's wait; the port reported, and a refused one sent again without it, with the fault, and offered after the hour; a port that cannot be taken; and a change at the stand-in reaching the display by its hook, with a heartbeat of ten minutes.

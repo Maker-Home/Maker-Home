@@ -18,6 +18,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -143,33 +144,58 @@ func run(path, state string, log *slog.Logger) error {
 	home := home{fixed: s.Server, state: state}
 	client := &http.Client{Timeout: callTimeout}
 	port := &server.HookPort{Port: s.HookPort}
-	heard, err := listenForHooks(ctx, s.HookPort, home, log)
+	w := &wellness{page: func() error { return pageAnswers(s.Port) }}
+	heard, err := listenForHooks(ctx, s.HookPort, home, &w.hooksDown, log)
 	if err != nil {
 		// A port that cannot be taken is no reason to stop: the display lives by its heartbeat, and
 		// tells the server no port.
 		log.Error("the display takes no hooks, and lives by its heartbeat", "error", err)
 		port.Port = 0
 	}
-	loop := &screens.Loop{
-		Board: board,
-		Log:   log,
-		Hooks: heard,
-		Connect: func() (screens.Caller, error) {
-			server, key, err := home.current()
-			if err != nil {
-				return nil, err
-			}
-			return newClient(server, key, client, port)
-		},
-		KeyRefused: func() {
-			if err := home.forgetKey(); err != nil {
-				log.Error("the key the server refused could not be removed", "error", err)
-			}
-		},
-		Address: address,
+	newLoop := func(health *screens.Health) *screens.Loop {
+		return &screens.Loop{
+			Board:  board,
+			Log:    log,
+			Hooks:  heard,
+			Health: health,
+			Connect: func() (screens.Caller, error) {
+				server, key, err := home.current()
+				if err != nil {
+					return nil, err
+				}
+				return newClient(server, key, client, port)
+			},
+			KeyRefused: func() {
+				if err := home.forgetKey(); err != nil {
+					log.Error("the key the server refused could not be removed", "error", err)
+				}
+			},
+			Address: address,
+		}
 	}
 	log.Info("the wall display has started", "version", version, "page", "http://"+listener.Addr().String()+"/")
-	loop.Run(ctx)
+	k := &keeper{start: func(ctx context.Context, health *screens.Health) { newLoop(health).Run(ctx) }, within: restartWait, every: keepEvery, log: log}
+	w.keeper = k
+	kept := make(chan struct{})
+	go func() { defer close(kept); k.run(ctx) }()
+	n := newNotifier(os.Getenv("NOTIFY_SOCKET"))
+	if n != nil {
+		watchdog := watchdogTime(os.Getenv("WATCHDOG_USEC"))
+		log.Info("the display tells the service manager's watchdog it is alive while it is well", "every", (watchdog / 3).String())
+		go func() {
+			waitForPage(ctx, w.page)
+			if err := n.ready(); err != nil {
+				log.Error("the service manager could not be told the display is ready", "error", err)
+			}
+			pet(ctx, n, watchdog, w.well, log)
+		}()
+	}
+	<-ctx.Done()
+	select {
+	case <-kept:
+	case <-time.After(restartWait):
+		log.Error("the display's loop did not end in time")
+	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = web.Shutdown(shutdown)
@@ -190,19 +216,20 @@ func newClient(address, key string, client *http.Client, port *server.HookPort) 
 // listenForHooks takes the server's hook on a port of every address of the device until the context
 // ends (docs/design.md HW-7), and answers the channel that carries a word for each hook that passes.
 // Port 0 takes none, and answers nil.
-func listenForHooks(ctx context.Context, port int, h home, log *slog.Logger) (<-chan struct{}, error) {
+func listenForHooks(ctx context.Context, port int, h home, down *atomic.Bool, log *slog.Logger) (<-chan struct{}, error) {
 	listener, err := hooks.Listen(port)
 	if err != nil || listener == nil {
 		return nil, err
 	}
 	log.Info("the display takes the server's hook", "port", port)
-	return takeHooks(ctx, listener, h, log), nil
+	return takeHooks(ctx, listener, h, down, log), nil
 }
 
 // takeHooks serves the server's hook on a listener until the context ends, each checked with the secret
 // of the key the display holds now, and answers the channel that carries a word for each that passes. It
-// holds one word at most, so hooks that come while one waits are one.
-func takeHooks(ctx context.Context, listener net.Listener, h home, log *slog.Logger) <-chan struct{} {
+// holds one word at most, so hooks that come while one waits are one. Where the listener stops by itself,
+// down is set, so the display is no longer well; down may be nil.
+func takeHooks(ctx context.Context, listener net.Listener, h home, down *atomic.Bool, log *slog.Logger) <-chan struct{} {
 	heard := make(chan struct{}, 1)
 	web := hooks.Server(&hooks.Handler{
 		Keys: &hooks.Keyed{Key: func() (string, bool) {
@@ -224,6 +251,9 @@ func takeHooks(ctx context.Context, listener net.Listener, h home, log *slog.Log
 	go func() {
 		if err := web.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("the display stopped taking hooks", "error", err)
+			if down != nil {
+				down.Store(true)
+			}
 		}
 	}()
 	return heard

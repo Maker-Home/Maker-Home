@@ -8,12 +8,19 @@ After=network-online.target time-sync.target
 StartLimitIntervalSec=0
 
 [Service]
-Type=exec
+Type=notify
 User=makerhome-wall-display
 Group=makerhome-wall-display
 ExecStart=/usr/local/bin/makerhome-wall-display -settings /etc/makerhome-wall-display/settings.json -state /var/lib/makerhome-wall-display
 Restart=always
 RestartSec=5
+# The watchdog: the display says it is ready once its loop runs and the page answers, then that it is
+# alive every 10 seconds, only while the page answers, the hook's listener serves and its loop is not
+# hung. The display restarts a stuck loop itself first. One that says nothing for 30 seconds is killed,
+# at once where it does not die within 10 seconds of being told, and started again.
+WatchdogSec=30
+NotifyAccess=main
+TimeoutAbortSec=10
 UMask=0077
 # The program's own folder, the only place it can write: the key set-up saves and the server the key
 # named.

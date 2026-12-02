@@ -26,6 +26,8 @@ Read it first; it's short. It makes two users with no login, one for the program
 
 Run it again to update by hand: it never overwrites the settings or a key already there. `journalctl -u makerhome-wall-display -f` shows what the program is doing.
 
+The program restarts its own loop if it gets stuck, and systemd restarts the program if it stops, or stops telling systemd it's well for 30 seconds.
+
 ## Settings
 
 `/etc/makerhome-wall-display/settings.json`, from [`etc/settings.example.json`](etc/settings.example.json). Every field is optional, and `{}` works.
