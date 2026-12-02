@@ -6,6 +6,7 @@ namespace App\Contracts\Memberships;
 
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
+use App\Enums\Memberships\PeriodSource;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
@@ -174,10 +175,15 @@ interface Memberships
      * @param  string  $startsOn  Its first day, `Y-m-d`.
      * @param  ?string  $paidThrough  Its last paid day, on or after the first; null for no end.
      * @param  MembershipWriter  $writer  What records it: the import, an assignment or a payment; an import run's write is the import's.
+     * @param  ?PeriodSource  $source  What the import worked the span out from, the source's paid invoices or
+     *                                 the payment company's record of a subscription's payments (R494); null
+     *                                 for the writer's own mark, as the span the import saw itself is.
      * @return MembershipPeriod|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `malformed`
      *                                  when the last day is before the first.
+     *
+     * @throws \LogicException When a source is named by any writer but the import, or is not one the import works out.
      */
-    public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer): MembershipPeriod|Refusal;
+    public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer, ?PeriodSource $source = null): MembershipPeriod|Refusal;
 
     /**
      * Correct a paid span that ends earlier than recorded: a correction of its own names the span and the

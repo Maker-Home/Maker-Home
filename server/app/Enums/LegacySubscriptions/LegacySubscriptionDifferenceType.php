@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\LegacySubscriptions;
 
 /**
- * How a legacy subscription on record and the payment company's own differ (docs/design.md MIG-35), each to
+ * How a legacy subscription on record and the payment company's own differ (docs/design.md MIG-35, MIG-37), each to
  * be explained before the move. A subscription is live at the company while its last payment is no more
  * than its interval and the days a payment may be late behind.
  */
@@ -28,4 +28,13 @@ enum LegacySubscriptionDifferenceType: string
 
     /** Ended on record, and live at the company with a payment after its end. */
     case LiveAfterEnded = 'liveAfterEnded';
+
+    /** A payment the company took of a subscription whose membership the import source bills, that no payment the listener would have recorded answers (MIG-37). */
+    case NoShadowRow = 'noShadowRow';
+
+    /** A payment the listener would have recorded of such a subscription, that no payment the company took answers (MIG-37). */
+    case ShadowRowWithoutPayment = 'shadowRowWithoutPayment';
+
+    /** A payment the listener would have recorded of another amount than the company's payment it answers (MIG-37). */
+    case ShadowAmountDiffers = 'shadowAmountDiffers';
 }

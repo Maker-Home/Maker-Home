@@ -12,8 +12,8 @@ namespace App\Support\Imports;
  * brought here and what that comes to; and, for a whole read, how many brought here the source no longer
  * gives. An invoice the source voided is read and counted apart: it adds to no total. From a source that
  * gives outlines, the source's figures are its outlines', and the documents that wait for a full read are
- * counted as still to bring. A donation's payment, and what the source says was refunded of a payment, are
- * counted apart, since neither is brought yet.
+ * counted as still to bring. A donation's payment is counted apart, since it is not brought yet; what the
+ * source says was refunded of its payments is counted against the refunds an import brought of them.
  */
 final class ImportedMoneyFigures
 {
@@ -79,6 +79,12 @@ final class ImportedMoneyFigures
 
     /** What the source says it refunded of them, in minor units. */
     public int $refundedTotal = 0;
+
+    /** How many payments brought here from the source's payments read carry a refund an import brought. */
+    public int $refundedHere = 0;
+
+    /** What the refunds an import brought of those payments gave back, in minor units. */
+    public int $refundedTotalHere = 0;
 
     /**
      * @param  bool  $readsInvoices  Whether the source reads invoices.

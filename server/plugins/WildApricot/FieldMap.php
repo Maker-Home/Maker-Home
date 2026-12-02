@@ -41,7 +41,7 @@ use App\Support\Imports\ImportFields;
  *         "raisedOn": "DocumentDate",
  *         "paidAmount": "PaidAmount",
  *         "total": "Value",
- *         "invoiceType": {"from": "OrderType", "values": {"MembershipRenewal": "renewal"}}
+ *         "invoiceType": {"from": "OrderType", "values": {"MembershipRenewal": "renewal", "MembershipApplication": "joining"}}
  *       },
  *       "invoiceLines": {
  *         "words": "Notes",
@@ -102,7 +102,9 @@ use App\Support\Imports\ImportFields;
  * units with two decimals into minor units; the taxes on a line are read from its documented `Taxes` and
  * need no entry; the day an invoice was voided is read from its documented `VoidedDate` and needs no
  * entry either; the invoices a payment pays are its allocations, each with the amount allocated to it,
- * and an allocation to a refund pays no invoice; a payment's type says which are donations'. An invoice
+ * and an allocation to a refund pays no invoice: it gives the refund's id, what the refund took of this
+ * payment and the refund's day, with no entry and no call of its own (R498); a payment's type says which
+ * are donations'. An invoice
  * needs its payer and its lines' words and amounts, and a payment its payer, amount, day and way of
  * paying.
  *
@@ -356,7 +358,9 @@ final readonly class FieldMap
      * order the account lists them, each with the amount allocated to it in minor units; null when the map
      * reads no payments. A card's last digits are given only for a payment made through a payment company,
      * and only out of a text of the one shape {@see CARD_TEXT}: the account keeps a check's number in the
-     * same place. An allocation to a refund pays no invoice.
+     * same place. An allocation to a refund pays no invoice: it gives that refund's id, what it gave back of
+     * this payment, its `Value`, in minor units, and the day of its `RefundDate`, in the
+     * order the account lists them, so a refund split over two payments is given on each with its own share.
      *
      * @param  array<array-key, mixed>  $payment  The payment as the API gives it.
      * @param  list<array<array-key, mixed>>  $allocations  What it was allocated to, as the API gives them.
@@ -375,13 +379,23 @@ final readonly class FieldMap
             $fields[ImportFields::CARD_LAST_DIGITS] = $card[1];
         }
         $index = 0;
+        $refunds = 0;
         foreach ($allocations as $allocation) {
+            $value = $allocation['Value'] ?? null;
+            $amount = is_int($value) || is_float($value) ? (int) round($value * self::MINOR_UNITS) : null;
             $invoice = is_array($allocation['Invoice'] ?? null) ? ($allocation['Invoice']['Id'] ?? null) : null;
             if (is_int($invoice) && $index < ImportFields::MOST_ITEMS) {
-                $value = $allocation['Value'] ?? null;
                 $fields[ImportFields::paysField($index)] = (string) $invoice;
-                $fields[ImportFields::paysAmountField($index)] = is_int($value) || is_float($value) ? (int) round($value * self::MINOR_UNITS) : null;
+                $fields[ImportFields::paysAmountField($index)] = $amount;
                 $index++;
+            }
+            $refund = is_array($allocation['Refund'] ?? null) ? ($allocation['Refund']['Id'] ?? null) : null;
+            $day = $allocation['RefundDate'] ?? null;
+            if (is_int($refund) && $refunds < ImportFields::MOST_ITEMS) {
+                $fields[ImportFields::refundField($refunds, ImportFields::REFUND_ID)] = (string) $refund;
+                $fields[ImportFields::refundField($refunds, ImportFields::REFUND_AMOUNT)] = $amount;
+                $fields[ImportFields::refundField($refunds, ImportFields::REFUND_GIVEN_BACK_ON)] = is_string($day) && preg_match('/^\d{4}-\d{2}-\d{2}/', $day) === 1 ? substr($day, 0, 10) : null;
+                $refunds++;
             }
         }
 

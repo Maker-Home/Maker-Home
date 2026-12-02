@@ -48,10 +48,12 @@ use App\Support\AccessCards\AccessCardNumber;
  * paid, its amount in minor units, the day it was received (`Y-m-d`) and how it was paid, as a
  * {@see LedgerPaymentMethod} value, each required; its currency; the payment company's own id for it and
  * the last four digits of the card, where the source has them; a note; what the source says was given
- * back of it, in minor units, for the comparison alone; what type of payment it is,
+ * back of it, in minor units, for the comparison's count; what type of payment it is,
  * where the source says (`donation` for a donation's, which is not brought; any other pays invoices or is
  * a credit); and the source's ids of the invoices it pays, in order, each under `pays.<n>` from 0, with
- * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one. Of a card nothing but its last four digits is
+ * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one; and
+ * each refund that gave back part of it, under `refunds.<n>.` from 0: the source's id for the refund, what
+ * it gave back of this payment in minor units, and the day it did. Of a card nothing but its last four digits is
  * ever taken: a record that holds more is refused whole.
  *
  * A record of groups: the name of the group, under {@see NAME}, where the source gives one.
@@ -158,6 +160,15 @@ final readonly class ImportFields
 
     /** The day the source voided an invoice, where it did. */
     public const string VOIDED_ON = 'voidedOn';
+
+    /** The source's id of a refund that gave back part of a payment, under {@see refundField()}. */
+    public const string REFUND_ID = 'id';
+
+    /** What that refund gave back of this payment, in minor units, under {@see refundField()}. */
+    public const string REFUND_AMOUNT = 'amount';
+
+    /** The day that refund gave it back, `Y-m-d`, under {@see refundField()}. */
+    public const string REFUND_GIVEN_BACK_ON = 'givenBackOn';
 
     /** A line's words, under {@see lineField()}. */
     public const string LINE_WORDS = 'words';
@@ -332,6 +343,18 @@ final readonly class ImportFields
     public static function paysField(int $index): string
     {
         return "pays.{$index}";
+    }
+
+    /**
+     * The name of a field of a refund that gave back part of a payment: `refunds.<n>.<name>`, with
+     * {@see REFUND_ID}, {@see REFUND_AMOUNT} and {@see REFUND_GIVEN_BACK_ON}.
+     *
+     * @param  int  $index  Its place among the payment's refunds, from 0.
+     * @param  string  $name  The field.
+     */
+    public static function refundField(int $index, string $name): string
+    {
+        return "refunds.{$index}.{$name}";
     }
 
     /**

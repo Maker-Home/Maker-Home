@@ -15,6 +15,7 @@ use App\Enums\ReadIn\ReconciliationDifferenceType;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -24,6 +25,7 @@ use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutCharge;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Ledger\LedgerReader;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\KeptPaymentReports;
@@ -69,7 +71,8 @@ use Illuminate\Database\Eloquent\Builder;
  * is not named, and the plugin is named as reading behind. A payment the import brought with
  * no company id is set beside the listed charges that matched nothing by its amount, its currency and its
  * day: where exactly one of each is there they are matched by amount, and where more than one could pair on
- * either side none is paired and each is named with how many of the other side it could be the same as. No
+ * either side none is paired and each is named with how many of the other side it could be the same as. A
+ * refund the import brought is set beside the listed refunds that matched nothing the same way (R498). No
  * card digit is read for this (P4). A listed transaction is read as it was first written.
  */
 final readonly class Reconciliation
@@ -100,6 +103,7 @@ final readonly class Reconciliation
      * @param  MembershipDays  $days  The days of the organization's time zone.
      * @param  OutsideSalesTable  $outsideSalesTable  Whether the tables of the sales read in are there yet.
      * @param  SettingsReader  $settings  The payment plugin of each import source's payments.
+     * @param  LedgerReader  $reader  What each refund the import brought gave back.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -108,6 +112,7 @@ final readonly class Reconciliation
         private MembershipDays $days,
         private OutsideSalesTable $outsideSalesTable,
         private SettingsReader $settings,
+        private LedgerReader $reader,
     ) {}
 
     /**
@@ -346,8 +351,9 @@ final readonly class Reconciliation
 
     /**
      * The differences of each plugin that lists its transactions: its listed charges and refunds set beside
-     * the ledger, the payments and refund orders at it that it did not list, and the payments the import
-     * brought with no company id set beside the listed charges that matched nothing.
+     * the ledger, the payments and refund orders at it that it did not list, and the payments and the
+     * refunds the import brought with no company id set beside the listed charges and refunds that matched
+     * nothing.
      *
      * @param  array<int, PluginRecord>  $listing  The plugins asked about that list their transactions, by row key.
      * @param  array<string, InstalledPlugin>  $installed  Every installed plugin, by its public id.
@@ -365,8 +371,10 @@ final readonly class Reconciliation
             $unreadFrom = $this->unreadFrom($plugin, $query);
             [$ofCharges, $unmatched] = $this->listedCharges($plugin, $query);
             [$ofPayments, $withoutId] = $this->unlistedPayments($plugin, $prefixes[$key] ?? [], $unreadFrom, $query);
-            $differences = [...$differences, ...$ofCharges, ...$this->listedRefunds($plugin, $query), ...$ofPayments, ...$this->unlistedRefunds($plugin, $unreadFrom, $query),
-                ...$this->byAmount($plugin, $unmatched, $withoutId, $unreadFrom)];
+            [$ofRefunds, $unmatchedRefunds] = $this->listedRefunds($plugin, $query);
+            $differences = [...$differences, ...$ofCharges, ...$ofRefunds, ...$ofPayments, ...$this->unlistedRefunds($plugin, $unreadFrom, $query),
+                ...$this->byAmount($plugin, $unmatched, $withoutId, $unreadFrom),
+                ...$this->refundsByAmount($plugin, $unmatchedRefunds, $this->importedRefunds($prefixes[$key] ?? [], $query), $unreadFrom)];
         }
 
         return $differences;
@@ -446,16 +454,18 @@ final readonly class Reconciliation
     }
 
     /**
-     * Each refund a plugin listed in the period, whenever it was read in, that is no refund order
-     * of the plugin that succeeded by then with its id, and each matched to an order of another amount.
+     * Each refund a plugin listed in the period, whenever it was read in, matched to an order of another
+     * amount; and each that is no refund order of the plugin that succeeded by then with its id, given back
+     * by its amount and day, to be set beside the refunds the import brought.
      *
      * @param  PluginRecord  $plugin  The plugin.
      * @param  ReportQuery  $query  The query.
-     * @return list<ReconciliationDifference>
+     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<CompanyTransaction>>}
      */
     private function listedRefunds(PluginRecord $plugin, ReportQuery $query): array
     {
         $differences = [];
+        $unmatched = [];
         foreach ($this->listed($plugin, PaymentTransactionType::Refund, $query)->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<CompanyTransaction> $inChunk */
             $inChunk = array_values($chunk->all());
@@ -476,10 +486,88 @@ final readonly class Reconciliation
                 $reported = new Money($transaction->amount, $transaction->currency);
                 $order = $orders[$transaction->company_reference] ?? null;
                 if ($order === null) {
-                    $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $day, $plugin->name, $transaction->company_reference, reportedAmount: $reported);
+                    $unmatched[self::candidate($day, $reported)][] = $transaction;
                 } elseif (! self::same($order->amount, $order->currency, $transaction)) {
                     $differences[] = $this->ofOrder(ReconciliationDifferenceType::AmountDiffers, $day, $plugin, $order, $payments, $payers, $reported);
                 }
+            }
+        }
+
+        return [$differences, $unmatched];
+    }
+
+    /**
+     * The refunds the import brought of the payments it brought from each source the setting names the
+     * plugin for, given back in the period, whenever they were written (R498): each with its payment and
+     * its payer, by its amount and day. The source gives no company id for them.
+     *
+     * @param  list<string>  $prefixes  The start of the reference of a payment brought from each source the setting names it for.
+     * @param  ReportQuery  $query  The query.
+     * @return array<string, list<array{0: Refund, 1: Payment, 2: ?Person, 3: Money}>>
+     */
+    private function importedRefunds(array $prefixes, ReportQuery $query): array
+    {
+        if ($prefixes === []) {
+            return [];
+        }
+        $refunds = Refund::query()->where('brought_by_import', true)->whereBetween('given_back_on', [$query->from, $query->to])
+            ->whereIn('payment_id', Payment::query()->select('id')->where('brought_by_import', true)->where(static function (Builder $at) use ($prefixes): void {
+                foreach ($prefixes as $prefix) {
+                    $at->orWhere('reference', 'like', addcslashes($prefix, '\\%_').'%');
+                }
+            }))->orderBy('id')->get()->all();
+        if ($refunds === []) {
+            return [];
+        }
+        $totals = $this->reader->refundTotals(array_values(array_map(static fn (Refund $refund): int => $refund->id, $refunds)));
+        /** @var array<int, Payment> $payments */
+        $payments = Payment::query()->whereIn('id', array_values(array_unique(array_map(static fn (Refund $refund): int => $refund->payment_id, $refunds))))->get()->keyBy('id')->all();
+        $payers = $this->people(array_values(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments)));
+        $byKey = [];
+        foreach ($refunds as $refund) {
+            $payment = $payments[$refund->payment_id];
+            $money = new Money($totals[$refund->id] ?? 0, $payment->currency);
+            $byKey[self::candidate((string) $refund->given_back_on, $money)][] = [$refund, $payment, $payers[$payment->payer_person_id] ?? null, $money];
+        }
+
+        return $byKey;
+    }
+
+    /**
+     * The listed refunds that matched nothing set beside the refunds the import brought, by amount, currency
+     * and day, as {@see byAmount()} sets charges beside payments: exactly one of each is matched by amount;
+     * otherwise each is named with how many of the other side it could be. A refund given back on a day
+     * the list is not read to the end of is not named as not listed.
+     *
+     * @param  PluginRecord  $plugin  The plugin.
+     * @param  array<string, list<CompanyTransaction>>  $unmatched  The listed refunds that matched nothing, by amount and day.
+     * @param  array<string, list<array{0: Refund, 1: Payment, 2: ?Person, 3: Money}>>  $brought  The refunds the import brought, by amount and day.
+     * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
+     * @return list<ReconciliationDifference>
+     */
+    private function refundsByAmount(PluginRecord $plugin, array $unmatched, array $brought, ?string $unreadFrom): array
+    {
+        $differences = [];
+        $ofRefund = static fn (ReconciliationDifferenceType $type, array $one, ?string $reference, ?Money $reported, ?int $possible): ReconciliationDifference => new ReconciliationDifference(
+            $type, (string) $one[0]->given_back_on, $plugin->name, $reference, $one[1]->public_id, $one[2]?->publicId(), $one[2]?->display_name, $one[3], $reported, $possible,
+        );
+        foreach (array_unique([...array_keys($unmatched), ...array_keys($brought)]) as $key) {
+            $listed = $unmatched[$key] ?? [];
+            $here = $brought[$key] ?? [];
+            if (count($listed) === 1 && count($here) === 1) {
+                $differences[] = $ofRefund(ReconciliationDifferenceType::MatchedByAmount, $here[0], $listed[0]->company_reference, new Money($listed[0]->amount, $listed[0]->currency), null);
+
+                continue;
+            }
+            foreach ($listed as $transaction) {
+                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $this->days->dayOf($transaction->happened_at), $plugin->name, $transaction->company_reference,
+                    reportedAmount: new Money($transaction->amount, $transaction->currency), possibleMatches: $here === [] ? null : count($here));
+            }
+            foreach ($here as $one) {
+                if (self::unread((string) $one[0]->given_back_on, $unreadFrom)) {
+                    continue;
+                }
+                $differences[] = $ofRefund(ReconciliationDifferenceType::NotListed, $one, null, null, $listed === [] ? null : count($listed));
             }
         }
 

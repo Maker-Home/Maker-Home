@@ -58,6 +58,27 @@ final class PeriodCorrectionTest extends MembershipsTestCase
         $this->assertSame($this->fixture->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span itself is never changed.');
     }
 
+    public function test_only_the_import_names_what_it_worked_a_span_out_from_and_only_its_invoices_or_the_companys_record(): void
+    {
+        [$membership] = $this->billedElsewhere(-10, 30);
+
+        $term = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriod|Refusal => $this->memberships->recordPeriod($membership, $this->fixture->day(-40), $this->fixture->day(-11), MembershipWriter::Import, PeriodSource::Invoices));
+        $this->assertInstanceOf(MembershipPeriod::class, $term);
+        $this->assertSame(PeriodSource::Invoices, $term->recorded_by);
+
+        $refused = 0;
+        foreach ([[MembershipWriter::Assignment, PeriodSource::Invoices, false], [MembershipWriter::Import, PeriodSource::Payment, true]] as [$writer, $source, $asImport]) {
+            $write = fn (): MembershipPeriod|Refusal => $this->memberships->recordPeriod($membership, $this->fixture->day(-70), $this->fixture->day(-41), $writer, $source);
+            try {
+                $asImport ? $this->actors->actingAs(self::importActor(), $write) : $write();
+            } catch (\LogicException) {
+                $refused++;
+            }
+        }
+        $this->assertSame(2, $refused, 'Another writer naming a source, and the import naming one it does not work out, are refused.');
+        $this->assertSame(2, $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->count(), 'Nothing more is written.');
+    }
+
     public function test_a_span_is_read_by_its_latest_correction(): void
     {
         [$membership, $period] = $this->billedElsewhere(-10, 30);

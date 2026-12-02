@@ -146,6 +146,9 @@ final readonly class Ledger
     /** The reason of a credit awaiting a decision that was written with no sentence of its own. */
     private const string AWAITING_REASON = 'A payment that could not be applied as it was ordered, awaiting a decision.';
 
+    /** Why a refund an import brought was made: the source's word, which gives none of its own. */
+    public const string GIVEN_BACK_AT_SOURCE = 'Given back at the source';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who acts: an import run, or anyone else.
@@ -465,80 +468,151 @@ final readonly class Ledger
 
         try {
             return $this->connections->connection()->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo, $tell): Refund {
-                // Every payer of each line the payment paid, then every ledger lock, in key order, as a void and
-                // a change of plan take them, so none of them gives the same money back meanwhile.
-                $this->lockPayersOf([...array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $parts ?? []), ...array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid)], [$payer->id]);
-                $existing = Refund::query()->where('reference', $reference)->first();
-                if ($existing !== null) {
-                    if ($existing->payment_id !== $payment->id) {
-                        throw new \LogicException('A refund\'s reference names one refund of one payment.');
-                    }
-
-                    return $existing;
+                [$row, $made] = $this->givingBack($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo, false);
+                if ($made) {
+                    $this->refunded($row, $payment, $payer, $disputeKey === null && $tell);
                 }
-                if ($credit !== null && $credit->payer_person_id !== $payer->id) {
-                    throw new \LogicException('A refund pays out a credit of its own payment\'s payer.');
-                }
-                $credits = $this->creditLeftOf($payment);
-                $rest = $amount;
-                $fromCredit = 0;
-                $take = static function (int $room) use (&$rest): int {
-                    $part = max(0, min($room, $rest));
-                    $rest -= $part;
-
-                    return $part;
-                };
-                $named = [];
-                if ($credit !== null) {
-                    $own = $credits[$credit->id] ?? 0;
-                    unset($credits[$credit->id]);
-                    foreach ($this->reader->creditsToSpend($payer, keepHeld: true) as ['credit' => $spendable, 'left' => $room]) {
-                        if ($spendable->id === $credit->id) {
-                            $named[$credit->id] = $take($room);
-                        }
-                    }
-                    // The payment's own credit awaiting a decision is not one to spend, and is taken as it is left.
-                    if (! isset($named[$credit->id]) && $own > 0) {
-                        $named[$credit->id] = $take($own);
-                    }
-                }
-                if ($creditFirst) {
-                    $fromCredit += $take(min(array_sum($credits), $creditUpTo ?? PHP_INT_MAX));
-                }
-                [$lines, $back] = [[], []];
-                foreach ($parts ?? [] as $part) {
-                    $lines[$part->line->id] = $part->line;
-                    $back[$part->line->id] = ($back[$part->line->id] ?? 0) + $take(min($part->amount, $this->leftToRefund($payment, $part->line) - ($back[$part->line->id] ?? 0)));
-                }
-                foreach ($this->reader->paymentView($payment)->paid as $share) {
-                    $line = $share->line;
-                    $lines[$line->id] = $line;
-                    $back[$line->id] = ($back[$line->id] ?? 0) + $take($this->leftToRefund($payment, $line) - ($back[$line->id] ?? 0));
-                }
-                if (! $creditFirst) {
-                    $fromCredit += $take(array_sum($credits));
-                }
-                $row = $this->refundRow($payment, $reference, $reason, $by, $disputeKey, $rest, $givenBackOn);
-                $this->takeCredit($row, $named, array_sum($named));
-                foreach ($back as $lineKey => $part) {
-                    if ($part > 0) {
-                        $this->refundLine($row, $lines[$lineKey], new Money($part, $payment->currency));
-                    }
-                }
-                $this->takeCredit($row, $credits, $fromCredit);
-                if ($credit !== null && array_sum($named) < $amount) {
-                    $this->log->error('Money went back that pays out a credit, and less of the credit was left than went back: the rest is taken from the payment\'s lines and credit', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'creditId' => $credit->public_id, 'fromCredit' => array_sum($named), 'amount' => $amount]);
-                }
-                if ($rest > 0) {
-                    $this->log->error('Money went back of a payment that its lines and its credit could not take, and is kept on the refund as not applied', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'unapplied' => $rest]);
-                }
-                $this->refunded($row, $payment, $payer, $disputeKey === null && $tell);
 
                 return $row;
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
         }
+    }
+
+    /**
+     * Write a refund an import brings (MIG-2, MIG-22, MIG-23, R498): what the source says a refund of it
+     * gave back of a payment the import brought, written as {@see refundAsMade()} writes one, its lines
+     * taken in the order the payment paid them, then the credit it left, marked as brought by the import,
+     * dated the source's day and given the reason that it was given back at the source. It announces
+     * nothing, tells nobody and moves no paid-through day. Brought again with the same reference, it is
+     * answered as it is and nothing is written.
+     *
+     * @param  Payment  $payment  The payment it gave back of, which an import brought.
+     * @param  string  $reference  The import's own reference for it, unique: the source's refund and this payment together.
+     * @param  int  $amount  What it gave back of this payment, in minor units of its currency, above nothing.
+     * @param  string  $givenBackOn  The day the source says it gave it back, `Y-m-d`.
+     * @return Refund|Refusal A refusal with code `notFound` for a payer merged into another person, and no other.
+     *
+     * @throws \LogicException When anyone but an import run calls it, the amount is not above nothing, the
+     *                         payment is not one an import brought, its payer is not on file, or the
+     *                         reference names a refund of another payment.
+     */
+    public function bringRefund(Payment $payment, string $reference, int $amount, string $givenBackOn): Refund|Refusal
+    {
+        $this->requireImport();
+        if ($amount <= 0) {
+            throw new \LogicException('Money that went back is above nothing.');
+        }
+        if (! $payment->brought_by_import) {
+            throw new \LogicException('An import brings a refund only of a payment it brought.');
+        }
+        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('A payment\'s payer is always on file.');
+        }
+
+        try {
+            return $this->connections->connection()->transaction(fn (): Refund => $this->givingBack($payment, $payer, $reference, self::GIVEN_BACK_AT_SOURCE, $amount, null, null, ActedBy::system(), false, $givenBackOn, null, null, true)[0]);
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Write the rows of money of a payment that has gone back, as {@see refundAsMade()} says, inside the
+     * caller's transaction, announcing nothing: the refund, what it took of each line and of each credit,
+     * and what nothing could take. One recorded before with the same reference is answered as it is.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  Person  $payer  Its payer.
+     * @param  string  $reference  The refund's reference.
+     * @param  string  $reason  Why.
+     * @param  int  $amount  What went back, above nothing.
+     * @param  ?list<RefundPart>  $parts  What went back of each line as it was ordered; null for none named.
+     * @param  ?int  $disputeKey  The dispute it answers; null for none.
+     * @param  ActedBy  $by  Who made or recorded it.
+     * @param  bool  $creditFirst  Whether the credit the payment left is taken before its lines.
+     * @param  ?string  $givenBackOn  The day it went back, where it was recorded by hand or brought.
+     * @param  ?Credit  $credit  A credit of the payer it pays out, taken first; null for none.
+     * @param  ?int  $creditUpTo  The most taken first of the payment's credit; null for all of it.
+     * @param  bool  $brought  Whether an import brings it.
+     * @return array{0: Refund, 1: bool} The refund, and whether it was written now.
+     *
+     * @throws PayerNoLongerStands When a payer was merged into another person.
+     * @throws \LogicException When the reference names a refund of another payment, or the credit named is another payer's.
+     */
+    private function givingBack(Payment $payment, Person $payer, string $reference, string $reason, int $amount, ?array $parts, ?int $disputeKey, ActedBy $by, bool $creditFirst, ?string $givenBackOn, ?Credit $credit, ?int $creditUpTo, bool $brought): array
+    {
+        // Every payer of each line the payment paid, then every ledger lock, in key order, as a void and
+        // a change of plan take them, so none of them gives the same money back meanwhile.
+        $this->lockPayersOf([...array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $parts ?? []), ...array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid)], [$payer->id]);
+        $existing = Refund::query()->where('reference', $reference)->first();
+        if ($existing !== null) {
+            if ($existing->payment_id !== $payment->id) {
+                throw new \LogicException('A refund\'s reference names one refund of one payment.');
+            }
+
+            return [$existing, false];
+        }
+        if ($credit !== null && $credit->payer_person_id !== $payer->id) {
+            throw new \LogicException('A refund pays out a credit of its own payment\'s payer.');
+        }
+        $credits = $this->creditLeftOf($payment);
+        $rest = $amount;
+        $fromCredit = 0;
+        $take = static function (int $room) use (&$rest): int {
+            $part = max(0, min($room, $rest));
+            $rest -= $part;
+
+            return $part;
+        };
+        $named = [];
+        if ($credit !== null) {
+            $own = $credits[$credit->id] ?? 0;
+            unset($credits[$credit->id]);
+            foreach ($this->reader->creditsToSpend($payer, keepHeld: true) as ['credit' => $spendable, 'left' => $room]) {
+                if ($spendable->id === $credit->id) {
+                    $named[$credit->id] = $take($room);
+                }
+            }
+            // The payment's own credit awaiting a decision is not one to spend, and is taken as it is left.
+            if (! isset($named[$credit->id]) && $own > 0) {
+                $named[$credit->id] = $take($own);
+            }
+        }
+        if ($creditFirst) {
+            $fromCredit += $take(min(array_sum($credits), $creditUpTo ?? PHP_INT_MAX));
+        }
+        [$lines, $back] = [[], []];
+        foreach ($parts ?? [] as $part) {
+            $lines[$part->line->id] = $part->line;
+            $back[$part->line->id] = ($back[$part->line->id] ?? 0) + $take(min($part->amount, $this->leftToRefund($payment, $part->line) - ($back[$part->line->id] ?? 0)));
+        }
+        foreach ($this->reader->paymentView($payment)->paid as $share) {
+            $line = $share->line;
+            $lines[$line->id] = $line;
+            $back[$line->id] = ($back[$line->id] ?? 0) + $take($this->leftToRefund($payment, $line) - ($back[$line->id] ?? 0));
+        }
+        if (! $creditFirst) {
+            $fromCredit += $take(array_sum($credits));
+        }
+        $row = $this->refundRow($payment, $reference, $reason, $by, $disputeKey, $rest, $givenBackOn, $brought);
+        $this->takeCredit($row, $named, array_sum($named));
+        foreach ($back as $lineKey => $part) {
+            if ($part > 0) {
+                $this->refundLine($row, $lines[$lineKey], new Money($part, $payment->currency));
+            }
+        }
+        $this->takeCredit($row, $credits, $fromCredit);
+        if ($credit !== null && array_sum($named) < $amount) {
+            $this->log->error('Money went back that pays out a credit, and less of the credit was left than went back: the rest is taken from the payment\'s lines and credit', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'creditId' => $credit->public_id, 'fromCredit' => array_sum($named), 'amount' => $amount]);
+        }
+        if ($rest > 0) {
+            $this->log->error('Money went back of a payment that its lines and its credit could not take, and is kept on the refund as not applied', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'unapplied' => $rest]);
+        }
+
+        return [$row, true];
     }
 
     /**
@@ -2032,9 +2106,10 @@ final readonly class Ledger
      * @param  ActedBy  $by  Who made it: the admin, the integration key, or the system.
      * @param  ?int  $disputeKey  The dispute it answers; null for none.
      * @param  int  $unapplied  What of it nothing could take, in minor units.
-     * @param  ?string  $givenBackOn  The day it went back, where an admin recorded it by hand.
+     * @param  ?string  $givenBackOn  The day it went back, where an admin recorded it by hand or an import brought it.
+     * @param  bool  $brought  Whether an import brought it.
      */
-    private function refundRow(Payment $payment, string $reference, string $reason, ActedBy $by, ?int $disputeKey, int $unapplied, ?string $givenBackOn): Refund
+    private function refundRow(Payment $payment, string $reference, string $reason, ActedBy $by, ?int $disputeKey, int $unapplied, ?string $givenBackOn, bool $brought = false): Refund
     {
         return $this->create(new Refund, [
             'payment_id' => $payment->id,
@@ -2044,6 +2119,7 @@ final readonly class Ledger
             'dispute_id' => $disputeKey,
             'unapplied_amount' => $unapplied,
             'given_back_on' => $givenBackOn,
+            'brought_by_import' => $brought,
         ]);
     }
 

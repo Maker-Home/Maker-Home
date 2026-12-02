@@ -61,7 +61,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  * amount, is named. A payment the import brought with no company id is matched to a listed charge by its
  * amount and day only where exactly one of each could pair, and otherwise each is named with how many it
  * could be; no card digit is used, and how many it could be is told only to a reader who may see every
- * payment. A plugin that is on with a no in every column of the payment settings is compared, a list not read to the end of the period is named
+ * payment. A refund the import brought is matched to a listed refund the same way. A plugin that is on with a no in every column of the payment settings is compared, a list not read to the end of the period is named
  * once for each read behind and names no payment of a day it is not read to, a past period compares every
  * transaction listed in it, whenever it was read, beside the ledger recorded by its end, the period's days are
  * the organization's, a run's statements do not grow with its rows, and nothing is written.
@@ -194,6 +194,20 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->assertSame(['matchedByAmount'], $this->types($rows));
         $this->assertSame(['CHARGEBYAMOUNT01', $imported['payment']->public_id, null], [$rows[0]->cells['companyReference'], $rows[0]->cells['payment'], $rows[0]->cells['possibleMatches']]);
         $this->assertEquals([new Money(2700, 'USD'), new Money(2700, 'USD')], [$rows[0]->cells['ledgerAmount'], $rows[0]->cells['reportedAmount']]);
+    }
+
+    public function test_a_refund_the_import_brought_and_one_listed_refund_of_its_amount_and_day_are_matched_by_amount(): void
+    {
+        $imported = $this->imported(4000, 'IMPORTEDREFUNDED1');
+        $this->actors->actingAs(self::importActor(), fn (): mixed => DB::transaction(fn (): mixed => $this->ledger()->bringRefund($imported['payment'], 'import:'.$this->source->id->value.':refund:7:payment:1', 1500, $this->today())));
+        $this->list($this->plugin, PaymentTransactionType::Charge, 'IMPORTEDREFUNDED1', 4000);
+        $this->list($this->plugin, PaymentTransactionType::Refund, 'REFUNDBYAMOUNT01', 1500, charge: 'IMPORTEDREFUNDED1');
+
+        $rows = $this->rows();
+
+        $this->assertSame(['matchedByAmount'], $this->types($rows), 'The listed refund is the refund the import brought, and neither is named as missing.');
+        $this->assertSame(['REFUNDBYAMOUNT01', $imported['payment']->public_id], [$rows[0]->cells['companyReference'], $rows[0]->cells['payment']]);
+        $this->assertEquals([new Money(1500, 'USD'), new Money(1500, 'USD')], [$rows[0]->cells['ledgerAmount'], $rows[0]->cells['reportedAmount']]);
     }
 
     public function test_where_more_than_one_could_pair_by_amount_and_day_none_is_paired_and_each_says_how_many_it_could_be(): void

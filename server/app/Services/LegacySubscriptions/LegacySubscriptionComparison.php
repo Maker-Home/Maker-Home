@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionComparisonMeasure;
 use App\Enums\LegacySubscriptions\LegacySubscriptionDifferenceType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
@@ -25,6 +26,8 @@ use App\Http\Resources\LegacySubscriptions\LegacySubscriptionComparisonRefusal;
 use App\Http\Resources\LegacySubscriptions\LegacySubscriptionDifference;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Models\LegacySubscriptions\LegacySubscription;
+use App\Models\LegacySubscriptions\LegacySubscriptionReport;
+use App\Models\Memberships\Membership;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
@@ -57,6 +60,11 @@ use App\Support\Refusal;
  * no member does, so it is given only to a caller who holds `money.heldPayment.view` for every record and
  * sees the name and money of everyone, as a record of nobody yet is answered. Each one left out is counted.
  *
+ * Of each subscription whose membership the import source still bills, the company's payments are set
+ * beside the payments the listener would have recorded, its shadow rows (MIG-37, {@see shadowCheck()}):
+ * three lines count them, and each payment or row left alone, and each pair of another amount, is a
+ * difference under the same rule.
+ *
  * A plugin whose read is refused, which fails, or which answers late, or whose whole reading runs past the
  * limit on one call to a plugin, is answered with its refusal and nothing else, and the other plugins as ever. Nothing of a payment or a payer is logged.
  */
@@ -84,6 +92,7 @@ final readonly class LegacySubscriptionComparison
      * @param  PermissionAnswer  $permissions  Whether the caller may see the payments that matched no member.
      * @param  MembershipDays  $days  Now, today, and the day of a moment.
      * @param  SettingsReader  $settings  How many days late a payment is late, and the limit on one call to a plugin.
+     * @param  LegacyShadowRows  $shadowRows  What the listener would have recorded of each subscription.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -92,6 +101,7 @@ final readonly class LegacySubscriptionComparison
         private PermissionAnswer $permissions,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private LegacyShadowRows $shadowRows,
     ) {}
 
     /**
@@ -182,11 +192,12 @@ final readonly class LegacySubscriptionComparison
     private function item(PublicId $pluginId, int $pluginKey, \DateTimeImmutable $from, \DateTimeImmutable $until, array $payments, Caller $caller): LegacySubscriptionComparisonItem
     {
         $company = $this->atCompany($payments);
+        $models = array_values(LegacySubscription::query()->where('plugin_id', $pluginKey)->orderBy('id')->get()->all());
         /** @var list<LegacySubscriptionAnswer> $records */
-        $records = array_values(array_map(
+        $records = array_map(
             fn (LegacySubscription $subscription): LegacySubscriptionAnswer => $this->answers->of($subscription),
-            LegacySubscription::query()->where('plugin_id', $pluginKey)->orderBy('id')->get()->all(),
-        ));
+            $models,
+        );
         $byKey = [];
         foreach ($records as $record) {
             if ($record->companyReference !== null && (! isset($byKey[$record->companyReference]) || $record->status === LegacySubscriptionStatus::Active)) {
@@ -235,6 +246,8 @@ final readonly class LegacySubscriptionComparison
                 $differences[] = $this->difference(LegacySubscriptionDifferenceType::NoRecordHere, null, (string) $key, $subscription);
             }
         }
+        [$shadowDifferences, $shadowCounts] = $this->shadowCheck($models, $records, $payments);
+        $differences = [...$differences, ...$shadowDifferences];
         $order = array_flip(array_map(static fn (LegacySubscriptionDifferenceType $type): string => $type->value, LegacySubscriptionDifferenceType::cases()));
         usort($differences, static fn (array $one, array $other): int => [$order[$one['row']->type->value], $one['name'], $one['row']->companyReference ?? '']
             <=> [$order[$other['row']->type->value], $other['name'], $other['row']->companyReference ?? '']);
@@ -254,7 +267,7 @@ final readonly class LegacySubscriptionComparison
             }
         }
 
-        return new LegacySubscriptionComparisonItem($pluginId, $from, $until, null, $this->lines($live, $active), $given, $notShown);
+        return new LegacySubscriptionComparisonItem($pluginId, $from, $until, null, $this->lines($live, $active, $shadowCounts), $given, $notShown);
     }
 
     /**
@@ -364,13 +377,14 @@ final readonly class LegacySubscriptionComparison
 
     /**
      * The lines, in the order of their measures: every subscription, those with no company id, by amount
-     * ordered by currency and then amount, and by interval ordered by months.
+     * ordered by currency and then amount, by interval ordered by months, and the shadow check's three.
      *
      * @param  array<string, array{last: PaymentSubscriptionPayment, lastDay: string, payer: ?string, count: int, interval: ?int}>  $live  The live subscriptions at the company.
      * @param  list<LegacySubscriptionAnswer>  $active  The active subscriptions on record.
+     * @param  array{0: int, 1: int, 2: int}  $shadow  Of the shadow check: the company's payments no shadow row answers, the shadow rows no payment answers, and the pairs whose amounts differ.
      * @return list<LegacySubscriptionComparisonLine>
      */
-    private function lines(array $live, array $active): array
+    private function lines(array $live, array $active, array $shadow): array
     {
         $amounts = [];
         $intervals = [];
@@ -404,8 +418,136 @@ final readonly class LegacySubscriptionComparison
         foreach ($intervals as $months => $counts) {
             $lines[] = new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::ByInterval, null, (int) $months, $counts['company'] ?? 0, $counts['here'] ?? 0);
         }
+        $lines[] = new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::PaymentsWithoutShadowRow, null, null, $shadow[0], 0);
+        $lines[] = new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::ShadowRowsWithoutPayment, null, null, 0, $shadow[1]);
+        $lines[] = new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::ShadowAmountsDiffer, null, null, $shadow[2], $shadow[2]);
 
         return $lines;
+    }
+
+    /**
+     * The check of what the listener would have recorded (MIG-37): for each subscription on record, not
+     * ended, with the company's id, whose membership the import source still bills, each payment the
+     * company took of it on or after the first day of any shadow row of the plugin's subscriptions, the day
+     * the listener began to be given the notifications, set beside the shadow rows of a payment recorded
+     * from that day. A payment and a row are paired by the company's id for the payment where the row's
+     * report names one, and by the day where it names none. The differences of a payment no row answers, of
+     * a row no payment answers and of a pair whose amounts differ, and how many of each. Nothing is read
+     * where no shadow row was written.
+     *
+     * @param  list<LegacySubscription>  $models  The plugin's subscriptions on record.
+     * @param  list<LegacySubscriptionAnswer>  $records  The same, as the API gives them, in the same order.
+     * @param  array<string, PaymentSubscriptionPayment>  $payments  The payments read.
+     * @return array{0: list<array{row: LegacySubscriptionDifference, name: string, record: ?LegacySubscriptionAnswer}>, 1: array{0: int, 1: int, 2: int}}
+     */
+    private function shadowCheck(array $models, array $records, array $payments): array
+    {
+        $rows = [];
+        $since = null;
+        foreach ($models as $index => $model) {
+            if ($model->company_reference === null || $model->ended_at !== null || Membership::query()->whereKey($model->membership_id)->first()?->isInChargeElsewhere() !== true) {
+                continue;
+            }
+            $ofModel = array_values(array_filter($this->shadowRows->of($model->public_id), static fn (array $row): bool => $row['type'] === LegacyShadowRowType::PaymentRecorded));
+            $rows[$index] = $ofModel;
+            foreach ($ofModel as $row) {
+                $since = $since === null || $row['onDay'] < $since ? $row['onDay'] : $since;
+            }
+        }
+        if ($since === null) {
+            return [[], [0, 0, 0]];
+        }
+        $reportIds = [];
+        foreach ($rows as $ofModel) {
+            foreach ($ofModel as $row) {
+                if ($row['reportId'] !== null) {
+                    $reportIds[] = $row['reportId'];
+                }
+            }
+        }
+        $paymentOf = $reportIds === [] ? [] : LegacySubscriptionReport::query()->whereIn('public_id', array_values(array_unique($reportIds)))->whereNotNull('payment_reference')->pluck('payment_reference', 'public_id')->all();
+        $differences = [];
+        $counts = [0, 0, 0];
+        foreach ($rows as $index => $ofModel) {
+            $record = $records[$index];
+            $key = (string) $models[$index]->company_reference;
+            $theirs = array_values(array_filter($payments, fn (PaymentSubscriptionPayment $payment): bool => $payment->subscriptionKey === $key && $this->days->dayOf($payment->at) >= $since));
+            usort($theirs, static fn (PaymentSubscriptionPayment $one, PaymentSubscriptionPayment $other): int => [$one->at, $one->paymentReference] <=> [$other->at, $other->paymentReference]);
+            $open = $ofModel;
+            foreach ($theirs as $payment) {
+                $day = $this->days->dayOf($payment->at);
+                $paired = null;
+                foreach ($open as $at => $row) {
+                    if ($row['reportId'] !== null && ($paymentOf[$row['reportId']] ?? null) === $payment->paymentReference) {
+                        $paired = $at;
+
+                        break;
+                    }
+                }
+                if ($paired === null) {
+                    foreach ($open as $at => $row) {
+                        if (($row['reportId'] === null || ! isset($paymentOf[$row['reportId']])) && $row['onDay'] === $day) {
+                            $paired = $at;
+
+                            break;
+                        }
+                    }
+                }
+                $there = ['last' => $payment, 'lastDay' => $day, 'payer' => null, 'count' => 1, 'interval' => null];
+                if ($paired === null) {
+                    $counts[0]++;
+                    $differences[] = $this->shadowDifference(LegacySubscriptionDifferenceType::NoShadowRow, $record, $key, null, $there);
+
+                    continue;
+                }
+                $row = $open[$paired];
+                unset($open[$paired]);
+                $amount = $row['amount'];
+                if ($amount === null || $amount->amount !== $payment->amount->amount || $amount->currency !== $payment->amount->currency) {
+                    $counts[2]++;
+                    $differences[] = $this->shadowDifference(LegacySubscriptionDifferenceType::ShadowAmountDiffers, $record, $key, $row, $there);
+                }
+            }
+            foreach ($open as $row) {
+                $counts[1]++;
+                $differences[] = $this->shadowDifference(LegacySubscriptionDifferenceType::ShadowRowWithoutPayment, $record, $key, $row, null);
+            }
+        }
+
+        return [$differences, $counts];
+    }
+
+    /**
+     * A difference of the shadow check: the shadow row's amount and day in place of what is on record, and
+     * the one payment's in place of what the company's payments say.
+     *
+     * @param  LegacySubscriptionDifferenceType  $type  How they differ.
+     * @param  LegacySubscriptionAnswer  $record  The subscription on record.
+     * @param  string  $key  The company's id for it.
+     * @param  ?array{type: LegacyShadowRowType, onDay: string, amount: ?Money, reportId: ?string}  $row  The shadow row; null where none answers the payment.
+     * @param  ?array{last: PaymentSubscriptionPayment, lastDay: string, payer: ?string, count: int, interval: ?int}  $there  The payment; null where none answers the row.
+     * @return array{row: LegacySubscriptionDifference, name: string, record: ?LegacySubscriptionAnswer}
+     */
+    private function shadowDifference(LegacySubscriptionDifferenceType $type, LegacySubscriptionAnswer $record, string $key, ?array $row, ?array $there): array
+    {
+        return [
+            'row' => new LegacySubscriptionDifference(
+                $type,
+                $record->id,
+                $record->person,
+                $key,
+                $record->payerEmail,
+                $row === null || $row['amount'] === null ? null : MoneyAnswer::of($row['amount']),
+                $record->intervalMonths,
+                $row['onDay'] ?? null,
+                $there === null ? null : MoneyAnswer::of($there['last']->amount),
+                null,
+                $there['lastDay'] ?? null,
+                $there === null ? 0 : 1,
+            ),
+            'name' => $record->person->name,
+            'record' => $record,
+        ];
     }
 
     /**

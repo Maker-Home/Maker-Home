@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\Memberships\Standing;
@@ -32,6 +34,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Imports\ImportSettings;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Database\Fixtures\CourseFixture;
 use Illuminate\Http\Client\Request;
@@ -46,6 +49,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\RecordedImportSource;
 use Tests\Support\Imports\RecordedSources;
+use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
@@ -156,12 +160,15 @@ final class ImportRecordedAccountTest extends ImportsTestCase
     public function test_a_contacts_subscription_id_and_payer_email_are_recorded_for_its_membership_once(): void
     {
         $source = $this->accountSource();
-        $company = $this->paymentPlugin();
+        $company = $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
         $this->mapLevel($source, $this->memberships->plan(1, self::GRACE_DAYS));
         $payer = $this->base + 1;
         $without = $this->base + 2;
         $reference = 'I-'.strtoupper(bin2hex(random_bytes(6)));
         $email = 'payer-'.$payer.'@example.org';
+        $paymentCompany = new FakePaymentCompany;
+        $paymentCompany->subscriptionPayments[] = new PaymentSubscriptionPayment($reference, 'PAY-'.$reference, new Money(2500, 'USD'), $this->clock->now()->modify('-10 days'), $email);
+        $this->app->instance(FakePaymentCompany::class, $paymentCompany);
         $due = RecordedAccount::renewalDue(new \DateTimeImmutable($this->day(20)));
         $this->account->hold(
             RecordedAccount::contact($payer, 'Ivy', $this->clock->now(), self::LEVEL, ['Renewal due' => $due, 'Paypal Subscription ID' => $reference, 'Paypal Email' => $email]),

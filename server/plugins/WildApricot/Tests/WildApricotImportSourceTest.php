@@ -421,10 +421,42 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::CARD_LAST_DIGITS => '4242',
             ImportFields::paysField(0) => '900',
             ImportFields::paysAmountField(0) => 4825,
-        ], $this->recordOf($payments, '901')->fields, 'The allocation to a refund pays no invoice; a note never written is not given.');
+            ImportFields::refundField(0, ImportFields::REFUND_ID) => '6307',
+            ImportFields::refundField(0, ImportFields::REFUND_AMOUNT) => 500,
+            ImportFields::refundField(0, ImportFields::REFUND_GIVEN_BACK_ON) => $this->clock->now()->modify('-2 days')->format('Y-m-d'),
+        ], $this->recordOf($payments, '901')->fields, 'The allocation to a refund pays no invoice and gives the refund, its share and its day; a note never written is not given.');
         $this->assertSame('Thank you', $this->recordOf($payments, '902')->fields[ImportFields::NOTE]);
         $byId = array_filter($this->account->requests(), static fn (Request $request): bool => preg_match('#/invoices/\d+$#', (string) parse_url($request->url(), PHP_URL_PATH)) === 1);
         $this->assertCount(self::INVOICES + 1, $byId, 'Each invoice is read by its id, since its list carries no lines.');
+    }
+
+    /**
+     * A refund the account allocated to two payments is given on each, with its own share and its day,
+     * read from the allocations at no call of its own.
+     */
+    public function test_a_refund_allocated_to_two_payments_is_given_on_each_with_its_own_share_and_no_call_of_its_own(): void
+    {
+        $date = $this->clock->now()->modify('-3 days')->format('Y-m-d\T00:00:00');
+        $refundDay = $this->clock->now()->modify('-1 day')->format('Y-m-d\T00:00:00');
+        $this->account->holdInvoice(910, 101, $date, [['Value' => 60.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Cubby', 'Taxes' => null]], 60.0);
+        $this->account->holdPayment(911, 101, $date, 40.0, 'Check', '', [910 => 40.0]);
+        $this->account->holdPayment(912, 101, $date, 20.0, 'Check', '', [910 => 20.0]);
+        $this->account->refund(911, 40.0, $refundDay, 77);
+        $this->account->refund(912, 20.0, $refundDay, 77);
+        $source = $this->source();
+
+        $payments = $this->readAll($source, ImportType::Payments);
+
+        foreach ([['911', 4000], ['912', 2000]] as [$id, $share]) {
+            $fields = $this->recordOf($payments, $id)->fields;
+            $this->assertSame(['77', $share, $this->clock->now()->modify('-1 day')->format('Y-m-d')], [
+                $fields[ImportFields::refundField(0, ImportFields::REFUND_ID)] ?? null,
+                $fields[ImportFields::refundField(0, ImportFields::REFUND_AMOUNT)] ?? null,
+                $fields[ImportFields::refundField(0, ImportFields::REFUND_GIVEN_BACK_ON)] ?? null,
+            ]);
+        }
+        $refundReads = array_filter($this->account->requests(), static fn (Request $request): bool => str_contains((string) parse_url($request->url(), PHP_URL_PATH), '/refunds'));
+        $this->assertSame([], $refundReads, 'No refund is read by its id: the allocation gives its share and its day.');
     }
 
     /**

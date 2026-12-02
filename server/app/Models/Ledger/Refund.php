@@ -38,12 +38,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  * @property ?int $dispute_id The dispute it answers: a lost one, or one an admin named; null for none.
  * @property int $unapplied_amount What went back that neither the payment's lines nor its credit could take, in minor units.
- * @property ?string $given_back_on The day the money went back, `Y-m-d`, where an admin recorded it by hand; null otherwise.
+ * @property ?string $given_back_on The day the money went back, `Y-m-d`, where an admin recorded it by hand or an import brought it; null otherwise.
+ * @property bool $brought_by_import Whether an import brought it, as the source's word (R498).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('refunds')]
-#[Fillable(['payment_id', 'reference', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'dispute_id', 'unapplied_amount', 'given_back_on'])]
+#[Fillable(['payment_id', 'reference', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'dispute_id', 'unapplied_amount', 'given_back_on', 'brought_by_import'])]
 final class Refund extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -72,6 +73,7 @@ final class Refund extends Model implements AuditedRecord
             'dispute_id' => AuditClass::Ordinary,
             'unapplied_amount' => AuditClass::Ordinary,
             'given_back_on' => AuditClass::Ordinary,
+            'brought_by_import' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -118,6 +120,7 @@ final class Refund extends Model implements AuditedRecord
             'made_by_integration_key_id' => 'integer',
             'dispute_id' => 'integer',
             'unapplied_amount' => 'integer',
+            'brought_by_import' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

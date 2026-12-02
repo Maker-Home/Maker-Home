@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
+use App\Contracts\Memberships\Memberships;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
+use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
+use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\LegacySubscriptions\LegacyShadowRows;
 use App\Services\LegacySubscriptions\LegacySubscriptionComparison;
 use App\Services\LegacySubscriptions\LegacySubscriptionsNotPaid;
 use App\Services\Memberships\MembershipDays;
@@ -45,7 +49,9 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  * is live up to its interval and the late days and no day more, by its own interval, the record's, or a
  * year; the lines count by amount and by interval; thirteen periods of thirty days are asked, contiguous
  * and oldest first, each page by page and at most a hundred; a plugin refused, failing or slow is answered
- * with its refusal while another is answered as ever; a plugin without the ability is not asked; a caller
+ * with its refusal while another is answered as ever; of a subscription whose membership the import source
+ * bills, the company's payments are set beside the payments the listener would have recorded, paired by the
+ * payment's id or else by the day, on three lines; a plugin without the ability is not asked; a caller
  * is given only the differences about people whose name and money they see, and those about nobody here
  * only with the held payments' permission, the rest counted; a personal token and a key are answered as any
  * caller; and nothing is written, sent, or logged of a payer.
@@ -90,6 +96,9 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             ['noCompanyId', null, null, 0, 0],
             ['byAmount', ['amount' => 2500, 'currency' => self::CURRENCY], null, 1, 1],
             ['byInterval', null, 1, 1, 1],
+            ['paymentsWithoutShadowRow', null, null, 0, 0],
+            ['shadowRowsWithoutPayment', null, null, 0, 0],
+            ['shadowAmountsDiffer', null, null, 0, 0],
         ], self::lines($item));
         $this->assertSame([[], 0], [$item['differences'], $item['differencesNotShown']], 'A subscription that matches is no difference.');
         $this->assertSame($person->id, $this->subscription('I-MATCH0000001')->person_id, 'The record the report made is the one compared.');
@@ -115,6 +124,9 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             ['noCompanyId', null, null, 0, 0],
             ['byAmount', ['amount' => 2500, 'currency' => self::CURRENCY], null, 1, 1],
             ['byInterval', null, 1, 1, 1],
+            ['paymentsWithoutShadowRow', null, null, 0, 0],
+            ['shadowRowsWithoutPayment', null, null, 0, 0],
+            ['shadowAmountsDiffer', null, null, 0, 0],
         ], self::lines($item));
         $this->assertSame([[], 0], [$item['differences'], $item['differencesNotShown']]);
         $this->assertSame($person->id, $this->subscription('I-NOUSE0000001')->person_id, 'The report read at the plugin made the record.');
@@ -171,6 +183,9 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             ['byAmount', ['amount' => 3000, 'currency' => self::CURRENCY], null, 1, 0],
             ['byInterval', null, 1, 3, 4],
             ['byInterval', null, 12, 0, 1],
+            ['paymentsWithoutShadowRow', null, null, 0, 0],
+            ['shadowRowsWithoutPayment', null, null, 0, 0],
+            ['shadowAmountsDiffer', null, null, 0, 0],
         ], self::lines($item), 'Live there: the amount, the interval, the one nobody has and the ended one; active here: every record but the ended one.');
         $this->assertSame(0, $item['differencesNotShown']);
     }
@@ -292,6 +307,35 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
         $this->assertSame(['code' => 'unavailable', 'message' => 'The payment company took too long to answer. Try again later.'], $this->itemOf($response, $this->plugin)['readRefused']);
         $this->assertLessThan(LegacySubscriptionComparison::MOST_PAGES, count($this->company->subscriptionPaymentsAsked), 'It stops at the limit, long before the page cap.');
+    }
+
+    public function test_the_payments_the_listener_would_have_recorded_are_set_beside_the_companys_on_three_lines(): void
+    {
+        ['membership' => $membership, 'email' => $email] = $this->member();
+        $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource);
+        $key = 'I-SHADOW000001';
+        $this->send($this->paymentReport($key, 'PAY-SHADOW-1', 2500, $email, $this->now()->modify('-1 hour')));
+        $subscription = $this->subscription($key);
+        $rows = $this->app->make(LegacyShadowRows::class);
+        $rows->write($subscription, LegacyShadowRowType::PaymentRecorded, $this->dayAgo(0), new Money(3000, self::CURRENCY), null);
+        $rows->write($subscription, LegacyShadowRowType::PaymentRecorded, $this->dayAgo(1), new Money(2500, self::CURRENCY), null);
+        $this->company->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-SHADOW-1', new Money(2500, self::CURRENCY), $this->now()->modify('-1 hour'), $email);
+        $this->paid($key, 0, 2500, $email, '-30 minutes');
+        $this->paid($key, 0, 2500, $email, '-20 minutes');
+        [, $admin] = $this->signedIn(self::ADMIN);
+
+        $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
+
+        $lines = self::lines($item);
+        $this->assertContains(['paymentsWithoutShadowRow', null, null, 1, 0], $lines, 'A payment no row answers.');
+        $this->assertContains(['shadowRowsWithoutPayment', null, null, 0, 1], $lines, 'A row no payment answers.');
+        $this->assertContains(['shadowAmountsDiffer', null, null, 1, 1], $lines, 'A row paired by its day, of another amount; the row of the report is paired by the payment\'s id.');
+        $shadow = array_values(array_filter($item['differences'], static fn (array $row): bool => in_array($row['type'], ['noShadowRow', 'shadowRowWithoutPayment', 'shadowAmountDiffers'], true)));
+        $this->assertEqualsCanonicalizing([
+            ['noShadowRow', null, ['amount' => 2500, 'currency' => self::CURRENCY]],
+            ['shadowRowWithoutPayment', ['amount' => 2500, 'currency' => self::CURRENCY], null],
+            ['shadowAmountDiffers', ['amount' => 3000, 'currency' => self::CURRENCY], ['amount' => 2500, 'currency' => self::CURRENCY]],
+        ], array_map(static fn (array $row): array => [$row['type'], $row['amountHere'], $row['amountAtCompany']], $shadow));
     }
 
     public function test_a_plugin_refused_failing_or_slow_is_answered_with_its_refusal_and_another_as_ever(): void

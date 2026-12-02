@@ -6,7 +6,9 @@ namespace App\Enums\LegacySubscriptions;
 
 /**
  * What a line of the comparison of the legacy subscriptions on record with the ones a payment company runs
- * counts (docs/design.md MIG-35), on both sides: the payment company's live subscriptions, and the active ones on record here.
+ * counts (docs/design.md MIG-35, MIG-37), on both sides: the payment company's live subscriptions, and the active ones on record here;
+ * and, of the subscriptions whose membership the import source still bills, the company's payments beside
+ * the payments the listener would have recorded.
  */
 enum LegacySubscriptionComparisonMeasure: string
 {
@@ -21,4 +23,13 @@ enum LegacySubscriptionComparisonMeasure: string
 
     /** The subscriptions of one interval in months. */
     case ByInterval = 'byInterval';
+
+    /** The payment company's payments of a subscription whose membership the import source bills that no payment the listener would have recorded answers (MIG-37): counted at the company. */
+    case PaymentsWithoutShadowRow = 'paymentsWithoutShadowRow';
+
+    /** The payments the listener would have recorded that no payment of the company's answers (MIG-37): counted here. */
+    case ShadowRowsWithoutPayment = 'shadowRowsWithoutPayment';
+
+    /** The payments the listener would have recorded of another amount than the company's payment they answer (MIG-37): counted on both sides. */
+    case ShadowAmountsDiffer = 'shadowAmountsDiffer';
 }

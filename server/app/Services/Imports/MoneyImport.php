@@ -13,6 +13,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -50,8 +51,13 @@ use Illuminate\Database\ConnectionResolverInterface;
  * source says, and every line above nothing of it in order; what is left is a credit to the payer, as the
  * ledger keeps it. One that names an invoice not brought is listed until it is. A donation's payment is
  * not brought until donations are, and is counted on a line of its own rather than listed, so it is never
- * a record that waits. What the source says it refunded of a payment is counted, and no refund is written:
- * the payment is brought as the source's payment says.
+ * a record that waits. The payment is brought as the source's payment says, received in full, and what each
+ * refund of the source gave back of it is brought as a refund of it ({@see bringRefunds()}, R498): under the
+ * import's key for that refund and that payment together (`import:<plugin>:refund:<id>:payment:<id>`), so
+ * a refund the source split over two payments is brought once on each, marked as the import's, dated the
+ * source's day, telling nobody and moving no paid-through day. A share brought before that the source now
+ * gives as another amount, and one the source no longer gives, is listed by the payer and left (P7). A
+ * share of a payment not brought waits with it.
  *
  * A ledger row is never changed. A record brought before that the source gives as it was is left
  * unchanged; one the source has changed since, a payment it has since allocated otherwise included, is
@@ -104,6 +110,9 @@ final readonly class MoneyImport
     /** The comparison's line of what the source says it refunded of them. */
     public const string REFUNDED_TOTAL = 'refunded total';
 
+    /** The type a line names a refund of the source by. */
+    public const string REFUNDS_TYPE = 'refunds';
+
     /** The words of a record the source changed after it was brought. */
     private const string CHANGED_SINCE = 'The source changed it after it was imported. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.';
 
@@ -146,6 +155,34 @@ final readonly class MoneyImport
     public static function paymentKey(string $source, string $outsideId): string
     {
         return "import:{$source}:payment:{$outsideId}";
+    }
+
+    /**
+     * The import's reference for what a refund of a source gave back of one payment: the ledger's reference
+     * of the refund it brings, which names the refund and the payment together, so a refund the source
+     * split over two payments is brought once on each.
+     *
+     * @param  string  $source  The public id of the source's plugin record.
+     * @param  string  $refundId  The source's id for the refund.
+     * @param  string  $paymentId  The source's id for the payment.
+     */
+    public static function refundKey(string $source, string $refundId, string $paymentId): string
+    {
+        return "import:{$source}:refund:{$refundId}:payment:{$paymentId}";
+    }
+
+    /**
+     * The source's id for the refund in one of the import's references for a refund.
+     *
+     * @param  string  $key  The reference.
+     * @param  string  $source  The public id of the source's plugin record.
+     */
+    private static function refundIdOf(string $key, string $source): string
+    {
+        $rest = substr($key, strlen("import:{$source}:refund:"));
+        $end = strrpos($rest, ':payment:');
+
+        return $end === false ? $rest : substr($rest, 0, $end);
     }
 
     /**
@@ -388,7 +425,8 @@ final readonly class MoneyImport
      * sides, with how many records the source's totals leave out because no amount could be read of them
      * (MIG-3). Payments read only where they changed are counted, and give no total nor anything gone. A
      * whole run also counts the payments of donations, and, where every payment was read, how many the
-     * source says it refunded and what that comes to, against none here, since no refund is brought yet;
+     * source says it refunded and what that comes to, against the payments here that carry a refund an
+     * import brought and what those refunds gave back;
      * from outlines, it counts how many documents of each type are still to bring, never listed one by one.
      * A refresh of one person counts by type alone, since its totals would be that person's account (SEC-10).
      *
@@ -425,8 +463,8 @@ final readonly class MoneyImport
             if ($wholeRun && $figures->paymentsWhole) {
                 $rows[] = ['measure' => 'payments here that the source no longer gives', 'source' => 0, 'here' => $figures->paymentsGone];
                 $rows[] = ['measure' => 'paid total', 'source' => $figures->paid, 'here' => $figures->paidHere];
-                $rows[] = ['measure' => self::REFUNDED, 'source' => $figures->refunded, 'here' => 0];
-                $rows[] = ['measure' => self::REFUNDED_TOTAL, 'source' => $figures->refundedTotal, 'here' => 0];
+                $rows[] = ['measure' => self::REFUNDED, 'source' => $figures->refunded, 'here' => $figures->refundedHere];
+                $rows[] = ['measure' => self::REFUNDED_TOTAL, 'source' => $figures->refundedTotal, 'here' => $figures->refundedTotalHere];
                 if ($figures->paymentsLeftOut > 0) {
                     $rows[] = ['measure' => 'payments the totals leave out, no amount being read of them', 'source' => $figures->paymentsLeftOut, 'here' => 0];
                 }
@@ -597,7 +635,7 @@ final readonly class MoneyImport
         $key = self::paymentKey($source, $record->outsideId);
         $existing = $this->reader->paymentByReference($key);
         if ($existing !== null) {
-            $this->compareBrought($existing, $payer, $imported, $reference, $tally);
+            $this->compareBrought($source, $existing, $payer, $imported, $reference, $tally);
 
             return;
         }
@@ -654,21 +692,23 @@ final readonly class MoneyImport
         if ($imported->companyReference !== null) {
             $companies[$imported->companyReference] = $reference;
         }
+        $this->bringRefunds($source, $brought, $imported, $tally);
         $tally->count(ImportOutcome::Made);
     }
 
     /**
      * Set a payment the source gives beside the one brought before: refused where the source has changed
      * it since, its allocations included, else unchanged, its payment company's id and card's last digits
-     * brought up to date.
+     * brought up to date and the refunds the source gives of it brought.
      *
+     * @param  string  $source  The public id of the source's plugin record.
      * @param  Payment  $existing  The payment brought before.
      * @param  Person  $payer  Its payer here.
      * @param  ImportedPayment  $imported  The payment as the source gives it now.
      * @param  string  $reference  The source's id for it, as a line names it.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function compareBrought(Payment $existing, Person $payer, ImportedPayment $imported, string $reference, ImportTally $tally): void
+    private function compareBrought(string $source, Payment $existing, Person $payer, ImportedPayment $imported, string $reference, ImportTally $tally): void
     {
         $type = ImportType::Payments->value;
         if ($existing->payer_person_id !== $payer->id || $existing->amount !== $imported->amount || $existing->currency !== $imported->currency || $existing->received_on !== $imported->receivedOn || $existing->method !== $imported->method) {
@@ -683,7 +723,58 @@ final readonly class MoneyImport
             return;
         }
         $kept = $this->connections->connection()->transaction(fn (): bool => $this->details->keep($existing, $imported->companyReference, $imported->cardLastDigits));
-        $tally->count($kept ? ImportOutcome::Changed : ImportOutcome::Unchanged);
+        $refunded = $this->bringRefunds($source, $existing, $imported, $tally);
+        $tally->count($kept || $refunded ? ImportOutcome::Changed : ImportOutcome::Unchanged);
+    }
+
+    /**
+     * Bring what each refund of the source gave back of a payment brought here, and say whether any was
+     * written (R498): each share not here is brought, each in a transaction of its own; one here as the
+     * source gives it is left; one here of another amount, or one here that the source no longer gives, is
+     * listed by the payer and left, since a row of the ledger is never changed (P7). A refund the ledger
+     * refuses, or one the source gives without its day or amount, is listed with why.
+     *
+     * @param  string  $source  The public id of the source's plugin record.
+     * @param  Payment  $payment  The payment, brought here.
+     * @param  ImportedPayment  $imported  The payment as the source gives it now.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function bringRefunds(string $source, Payment $payment, ImportedPayment $imported, ImportTally $tally): bool
+    {
+        $prefix = self::paymentKey($source, '');
+        $paymentId = substr($payment->reference, strlen($prefix));
+        $given = [];
+        $written = false;
+        foreach ($imported->refunds as [$refundId, $amount, $givenBackOn]) {
+            $key = self::refundKey($source, $refundId, $paymentId);
+            $given[$key] = true;
+            $existing = Refund::query()->where('reference', $key)->first();
+            if ($existing !== null) {
+                if ($existing->payment_id === $payment->id && $this->reader->refundTotal($existing) !== $amount) {
+                    $tally->difference(self::REFUNDS_TYPE, self::referenceOf($refundId), 'The source changed what this refund gave back of a payment after it was brought. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.', $payment->payer_person_id);
+                }
+
+                continue;
+            }
+            $brought = $this->connections->connection()->transaction(fn (): Refund|Refusal => $this->ledger->bringRefund($payment, $key, $amount, $givenBackOn));
+            if ($brought instanceof Refusal) {
+                $tally->difference(self::REFUNDS_TYPE, self::referenceOf($refundId), 'A refund of a payment brought here is not brought: '.$brought->message, $payment->payer_person_id);
+
+                continue;
+            }
+            $written = true;
+        }
+        foreach ($imported->refundsNotGivenWhole as $refundId) {
+            $given[self::refundKey($source, $refundId, $paymentId)] = true;
+            $tally->difference(self::REFUNDS_TYPE, self::referenceOf($refundId), 'The source gives no day or no amount for this refund of a payment, so it is not brought: record it here manually.', $payment->payer_person_id);
+        }
+        foreach (Refund::query()->where('payment_id', $payment->id)->where('brought_by_import', true)->orderBy('id')->get() as $here) {
+            if (! isset($given[$here->reference])) {
+                $tally->difference(self::REFUNDS_TYPE, self::referenceOf(self::refundIdOf($here->reference, $source)), 'The source no longer gives this refund of a payment brought here. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.', $payment->payer_person_id);
+            }
+        }
+
+        return $written;
     }
 
     /**
@@ -704,7 +795,7 @@ final readonly class MoneyImport
 
     /**
      * Add what is here of some of the source's invoices, none of them voided, and payments to the figures:
-     * how many are brought, and what those come to.
+     * how many are brought, and what those come to, with the refunds an import brought of the payments.
      *
      * @param  string  $source  The public id of the source's plugin record.
      * @param  list<string>  $invoices  The source's ids of the invoices.
@@ -721,6 +812,11 @@ final readonly class MoneyImport
         $paid = $this->broughtPayments($source, $payments);
         $figures->paymentsHere += count($paid);
         $figures->paidHere += array_sum(array_map(static fn (Payment $payment): int => $payment->amount, $paid));
+        foreach (array_chunk(array_map(static fn (Payment $payment): int => $payment->id, $paid), self::CHUNK) as $chunk) {
+            $refunds = Refund::query()->whereIn('payment_id', $chunk)->where('brought_by_import', true)->orderBy('id')->get(['id', 'payment_id']);
+            $figures->refundedHere += count(array_unique(array_map(static fn (Refund $refund): int => $refund->payment_id, $refunds->all())));
+            $figures->refundedTotalHere += array_sum($this->reader->refundTotals(array_values(array_map(static fn (Refund $refund): int => $refund->id, $refunds->all()))));
+        }
     }
 
     /**

@@ -498,11 +498,11 @@ Built: 17 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| A repeatable import with a comparison against Wild Apricot | Launch | Asked | MIG-2, MIG-3 | ✓ |
+| A repeatable import with a comparison against Wild Apricot, Wild Apricot's refunds brought marked as its word | Launch | Asked | MIG-2, MIG-3 | ✓ |
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3 | ✓ |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id. A new card number there replaces the card the import brought before, and a card an admin assigned or changed by hand is never touched | Launch | Asked | MIG-2 | ✓ |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | ✓ |
-| A person comes across as a member only while Wild Apricot has their membership switched on. Wild Apricot keeps no record of past lapses, so the import claims no membership for the days before its first run. How far back a member's past standing must be right is not decided | Launch | Safe | MIG-2, MEM-17, question 82 | ✓ |
+| A person comes across as a member only while Wild Apricot has their membership switched on. Past terms are rebuilt from paid membership invoices, and from PayPal's record for a legacy subscriber, each marked so; the first day joined is kept as Wild Apricot's word | Launch | Asked | MIG-2, MEM-17 | ✓ |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 | ✓ |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 | ✓ |
 | An import announces nothing, and the one thing a run tells anybody is the notice of a move to the people registered here for an event it moves | Launch | Safe | MIG-22 | ✓ |
@@ -520,7 +520,7 @@ Built: 17 of 26.
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | ✓ |
 | Members asked in person for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283 | ✓ |
-| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber as a legacy subscription, and the server takes PayPal's notices for it, lists, makes, ends and relinks one, assigns a held payment, and compares the subscriptions on record with the payments PayPal took; left is a step of the move, not code: the comparison run against the live account and each difference explained, then the switch of the small program |
+| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber as a legacy subscription, and the server takes PayPal's notices for it, lists, makes, ends and relinks one, assigns a held payment, and compares the subscriptions on record with the payments PayPal took, and the listener's shadow rows with them; left is a step of the move, not code: the comparison run against the live account and each difference explained, then the switch of the small program |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, once an admin turns writing on, and what it could not write is a queue for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42 | ✓ |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | Part: a report of what Wild Apricot taxes, by line type, tax and rate; nothing carries it into the tax table |
 | No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 | |
@@ -598,7 +598,6 @@ The decisions made so far are listed in `design.md` section 19, and the open que
 - Who builds it, who looks after it, and on what budget.
 - Whether members on a PayPal subscription are asked to move to a saved card, and when.
 - Where the text of the reasons to join comes from, on the panel that a person who is not signed in sees when they open something for members (question 99).
-- How far back a member's past standing must be right, since Wild Apricot keeps no record of past lapses (question 82).
 - Which extra services are offered besides storage, and whether each is billed by the month or the year.
 - Which admin roles exist, and what each may do.
 - Whether MakerHome gets a registered name of its own for its web addresses.

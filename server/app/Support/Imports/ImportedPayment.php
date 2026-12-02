@@ -12,7 +12,8 @@ use App\Support\Integrations\PaymentFields;
  * A payment as a source gives it (docs/design.md MIG-2, PAY-1, PAY-5), read from a record by
  * {@see ImportFields}: who paid, how much, when and how, the payment company's own id for it and the
  * card's last four digits where the source has them, whether it is a donation's, and the source's ids of
- * the invoices it pays, in order, each with the amount the source allocated to it where it gives one. Of
+ * the invoices it pays, in order, each with the amount the source allocated to it where it gives one; and
+ * each refund that gave back part of it, with what it gave back of this payment and the day it did. Of
  * a card nothing else is ever taken: a record that holds what could be a card's number in any of its
  * fields, or anything but four digits where the last digits belong, is refused whole and nothing of it is
  * kept.
@@ -36,6 +37,14 @@ final readonly class ImportedPayment
      *                                                        order, each once, with the amount in minor units
      *                                                        the source allocated to it; null where it gives none.
      * @param  bool  $donation  Whether the source says it is a donation's payment.
+     * @param  list<array{0: string, 1: int, 2: string}>  $refunds  Each refund that gave back part of it, in
+     *                                                              the source's order, each once: the source's id
+     *                                                              for the refund, what it gave back of this
+     *                                                              payment in minor units, above nothing, and the
+     *                                                              day it did, `Y-m-d`.
+     * @param  list<string>  $refundsNotGivenWhole  The source's ids of the refunds of it that do not carry what
+     *                                              they gave back and the day they did, which are not brought
+     *                                              and are listed; the payment is brought all the same.
      */
     public function __construct(
         public string $outsideId,
@@ -49,6 +58,8 @@ final readonly class ImportedPayment
         public ?string $note,
         public array $allocations,
         public bool $donation = false,
+        public array $refunds = [],
+        public array $refundsNotGivenWhole = [],
     ) {}
 
     /**
@@ -77,8 +88,8 @@ final readonly class ImportedPayment
 
     /**
      * What a record of payments, in full or as an outline, says was given back of it, in minor units, read
-     * whatever else it holds, since an amount is no part of a card: for the comparison alone, as nothing
-     * brings a refund yet. Null where it says nothing was, or gives no amount above nothing.
+     * whatever else it holds, since an amount is no part of a card: for the comparison's count of the
+     * source. Null where it says nothing was, or gives no amount above nothing.
      *
      * @param  ImportedRecord  $record  The record.
      */
@@ -161,6 +172,42 @@ final readonly class ImportedPayment
             $allocations[$reference] = [$reference, $part];
         }
 
-        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION);
+        [$refunds, $notWhole] = self::refunds($fields);
+
+        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION, $refunds, $notWhole);
+    }
+
+    /**
+     * The refunds that gave back part of a payment, in order: each under `refunds.<n>.` from 0, until the
+     * first that names no refund. A refund named twice is the one share: what each gave back is added up,
+     * and the first day is kept. One that does not carry what it gave back, above nothing, and the day it
+     * did is answered apart, by its id, so the payment and the term it paid still come (R498).
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @return array{0: list<array{0: string, 1: int, 2: string}>, 1: list<string>} The refunds, and the ids of those not given whole.
+     */
+    private static function refunds(array $fields): array
+    {
+        $refunds = [];
+        $notWhole = [];
+        for ($index = 0; $index < ImportFields::MOST_ITEMS; $index++) {
+            $id = ImportFields::text($fields, ImportFields::refundField($index, ImportFields::REFUND_ID));
+            if ($id === null) {
+                break;
+            }
+            $amount = ImportFields::amount($fields, ImportFields::refundField($index, ImportFields::REFUND_AMOUNT));
+            $day = ImportFields::day($fields, ImportFields::refundField($index, ImportFields::REFUND_GIVEN_BACK_ON));
+            if (! is_int($amount) || $amount <= 0 || ! is_string($day)) {
+                $notWhole[$id] = $id;
+
+                continue;
+            }
+            $refunds[$id] = isset($refunds[$id]) ? [$id, $refunds[$id][1] + $amount, $refunds[$id][2]] : [$id, $amount, $day];
+        }
+        foreach ($notWhole as $id) {
+            unset($refunds[$id]);
+        }
+
+        return [array_values($refunds), array_values($notWhole)];
     }
 }

@@ -458,12 +458,13 @@ final class RecordedAccount
      * @param  int  $paymentId  The payment.
      * @param  float  $amount  How much.
      * @param  string  $date  The refund's date and time, `Y-m-d\TH:i:s`.
+     * @param  ?int  $refundId  The refund's id, for one refund allocated to more than one payment; null for one of its own.
      */
-    public function refund(int $paymentId, float $amount, string $date): void
+    public function refund(int $paymentId, float $amount, string $date, ?int $refundId = null): void
     {
         $payment = $this->payments[$paymentId];
         $this->payments[$paymentId]['RefundedAmount'] = (float) $payment['RefundedAmount'] + $amount;
-        $refund = $paymentId * 7;
+        $refund = $refundId ?? $paymentId * 7;
         $this->allocations[$paymentId][] = [
             'Id' => $paymentId * 100 + 99,
             'Value' => $amount,

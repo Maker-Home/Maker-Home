@@ -586,15 +586,19 @@ final readonly class MembershipService implements Memberships
      * @param  string  $startsOn  Its first day.
      * @param  ?string  $paidThrough  Its last paid day, or null.
      * @param  MembershipWriter  $writer  What records it.
+     * @param  ?PeriodSource  $source  What the import worked it out from, where not the span it saw itself.
      */
     #[\Override]
-    public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer): MembershipPeriod|Refusal
+    public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer, ?PeriodSource $source = null): MembershipPeriod|Refusal
     {
         if ($paidThrough !== null && $paidThrough < $startsOn) {
             return StandardRefusals::malformed(['paidThrough' => 'A span is paid through its first day or later.']);
         }
         $writer = $this->writerOf($writer);
-        $source = $writer->periodSource();
+        if ($source !== null && ($writer !== MembershipWriter::Import || ! in_array($source, [PeriodSource::Invoices, PeriodSource::CompanyPayments], true))) {
+            throw new \LogicException('Only the import names what it worked a span out from: its invoices or the payment company\'s record.');
+        }
+        $source ??= $writer->periodSource();
 
         return $this->connections->connection()->transaction(function () use ($membership, $startsOn, $paidThrough, $writer, $source): MembershipPeriod|Refusal {
             $refusal = $this->guard($this->shared($membership), $writer);

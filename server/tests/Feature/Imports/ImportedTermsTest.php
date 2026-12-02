@@ -1,0 +1,462 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Capabilities\PaymentSubscriptionPayment;
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\PeriodSource;
+use App\Enums\Memberships\Standing;
+use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
+use App\Services\Imports\ImportedTerms;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRunRecord;
+use App\Support\Imports\ImportTally;
+use App\Support\Imports\UnplacedEntry;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
+use App\Support\System\SystemSettings;
+use Tests\Support\Integrations\FakePaymentCompany;
+
+/**
+ * A membership's past terms rebuilt by the import (docs/design.md R494, MIG-2, MEM-17): from the source's
+ * paid membership invoices, each a term of the plan, the newest ending on the record's last paid day and
+ * each earlier one on the day before the next where the source dated it ahead of its term; an invoice dated
+ * far earlier runs one term from its own day and the days between are claimed by nobody; an invoice that is
+ * unpaid, of another amount or inside a term placed already gives none and is listed by its payer; a later
+ * run derives the same days and writes nothing, and corrects, never edits, a term that no longer begins
+ * where the source says; the newest term meets the span the import saw itself; and a legacy subscriber's
+ * terms come from the payment company's record of their subscription's payments, read through the payment
+ * plugin, which lists the subscription where it cannot be read. The records are shaped as the account
+ * gives them: a last paid day and no first day of the present term.
+ */
+final class ImportedTermsTest extends ImportsTestCase
+{
+    /** A plan's price for one term, as the fixture makes it. */
+    private const int PRICE = 2500;
+
+    private FakePaymentCompany $company;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->company = new FakePaymentCompany;
+        $this->app->instance(FakePaymentCompany::class, $this->company);
+    }
+
+    public function test_paid_invoices_dated_ahead_of_their_terms_give_consecutive_terms_ending_on_the_last_paid_day(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $this->held->hold($source->name(), ...$this->member('a1', $this->endOf(1), [
+            'i1' => [$this->firstOf(1), -7],
+            'i2' => [$this->firstOf(2), -7],
+            'i3' => [$this->firstOf(3), -7],
+        ]));
+
+        $run = $this->importFrom($source);
+
+        $membership = $this->linkedMembership($source, 'a1:level');
+        $this->assertSame([
+            [$this->firstOf(3), $this->endOf(3)],
+            [$this->firstOf(2), $this->endOf(2)],
+            [$this->firstOf(1), $this->endOf(1)],
+        ], $this->termsOf($membership, PeriodSource::Invoices), 'Each invoice gives the term after its own day, and the newest ends on the last paid day.');
+        $this->assertSame(Standing::Good, $this->standingOn($membership, $this->firstOf(3)), 'Standing reads the terms whatever marked them.');
+        $this->assertContains([ImportedTerms::INVOICE_TERMS, 3, 3], $this->comparison($run));
+        $this->assertContains([ImportedTerms::INVOICES_APART, 0, 0], $this->comparison($run));
+    }
+
+    public function test_an_invoice_more_than_two_terms_before_the_next_runs_one_term_from_its_own_day_and_the_gap_is_claimed_by_nobody(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $old = $this->offset($this->firstOf(6), 3);
+        $this->held->hold($source->name(), ...$this->member('b1', $this->endOf(1), [
+            'i1' => [$this->firstOf(1), -7],
+            'i0' => [$this->firstOf(6), 3],
+        ]));
+
+        $this->importFrom($source);
+
+        $membership = $this->linkedMembership($source, 'b1:level');
+        $floating = [$old, $this->offset((new \DateTimeImmutable($old))->modify('+1 month')->format('Y-m-d'), -1)];
+        $this->assertSame([$floating, [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices));
+        $this->assertNotSame(Standing::Good, $this->standingOn($membership, $this->firstOf(3)), 'The days between are not claimed as paid.');
+    }
+
+    public function test_an_unpaid_an_other_amount_and_an_overlapping_invoice_give_no_term_and_are_listed_by_the_payer(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $this->held->hold($source->name(), ...[
+            ...$this->member('c1', $this->endOf(1), ['i1' => [$this->firstOf(1), 10], 'twice' => [$this->firstOf(1), 3]]),
+            self::invoice('unpaid', 'c1', $this->offset($this->firstOf(2), -7), self::PRICE),
+            self::invoice('other', 'c1', $this->offset($this->firstOf(3), -7), 3000),
+            self::payment('pay-other', 'c1', 3000, $this->offset($this->firstOf(3), -7), 'other'),
+        ]);
+
+        $run = $this->importFrom($source);
+
+        $membership = $this->linkedMembership($source, 'c1:level');
+        $this->assertSame([[$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices));
+        $person = $membership->person_id;
+        $listed = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === ImportType::Invoices->value));
+        $this->assertEqualsCanonicalizing([
+            ['invoices', 'unpaid', 'It is not paid, so it gives no term.', $person],
+            ['invoices', 'other', 'Its membership term is not one term of the plan, so it gives no term.', $person],
+            ['invoices', 'twice', 'It is dated inside a term placed already, so it gives no term of its own.', $person],
+        ], $listed);
+        $this->assertContains([ImportedTerms::INVOICE_TERMS, 4, 1], $this->comparison($run));
+    }
+
+    public function test_a_later_run_derives_the_same_days_and_writes_nothing_and_a_term_that_moved_is_corrected_and_listed(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        [$first1, $end1, $end2] = [$this->firstOf(1), $this->endOf(1), $this->endOf(2)];
+        $invoices = ['i1' => [$first1, -7], 'i2' => [$this->firstOf(2), -7]];
+        $this->held->hold($source->name(), ...$this->member('d1', $end1, $invoices));
+        $this->importFrom($source);
+        $membership = $this->linkedMembership($source, 'd1:level');
+        $written = $this->periodRows($membership);
+
+        $this->travel(30)->days();
+        $again = $this->importFrom($source);
+
+        $this->assertSame($written, $this->periodRows($membership), 'The same days are derived, so nothing is written.');
+        $this->assertSame(0, $this->rows('membership_period_corrections'));
+        $this->assertSame([], array_values(array_filter($this->differencesOf($again), static fn (array $line): bool => $line[0] === ImportType::Memberships->value)));
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$this->member('d1', $end2, $invoices, ['i1']));
+        $moved = $this->importFrom($source);
+
+        $memberships = $this->app->make(Memberships::class);
+        $newest = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->where('starts_on', $first1)->sole();
+        $this->assertSame($first1, $memberships->paidThrough($newest), 'A term the source no longer gives is corrected, never below its own first day, and never edited.');
+        $this->assertSame($end1, $newest->paid_through);
+        $this->assertContains(['memberships', 'd1:level', 'A term worked out before no longer begins where the source now says, so it is left as it was: correct it here manually.', $membership->person_id], $this->differencesOf($moved));
+    }
+
+    public function test_the_newest_term_meets_the_span_the_import_saw_itself(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $this->held->hold($source->name(), ...$this->member('e1', $this->endOf(0), ['i1' => [$this->firstOf(0), -7]]));
+
+        $this->importFrom($source);
+
+        $membership = $this->linkedMembership($source, 'e1:level');
+        $this->assertSame([[$this->firstOf(0), $this->endOf(0)]], $this->termsOf($membership, PeriodSource::Invoices));
+        $this->assertSame([[$this->day(0), $this->endOf(0)]], $this->termsOf($membership, PeriodSource::Import), 'The span seen from the day of the run stays beside it.');
+        $this->assertSame(Standing::Good, $this->standingOn($membership, $this->firstOf(0)), 'The term reaches back before the first run.');
+    }
+
+    public function test_a_legacy_subscribers_terms_come_from_the_payment_companys_record_of_its_payments(): void
+    {
+        $source = $this->moneySource();
+        $company = $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $key = 'I-'.strtoupper(bin2hex(random_bytes(6)));
+        $this->held->hold($source->name(), self::personRecord('f1', 'Fern Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $key]), $this->accountRecord('f1:level', 'f1', $this->endOf(1)));
+        foreach ([1, 2] as $back) {
+            $this->company->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-'.$key.'-'.$back, new Money(self::PRICE, 'USD'), $this->noonOf($this->offset($this->firstOf($back), -1)), 'payer@example.org');
+        }
+        $this->importFrom($source);
+
+        $run = $this->importFrom($source);
+
+        $membership = $this->linkedMembership($source, 'f1:level');
+        $this->assertSame([[$this->firstOf(2), $this->endOf(2)], [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::CompanyPayments));
+        $this->assertSame([], $this->termsOf($membership, PeriodSource::Invoices));
+        $this->assertContains([ImportedTerms::COMPANY_TERMS, 2, 2], $this->comparison($run));
+        $this->assertNotSame([], $this->company->subscriptionPaymentsAsked, 'The plugin is asked.');
+        $this->assertNotNull($company->recordId);
+    }
+
+    public function test_a_renewal_day_of_the_31st_moved_to_the_last_day_of_a_short_month_derives_the_same_days(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $year = (int) substr($this->day(0), 0, 4) - 1;
+        $on = static fn (int $month, int $day): string => (new \DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month)))->modify('+'.($day - 1).' days')->format('Y-m-d');
+        $february = $on(3, 0);
+        $invoices = ['i1' => [$on(1, 31), -7], 'i2' => [$february, -7]];
+        $this->held->hold($source->name(), ...$this->member('w1', $on(3, 30), $invoices));
+        $this->importFrom($source);
+        $membership = $this->linkedMembership($source, 'w1:level');
+        $this->assertSame([[$on(1, 31), $this->offset($february, -1)], [$february, $on(3, 30)]], $this->termsOf($membership, PeriodSource::Invoices));
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$this->member('w1', $on(4, 29), [...$invoices, 'i3' => [$on(3, 31), -7]]));
+        $run = $this->importFrom($source);
+
+        $this->assertSame([[$on(1, 31), $this->offset($february, -1)], [$february, $on(3, 30)], [$on(3, 31), $on(4, 29)]], $this->termsOf($membership, PeriodSource::Invoices), 'The renewal day stays the 31st: no term moves and none is written beside another.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === ImportType::Memberships->value)), 'Nothing is listed as moved.');
+    }
+
+    public function test_a_subscription_the_companys_record_holds_no_payment_of_is_listed_and_its_terms_are_left(): void
+    {
+        $source = $this->moneySource();
+        $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $key = $this->subscriber($source, 'k1');
+        $this->company->subscriptionPayments[] = new PaymentSubscriptionPayment('I-SOMEONEELSE01', 'PAY-ELSE-1', new Money(self::PRICE, 'USD'), $this->noonOf($this->offset($this->firstOf(1), -1)), null);
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'k1:level'), PeriodSource::CompanyPayments));
+        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: there are no payments of it in the company\'s record.'], $this->notPlacedLines($run));
+    }
+
+    public function test_a_plugin_that_cannot_read_the_payments_lists_the_subscription_and_is_never_asked(): void
+    {
+        $source = $this->moneySource();
+        $this->paymentPlugin([PaymentAbility::ReportsSubscriptions]);
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $key = $this->subscriber($source, 'g1');
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'g1:level'), PeriodSource::CompanyPayments));
+        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: its payment plugin cannot read the payments the payment company took.'], $this->notPlacedLines($run));
+        $this->assertSame([], $this->company->subscriptionPaymentsAsked);
+    }
+
+    public function test_a_read_the_payment_company_refuses_lists_the_subscription_and_the_run_goes_on(): void
+    {
+        $source = $this->moneySource();
+        $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $this->company->answersWrong['readSubscriptionPayments'] = 'settingsNeeded';
+        $key = $this->subscriber($source, 'h1');
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'h1:level'), PeriodSource::CompanyPayments));
+        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: the payment company could not be read: Let the plugin search the account\'s transactions in the company\'s settings.'], $this->notPlacedLines($run));
+        $this->assertNull($this->reread($run)->failure, 'The run goes on.');
+    }
+
+    /**
+     * Hold a person whose record names a legacy subscription, with their membership in force, and run the
+     * import once, which records the subscription; answer the subscription's id.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  string  $personRef  The source's id for the person.
+     */
+    private function subscriber(InstalledPlugin $source, string $personRef): string
+    {
+        $key = 'I-'.strtoupper(bin2hex(random_bytes(6)));
+        $this->held->hold($source->name(), self::personRecord($personRef, 'Sample '.$personRef, [ImportFields::SUBSCRIPTION_REFERENCE => $key]), $this->accountRecord($personRef.':level', $personRef, $this->endOf(1)));
+        $this->importFrom($source);
+
+        return $key;
+    }
+
+    /**
+     * What a run listed as not placed, each as its type, reference and reason.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function notPlacedLines(ImportRunRecord $run): array
+    {
+        return array_map(static fn (UnplacedEntry $entry): array => [$entry->type, $entry->sourceReference, $entry->reason], $this->notPlacedOf($run));
+    }
+
+    /**
+     * A source of the test's own that reads people, memberships, invoices and payments.
+     */
+    private function moneySource(): InstalledPlugin
+    {
+        return $this->source(['readsInvoices', 'readsPayments']);
+    }
+
+    /**
+     * A person, the record of their membership in force, and their paid invoices of one term of the
+     * plan, each with a payment of it on its day, as the account gives them.
+     *
+     * @param  string  $personRef  The source's id for the person.
+     * @param  string  $paidThrough  The record's last paid day.
+     * @param  array<string, array{0: string, 1: int}>  $invoices  Each invoice by the source's id: the day it is counted from and how many days after it it is dated.
+     * @param  list<string>  $voided  The source's ids of those the source voided.
+     * @return list<ImportedRecord>
+     */
+    private function member(string $personRef, string $paidThrough, array $invoices, array $voided = []): array
+    {
+        $records = [self::personRecord($personRef, 'Sample '.$personRef), $this->accountRecord($personRef.':level', $personRef, $paidThrough)];
+        foreach ($invoices as $id => [$from, $days]) {
+            $day = $this->offset($from, $days);
+            $records[] = self::invoice($id, $personRef, $day, self::PRICE, in_array($id, $voided, true) ? [ImportFields::VOIDED_ON => $day] : []);
+            if (! in_array($id, $voided, true)) {
+                $records[] = self::payment('pay-'.$id, $personRef, self::PRICE, $day, $id);
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * A membership as the account gives it: in force, its last paid day, and no first day of that span.
+     *
+     * @param  string  $outsideId  The source's id.
+     * @param  string  $personRef  The source's id for its person.
+     * @param  string  $paidThrough  Its last paid day.
+     */
+    private function accountRecord(string $outsideId, string $personRef, string $paidThrough): ImportedRecord
+    {
+        return new ImportedRecord(ImportType::Memberships, $outsideId, [
+            ImportFields::PERSON_REFERENCE => $personRef,
+            ImportFields::PLAN_REFERENCE => 'level',
+            ImportFields::PAID_THROUGH => $paidThrough,
+            ImportFields::IN_FORCE => true,
+            ImportFields::MEMBER_SINCE => $this->day(-900),
+        ]);
+    }
+
+    /**
+     * A renewal invoice with one membership term line, as a source holds it.
+     *
+     * @param  string  $outsideId  The source's id.
+     * @param  string  $personRef  The source's id for its payer.
+     * @param  string  $raisedOn  The day it was raised.
+     * @param  int  $amount  Its membership term's amount.
+     * @param  array<string, string|int|float|bool|null>  $more  Other fields.
+     */
+    private static function invoice(string $outsideId, string $personRef, string $raisedOn, int $amount, array $more = []): ImportedRecord
+    {
+        return new ImportedRecord(ImportType::Invoices, $outsideId, [
+            ImportFields::PERSON_REFERENCE => $personRef,
+            ImportFields::RAISED_ON => $raisedOn,
+            ImportFields::INVOICE_TYPE => 'renewal',
+            ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Membership',
+            ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => $amount,
+            ImportFields::lineField(0, ImportFields::LINE_TYPE) => InvoiceLineType::MembershipTerm->value,
+            ...$more,
+        ]);
+    }
+
+    /**
+     * A payment of one invoice, as a source holds it.
+     *
+     * @param  string  $outsideId  The source's id.
+     * @param  string  $personRef  The source's id for who paid.
+     * @param  int  $amount  How much.
+     * @param  string  $receivedOn  The day it was received.
+     * @param  string  $pays  The source's id of the invoice it pays.
+     */
+    private static function payment(string $outsideId, string $personRef, int $amount, string $receivedOn, string $pays): ImportedRecord
+    {
+        return new ImportedRecord(ImportType::Payments, $outsideId, [
+            ImportFields::PERSON_REFERENCE => $personRef,
+            ImportFields::AMOUNT => $amount,
+            ImportFields::RECEIVED_ON => $receivedOn,
+            ImportFields::PAYMENT_METHOD => 'plugin',
+            ImportFields::paysField(0) => $pays,
+        ]);
+    }
+
+    /**
+     * The first day of a month some months before this one.
+     *
+     * @param  int  $monthsBack  How many months back; 0 for this month.
+     */
+    private function firstOf(int $monthsBack): string
+    {
+        return (new \DateTimeImmutable(substr($this->day(0), 0, 7).'-01'))->modify("-{$monthsBack} months")->format('Y-m-d');
+    }
+
+    /**
+     * The last day of a month some months before this one.
+     *
+     * @param  int  $monthsBack  How many months back; 0 for this month.
+     */
+    private function endOf(int $monthsBack): string
+    {
+        return $this->offset($this->firstOf($monthsBack - 1), -1);
+    }
+
+    /**
+     * A day some days after another.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  int  $days  How many days on; negative goes back.
+     */
+    private function offset(string $day, int $days): string
+    {
+        return (new \DateTimeImmutable($day))->modify("{$days} days")->format('Y-m-d');
+    }
+
+    /**
+     * Noon of a day in the organization's time zone.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     */
+    private function noonOf(string $day): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($day.' 12:00:00', new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
+    }
+
+    /**
+     * The membership a source's membership record is linked to.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function linkedMembership(InstalledPlugin $source, string $outsideId): Membership
+    {
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
+
+        return $this->stored(Membership::class)->whereKey($link->localId())->sole();
+    }
+
+    /**
+     * A membership's spans of one mark, oldest first, each as its first day and the day it reads to now.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  PeriodSource  $mark  What recorded them.
+     * @return list<array{0: string, 1: ?string}>
+     */
+    private function termsOf(Membership $membership, PeriodSource $mark): array
+    {
+        $memberships = $this->app->make(Memberships::class);
+        $terms = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->get()->all());
+        usort($terms, static fn (array $one, array $other): int => $one <=> $other);
+
+        return $terms;
+    }
+
+    /**
+     * Every span row of a membership, as stored.
+     *
+     * @param  Membership  $membership  The membership.
+     * @return list<array<string, mixed>>
+     */
+    private function periodRows(Membership $membership): array
+    {
+        return array_values($this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->map(static fn (MembershipPeriod $period): array => $period->getAttributes())->all());
+    }
+
+    /**
+     * A membership's standing at noon of a day.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $day  The day, `Y-m-d`.
+     */
+    private function standingOn(Membership $membership, string $day): Standing
+    {
+        return $this->app->make(MembershipStandings::class)->membershipAt($membership, $this->noonOf($day));
+    }
+}

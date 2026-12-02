@@ -19,12 +19,12 @@ final readonly class LegacySubscriptionDifference
      * @param  Reference|null  $person  The person it pays for; null where no subscription on record has the payment company's id.
      * @param  string|null  $companyReference  The payment company's own id for the subscription; null where the record has none.
      * @param  string|null  $payerEmail  The payer's email address: the record's, or else the one the payment company gave with its newest payment; null where neither is known.
-     * @param  Money|null  $amountHere  The amount on record, as last seen; null where none is known or none is on record.
+     * @param  Money|null  $amountHere  The amount on record, as last seen, or the shadow row's; null where none is known or none is on record.
      * @param  int|null  $intervalMonthsHere  The interval on record, in months; null where none is known or none is on record.
-     * @param  string|null  $lastPaymentOnHere  The day of the newest payment reported on record, in the organization's time zone; null where none was.
-     * @param  Money|null  $amountAtCompany  The amount of the payment company's last payment read; null where none was read.
+     * @param  string|null  $lastPaymentOnHere  The day of the newest payment reported on record, or the shadow row's day, in the organization's time zone; null where none was.
+     * @param  Money|null  $amountAtCompany  The amount of the payment company's last payment read, or of the one payment the shadow row is set beside; null where none was read.
      * @param  int|null  $intervalMonthsAtCompany  The months between the payment company's two newest payments read; null where fewer than two were.
-     * @param  string|null  $lastPaidOnAtCompany  The day of the payment company's last payment read, in the organization's time zone; null where none was read.
+     * @param  string|null  $lastPaidOnAtCompany  The day of the payment company's last payment read, or of the one payment the shadow row is set beside, in the organization's time zone; null where none was read.
      * @param  int  $paymentsAtCompany  How many of its payments were read at the payment company.
      */
     public function __construct(

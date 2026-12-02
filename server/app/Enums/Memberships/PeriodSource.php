@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * What recorded a paid span of a membership (docs/design.md MEM-6, MEM-11, MIG-14).
+ * What recorded a paid span of a membership (docs/design.md MEM-6, MEM-11, MIG-14, R494).
  */
 enum PeriodSource: string
 {
@@ -17,4 +17,10 @@ enum PeriodSource: string
 
     /** An admin's assignment without charge (MEM-11). */
     case Assignment = 'assignment';
+
+    /** The import, as a term it worked out from the source's paid membership invoices (R494). */
+    case Invoices = 'invoices';
+
+    /** The import, as a term it worked out from the payment company's record of a legacy subscription's payments (R494). */
+    case CompanyPayments = 'companyPayments';
 }
