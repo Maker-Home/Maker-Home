@@ -53,6 +53,9 @@ type Options struct {
 	RetryMost time.Duration
 	// Health is told of the loop's progress, and is nil where nothing watches it.
 	Health *Health
+	// Restarted says the program restarted this camera's loop, which had made no progress: the loop
+	// reports the fault loopRestarted until a health report has carried it.
+	Restarted bool
 	// FrameWait is the longest the stream may give no frame before it counts as lost, 10 seconds where
 	// it is zero.
 	FrameWait time.Duration
@@ -81,6 +84,7 @@ var (
 	faultNoAddress     = server.Fault{Code: "noAddress", Part: "stream", Text: "The camera has no address: set it on the Hardware page"}
 	faultTypeUnknown   = server.Fault{Code: "cameraTypeUnknown", Part: "stream", Text: "This program does not know the camera type: update it, or choose rtsp"}
 	faultSpeechFailed  = server.Fault{Code: "speechFailed", Part: "speech", Text: "The camera could not speak: check the speech command and the camera's audio"}
+	faultLoopRestarted = server.Fault{Code: "loopRestarted", Part: "loop", Text: "The camera's loop made no progress and was restarted"}
 	faultDoorNotOpened = server.Fault{Code: "doorNotOpened", Part: "door", Text: "The door did not open"}
 )
 
@@ -94,6 +98,9 @@ func Run(ctx context.Context, o Options) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	l := &loop{o: o, faults: &faults{changed: make(chan struct{}, 1)}, reads: make(chan read), codes: make(chan string, 1)}
+	if o.Restarted {
+		l.faults.set(faultLoopRestarted)
+	}
 	speak := make(chan speech, 1)
 	var workers sync.WaitGroup
 	workers.Add(2)
@@ -430,7 +437,16 @@ func (l *loop) readState(ctx context.Context) {
 	report := func() {
 		call, cancel := context.WithTimeout(ctx, l.o.CallTimeout)
 		defer cancel()
-		err := l.o.Caller.Report(call, l.faults.list())
+		sent := l.faults.list()
+		err := l.o.Caller.Report(call, sent)
+		if err == nil || errors.Is(err, server.ErrHookAddressRefused) {
+			// A restart is told once: the report that carried it clears it.
+			for _, fault := range sent {
+				if fault == faultLoopRestarted {
+					l.faults.clear("loop")
+				}
+			}
+		}
 		if err != nil && !errors.Is(err, server.ErrHookAddressRefused) && ctx.Err() == nil {
 			l.o.Log.Info("the health report failed", "error", err)
 		}

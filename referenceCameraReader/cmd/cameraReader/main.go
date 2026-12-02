@@ -140,7 +140,7 @@ func main() {
 // service manager it is ready, and then that it is alive while it is well (watchdog.go).
 func run(ctx context.Context, s settings.Settings, state string, client *http.Client, log *slog.Logger, every time.Duration, n *notifier, watchdog time.Duration) {
 	h := home{fixed: s.Server, state: state}
-	c := &cameraSet{running: map[string]*running{}}
+	c := &cameraSet{running: map[string]*running{}, within: restartWait, log: log}
 	w := &wellness{cameras: c, every: every}
 	port := s.HookPort
 	listener, err := hooks.Listen(port)
@@ -157,8 +157,12 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 	maker := speech.Maker{Command: s.SpeechCommand}
 	tools := cameras.Tools{FFmpeg: s.FFmpeg, FFprobe: s.FFprobe}
 	var loops sync.WaitGroup
-	defer loops.Wait()
-	defer c.stopAll()
+	defer func() {
+		// A loop that does not end in time is left to the process's end, and not waited for.
+		if c.stopAll() {
+			loops.Wait()
+		}
+	}()
 	saidNoServer := false
 	readied := false
 	for {
@@ -177,9 +181,11 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 			if err != nil {
 				log.Error("the cameras' keys cannot be read", "error", err)
 			}
-			c.match(keys, func(id, key string) *running {
-				return startCamera(ctx, &loops, id, key, address, port, client, maker, tools, h, log)
-			})
+			start := func(id, key string, restarted bool) *running {
+				return startCamera(ctx, &loops, id, key, address, port, client, maker, tools, h, log, restarted)
+			}
+			c.match(keys, start)
+			c.restartStuck(time.Now(), keys, start)
 		}
 		if !readied {
 			readied = true
@@ -196,27 +202,61 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 	}
 }
 
+// restartWait is how long a loop that is stopped has to end, before it counts as hung.
+const restartWait = 10 * time.Second
+
 // running is one camera's loop, with what it was started with.
 type running struct {
 	key    string
 	hooks  chan struct{}
 	health *loop.Health
-	stop   func()
+	cancel func()
 	ended  chan struct{}
+	// hung is set where the loop was stopped and did not end in time. It is left as it is: only the
+	// process's restart ends it.
+	hung bool
+}
+
+// stopWithin stops the loop, and answers whether it ended within the time. Its children are killed as
+// its context ends.
+func (r *running) stopWithin(within time.Duration) bool {
+	r.cancel()
+	select {
+	case <-r.ended:
+		return true
+	case <-time.After(within):
+		return false
+	}
 }
 
 // cameraSet is the cameras' loops, by the hardware's id.
 type cameraSet struct {
 	mu      sync.Mutex
 	running map[string]*running
+	// within is how long a stopped loop has to end.
+	within time.Duration
+	log    *slog.Logger
+}
+
+// stop stops a loop, and marks it hung where it does not end in time. It is called under the lock.
+func (c *cameraSet) stop(id string, r *running) bool {
+	if r.stopWithin(c.within) {
+		return true
+	}
+	r.hung = true
+	c.log.Error("a camera's loop did not end in time, so the program is let restart", "hardware", id)
+	return false
 }
 
 // match starts a loop for each key that has none, and stops the loop of each key that is gone or
-// changed, or whose loop ended.
-func (c *cameraSet) match(keys map[string]string, start func(id, key string) *running) {
+// changed, or whose loop ended. A hung loop is left as it is.
+func (c *cameraSet) match(keys map[string]string, start func(id, key string, restarted bool) *running) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for id, r := range c.running {
+		if r.hung {
+			continue
+		}
 		ended := false
 		select {
 		case <-r.ended:
@@ -224,8 +264,9 @@ func (c *cameraSet) match(keys map[string]string, start func(id, key string) *ru
 		default:
 		}
 		if key, ok := keys[id]; !ok || key != r.key || ended {
-			r.stop()
-			delete(c.running, id)
+			if c.stop(id, r) {
+				delete(c.running, id)
+			}
 		}
 	}
 	ids := make([]string, 0, len(keys))
@@ -235,7 +276,34 @@ func (c *cameraSet) match(keys map[string]string, start func(id, key string) *ru
 	sort.Strings(ids)
 	for _, id := range ids {
 		if _, ok := c.running[id]; !ok {
-			c.running[id] = start(id, keys[id])
+			c.running[id] = start(id, keys[id], false)
+		}
+	}
+}
+
+// restartStuck restarts the loop of each camera that has made no progress in twice its pace, from its
+// key: it stops the loop, which kills its children, and starts it again, and the new loop reports the
+// fault loopRestarted. A loop that does not end in time is marked hung and not started again, so the
+// program is no longer well.
+func (c *cameraSet) restartStuck(now time.Time, keys map[string]string, start func(id, key string, restarted bool) *running) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for id, r := range c.running {
+		if r.hung || r.health == nil || !r.health.Stuck(now) {
+			continue
+		}
+		select {
+		case <-r.ended:
+			continue
+		default:
+		}
+		c.log.Error("a camera's loop made no progress in twice its pace, and is restarted", "hardware", id)
+		if !c.stop(id, r) {
+			continue
+		}
+		delete(c.running, id)
+		if key, ok := keys[id]; ok {
+			c.running[id] = start(id, key, true)
 		}
 	}
 }
@@ -252,27 +320,27 @@ func (c *cameraSet) heard() {
 	}
 }
 
-func (c *cameraSet) stopAll() {
+// stopAll stops every loop, and answers whether each ended in time.
+func (c *cameraSet) stopAll() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	all := true
 	for id, r := range c.running {
-		r.stop()
+		if r.hung || !c.stop(id, r) {
+			all = false
+			continue
+		}
 		delete(c.running, id)
 	}
+	return all
 }
 
-// stuck is the id of a camera whose loop runs and has made no progress in twice its pace, empty for
-// none. A loop that ended is no camera's fault: the next look in the folder stops it.
-func (c *cameraSet) stuck(now time.Time) string {
+// hung is the id of a camera whose loop was stopped and did not end in time, empty for none.
+func (c *cameraSet) hung() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for id, r := range c.running {
-		select {
-		case <-r.ended:
-			continue
-		default:
-		}
-		if r.health != nil && r.health.Stuck(now) {
+		if r.hung {
 			return id
 		}
 	}
@@ -280,8 +348,8 @@ func (c *cameraSet) stuck(now time.Time) string {
 }
 
 // wellness is whether the program is well, for the watchdog: the hook's listener serving where it was
-// opened, the program's own look in its folder made within three of its times, and every camera's loop
-// making progress.
+// opened, the program's own look in its folder made within three of its times, and no camera's loop
+// hung. A loop that is merely stuck is the program's to restart, and the program stays well meanwhile.
 type wellness struct {
 	cameras   *cameraSet
 	every     time.Duration
@@ -310,18 +378,17 @@ func (w *wellness) well() (bool, string) {
 	case now.Sub(time.Unix(0, w.last.Load())) > 3*w.every:
 		return false, "the program stopped looking for its cameras"
 	}
-	if id := w.cameras.stuck(now); id != "" {
-		return false, "the loop of the camera " + id + " is stuck"
+	if id := w.cameras.hung(); id != "" {
+		return false, "the loop of the camera " + id + " did not end when it was restarted"
 	}
 	return true, ""
 }
 
-// startCamera starts one camera's loop. A loop the server refuses the key of removes that key, where it
+// startCamera starts one camera's loop, restarted where the program restarted a stuck one. A loop the server refuses the key of removes that key, where it
 // is still the one in the file, and ends.
-func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address string, port int, client *http.Client, maker speech.Maker, tools cameras.Tools, h home, log *slog.Logger) *running {
+func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address string, port int, client *http.Client, maker speech.Maker, tools cameras.Tools, h home, log *slog.Logger, restarted bool) *running {
 	ctx, cancel := context.WithCancel(ctx)
-	r := &running{key: key, hooks: make(chan struct{}, 1), health: loop.NewHealth(), ended: make(chan struct{})}
-	r.stop = func() { cancel(); <-r.ended }
+	r := &running{key: key, hooks: make(chan struct{}, 1), health: loop.NewHealth(), cancel: cancel, ended: make(chan struct{})}
 	camLog := log.With("hardware", id)
 	caller, err := server.New(address, key, version, client)
 	if err != nil {
@@ -336,7 +403,7 @@ func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address st
 		defer loops.Done()
 		defer close(r.ended)
 		camLog.Info("the camera's loop has started")
-		err := loop.Run(ctx, loop.Options{Caller: caller, Hooks: r.hooks, Tools: tools, Speech: maker.Make, Log: camLog, CallTimeout: callTimeout, Health: r.health})
+		err := loop.Run(ctx, loop.Options{Caller: caller, Hooks: r.hooks, Tools: tools, Speech: maker.Make, Log: camLog, CallTimeout: callTimeout, Health: r.health, Restarted: restarted})
 		if errors.Is(err, loop.ErrKeyRefused) {
 			if err := h.forgetKey(id, key); err != nil {
 				camLog.Error("the key the server refused could not be removed", "error", err)

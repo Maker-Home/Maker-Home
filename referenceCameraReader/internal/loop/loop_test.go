@@ -306,3 +306,31 @@ func TestALoopThatMakesNoProgressInTwiceItsPaceIsStuck(t *testing.T) {
 		t.Fatal("progress did not count")
 	}
 }
+
+func TestARestartedLoopReportsItOnceAndThenClearsIt(t *testing.T) {
+	apitest.StandIn.Reset()
+	api := apitest.New()
+	t.Cleanup(api.Close)
+	api.Add(key, "hw0000000000000000000c", "Front door camera", "cam-restarted")
+	caller, err := server.New(api.URL, key, "1.0.0", api.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	caller.Hooking(&server.HookPort{})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- Run(ctx, Options{Caller: caller, Restarted: true, Retry: 50 * time.Millisecond}) }()
+	defer func() { cancel(); <-done }()
+	eventually(t, "the restart reported and then cleared", func() bool {
+		sent := api.Sent("/api/v1/hardware/current/health")
+		carried, cleared := false, false
+		for _, report := range sent {
+			if strings.Contains(report.Body, `"code":"loopRestarted","part":"loop"`) {
+				carried = true
+			} else if carried {
+				cleared = true
+			}
+		}
+		return carried && cleared
+	})
+}

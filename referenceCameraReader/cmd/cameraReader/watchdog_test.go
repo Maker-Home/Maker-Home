@@ -84,22 +84,84 @@ func TestThePetIsSentWhileWellAndWithheldWhileNot(t *testing.T) {
 	}
 }
 
-func TestAStuckLoopAStoppedListenerOrAStoppedLookIsNotWell(t *testing.T) {
+// stuckLoop is a loop whose health says no progress, as of a time past twice its pace, that ends when
+// it is stopped, or never where it hangs.
+func stuckLoop(key string, hangs bool) *running {
+	r := &running{key: key, hooks: make(chan struct{}, 1), health: loop.NewHealth(), ended: make(chan struct{})}
+	r.cancel = func() {
+		if !hangs {
+			select {
+			case <-r.ended:
+			default:
+				close(r.ended)
+			}
+		}
+	}
+	return r
+}
+
+func TestAStuckLoopIsRestartedFromItsKeyAndThePetGoesOn(t *testing.T) {
+	socket, name := listening(t)
+	c := &cameraSet{running: map[string]*running{frontID: stuckLoop(frontKey, false)}, within: 100 * time.Millisecond, log: slog.New(slog.DiscardHandler)}
+	w := &wellness{cameras: c, every: 10 * time.Second}
+	w.passed()
+	var started []string
+	start := func(id, key string, restarted bool) *running {
+		if restarted {
+			started = append(started, id+" "+key)
+		}
+		return stuckLoop(key, false)
+	}
+	old := c.running[frontID]
+	c.restartStuck(time.Now().Add(2*loop.DefaultEvery+time.Second), map[string]string{frontID: frontKey}, start)
+	select {
+	case <-old.ended:
+	default:
+		t.Fatal("the stuck loop was not stopped")
+	}
+	if len(started) != 1 || started[0] != frontID+" "+frontKey || c.running[frontID] == old {
+		t.Fatalf("restarted %v", started)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go pet(ctx, newNotifier(name), 150*time.Millisecond, w.well, slog.New(slog.DiscardHandler))
+	if got := heard(socket, 300*time.Millisecond); len(got) < 2 {
+		t.Fatalf("after a restart the service manager was sent %q", got)
+	}
+}
+
+func TestALoopWhoseRestartHangsStopsThePet(t *testing.T) {
+	socket, name := listening(t)
+	c := &cameraSet{running: map[string]*running{frontID: stuckLoop(frontKey, true)}, within: 50 * time.Millisecond, log: slog.New(slog.DiscardHandler)}
+	w := &wellness{cameras: c, every: 10 * time.Second}
+	w.passed()
+	started := 0
+	c.restartStuck(time.Now().Add(2*loop.DefaultEvery+time.Second), map[string]string{frontID: frontKey}, func(id, key string, restarted bool) *running {
+		started++
+		return stuckLoop(key, false)
+	})
+	if started != 0 || c.hung() != frontID {
+		t.Fatalf("a loop that did not end was started again %d times, hung %q", started, c.hung())
+	}
+	c.match(map[string]string{frontID: frontKey}, func(id, key string, restarted bool) *running {
+		t.Fatal("a hung loop was started beside itself")
+		return nil
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go pet(ctx, newNotifier(name), 150*time.Millisecond, w.well, slog.New(slog.DiscardHandler))
+	if got := heard(socket, 300*time.Millisecond); len(got) != 0 {
+		t.Fatalf("with a hung loop the service manager was sent %q", got)
+	}
+}
+
+func TestAStoppedListenerOrAStoppedLookIsNotWell(t *testing.T) {
 	now := time.Now()
-	c := &cameraSet{running: map[string]*running{"hw0000000000000000000a": {health: loop.NewHealth(), ended: make(chan struct{})}}}
-	w := &wellness{cameras: c, every: 10 * time.Second, now: func() time.Time { return now }}
+	w := &wellness{cameras: &cameraSet{running: map[string]*running{}}, every: 10 * time.Second, now: func() time.Time { return now }}
 	w.passed()
 	if ok, why := w.well(); !ok {
 		t.Fatalf("a fresh program is not well: %s", why)
 	}
-	now = now.Add(2*loop.DefaultEvery + time.Second)
-	w.passed()
-	if ok, why := w.well(); ok || !strings.Contains(why, "hw0000000000000000000a") {
-		t.Fatalf("a loop with no progress in twice its pace is well: %s", why)
-	}
-	c.running["hw0000000000000000000a"].health = loop.NewHealth()
-	now = time.Now()
-	w.passed()
 	now = now.Add(31 * time.Second)
 	if ok, _ := w.well(); ok {
 		t.Fatal("a program that stopped looking for its cameras is well")
