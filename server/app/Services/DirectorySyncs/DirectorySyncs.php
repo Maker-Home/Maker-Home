@@ -16,6 +16,7 @@ use App\Models\DirectorySyncs\DirectorySync;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
+use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\DirectorySyncs\DirectorySyncWriting;
@@ -27,14 +28,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The directory syncs (docs/design.md SLK-4, D96, D288, INT-15): the one way one is made, found, listed
- * and deleted.
+ * The directory syncs (docs/design.md SLK-4, D96, D288, INT-15): the one way one is made, found, listed,
+ * changed and deleted.
  *
  * A channel is made a directory sync at a chat transport in use that keeps the members of its channels, for a
  * set of people that can be chosen now. It is a channel the transport lists, which the transport's own
  * account then joins, or one the transport makes, private or not. A channel is synced once at a
  * transport: making one takes a lock of the transport's that the transaction holds, and the table holds
- * the rule too. Deleting one leaves everyone in the channel where they are; its working rows go with it.
+ * the rule too. Changing one changes the set of people it follows and nothing else: the channel is the
+ * transport's, and another channel is another directory sync. Deleting one leaves everyone in the channel
+ * where they are; its working rows go with it.
  */
 final readonly class DirectorySyncs
 {
@@ -91,18 +94,24 @@ final readonly class DirectorySyncs
      */
     public function page(PageRequest $page, ?PeopleSetKey $set, ?string $recordId): Page|Refusal
     {
-        $query = DirectorySync::query();
-        if ($set !== null) {
-            $query->where('people_set', $set->value);
-        }
-        if ($recordId !== null) {
-            $query->where('people_set_record', $recordId);
-        }
-        /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('channel_name')->orderBy('id');
-
         /** @var Page<DirectorySync>|Refusal */
-        return $this->pager->page($ordered, $page);
+        return $this->pager->page($this->listQuery($set, $recordId), $page);
+    }
+
+    /**
+     * A directory sync's place in the list as {@see self::page()} gives it, from the same query: the directory
+     * syncs on either side, its place and the total. One the filter does not keep holds its place and is not
+     * in the list.
+     *
+     * @param  DirectorySync  $channel  The directory sync.
+     * @param  ?PeopleSetKey  $set  Only those that follow this set; null for any.
+     * @param  ?string  $recordId  Only those whose set names this record; null for any.
+     * @return Neighbors<DirectorySync>
+     */
+    public function neighbors(DirectorySync $channel, ?PeopleSetKey $set, ?string $recordId): Neighbors
+    {
+        /** @var Neighbors<DirectorySync> */
+        return $this->pager->neighbors($this->listQuery($set, $recordId), $channel);
     }
 
     /**
@@ -230,6 +239,28 @@ final readonly class DirectorySyncs
     }
 
     /**
+     * Change the set of people a directory sync follows, inside the caller's transaction. The channel, its
+     * name and its privacy stay, and so do its working rows: the next run reads the new set and adds and
+     * removes by it.
+     *
+     * @param  DirectorySync  $channel  The directory sync.
+     * @param  PeopleSetChoice  $set  The set it follows now.
+     * @return DirectorySync|Refusal A refusal with code `unknownReference` naming `peopleSet` for a set that
+     *                               cannot be chosen, and nothing changed.
+     */
+    public function change(DirectorySync $channel, PeopleSetChoice $set): DirectorySync|Refusal
+    {
+        if (! $this->sets->choosable($set)) {
+            return self::unknownReference('peopleSet', 'That set of people, or the plan or role it names, is not on record.');
+        }
+        $channel->people_set = $set->key;
+        $channel->people_set_record = $set->recordId;
+        $channel->save();
+
+        return $channel;
+    }
+
+    /**
      * Delete a directory sync, inside the caller's transaction: the channel and everyone in it stay,
      * and nobody is added or removed any more.
      *
@@ -265,6 +296,29 @@ final readonly class DirectorySyncs
     }
 
     /**
+     * The list of directory syncs, as a page of it and a directory sync's neighbors both read it: by the
+     * channel's name, then by row key, which is total and holds no null.
+     *
+     * @param  ?PeopleSetKey  $set  Only those that follow this set; null for any.
+     * @param  ?string  $recordId  Only those whose set names this record; null for any.
+     * @return Builder<Model> The pager takes any model's query.
+     */
+    private function listQuery(?PeopleSetKey $set, ?string $recordId): Builder
+    {
+        $query = DirectorySync::query();
+        if ($set !== null) {
+            $query->where('people_set', $set->value);
+        }
+        if ($recordId !== null) {
+            $query->where('people_set_record', $recordId);
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderBy('channel_name')->orderBy('id');
+
+        return $ordered;
+    }
+
+    /**
      * Whether a channel at a transport is synced already.
      *
      * @param  int  $pluginRecordId  The transport's row key.
@@ -280,7 +334,7 @@ final readonly class DirectorySyncs
      */
     private static function alreadySynced(): Refusal
     {
-        return new Refusal(RefusalCode::ChannelAlreadySynced, 'You can\'t sync a channel twice. Stop syncing it first to sync it with another part of the directory.', 'A directory sync exists for this channel at the plugin.', ['place' => 'Synced already.']);
+        return new Refusal(RefusalCode::ChannelAlreadySynced, 'You can\'t sync a channel twice. Change the directory it follows on its page instead.', 'A directory sync exists for this channel at the plugin.', ['place' => 'Synced already.']);
     }
 
     /**

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\DirectorySyncs;
 
+use App\ApiClient\ChangeDirectorySyncRequest;
+use App\ApiClient\ChangeDirectorySyncRequestPeopleSet;
+use App\ApiClient\ChangeDirectorySyncRequestPeopleSetSet;
 use App\ApiClient\CreateDirectorySyncRequest;
 use App\ApiClient\CreateDirectorySyncRequestPeopleSet;
-use App\ApiClient\CreateDirectorySyncRequestPeopleSetSet;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
@@ -23,7 +25,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the form that adds a directory sync holds (docs/design.md SLK-4): the chat service, by its plugin's
+ * What the form that adds a directory sync, and the form of a directory sync's page, hold (docs/design.md
+ * SLK-4). The form of a directory sync's page holds the part of the directory alone, as the add form asks it
+ * ({@see self::toChange()}). The add form holds the chat service, by its plugin's
  * id, chosen among those that sync channels or fixed where there is one; an existing channel of that
  * service, chosen in that service's own select by the chat service's own id for it as listChatChannels
  * gave it ({@see self::placeField()}), or a new one by its name, private or not; and the part of the
@@ -91,20 +95,11 @@ final readonly class DirectorySyncInput
         if ($type !== self::EXISTING && $type !== self::NEW) {
             return self::malformed(self::CHANNEL, 'Choose an existing channel or a new one.');
         }
-        $key = FormInput::text($request, MailingListInput::SET);
-        $set = $sets[$key] ?? null;
-        $setKey = CreateDirectorySyncRequestPeopleSetSet::tryFrom($key);
-        if ($set === null || $setKey === null) {
-            return self::malformed(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
+        $chosen = self::chosenSet($request, $sets);
+        if ($chosen instanceof ShownRefusal) {
+            return $chosen;
         }
-        $recordId = Omitted::Field;
-        if ($set->recordType instanceof PeopleSetRecordType) {
-            $recordId = FormInput::filled($request, MailingListInput::recordField($set->recordType));
-            if ($recordId === null) {
-                return self::malformed(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
-            }
-        }
-        $peopleSet = new CreateDirectorySyncRequestPeopleSet($setKey, $recordId);
+        $peopleSet = new CreateDirectorySyncRequestPeopleSet(...$chosen);
         $pluginId = FormInput::filled($request, self::PLUGIN);
         if ($pluginId === null) {
             return self::malformed(self::PLUGIN, 'Choose a chat service.');
@@ -118,6 +113,74 @@ final readonly class DirectorySyncInput
         }
 
         return new CreateDirectorySyncRequest($pluginId, $peopleSet, place: $place);
+    }
+
+    /**
+     * The changed directory sync, as changeDirectorySync takes it: the part of the directory chosen on its page.
+     *
+     * @param  Request  $request  The form.
+     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
+     * @return ChangeDirectorySyncRequest|ShownRefusal `malformed`, on its field, for a form that cannot be sent.
+     */
+    public static function toChange(Request $request, array $sets): ChangeDirectorySyncRequest|ShownRefusal
+    {
+        $chosen = self::chosenSet($request, $sets);
+
+        return $chosen instanceof ShownRefusal ? $chosen : new ChangeDirectorySyncRequest(new ChangeDirectorySyncRequestPeopleSet(...$chosen));
+    }
+
+    /**
+     * The part of the directory a form names, written as one text to compare: the set's key and the id of the
+     * record it names, as the form sends them, or as a directory sync's page draws them.
+     *
+     * @param  string  $set  The set's key.
+     * @param  ?string  $recordId  The record's id; null or blank for none.
+     */
+    public static function written(string $set, ?string $recordId): string
+    {
+        return json_encode([$set, $recordId ?? ''], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The part of the directory a form sends, written as {@see written()} writes it: the set chosen and the
+     * record in that set's field, blank where the set names none.
+     *
+     * @param  Request  $request  The form.
+     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
+     */
+    public static function typed(Request $request, array $sets): string
+    {
+        $key = FormInput::text($request, MailingListInput::SET);
+        $recordType = ($sets[$key] ?? null)?->recordType;
+
+        return self::written($key, $recordType instanceof PeopleSetRecordType ? FormInput::text($request, MailingListInput::recordField($recordType)) : null);
+    }
+
+    /**
+     * The part of the directory a form sends, checked as the API would check it can be sent: a set the sets
+     * give, and the record of a set that names one.
+     *
+     * @param  Request  $request  The form.
+     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
+     * @return array{0: ChangeDirectorySyncRequestPeopleSetSet, 1: string|Omitted}|ShownRefusal The set and its record, or `malformed` on its field.
+     */
+    private static function chosenSet(Request $request, array $sets): array|ShownRefusal
+    {
+        $key = FormInput::text($request, MailingListInput::SET);
+        $set = $sets[$key] ?? null;
+        $setKey = ChangeDirectorySyncRequestPeopleSetSet::tryFrom($key);
+        if ($set === null || $setKey === null) {
+            return self::malformed(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
+        }
+        $recordId = Omitted::Field;
+        if ($set->recordType instanceof PeopleSetRecordType) {
+            $recordId = FormInput::filled($request, MailingListInput::recordField($set->recordType));
+            if ($recordId === null) {
+                return self::malformed(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
+            }
+        }
+
+        return [$setKey, $recordId];
     }
 
     /**

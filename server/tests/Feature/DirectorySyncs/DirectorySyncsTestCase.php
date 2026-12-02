@@ -7,9 +7,11 @@ namespace Tests\Feature\DirectorySyncs;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Http\Requests\DirectorySyncs\ChangeDirectorySyncRequest;
 use App\Http\Requests\DirectorySyncs\CreateDirectorySyncRequest;
 use App\Http\Requests\DirectorySyncs\ListChatChannelsRequest;
 use App\Http\Requests\DirectorySyncs\ListDirectorySyncsRequest;
+use App\Http\Requests\DirectorySyncs\ReadDirectorySyncNeighborsRequest;
 use App\Jobs\DirectorySyncs\SendDirectorySyncNotice;
 use App\Models\DirectorySyncs\DirectorySync;
 use App\Models\People\Person;
@@ -83,7 +85,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([CreateDirectorySyncRequest::class, ListDirectorySyncsRequest::class, ListChatChannelsRequest::class] as $formRequest) {
+        foreach ([CreateDirectorySyncRequest::class, ChangeDirectorySyncRequest::class, ListDirectorySyncsRequest::class, ReadDirectorySyncNeighborsRequest::class, ListChatChannelsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

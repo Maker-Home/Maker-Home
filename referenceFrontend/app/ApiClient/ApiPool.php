@@ -5741,6 +5741,30 @@ final class ApiPool
     }
 
     /**
+     * Read where a directory sync stands in the list of directory syncs.
+     *
+     * `GET /api/v1/directorySyncs/{directorySyncId}/neighbors`, permission messages.directorySync.view.
+     *
+     * @param  string  $directorySyncId  The directory sync's id.
+     * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
+     * @param  string|null  $recordId  Only the channels whose set names this record, by its id.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readDirectorySyncNeighbors(string $directorySyncId, ?PeopleSetKey $set = null, ?string $recordId = null): PendingCall
+    {
+        $query = [];
+        if ($set !== null) {
+            $query['set'] = $set->value;
+        }
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
+        }
+
+        return $this->waiting[] = new PendingCall('readDirectorySyncNeighbors', strtr('/api/v1/directorySyncs/{directorySyncId}/neighbors', ['{directorySyncId}' => rawurlencode((string) $directorySyncId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read a run of a report.
      *
      * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.reportRun.view.

@@ -14,11 +14,11 @@ final readonly class CreateDirectorySyncRequestPeopleSet
     /**
      * The fields, as the contract names them.
      *
-     * @param  CreateDirectorySyncRequestPeopleSetSet  $set  The set of people.
+     * @param  ChangeDirectorySyncRequestPeopleSetSet  $set  The set of people.
      * @param  string|Omitted  $recordId  The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set's recordType.
      */
     public function __construct(
-        public CreateDirectorySyncRequestPeopleSetSet $set,
+        public ChangeDirectorySyncRequestPeopleSetSet $set,
         public string|Omitted $recordId = Omitted::Field,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class CreateDirectorySyncRequestPeopleSet
     public static function fromArray(array $data): self
     {
         return new self(
-            set: Decode::case(CreateDirectorySyncRequestPeopleSetSet::class, Decode::asString(Decode::field($data, 'set'))),
+            set: Decode::case(ChangeDirectorySyncRequestPeopleSetSet::class, Decode::asString(Decode::field($data, 'set'))),
             recordId: array_key_exists('recordId', $data) ? (Decode::asString($data['recordId'])) : Omitted::Field,
         );
     }

@@ -14003,6 +14003,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Change the set of people a directory sync follows.
+     *
+     * `PATCH /api/v1/directorySyncs/{directorySyncId}`, permission messages.directorySync.edit.
+     *
+     * @param  string  $directorySyncId  The directory sync's id.
+     * @param  ChangeDirectorySyncRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeDirectorySync(string $directorySyncId, ChangeDirectorySyncRequest $body, string $ifMatch): DirectorySync|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/directorySyncs/{directorySyncId}', ['{directorySyncId}' => rawurlencode((string) $directorySyncId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectorySync::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Stop a directory sync.
      *
      * `DELETE /api/v1/directorySyncs/{directorySyncId}`, permission messages.directorySync.delete.
@@ -14022,6 +14045,34 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * Read where a directory sync stands in the list of directory syncs.
+     *
+     * `GET /api/v1/directorySyncs/{directorySyncId}/neighbors`, permission messages.directorySync.view.
+     *
+     * @param  string  $directorySyncId  The directory sync's id.
+     * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
+     * @param  string|null  $recordId  Only the channels whose set names this record, by its id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDirectorySyncNeighbors(string $directorySyncId, ?PeopleSetKey $set = null, ?string $recordId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($set !== null) {
+            $query['set'] = $set->value;
+        }
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/directorySyncs/{directorySyncId}/neighbors', ['{directorySyncId}' => rawurlencode((string) $directorySyncId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
     }
 
     /**

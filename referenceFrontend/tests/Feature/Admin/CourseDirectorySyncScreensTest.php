@@ -56,8 +56,8 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $page->getContent(), CourseDirectorySyncCard::PART);
         $this->assertStringContainsString('Synced course directory', $card);
         $this->assertStringContainsString('Everyone who completes a class of this course is added to the channel. Nobody is removed.', $card);
-        $this->assertMatchesRegularExpression('#Chat: laser-cutting.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
-        $this->assertMatchesRegularExpression('#Chat: laser-old.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
+        $this->assertMatchesRegularExpression('#Chat: <a href="http://localhost/admin/directorySyncs/[A-Za-z0-9]+" data-testid="courseDirectorySyncLink">laser-cutting</a>.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
+        $this->assertMatchesRegularExpression('#Chat: <a [^>]+>laser-old</a>.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
         $this->assertStringNotContainsString('data-testid="addCourseDirectorySync"', $card);
         $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
         $call = $this->api->callsTo('GET', self::CHANNELS)[0];

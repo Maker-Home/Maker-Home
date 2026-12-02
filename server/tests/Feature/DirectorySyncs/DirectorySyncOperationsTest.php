@@ -46,7 +46,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->fake->places[$place]['members'], 'The app joins the channel.');
 
         $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelAlreadySynced')
-            ->assertJsonPath('error.message', 'You can\'t sync a channel twice. Stop syncing it first to sync it with another part of the directory.');
+            ->assertJsonPath('error.message', 'You can\'t sync a channel twice. Change the directory it follows on its page instead.');
     }
 
     public function test_a_channel_follows_the_instructors_a_set_chosen_with_no_record(): void

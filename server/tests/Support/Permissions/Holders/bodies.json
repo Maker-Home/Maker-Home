@@ -36,6 +36,7 @@
   "changeCourse": {"description": "Holders description"},
   "changeCourseInstructor": {"active": false},
   "changeCourseText": {"description": "Learn to sew a tote bag from start to finish.\nWear closed-toe shoes. Every material is provided."},
+  "changeDirectorySync": {"peopleSet": {"set": "goodStandingOrGrace"}},
   "changeDiscountCode": {"words": "Holders words"},
   "changeDocument": {"inMenu": true},
   "changeEvent": {"description": "Holders description"},

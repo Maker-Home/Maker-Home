@@ -4,10 +4,8 @@
     alone ($steps: to the Directory sync page, or to the page it was opened from, as a course's), Sync where Save
     stands, and no More and no Discard; its button can be pressed from the start. Where the person may not
     add one ($saveWhyOff) the fields and Sync are drawn disabled with the kit's words. It is one section, so the head
-    draws no links. Directory is one of $sets (listPeopleSets, by key, or its refusal), each a radio in the
-    part's words (DirectorySyncWords::part()), with the record a part names chosen from $records (by the type of
-    record: its records by id, or the refusal of their read, when the field is drawn disabled), as the mailing
-    list's fields have them. Where its address fixes the part ($fixed, from DirectorySyncInput::fixed()),
+    draws no links. Directory is admin.directorySyncs.fields: one of $sets with the record a part names chosen
+    from $records, what was typed put back after a refusal. Where its address fixes the part ($fixed, from DirectorySyncInput::fixed()),
     Directory is one line, "Course directory: Laser cutting", and the set and its record are hidden fields with
     the mark that the form was sent fixed; a fixed part the form would not offer is refused above the usual
     choices. Chat service is a radio for each of $services (the chat services that sync channels) where there
@@ -36,7 +34,6 @@
 @use('App\Support\Admin\DirectorySyncWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Lists\ListAddress')
-@use('App\Support\Admin\MailingListWords')
 @use('App\Support\Api\ShownRefusal')
 @php
     $form = AddDirectorySync::FORM;
@@ -48,9 +45,7 @@
     $pluginFault = $faults->fieldFor($form, DirectorySyncInput::PLUGIN);
     $private = $typed && old(DirectorySyncInput::PRIVATE) === '1';
     $chosenSet = $typed ? (string) old(MailingListInput::SET, '') : '';
-    $setFault = $faults->fieldFor($form, MailingListInput::SET_FIELD);
-    $recordFault = $faults->fieldFor($form, MailingListInput::RECORD_FIELD);
-    $setsOf = static fn (PeopleSetRecordType $recordType): array => is_array($sets) ? array_keys(array_filter($sets, static fn (\App\ApiClient\MailingListPeopleSet $set): bool => $set->recordType === $recordType)) : [];
+    $chosenRecords = $typed ? collect(PeopleSetRecordType::cases())->mapWithKeys(static fn (PeopleSetRecordType $type): array => [MailingListInput::recordField($type) => (string) old(MailingListInput::recordField($type), '')])->all() : [];
     $several = count($services) > 1;
     $within = is_array($fixed) && $fixed['set'] === PeopleSetKey::CompletedCourse->value ? DirectorySyncWords::WITHIN_COURSE : DirectorySyncWords::WITHIN;
 @endphp
@@ -98,38 +93,7 @@
                         @if ($fixed instanceof ShownRefusal)
                             <div data-testid="directorySyncFixedRefused"><x-refusal :refusal="$fixed" /></div>
                         @endif
-                        @if ($sets instanceof ShownRefusal)
-                            <fieldset class="mb-3" data-testid="directorySyncParts">
-                                <legend class="form-label required">Directory</legend>
-                                <x-refusal :refusal="$sets" />
-                            </fieldset>
-                        @else
-                            <x-choices class="mb-3" data-testid="directorySyncParts" :name="MailingListInput::SET" :id="$form.'-set'" label="Directory" required stacked :hide-label="false"
-                                       :choices="collect($sets)->map(static fn (?\App\ApiClient\MailingListPeopleSet $set, string $key): string => DirectorySyncWords::part($key, $set))->all()" :value="$chosenSet" :error="$setFault" />
-                        @endif
-                        @foreach ($records as $recordTypeValue => $choices)
-                            @php
-                                $recordType = PeopleSetRecordType::from($recordTypeValue);
-                                $field = MailingListInput::recordField($recordType);
-                                $fieldId = $form.'-'.$field;
-                                $chosen = $typed ? (string) old($field, '') : '';
-                                $fault = $recordFault !== null && in_array($chosenSet, $setsOf($recordType), true) ? $recordFault : null;
-                            @endphp
-                            <div data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="directorySyncRecord-{{ $recordTypeValue }}">
-                                @if ($choices instanceof ShownRefusal)
-                                    <x-field :field="$field" :id="$fieldId" :label="MailingListWords::recordLabel($recordType)" type="select" disabled :hint="MailingListWords::cannotSee($recordType)">
-                                        <option value="">{{ MailingListWords::cannotSee($recordType) }}</option>
-                                    </x-field>
-                                @else
-                                    <x-field :field="$field" :id="$fieldId" :label="MailingListWords::recordLabel($recordType)" type="select" :error="$fault">
-                                        <option value="">Choose one</option>
-                                        @foreach ($choices as $recordId => $words)
-                                            <option value="{{ $recordId }}" @selected($chosen === (string) $recordId)>{{ $words }}</option>
-                                        @endforeach
-                                    </x-field>
-                                @endif
-                            </div>
-                        @endforeach
+                        @include('admin.directorySyncs.fields', ['form' => $form, 'sets' => $sets, 'records' => $records, 'chosenSet' => $chosenSet, 'chosenRecords' => $chosenRecords])
                     @endif
                     @if ($several)
                         <x-choices class="mb-3" data-testid="chatService" :name="DirectorySyncInput::PLUGIN" :id="$form.'-plugin'" label="Chat service" required stacked :hide-label="false"

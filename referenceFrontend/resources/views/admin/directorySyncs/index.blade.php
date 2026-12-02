@@ -3,7 +3,8 @@
     page of the API's list of directory syncs, or the refusal of its read, drawn in the list's place. Each
     row names the part of the directory it follows (DirectorySyncWords, by the set's key, with $sets, what
     listPeopleSets gave, for a key the frontend does not know; empty where it was refused), its channel as
-    "{chat service}: {channel}" with Private where it is, whether it removes people, when it last synced and
+    "{chat service}: {channel}", the channel's name a link to the directory sync's page carrying the list's
+    address ($from), so the page steps through the list, with Private where it is, whether it removes people, when it last synced and
     its status, and Stop syncing, a confirm that redraws the list in place. Add a directory sync leads to
     its page; it is drawn disabled, saying why, where $services (the chat services that sync
     channels) is empty. Add and Stop syncing are drawn disabled where the person may not make their call
@@ -36,7 +37,7 @@
                 @foreach ($syncs->items as $sync)
                     <tr data-testid="directorySyncRow">
                         <td data-testid="directorySyncPart">{{ DirectorySyncWords::directory($sync, $sets) }}</td>
-                        <td>{{ DirectorySyncWords::channel($sync) }}@if ($sync->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="channelPrivate">Private</span>@endif</td>
+                        <td>{{ $sync->plugin->name }}: <a href="{{ route('admin.directorySyncs.show', ['directorySyncId' => $sync->id, ...$from]) }}" data-testid="directorySyncLink">{{ $sync->channelName }}</a>@if ($sync->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="channelPrivate">Private</span>@endif</td>
                         <td data-testid="directorySyncRemoves">{{ DirectorySyncWords::removesPeople($sync) }}</td>
                         <td data-testid="directorySyncSynced">@if ($sync->syncedAt !== null)<x-moment :at="$sync->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
                         <td data-testid="directorySyncStatus">{{ DirectorySyncWords::status($sync) }}</td>

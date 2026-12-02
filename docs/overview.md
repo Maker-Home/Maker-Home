@@ -372,7 +372,7 @@ Built: 8 of 9.
 |---|---|---|---|---|
 | A member's Slack account found automatically, from the id brought across from Wild Apricot or by their email address, with nothing for the member to do | Launch | Asked | SLK-2, MIG-2 | ✓ |
 | Invited to Slack at joining | Launch | Hand | SLK-3 | ✓ |
-| The members' Slack channel is a directory sync, adding and removing people automatically; a settings screen adds and stops directory syncs | Launch | Asked | SLK-4 | ✓ |
+| The members' Slack channel is a directory sync, adding and removing people automatically; a settings screen adds, changes and stops directory syncs | Launch | Asked | SLK-4 | ✓ |
 | A Slack channel for everyone who completed a course, named in the course's settings | Launch | Asked | SLK-12 | ✓ |
 | Notifications addressed to a channel | Launch | Asked | SLK-5 | ✓ |
 | Admin alerts and queue summaries | Launch | Asked | SLK-6 | ✓ |

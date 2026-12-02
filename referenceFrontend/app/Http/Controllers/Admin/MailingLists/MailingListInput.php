@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\MailingLists;
 
+use App\ApiClient\ChangeDirectorySyncRequestPeopleSetSet;
 use App\ApiClient\ChangeMailingListRequest;
-use App\ApiClient\CreateDirectorySyncRequestPeopleSetSet;
 use App\ApiClient\CreateMailingListRequest;
 use App\ApiClient\CreateMailingListRequestPeopleSet;
 use App\ApiClient\MailingListPeopleSet;
@@ -82,7 +82,7 @@ final readonly class MailingListInput
         }
         $key = FormInput::text($request, self::SET);
         $set = $sets[$key] ?? null;
-        $setKey = CreateDirectorySyncRequestPeopleSetSet::tryFrom($key);
+        $setKey = ChangeDirectorySyncRequestPeopleSetSet::tryFrom($key);
         if ($set === null || $setKey === null) {
             return self::malformed(self::SET_FIELD, 'Choose who is on the list.');
         }

@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\DirectorySyncs;
 
-use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\InputDefault;
 use App\Support\DirectorySyncs\DirectorySyncWriting;
-use App\Support\PeopleSets\PeopleSetChoice;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -41,9 +38,7 @@ final class CreateDirectorySyncRequest extends ApiRequest
     {
         return [
             'pluginId' => ['required', 'string', DirectorySyncFields::ID_PATTERN],
-            'peopleSet' => ['required', 'array', 'min:1'],
-            'peopleSet.set' => ['required', Rule::enum(PeopleSetKey::class)->except(PeopleSetKey::documentsAlone())],
-            'peopleSet.recordId' => ['sometimes', 'string', DirectorySyncFields::ID_PATTERN],
+            ...DirectorySyncFields::peopleSetRules(),
             'place' => ['sometimes', 'string', DirectorySyncFields::PLACE_PATTERN],
             'channelName' => ['sometimes', 'string', 'min:1', 'max:'.DirectorySyncFields::NAME_MAX, DirectorySyncFields::LINE_PATTERN],
             'channelPrivate' => ['sometimes', 'boolean:strict'],
@@ -66,12 +61,7 @@ final class CreateDirectorySyncRequest extends ApiRequest
         $name = $this->input('channelName');
 
         return [
-            'peopleSet' => static function (Validator $validator) use ($set): void {
-                $key = is_array($set) && is_string($set['set'] ?? null) ? PeopleSetKey::tryFrom($set['set']) : null;
-                if ($key !== null && $key->namesRecord() !== array_key_exists('recordId', $set)) {
-                    $validator->errors()->add('peopleSet', $key->namesRecord() ? 'This set names a record: send its id as recordId.' : 'This set names no record: send no recordId.');
-                }
-            },
+            'peopleSet' => DirectorySyncFields::peopleSetCheck($set),
             'place' => static function (Validator $validator) use ($hasPlace, $hasName): void {
                 if ($hasPlace === $hasName) {
                     $validator->errors()->add('place', 'Name a channel that exists by place, or a channel to make by channelName: one and not both.');
@@ -95,14 +85,12 @@ final class CreateDirectorySyncRequest extends ApiRequest
      */
     public function writing(): DirectorySyncWriting
     {
-        $set = (array) $this->validated('peopleSet');
-        $recordId = $set['recordId'] ?? null;
         $place = $this->validated('place');
         $name = $this->validated('channelName');
 
         return new DirectorySyncWriting(
             (string) $this->validated('pluginId'),
-            new PeopleSetChoice(PeopleSetKey::from((string) $set['set']), is_string($recordId) ? $recordId : null),
+            DirectorySyncFields::peopleSet((array) $this->validated('peopleSet')),
             is_string($place) ? $place : null,
             is_string($name) ? $name : null,
             $this->validated('channelPrivate', InputDefault::of(self::class, 'channelPrivate')) === true,

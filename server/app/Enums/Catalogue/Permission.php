@@ -890,6 +890,9 @@ enum Permission: string
     /** Delete directory syncs. */
     case MessagesDirectorySyncDelete = 'messages.directorySync.delete';
 
+    /** Edit directory syncs. */
+    case MessagesDirectorySyncEdit = 'messages.directorySync.edit';
+
     /** View directory syncs. */
     case MessagesDirectorySyncView = 'messages.directorySync.view';
 

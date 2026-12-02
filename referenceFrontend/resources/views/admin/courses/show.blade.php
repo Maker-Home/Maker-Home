@@ -50,7 +50,7 @@
     active, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
     the card but on a retired course, each drawn disabled where the admin may not make its call; "No
     instructors yet" for none) and its Synced course directory ($channel, CourseDirectorySyncCard: each
-    directory sync with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
+    directory sync, its channel's name a link to its page, with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
     to the page that adds a directory sync; "You can't see directory syncs." where the admin may not see them).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
@@ -347,7 +347,7 @@
                         <x-table :label="DirectorySyncWords::COURSE_TITLE" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
                             @foreach ($syncs as $row)
                                 <tr data-testid="courseDirectorySyncRow">
-                                    <td>{{ DirectorySyncWords::channel($row) }}@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
+                                    <td>{{ $row->plugin->name }}: <a href="{{ route('admin.directorySyncs.show', ['directorySyncId' => $row->id]) }}" data-testid="courseDirectorySyncLink">{{ $row->channelName }}</a>@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
                                     <td data-testid="courseDirectorySyncSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
                                     <td data-testid="courseDirectorySyncStatus">{{ DirectorySyncWords::status($row) }}</td>
                                     <td>

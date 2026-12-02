@@ -42,6 +42,9 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     /** Where the chat services that sync channels are read. */
     private const string SERVICES = '/api/v1/directorySyncTransports';
 
+    /** A directory sync's set: the holders of the front desk role. */
+    private const array FRONT = ['set' => 'roleHolders', 'record' => ['id' => 'frontxxxxxxxxxxxxxxxxx', 'etag' => '"r1bbe16f29809534cfd4d8611e062fec8"', 'name' => 'Front desk']];
+
     /** What a person who manages channels holds. */
     private const array MANAGES = ['messages.directorySync.view', 'messages.chatChannel.view', 'messages.directorySync.create', 'messages.directorySync.delete', 'messages.mailingList.view'];
 
@@ -64,8 +67,8 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Directory sync');
         $page->assertSeeInOrder(['Directory sync', 'Keeps chat channels in sync with the directory, or a part of it.', 'Add a directory sync', 'Directory syncs']);
         $page->assertSeeInOrder(['Directory', 'Channel', 'Removes people', 'Last synced', 'Status', 'Actions']);
-        $page->assertSeeInOrder(['Member directory', 'Chat: members', 'Private', 'Yes', '<time datetime="2030-01-15T09:30:00Z">', 'OK', 'Stop syncing'], false);
-        $page->assertSeeInOrder(['Plan directory: Monthly plan', 'Chat: monthly', 'No', 'Not yet', 'Chat could not be reached. Nothing was changed, and the next sync tries again.']);
+        $page->assertSeeInOrder(['Member directory', 'Chat: <a href="http://localhost/admin/directorySyncs/'.A::id('members').'?from=%2Fadmin%2FdirectorySyncs" data-testid="directorySyncLink">members</a>', 'Private', 'Yes', '<time datetime="2030-01-15T09:30:00Z">', 'OK', 'Stop syncing'], false);
+        $page->assertSeeInOrder(['Plan directory: Monthly plan', 'monthly</a>', 'No', 'Not yet', 'Chat could not be reached. Nothing was changed, and the next sync tries again.']);
         $page->assertSee('Role directory: No longer on record')->assertSee('Instructor directory')->assertSee('The people registered for one course: Laser cutting');
         $page->assertSee('href="http://localhost/admin/directorySyncs/new" data-testid="addDirectorySync"', false)->assertSee('cursor=nextPage', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="channelPrivate"'));
@@ -243,7 +246,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::CHAT, 200, A::list([self::chat('general-talk', 'talk')]));
         $this->scriptChoices();
         $refusals = [
-            [409, 'channelAlreadySynced', 'You can\'t sync a channel twice. Stop syncing it first to sync it with another part of the directory.'],
+            [409, 'channelAlreadySynced', 'You can\'t sync a channel twice. Change the directory it follows on its page instead.'],
             [422, 'unknownReference', 'That plan is not on record.'],
             [422, 'chatTransportOff', 'You can\'t sync a Chat channel while the Chat plugin is disabled.'],
             [422, 'channelNotSyncable', 'You can\'t sync that channel: Chat does not list it. Choose one of the channels it lists.'],
@@ -372,6 +375,59 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $new = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
         InPlace::assertDisabledIn(InPlace::part($new, 'directorySyncNewHead'), 'save');
         $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', $new, 'Its fields are drawn disabled.');
+    }
+
+    public function test_a_directory_sync_s_page_draws_its_directory_filled_in_its_facts_and_stop_syncing_in_more(): void
+    {
+        $this->signInHolding([...self::MANAGES, 'messages.directorySync.edit']);
+        $this->scriptChoices();
+        $this->api->answer('GET', self::CHANNELS.'/'.A::id('team'), 200, self::channel('team', 'front-team', self::FRONT, private: true, syncedAt: A::MOMENT));
+
+        $page = $this->get('/admin/directorySyncs/'.A::id('team'))->assertOk();
+        $html = (string) $page->getContent();
+
+        self::assertAdminPage($page);
+        $this->assertStringContainsString('action="http://localhost/admin/directorySyncs/'.A::id('team').'" data-mh-page data-testid="directorySyncChangeForm"', $html);
+        $this->assertMatchesRegularExpression('#name="set" value="roleHolders"[^>]*checked#', $html, 'The directory it follows is chosen.');
+        $this->assertMatchesRegularExpression('#<option value="'.A::id('front').'" selected>Front desk</option>#', $html, 'Its role is chosen.');
+        $page->assertSeeInOrder(['Chat service', 'Chat', 'Channel', 'front-team', 'Private', 'Removes people', 'Yes', 'Last synced', '<time datetime="2030-01-15T09:30:00Z">', 'Status', 'OK', 'Added'], false);
+        $more = InPlace::part($html, 'directorySyncHead');
+        $this->assertStringContainsString('Stop syncing front-team?', $more);
+        $this->assertStringContainsString('action="http://localhost/admin/directorySyncs/'.A::id('team').'"', $more);
+    }
+
+    public function test_save_sends_the_directory_chosen_with_the_tag_it_was_read_with_and_says_what_the_channel_now_follows(): void
+    {
+        $this->signInHolding([...self::MANAGES, 'messages.directorySync.edit']);
+        $this->scriptChoices();
+        $page = url('/admin/directorySyncs/'.A::id('team'));
+        $this->api->answer('PATCH', self::CHANNELS.'/'.A::id('team'), 200, self::channel('team', 'front-team', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']]));
+
+        $this->from($page)->patch('/admin/directorySyncs/'.A::id('team'), ['etag' => self::TAG, 'drawn' => '["roleHolders","'.A::id('front').'"]', 'set' => 'onPlan', 'planId' => A::id('monthly'), 'roleId' => A::id('front')])
+            ->assertRedirect($page);
+
+        $sent = $this->api->callsTo('PATCH', self::CHANNELS.'/'.A::id('team'));
+        $this->assertSame(['peopleSet' => ['set' => 'onPlan', 'recordId' => A::id('monthly')]], $sent[0]['body']);
+        $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null);
+        $this->assertSame('front-team now follows Plan directory: Monthly plan.', session(AdminFeedback::DONE));
+    }
+
+    public function test_a_person_who_may_view_and_not_change_a_directory_sync_sees_its_fields_save_and_stop_syncing_disabled(): void
+    {
+        $script = function (): void {
+            $this->scriptChoices();
+            $this->api->answer('GET', self::CHANNELS.'/'.A::id('team'), 200, self::channel('team', 'front-team', self::FRONT));
+        };
+        $this->signInHolding(['messages.directorySync.view', 'messages.mailingList.view']);
+        $script();
+
+        $html = (string) $this->get('/admin/directorySyncs/'.A::id('team'))->assertOk()->getContent();
+
+        $head = InPlace::part($html, 'directorySyncHead');
+        InPlace::assertDisabledIn($head, 'save');
+        InPlace::assertDisabledIn($head, 'stopDirectorySync');
+        $this->assertStringContainsString('<fieldset disabled data-testid="directorySyncFields">', $html);
+        $this->assertControlsDisabledNotLeftOut('/admin/directorySyncs/'.A::id('team'), [PermissionKey::MessagesDirectorySyncView, PermissionKey::MessagesMailingListView], $script, ['discard', 'discardItem']);
     }
 
     /**

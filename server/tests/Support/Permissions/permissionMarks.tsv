@@ -293,6 +293,7 @@ messages.chatChannel.view
 messages.chatTransport.view		
 messages.directorySync.create		
 messages.directorySync.delete		
+messages.directorySync.edit		
 messages.directorySync.view	yes	
 messages.document.create		
 messages.document.delete		

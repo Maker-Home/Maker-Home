@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\DirectorySyncs;
 
-use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
-use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the directory syncs (docs/design.md SLK-4): only those that follow one set, or
@@ -21,6 +19,7 @@ use Illuminate\Validation\Rule;
 #[Filter('recordId', reads: 'peopleSet')]
 final class ListDirectorySyncsRequest extends ApiRequest
 {
+    use DirectorySyncListFields;
     use PagedRequest;
 
     /**
@@ -32,29 +31,8 @@ final class ListDirectorySyncsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'set' => ['sometimes', Rule::enum(PeopleSetKey::class)],
-            'recordId' => ['sometimes', 'string', DirectorySyncFields::ID_PATTERN],
+            ...$this->listRules(),
             ...$this->pageRules(),
         ];
-    }
-
-    /**
-     * The set asked for; null for any.
-     */
-    public function set(): ?PeopleSetKey
-    {
-        $set = $this->validated('set');
-
-        return is_string($set) ? PeopleSetKey::from($set) : null;
-    }
-
-    /**
-     * The plan or role asked for; null for any.
-     */
-    public function recordId(): ?string
-    {
-        $id = $this->validated('recordId');
-
-        return is_string($id) ? $id : null;
     }
 }

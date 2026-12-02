@@ -302,6 +302,7 @@ enum PermissionKey: string
     case MessagesChatTransportView = 'messages.chatTransport.view';
     case MessagesDirectorySyncCreate = 'messages.directorySync.create';
     case MessagesDirectorySyncDelete = 'messages.directorySync.delete';
+    case MessagesDirectorySyncEdit = 'messages.directorySync.edit';
     case MessagesDirectorySyncView = 'messages.directorySync.view';
     case MessagesDocumentCreate = 'messages.document.create';
     case MessagesDocumentDelete = 'messages.document.delete';
