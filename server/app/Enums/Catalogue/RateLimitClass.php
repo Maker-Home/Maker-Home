@@ -102,6 +102,13 @@ enum RateLimitClass: string
     case FeedbackReport = 'feedbackReport';
 
     /**
+     * A person writing a message about a registration, to its class's instructors or to its person's side
+     * (EVT-46): counted for the person, a number of messages written an hour, by the portal and as replies
+     * alike. A call that writes nothing is not counted.
+     */
+    case RegistrationMessage = 'registrationMessage';
+
+    /**
      * What the limits of the class are counted by.
      *
      * @return list<CountedBy>
@@ -123,6 +130,7 @@ enum RateLimitClass: string
             self::CheckIn => [CountedBy::Person, CountedBy::Token],
             self::EventWalkInCode => [CountedBy::Person],
             self::FeedbackReport => [CountedBy::Person],
+            self::RegistrationMessage => [CountedBy::Person],
         };
     }
 
@@ -134,7 +142,7 @@ enum RateLimitClass: string
      */
     public function countsWhatIsMade(): bool
     {
-        return $this === self::ClassScheduling || $this === self::EventWalkInCode || $this === self::FeedbackReport;
+        return $this === self::ClassScheduling || $this === self::EventWalkInCode || $this === self::FeedbackReport || $this === self::RegistrationMessage;
     }
 
     /**
@@ -156,7 +164,7 @@ enum RateLimitClass: string
     {
         return match ($this) {
             self::ClassScheduling => 86_400,
-            self::EventWalkInCode, self::FeedbackReport => 3_600,
+            self::EventWalkInCode, self::FeedbackReport, self::RegistrationMessage => 3_600,
             default => 60,
         };
     }

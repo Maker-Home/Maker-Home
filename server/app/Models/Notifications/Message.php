@@ -56,11 +56,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $dedupe_key
  * @property bool $test Whether it was a test an admin sent themselves (NTF-1, R81).
  * @property ?int $broadcast_id The broadcast it is a message of (MSG-4); null for a notification.
+ * @property ?string $origin What caused it, as the notification's origin; null for one recorded before it was kept, and for a broadcast's.
+ * @property ?string $reply_token_fingerprint The fingerprint of the token a reply to it carries back, for one sent through a transport that receives replies; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('messages')]
-#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id'])]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id', 'origin', 'reply_token_fingerprint'])]
 final class Message extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -91,6 +93,8 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'dedupe_key' => AuditClass::Ordinary,
             'test' => AuditClass::Ordinary,
             'broadcast_id' => AuditClass::Ordinary,
+            'origin' => AuditClass::Ordinary,
+            'reply_token_fingerprint' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

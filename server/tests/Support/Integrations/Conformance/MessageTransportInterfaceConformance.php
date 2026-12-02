@@ -31,7 +31,8 @@ use PHPUnit\Framework\TestCase;
  * it declares that it keeps persistent places it lists one with the most characters it holds, and reads
  * and writes plain text there, a text written answered as a read straight after answers it, and a text
  * read and written back leaving the place as it was, each case putting back what the place held; and
- * its own test answers without throwing.
+ * its own test answers without throwing; and where it declares that it receives replies it carries a message
+ * that carries a reply token, and its receiver's test uses {@see MessageReplyCases}.
  */
 abstract class MessageTransportInterfaceConformance extends TestCase
 {
@@ -142,6 +143,22 @@ abstract class MessageTransportInterfaceConformance extends TestCase
             $carried++;
         }
         $this->assertGreaterThan(0, $carried, 'A transport carries at least one channel.');
+    }
+
+    public function test_a_transport_that_receives_replies_carries_a_message_that_carries_a_reply_token_on_each_channel_it_declares(): void
+    {
+        $transport = $this->transport();
+        $carried = 0;
+        foreach (MessageChannel::cases() as $channel) {
+            if (! in_array(MessageTransportAbility::ReceivesReplies, $this->abilities(), true) || ! in_array($channel->ability(), $this->abilities(), true)) {
+                continue;
+            }
+            $sent = $transport->send(new OutgoingMessage('conformance-reply-'.$channel->value, $channel, MessageRecipient::person($this->addressOn($channel)), 'A conformance message', 'This message may be answered.', replyToken: 'Qm9yZWFsUmVwbHlUb2tlbg'));
+
+            $this->assertInstanceOf(SentMessage::class, $sent, "It carries {$channel->value} with a reply token.");
+            $carried++;
+        }
+        $this->assertSame(in_array(MessageTransportAbility::ReceivesReplies, $this->abilities(), true), $carried > 0, 'A transport that receives replies carries a message that may be answered.');
     }
 
     public function test_a_transport_that_finds_accounts_finds_one_by_its_email_address_and_none_for_another(): void

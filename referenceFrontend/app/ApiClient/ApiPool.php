@@ -3328,12 +3328,46 @@ final class ApiPool
      * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.eventRegistration.view.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string|null  $include  The includes to give beside the registration, by name with a comma between and each once, as `messages`. Left out, the registration alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Registration>
      */
-    public function readEventRegistration(string $eventRegistrationId): PendingCall
+    public function readEventRegistration(string $eventRegistrationId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readEventRegistration', strtr('/api/v1/eventRegistrations/{eventRegistrationId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readEventRegistration', strtr('/api/v1/eventRegistrations/{eventRegistrationId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), $query, [],
             static fn (Response $response): Registration => Registration::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the messages about a registration, the newest first.
+     *
+     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/messages`, permission events.eventRegistrationMessage.view.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<RegistrationMessageList>
+     */
+    public function listEventRegistrationMessages(string $eventRegistrationId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listEventRegistrationMessages', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/messages', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), $query, [],
+            static fn (Response $response): RegistrationMessageList => RegistrationMessageList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

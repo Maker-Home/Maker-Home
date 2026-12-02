@@ -48,6 +48,7 @@ final class ReauthenticationWordAllowlist
         'server/tests/Feature/IncomingWebhooks/GuardedWebhookReceiverTest.php',
         'server/tests/Feature/Notifications/PluginsThroughRegistryTest.php',
         'server/tests/Support/Integrations/Conformance/TextReplyCases.php',
+        'server/tests/Support/Integrations/Conformance/MessageReplyCases.php',
         'server/tests/Support/Integrations/Conformance/WebhookReceiverConformance.php',
         'server/tests/Support/Integrations/Conformance/Broken/BrokenReceiverSuite.php',
         'server/tests/Unit/Integrations/ContractValuesTest.php',

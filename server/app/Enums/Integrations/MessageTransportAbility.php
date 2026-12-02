@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
+use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
@@ -48,6 +49,14 @@ enum MessageTransportAbility: string implements PluginAbility
     case KeepsPersistentPlaces = 'keepsPersistentPlaces';
 
     /**
+     * It hands in the replies people send to a message it carried (EVT-46): the core gives it the taker of
+     * replies, {@see MessageReplies}, which it calls as it processes the calls it receives, and a message that may
+     * be answered carries a reply token, which it places where its product carries a reply, or ignores where
+     * its product threads replies itself. It adds no call: the replies arrive through the incoming calls.
+     */
+    case ReceivesReplies = 'receivesReplies';
+
+    /**
      * The PHP interface of the calls this ability adds, which a plugin that declares it implements; null for
      * one that adds no call.
      *
@@ -59,7 +68,7 @@ enum MessageTransportAbility: string implements PluginAbility
             self::KeepsPlaceMembers => PlaceMemberKeeper::class,
             self::ToSharedPlace => SharedPlacePoster::class,
             self::KeepsPersistentPlaces => PersistentPlaceKeeper::class,
-            self::CarriesEmail, self::CarriesText, self::CarriesChat, self::ReportsDeliveries, self::FindsAccountByEmail => null,
+            self::CarriesEmail, self::CarriesText, self::CarriesChat, self::ReportsDeliveries, self::FindsAccountByEmail, self::ReceivesReplies => null,
         };
     }
 }

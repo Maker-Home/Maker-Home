@@ -9,7 +9,8 @@
  * codes an instructor makes to let a person in at the door (EVT-40); and a person acknowledging the warning
  * for a missed class (EVT-21); an event's access records (EVT-37), a class's check-in tablets (HW-11), and
  * the requests for a signature that a tablet makes from a credential scanned at it (HW-12), which are a
- * class's check-in; and changing a registration's pricing level (EVT-44). Loaded under /api/v1 in the api group.
+ * class's check-in; changing a registration's pricing level (EVT-44); and the messages about a registration
+ * between its person's side and its class's instructors (EVT-46). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\Registrations\ListEventAccessRecords;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
 use App\Http\Controllers\Api\Registrations\ListEventCheckInTablets;
 use App\Http\Controllers\Api\Registrations\ListEventPurchases;
+use App\Http\Controllers\Api\Registrations\ListEventRegistrationMessages;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListEventSignatureRequests;
 use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
@@ -58,6 +60,7 @@ use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
 use App\Http\Controllers\Api\Registrations\SearchEventRegistrations;
+use App\Http\Controllers\Api\Registrations\SendRegistrationMessage;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
@@ -112,6 +115,29 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancel', [CancelEventRegi
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
     RequireIfMatch::of('eventRegistrationId'),
+]);
+// The messages about a registration (EVT-46), one thread between its person's side and the instructors named
+// on its class. The person, a guardian, whoever registered and paid for them, the link that manages it, and an
+// instructor named on the class until its time for messages passes, read and write it; an admin who manages
+// events writes to both sides. A repeat with the same key writes one message.
+Route::post('/eventRegistrations/{eventRegistrationId}/messages', [SendRegistrationMessage::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'eventRegistrationMessage', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject, Relationship::Instructor]), AlsoAsks::using('events.eventRegistrationMessage.mine.create'),
+    // Counted at the door by the messages a person wrote, the portal's and their replies alike.
+    RateLimit::using(RateLimitClass::RegistrationMessage),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
+    DeclareRefusals::using(RefusalCode::RegistrationNotValid, RefusalCode::MessagingClosed, RefusalCode::OverLimit),
+    KeepIdempotency::class,
+    // A repeat sent without a key would write the message, and tell its recipients, twice.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+Route::get('/eventRegistrations/{eventRegistrationId}/messages', [ListEventRegistrationMessages::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'eventRegistrationMessage', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject, Relationship::Instructor]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
 ]);
 // A change of the pricing level (EVT-44): by the person, their guardian or whoever registered and paid for them,
 // until the time the event sets; by an admin who manages events, and an instructor of the class, until attendance

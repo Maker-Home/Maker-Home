@@ -78,6 +78,8 @@ enum PermissionResource: string
 
     case EventsEventRegistration = 'events.eventRegistration';
 
+    case EventsEventRegistrationMessage = 'events.eventRegistrationMessage';
+
     case EventsEventRegistrationSearch = 'events.eventRegistrationSearch';
 
     case EventsEventRoster = 'events.eventRoster';
@@ -373,6 +375,7 @@ enum PermissionResource: string
             self::EventsEventPublisher => 'eventListings',
             self::EventsEventPurchase => 'registrations',
             self::EventsEventRegistration => 'registrations',
+            self::EventsEventRegistrationMessage => 'registrations',
             self::EventsEventRegistrationSearch => 'registrations',
             self::EventsEventRoster => 'registrations',
             self::EventsEventText => 'events',

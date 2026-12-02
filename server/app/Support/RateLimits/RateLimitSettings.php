@@ -225,6 +225,7 @@ final class RateLimitSettings
             RateLimitClass::CheckIn => 40,
             RateLimitClass::EventWalkInCode => 5,
             RateLimitClass::FeedbackReport => 5,
+            RateLimitClass::RegistrationMessage => 5,
         };
     }
 
@@ -269,7 +270,7 @@ final class RateLimitSettings
     /**
      * The calls one source may make in its class's window until the setting is changed: ten classes a
      * day for an instructor's scheduling, twenty event walk-in codes an hour for an instructor at the
-     * door, and ten feedback reports an hour for a person. A reader is allowed a check a second, three times a scan every three seconds at a busy door.
+     * door, ten feedback reports an hour for a person, and five messages about registrations an hour for a person. A reader is allowed a check a second, three times a scan every three seconds at a busy door.
      * The steps of signing in that check nothing are allowed several a sign-in, for the pages a person
      * draws on the way, and for several people behind one address.
      *
@@ -292,6 +293,7 @@ final class RateLimitSettings
             RateLimitClass::CheckIn => 120,
             RateLimitClass::EventWalkInCode => 20,
             RateLimitClass::FeedbackReport => 10,
+            RateLimitClass::RegistrationMessage => 5,
         };
     }
 

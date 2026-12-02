@@ -32,7 +32,9 @@ use App\Support\PublicId;
  * to a caller who reads the event's roster (AGR-6). Its money, what of a canceled registration is not
  * refunded yet and the payment it is owed on (EVT-8), is given only to a caller who may see the person's money.
  * Whether the person has completed the class's course (EVT-1) is given only to a caller who may view the
- * holdings of every certification the course grants, a holding limited to the course counting.
+ * holdings of every certification the course grants, a holding limited to the course counting. How many
+ * messages there are about each registration, and when the newest was written (EVT-46), is given to a caller
+ * who may read them, an instructor named on the class among them, and never to a check-in tablet's key.
  */
 final readonly class Registrant implements ShownForRecord
 {
@@ -90,6 +92,10 @@ final readonly class Registrant implements ShownForRecord
         #[MayBeLeftOut] #[Derived] public ?bool $courseCompleted = null,
         private ?Event $record = null,
         #[References('pricingLevel')] public ?Reference $pricingLevel = null,
+        /** @var ?int How many messages there are about the registration, between its person's side and the class's instructors (EVT-46); null to a caller who may not read them, a check-in tablet's key among them. */
+        #[ShownWith(Permission::EventsEventRegistrationMessageView, Permission::EventsEventRegistrationMessageMineView)] #[Derived] public ?int $messageCount = null,
+        /** @var ?\DateTimeInterface When the newest message about it was written; null for none, and to a caller who may not read them. */
+        #[ShownWith(Permission::EventsEventRegistrationMessageView, Permission::EventsEventRegistrationMessageMineView)] #[Derived] public ?\DateTimeInterface $lastMessageAt = null,
     ) {}
 
     /**

@@ -13,7 +13,11 @@
     registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater). Store
     items where the event lists any ($itemIds, portal.registrations.storeItems). The
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
-    (`page`), and the page is drawn again with what it did.
+    (`page`), and the page is drawn again with what it did. Then Messages (EVT-46), a part of its own
+    (ShowManagedRegistration::MESSAGES) where the registration has a thread or may start one ($messagesShown):
+    the thread newest first ($messages, portal.registrations.messageRows), "Your message" and Send, which acts in
+    place on the part ($messageOpen, its key $messageKey), or "Messages closed {day}." once the class's time for
+    messages has passed (portal.registrations.messagesClosed).
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
@@ -83,5 +87,23 @@
                 <p class="mb-0" data-testid="manageTooLate">{{ ShowManagedRegistration::TOO_LATE }}</p>
             @endif
         </x-card>
+        @if ($messagesShown)
+            <x-card title="Messages" id="manageMessagesTitle" part="manageMessages" testid="manageMessages" class="mt-3">
+                @include('portal.registrations.messageRows', ['rows' => $messages])
+                @if ($messageOpen)
+                    @if ($faults->refusalFor(ShowManagedRegistration::MESSAGE_FORM) !== null)
+                        <div data-testid="manageMessageRefused"><x-refusal :refusal="$faults->refusalFor(ShowManagedRegistration::MESSAGE_FORM)" /></div>
+                    @endif
+                    <form method="post" action="{{ route('registrationLinks.messages', ['eventRegistrationId' => $registration->id]) }}" data-mh-target="manageMessages" data-testid="manageMessageForm">
+                        @csrf
+                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $messageKey }}">
+                        <x-field :form="ShowManagedRegistration::MESSAGE_FORM" :faults="$faults" field="text" label="Your message" type="textarea" required rows="4" :maxlength="\App\Http\Controllers\Portal\Registrations\ShowRegistrationMessages::MOST" testid="manageMessageText" />
+                        <x-button variant="primary" testid="manageMessageSend">Send</x-button>
+                    </form>
+                @else
+                    @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $messagesUntil])
+                @endif
+            </x-card>
+        @endif
     @endif
 </x-layouts.public>

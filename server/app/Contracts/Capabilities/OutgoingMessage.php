@@ -15,6 +15,11 @@ use App\Enums\Integrations\MessageChannel;
  * An email of a broadcast names its one-click unsubscribe address (MSG-5, RFC 8058): an email transport writes
  * it as the two headers mail applications read, `List-Unsubscribe` with the address in angle brackets, and
  * `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. A transport of another channel leaves it.
+ *
+ * A message that may be answered, handed to a transport that receives replies, carries a reply token
+ * (EVT-46): 128 random bits, url-safe, kept by the core only as a fingerprint. The transport places it where
+ * its product carries a reply back, such as the local part of an email's Reply-To, or leaves it where its
+ * product threads a reply under the message itself, which the outside id it answered names.
  */
 final readonly class OutgoingMessage
 {
@@ -29,6 +34,8 @@ final readonly class OutgoingMessage
      * @param  ?string  $unsubscribeAddress  The https address a mail application posts a one-click
      *                                       unsubscribe to, which carries a link's secret in its query; null
      *                                       for a message that has none.
+     * @param  ?string  $replyToken  The token a reply to it carries back; null for a message that is not
+     *                               answered, or a transport that receives no replies.
      *
      * @throws PluginNonsense When the key or the text is empty.
      */
@@ -40,6 +47,7 @@ final readonly class OutgoingMessage
         #[\SensitiveParameter] public string $text,
         #[\SensitiveParameter] public ?string $html = null,
         #[\SensitiveParameter] public ?string $unsubscribeAddress = null,
+        #[\SensitiveParameter] public ?string $replyToken = null,
     ) {
         if (trim($idempotencyKey) === '' || $text === '') {
             throw new PluginNonsense('A message has an idempotency key and a text.');

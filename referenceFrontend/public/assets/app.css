@@ -5873,6 +5873,12 @@ dialog.mh-badge-dialog::backdrop {
     overflow-wrap: anywhere;
 }
 
+/* A message of a registration's thread (EVT-46): its words as written, line breaks kept. */
+.mh-message-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .mh-feedback-stack {
     max-height: 16rem;
     overflow: auto;

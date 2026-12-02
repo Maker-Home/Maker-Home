@@ -31,7 +31,8 @@
     Did not complete (`notCompleted`: its form's `href`, and `permitted`), which opens the form of the note
     in the same dialog, drawn disabled with the kit's sentence where `permitted` is false. Then
     Edit option (`option`), where the page gives where it leads, which opens the form that changes the
-    person's option in the same dialog (EVT-44). Close, back to the roster (`back`). Every address and word is the page's. `testid` names the sheet;
+    person's option in the same dialog (EVT-44). Messages (`messages`), where the page gives where it leads,
+    which opens the thread with the person's side of the registration in the same dialog (EVT-46). Close, back to the roster (`back`). Every address and word is the page's. `testid` names the sheet;
     each act is named by its own.
     `level` is the title's heading level, 1 for a page of its own.
 
@@ -40,7 +41,7 @@
 
     Classes: .mh-roster-sheet, .mh-roster-sheet__guests, .mh-roster-sheet__acts.
 --}}
-@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1, 'option' => null, 'notes' => [], 'notCompleted' => null])
+@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1, 'option' => null, 'notes' => [], 'notCompleted' => null, 'messages' => null])
 @use('App\Services\Events\RosterActions')
 @use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -159,6 +160,9 @@
     @endif
     @if (is_array($notCompleted))
         <x-button class="w-100 mt-2" :href="$notCompleted['href']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :when="($notCompleted['permitted'] ?? true) === true" :testid="$testid.'NotCompleted'">Did not complete</x-button>
+    @endif
+    @if ($messages !== null)
+        <x-button class="w-100 mt-2" :href="$messages" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :testid="$testid.'Messages'">Messages</x-button>
     @endif
     @if ($option !== null)
         <x-button class="w-100 mt-2" :href="$option" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :testid="$testid.'ChangeOption'">Edit option</x-button>

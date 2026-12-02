@@ -180,7 +180,7 @@ final readonly class ShowChildRegistrations
      * @param  Registration  $registration  The registration.
      * @param  string  $personId  The child's id.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{title: string, href: string}>}
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
      */
     private function comingLine(Registration $registration, string $personId, \DateTimeZone $zone): array
     {
@@ -196,6 +196,9 @@ final readonly class ShowChildRegistrations
             'documents' => $registration->documents ?? [],
             'links' => $registration->links ?? [],
             'toSign' => $this->toSign->ofRegistration($registration, $personId),
+            'messageOpen' => $registration->mayMessage,
+            'messagesUntil' => $registration->mayMessageUntil,
+            'messageCount' => $registration->messageCount,
         ];
     }
 

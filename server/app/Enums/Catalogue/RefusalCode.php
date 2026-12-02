@@ -664,6 +664,13 @@ enum RefusalCode: string
     case RegistrationNotValid = 'registrationNotValid';
 
     /**
+     * Nobody may write about the registration now (EVT-46): its class's time for messages has passed, a set
+     * number of days after its last meeting ends, it names no instructor, or it is a general event, which has
+     * none. The words say which.
+     */
+    case MessagingClosed = 'messagingClosed';
+
+    /**
      * The person is checked in at that meeting already, so nothing changes. The refusal carries the
      * check-in as it stands, with when they were checked in (EVT-9).
      */
@@ -1237,6 +1244,7 @@ enum RefusalCode: string
             self::TooEarly,
             self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,
+            self::MessagingClosed,
             self::NotRegistered,
             self::CredentialNotAccepted,
             self::NotCheckedIn,

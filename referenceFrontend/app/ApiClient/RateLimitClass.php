@@ -25,4 +25,5 @@ enum RateLimitClass: string
     case CheckIn = 'checkIn';
     case EventWalkInCode = 'eventWalkInCode';
     case FeedbackReport = 'feedbackReport';
+    case RegistrationMessage = 'registrationMessage';
 }

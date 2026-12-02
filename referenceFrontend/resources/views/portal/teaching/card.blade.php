@@ -287,7 +287,7 @@
                         <x-roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
                             @foreach ($group['rows'] as $row)
                                 <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
-                                              :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :no-show="$row['line']->noShow"
+                                              :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :messages="$row['line']->messageCount ?? 0" :no-show="$row['line']->noShow"
                                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"

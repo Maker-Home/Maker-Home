@@ -6,8 +6,10 @@ namespace Plugins\Slack;
 
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PersistentPlaceKeeper;
@@ -18,6 +20,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\ReplyTaken;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\SharedPlacePoster;
@@ -58,9 +61,21 @@ use Psr\Log\LoggerInterface;
  * posts a line in the channel each time a description changes, which is accepted, since the core writes
  * only when the text changes. Calls are proven at the door ({@see EventProof}); the address check,
  * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
- * address only when it is answered so), as it declares too. An event changes nothing in this phase but for word that the
- * app was removed or its token revoked, which is warned of. Neither a message's text nor a call's body
- * is ever logged, and no refusal or fault carries a secret.
+ * address only when it is answered so), as it declares too. Word that the app was removed or its token revoked
+ * is warned of.
+ *
+ * It receives replies (EVT-46), as it declares: a message a person sends in the app's direct messages,
+ * `message.im`, is handed to the core's taker of replies ({@see MessageReplies}). A reply typed in the thread
+ * under the app's message carries that message's `ts` as its `thread_ts`, so it names the message by
+ * `{channel}:{thread_ts}`, the outside id {@see send()} answered for it; one typed outside a thread names
+ * none. Its text is made plain as Slack's page on formatting documents it ({@see SlackText}). Slack threads replies itself, so the reply token a message carries is not used. A message a bot sent,
+ * the app's own among them (it carries `bot_id`), an edit, a deletion and any other subtype is not a reply and
+ * is ignored, so the thread keeps what was first said; a file shared is counted and not handed in. Where the
+ * core does not place a reply and gives words to say, they are posted back where it was typed. Slack sends an
+ * event again when it is not answered in three seconds; the door answers at once and stops a second arrival by
+ * its `event_id` (to confirm: whether a retry keeps its `event_id`, and that the app's own posts arrive with
+ * `bot_id`). Neither a message's text nor a call's body is ever logged, and no refusal or fault carries a
+ * secret.
  */
 final readonly class SlackTransport implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, SharedPlacePoster, WebhookReceiver
 {
@@ -73,6 +88,12 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
     /** The start of the key in the plugin's memory of the channels a post may go to; a digest of the channels set follows it. */
     private const string POST_PLACES_KEY = 'postPlaces:';
 
+    /** The event of a message in a conversation the app is in, its direct messages among them. */
+    private const string MESSAGE = 'message';
+
+    /** What the id of a direct message's conversation looks like. */
+    private const string DIRECT_CHANNEL = '/^D[A-Z0-9]{8,20}$/';
+
     /** The events that say the app's token no longer works. */
     private const array TOKEN_GONE = ['app_uninstalled', 'tokens_revoked'];
 
@@ -83,6 +104,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      * @param  SlackChannels  $channels  The members of the workspace's channels.
      * @param  ClockInterface  $clock  When a message is taken.
      * @param  LoggerInterface  $log  The log.
+     * @param  MessageReplies  $replies  The core's taker of the replies people send in the app's direct messages.
      */
     public function __construct(
         private PluginContext $context,
@@ -91,6 +113,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         private SlackChannels $channels,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private MessageReplies $replies,
     ) {}
 
     /**
@@ -406,13 +429,17 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
     }
 
     /**
-     * Process a proven call. Only word that the app's token no longer works is acted on, by a warning;
-     * every other event needs nothing done in this phase.
+     * Process a proven call: a message a person sent in the app's direct messages is handed to the core as a
+     * reply, and word that the app's token no longer works is warned of; every other event needs nothing done.
      *
      * @param  IncomingCall  $call  The call as stored.
+     * @return ProcessedCall|Refusal A refusal with code `unavailable` when the core cannot take a reply now, so
+     *                               the call is processed again.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time to post the core's words back.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall
+    public function process(IncomingCall $call): ProcessedCall|Refusal
     {
         $event = SlackEvent::read($call->body);
         if (is_string($event)) {
@@ -426,6 +453,9 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
 
             return new ProcessedCall('Slack says it held back events, because the app was over its limit.');
         }
+        if ($event->eventType === self::MESSAGE) {
+            return $this->reply($call);
+        }
         if (in_array($event->eventType, self::TOKEN_GONE, true)) {
             $this->log->warning('The Slack app was removed or its token revoked', ['plugin' => $this->context->name, 'event' => $event->eventType]);
 
@@ -433,6 +463,76 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         }
 
         return new ProcessedCall("Slack's {$event->eventType} event needs nothing done.");
+    }
+
+    /**
+     * Hand a message a person sent in the app's direct messages to the core as a reply, and post back where it
+     * was typed what the core says of one it did not place. Anything else of the `message` event is ignored.
+     *
+     * @param  IncomingCall  $call  The call as stored.
+     * @return ProcessedCall|Refusal A refusal with code `unavailable` when the core cannot take it now.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time to post the words back.
+     */
+    private function reply(IncomingCall $call): ProcessedCall|Refusal
+    {
+        $data = json_decode($call->body, true, 32);
+        $event = is_array($data) && is_array($data['event'] ?? null) ? $data['event'] : [];
+        $channel = $event['channel'] ?? null;
+        $user = $event['user'] ?? null;
+        if (($event['channel_type'] ?? null) !== 'im' || isset($event['bot_id']) || isset($event['subtype'])
+            || ! is_string($channel) || preg_match(self::DIRECT_CHANNEL, $channel) !== 1 || ! is_string($user) || preg_match(SlackEvent::ACCOUNT_ID, $user) !== 1) {
+            return new ProcessedCall('A message that is not a person\'s in the app\'s direct messages needs nothing done.');
+        }
+        $thread = $event['thread_ts'] ?? null;
+        $thread = is_string($thread) && preg_match('/^\d+\.\d+$/', $thread) === 1 ? $thread : null;
+        $files = $event['files'] ?? null;
+        $text = $event['text'] ?? null;
+        $taken = $this->replies->take(new IncomingReply(
+            $thread === null ? null : $channel.':'.$thread,
+            $user,
+            is_string($text) ? SlackText::plain($text) : '',
+            is_array($files) ? count($files) : 0,
+            false,
+            $call->receivedAt,
+        ));
+        if ($taken instanceof Refusal) {
+            return $taken;
+        }
+        if ($taken->placed) {
+            return new ProcessedCall('A reply in a direct message was handed in and placed.');
+        }
+        $this->tell($channel, $thread, $taken);
+
+        return new ProcessedCall('A reply in a direct message was handed in and not placed.');
+    }
+
+    /**
+     * Post back, where a reply was typed, what the core says of one it did not place; nothing where it says
+     * nothing. A post Slack refuses is logged and not tried again.
+     *
+     * @param  string  $channel  The direct message's channel.
+     * @param  ?string  $thread  The thread it was typed in; null for none.
+     * @param  ReplyTaken  $taken  What the core answered.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    private function tell(string $channel, ?string $thread, ReplyTaken $taken): void
+    {
+        $settings = SlackSettings::read($this->context->settings);
+        if ($taken->words === null || $settings->callRefusal() !== null) {
+            return;
+        }
+        $answer = $this->api->write('chat.postMessage', [
+            'channel' => $channel,
+            'text' => $taken->words,
+            ...($thread === null ? [] : ['thread_ts' => $thread]),
+            'unfurl_links' => false,
+            'unfurl_media' => false,
+        ], (string) $settings->botToken);
+        if ($answer instanceof Refusal || $answer['ok'] !== true) {
+            $this->log->warning('Slack did not take the words about a reply that was not placed', ['plugin' => $this->context->name]);
+        }
     }
 
     /**

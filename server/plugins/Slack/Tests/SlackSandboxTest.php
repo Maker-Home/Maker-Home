@@ -26,6 +26,7 @@ use Plugins\Slack\SlackChannels;
 use Plugins\Slack\SlackTransport;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\RecordingMessageReplies;
 use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
@@ -351,6 +352,7 @@ final class SlackSandboxTest extends TestCase
             new SlackChannels($api),
             $this->app->make(ClockInterface::class),
             new MemoryLogger,
+            new RecordingMessageReplies,
         );
     }
 

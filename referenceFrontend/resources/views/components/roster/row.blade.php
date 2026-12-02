@@ -17,7 +17,9 @@
     marked Did not complete (`notCompleted`) reads "Did not complete" in amber with the alert icon, here or
     once the marks can no longer be changed, and Mark completed stays their button, which replaces the mark
     (EVT-10). A person marked Did not complete in an earlier class of the course (`notCompletedBefore`)
-    reads "Did not complete before" under the line, the note itself on their sheet.
+    reads "Did not complete before" under the line, the note itself on their sheet. Where there are messages
+    about the person's registration (`messages`, a count, EVT-46), the row reads "1 message" or "2 messages"
+    under the line, and the thread is on their sheet.
 
     The one button, each a form of its own, so the row works with script off, and drawn only while the
     marks can be changed (`editable`): Check in, a POST to `checkIn` carrying the idempotency key `key`,
@@ -73,7 +75,7 @@
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null, 'level' => null, 'notCompleted' => false, 'notCompletedBefore' => false])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null, 'level' => null, 'notCompleted' => false, 'notCompletedBefore' => false, 'messages' => 0])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -156,6 +158,9 @@
         @endif
         @if ($notCompletedBefore)
             <span class="mh-roster__hint" data-testid="{{ $testid }}NotCompletedBefore">Did not complete before</span>
+        @endif
+        @if ((int) $messages > 0)
+            <span class="mh-roster__hint" data-testid="{{ $testid }}Messages">{{ (int) $messages === 1 ? '1 message' : (int) $messages.' messages' }}</span>
         @endif
         @if ($refusal !== null)
             <div class="mt-1" data-testid="{{ $testid }}Refused"><x-refusal :refusal="$refusal" /></div>

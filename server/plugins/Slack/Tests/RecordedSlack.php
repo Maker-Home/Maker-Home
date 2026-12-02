@@ -42,6 +42,9 @@ final class RecordedSlack
     /** A channel the app is a member of. */
     public const string CHANNEL = 'C0123ABCDE';
 
+    /** The app's direct message with {@see ACCOUNT}, where a message to the account is posted. */
+    public const string DIRECT = 'D0123ABCDE';
+
     /** A channel the app is not a member of. */
     public const string OTHER_CHANNEL = 'C9999ZZZZZ';
 
@@ -201,7 +204,7 @@ final class RecordedSlack
             return self::json(['ok' => false, 'error' => 'no_text']);
         }
         $conversation = match ($channel) {
-            self::ACCOUNT => 'D0123ABCDE',
+            self::ACCOUNT, self::DIRECT => self::DIRECT,
             self::CHANNEL => self::CHANNEL,
             self::OTHER_CHANNEL => null,
             default => false,

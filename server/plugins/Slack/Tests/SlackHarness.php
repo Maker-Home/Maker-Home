@@ -16,6 +16,7 @@ use Plugins\Slack\SlackChannels;
 use Plugins\Slack\SlackTransport;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
+use Tests\Support\Integrations\RecordingMessageReplies;
 use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
 
@@ -38,6 +39,9 @@ final class SlackHarness
     /** The log. */
     public readonly MemoryLogger $log;
 
+    /** The core's taker of replies, which keeps what it is handed. */
+    public readonly RecordingMessageReplies $replies;
+
     /** The plugin's own memory, which lasts across the plugins this harness makes, as the registry's does. */
     public readonly MemoryPluginCache $cache;
 
@@ -55,6 +59,7 @@ final class SlackHarness
         $this->slack = new RecordedSlack;
         $this->store = new MemoryPluginStore;
         $this->log = new MemoryLogger;
+        $this->replies = new RecordingMessageReplies;
         $this->cache = new MemoryPluginCache;
     }
 
@@ -92,6 +97,7 @@ final class SlackHarness
             new SlackChannels($api),
             $this->clock ?? new StoppedClock($now),
             $this->log,
+            $this->replies,
         );
     }
 
@@ -116,6 +122,43 @@ final class SlackHarness
             'event_id' => $eventId,
             'event_time' => (int) $at->format('U'),
             'event_context' => '4-eyJldCI6InRlYW1fam9pbiJ9',
+        ], JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * A message a person typed in the app's direct messages, as the Events API posts `message.im`: in the
+     * thread under one of the app's messages where a `thread_ts` is given, else on its own.
+     *
+     * @param  string  $user  The account that typed it.
+     * @param  string  $text  What they typed.
+     * @param  ?string  $threadTs  The `ts` of the message it is typed under; null for none.
+     * @param  string  $eventId  The call's id.
+     * @param  \DateTimeImmutable  $at  When Slack sent it.
+     * @param  array<string, mixed>  $more  More of the event, such as `bot_id`, `subtype` or `files`.
+     * @return string The body, as it is posted.
+     */
+    public static function directMessage(string $user, string $text, ?string $threadTs, string $eventId, \DateTimeImmutable $at, array $more = []): string
+    {
+        $ts = $at->format('U').'.000300';
+
+        return (string) json_encode([
+            'token' => 'Jhj5dZrVaK7ZwHHjRyZWjbDl',
+            'team_id' => 'T0123ABCDE',
+            'api_app_id' => 'A0123ABCDE',
+            'event' => [
+                'type' => 'message',
+                'channel' => RecordedSlack::DIRECT,
+                'user' => $user,
+                'text' => $text,
+                'ts' => $ts,
+                ...($threadTs === null ? [] : ['thread_ts' => $threadTs]),
+                'event_ts' => $ts,
+                'channel_type' => 'im',
+                ...$more,
+            ],
+            'type' => 'event_callback',
+            'event_id' => $eventId,
+            'event_time' => (int) $at->format('U'),
         ], JSON_UNESCAPED_SLASHES);
     }
 

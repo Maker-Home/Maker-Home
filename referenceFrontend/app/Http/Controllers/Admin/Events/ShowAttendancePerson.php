@@ -89,6 +89,8 @@ final readonly class ShowAttendancePerson
             ] : null,
             'completion' => $this->urls->route('admin.events.attendance.completion.clear', $at),
             'notCompleted' => $this->urls->route('admin.events.attendance.notCompleted.show', $at),
+            // The messages about the registration, with whom each went to (EVT-46).
+            'messages' => $this->urls->route('admin.events.attendance.messages', $at),
         ], $editable, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin');
     }
 }

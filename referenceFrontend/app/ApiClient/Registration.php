@@ -56,6 +56,12 @@ final readonly class Registration
      * @param  list<PricingLevelChangeOption>|null  $pricingLevelChanges  Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise.
      * @param  list<string>|null  $itemIds  The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them.
      * @param  \DateTimeImmutable|null  $materialsFeeKeptFrom  The moment from which a cancel of it gives back nothing of its materials fee, and the seat by the event's terms (EVT-7): the time for changing the pricing level, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, it has no meeting yet, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept.
+     * @param  bool  $mayMessage  Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after its last meeting ends, has not passed. False for a general event, which has no instructor.
+     * @param  \DateTimeImmutable|null  $mayMessageUntil  When its class's time for messages ends, after which nobody writes about it; null for a general event, and for a class with no meeting yet.
+     * @param  int  $messageCount  How many messages there are about it, between its person's side and its class's instructors (EVT-46); 0 for none.
+     * @param  RegistrationIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<RegistrationInclude|string>|null  $includable  Every include this caller may be given for this registration, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  list<RegistrationInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,
@@ -100,6 +106,12 @@ final readonly class Registration
         public ?array $pricingLevelChanges,
         public ?array $itemIds,
         public ?\DateTimeImmutable $materialsFeeKeptFrom,
+        public bool $mayMessage,
+        public ?\DateTimeImmutable $mayMessageUntil,
+        public int $messageCount,
+        public ?RegistrationIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -154,6 +166,12 @@ final readonly class Registration
             pricingLevelChanges: ($data['pricingLevelChanges'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevelChangeOption => PricingLevelChangeOption::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevelChanges'] ?? null)),
             itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
             materialsFeeKeptFrom: (Decode::field($data, 'materialsFeeKeptFrom')) === null ? null : Decode::asMoment(Decode::field($data, 'materialsFeeKeptFrom')),
+            mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
+            mayMessageUntil: (Decode::field($data, 'mayMessageUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'mayMessageUntil')),
+            messageCount: Decode::asInt(Decode::field($data, 'messageCount')),
+            included: ($data['included'] ?? null) === null ? null : RegistrationIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationInclude|string => Decode::caseOrValue(RegistrationInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationInclude|string => Decode::caseOrValue(RegistrationInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -207,6 +225,12 @@ final readonly class Registration
         $fields['pricingLevelChanges'] = $this->pricingLevelChanges === null ? null : array_map(static fn (PricingLevelChangeOption $item): array => $item->toArray(), $this->pricingLevelChanges);
         $fields['itemIds'] = $this->itemIds;
         $fields['materialsFeeKeptFrom'] = $this->materialsFeeKeptFrom === null ? null : Decode::moment($this->materialsFeeKeptFrom);
+        $fields['mayMessage'] = $this->mayMessage;
+        $fields['mayMessageUntil'] = $this->mayMessageUntil === null ? null : Decode::moment($this->mayMessageUntil);
+        $fields['messageCount'] = $this->messageCount;
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (RegistrationInclude|string $item): string => ($item instanceof RegistrationInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (RegistrationInclude|string $item): string => ($item instanceof RegistrationInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

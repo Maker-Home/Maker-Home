@@ -82,14 +82,15 @@ final readonly class MessageRecords
      * @param  string  $dedupeKey  The fingerprint of what it is.
      * @param  bool  $test  Whether it is a test an admin sends themselves.
      * @param  ?int  $broadcastId  The row key of the broadcast it is a message of (MSG-4); null for a notification.
+     * @param  ?string  $origin  What caused it, as the notification's origin; null for a broadcast's.
      *
      * @throws \JsonException When a parameter cannot be written as JSON.
      * @throws \LogicException When the same message was recorded and cannot be read back.
      */
-    public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey, bool $test = false, ?int $broadcastId = null): Message
+    public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey, bool $test = false, ?int $broadcastId = null, ?string $origin = null): Message
     {
         try {
-            return $this->connections->connection()->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test, $broadcastId): Message {
+            return $this->connections->connection()->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test, $broadcastId, $origin): Message {
                 $message = new Message([
                     'person_id' => $recipient->person?->id,
                     'notification_key' => $notificationKey,
@@ -105,6 +106,8 @@ final readonly class MessageRecords
                     'dedupe_key' => $dedupeKey,
                     'test' => $test,
                     'broadcast_id' => $broadcastId,
+                    'origin' => $origin,
+                    'reply_token_fingerprint' => null,
                 ]);
                 $message->save();
 
@@ -169,11 +172,13 @@ final readonly class MessageRecords
      * @param  Message  $message  The message.
      * @param  int  $pluginRecordId  The transport's row key.
      * @param  SentMessage  $sent  What the transport answered.
+     * @param  ?string  $replyToken  The reply token it carried, kept only as its fingerprint; null for none.
      */
-    public function markSent(Message $message, int $pluginRecordId, SentMessage $sent): void
+    public function markSent(Message $message, int $pluginRecordId, SentMessage $sent, #[\SensitiveParameter] ?string $replyToken = null): void
     {
-        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId, $sent): void {
+        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId, $sent, $replyToken): void {
             $message->fill([
+                'reply_token_fingerprint' => $replyToken === null ? null : self::replyTokenFingerprint($replyToken),
                 'plugin_id' => $pluginRecordId,
                 'outside_message_ref' => $sent->outsideMessageId,
                 'state' => MessageState::Sent,
@@ -182,6 +187,52 @@ final readonly class MessageRecords
             ]);
             $message->save();
         });
+    }
+
+    /**
+     * The fingerprint a reply token is kept as (SEC-32).
+     *
+     * @param  string  $token  The token.
+     */
+    public static function replyTokenFingerprint(#[\SensitiveParameter] string $token): string
+    {
+        return hash('sha256', 'messageReplyToken:'.$token);
+    }
+
+    /**
+     * The message of one of some notifications, carried by one transport, that a reply answers: the one whose
+     * reply token is the reference given, or whose outside id it is; null for none.
+     *
+     * @param  string  $reference  The reply token, or the transport's own id for the message.
+     * @param  list<string>  $notificationKeys  The notifications a reply may answer.
+     * @param  int  $pluginRecordId  The row key of the transport that hands the reply in.
+     */
+    public function answeredBy(#[\SensitiveParameter] string $reference, array $notificationKeys, int $pluginRecordId): ?Message
+    {
+        return Message::query()->whereIn('notification_key', $notificationKeys)->where('plugin_id', $pluginRecordId)
+            ->where(static function (Builder $query) use ($reference): void {
+                $query->where('reply_token_fingerprint', self::replyTokenFingerprint($reference))->orWhere('outside_message_ref', $reference);
+            })
+            ->orderBy('id')->first();
+    }
+
+    /**
+     * The messages one cause sent, the oldest first: those recorded with its origin.
+     *
+     * @param  list<string>  $origins  The causes' origins.
+     * @return array<string, list<Message>> By origin; one that sent none is left out.
+     */
+    public function ofOrigins(array $origins): array
+    {
+        if ($origins === []) {
+            return [];
+        }
+        $found = [];
+        foreach (Message::query()->whereIn('origin', array_values(array_unique($origins)))->orderBy('id')->get() as $message) {
+            $found[(string) $message->origin][] = $message;
+        }
+
+        return $found;
     }
 
     /**

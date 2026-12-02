@@ -36,6 +36,7 @@ final readonly class LimitWords
             RateLimitClass::CheckIn => 'Checking people in at classes',
             RateLimitClass::EventWalkInCode => 'Instructors adding walk-ins',
             RateLimitClass::FeedbackReport => 'People sending feedback',
+            RateLimitClass::RegistrationMessage => 'Messages about class registrations',
             null => Words::of($class),
         };
     }

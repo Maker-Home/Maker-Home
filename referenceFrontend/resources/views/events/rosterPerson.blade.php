@@ -11,6 +11,6 @@
     @else
         <x-roster.sheet :name="$sheet['name']" :line="$sheet['line']" :back="$sheet['back']" :acts="$sheet['acts']" :email="$sheet['email'] ?? null"
                         :guests="$sheet['guests']" :refusal="$sheet['refusal']" :option="$sheet['option'] ?? null"
-                        :notes="$sheet['notes'] ?? []" :not-completed="$sheet['notCompleted'] ?? null" />
+                        :notes="$sheet['notes'] ?? []" :not-completed="$sheet['notCompleted'] ?? null" :messages="$sheet['messages'] ?? null" />
     @endif
 </x-dynamic-component>

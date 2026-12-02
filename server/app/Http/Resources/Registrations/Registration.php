@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Contracts\BilledRecordAnswer;
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventPriceFor;
+use App\Enums\Registrations\RegistrationInclude;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventLink;
@@ -19,10 +21,12 @@ use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -127,7 +131,33 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         public ?array $itemIds = null,
         /** @var ?\DateTimeInterface The moment from which a cancel of it gives back nothing of its materials fee, and the seat by the event's terms (EVT-7): the time for changing the pricing level, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, it has no meeting yet, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept. */
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $materialsFeeKeptFrom = null,
+        /** @var bool Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after its last meeting ends, has not passed. False for a general event, which has no instructor. */
+        #[AlwaysPresent] #[Derived] public bool $mayMessage = false,
+        /** @var ?\DateTimeInterface When its class's time for messages ends, after which nobody writes about it; null for a general event, and for a class with no meeting yet. */
+        #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $mayMessageUntil = null,
+        /** @var int How many messages there are about it, between its person's side and its class's instructors (EVT-46); 0 for none. */
+        #[AlwaysPresent] #[Derived] public int $messageCount = 0,
+        /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
+        #[IncludeDependent(RegistrationInclude::class)] public ?array $included = null,
+        /** @var list<RegistrationInclude> Every include this caller may be given for this registration, asked for or not, one that waits among them (R579). Given only by a read that sent `include`. */
+        #[IncludeDependent(RegistrationInclude::class)] public ?array $includable = null,
+        /** @var list<RegistrationInclude> The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`. */
+        #[IncludeDependent(RegistrationInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The same registration with what the reader of includes gave beside it.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => array_values(array_filter($included->includable, static fn (RecordIncludeName $name): bool => $name instanceof RegistrationInclude)),
+            'includeWaiting' => array_values(array_filter($included->waiting, static fn (RecordIncludeName $name): bool => $name instanceof RegistrationInclude)),
+        ]);
+    }
 
     /**
      * The same registration with the levels it may change to, as its read alone gives them (EVT-44).

@@ -10,12 +10,14 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
+use App\Enums\Registrations\RegistrationInclude;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RequireIfMatch;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
+use App\Services\Registrations\RegistrationMessagesInclude;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
@@ -150,6 +152,7 @@ final class RouteWalkTest extends TestCase
         $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementSignatureView, $give, continuedBy: 'readHousehold'));
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
+        $includes->add(RegistrationInclude::Messages, fn (): RecordInclude => $this->app->make(RegistrationMessagesInclude::class));
         $this->app->instance(RecordIncludes::class, $includes);
 
         $findings = $walk->findings($walk->load(base_path('routes/api')), true);

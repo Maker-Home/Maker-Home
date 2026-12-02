@@ -173,6 +173,7 @@ final class RefusalCodes
         'paymentUnderWay' => 409,
         'registrationsRestOnThis' => 409,
         'registrationNotValid' => 422,
+        'messagingClosed' => 422,
         'alreadyCheckedIn' => 409,
         'attendanceSubmitted' => 409,
         'notCheckedIn' => 422,

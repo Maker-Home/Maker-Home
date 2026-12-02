@@ -7,6 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\TextReplies;
@@ -42,7 +43,9 @@ use Psr\Log\LoggerInterface;
  * is on {@see SERVICES}, the fixed list of what a plugin may be given. Its settings, its secrets, other
  * plugins' stores and the database are reached through its context, or not at all (SEC-25, INT-6). The
  * taker of text replies, which can end anyone's consent to texts, is given only to a message transport
- * that declares it carries text, the one type of plugin that hears replies to texts. No
+ * that declares it carries text, the one type of plugin that hears replies to texts; the taker of replies to
+ * a message, which writes as the person it was sent to, only to a message transport that declares it
+ * receives replies (EVT-46). No
  * service on the list offers a way to the container, and nor does what its public getters hand out: one
  * that would, such as Laravel's mail manager and the mailer it builds, is given only through a narrow
  * contract of the core's own ({@see Mailers}), and Laravel's HTTP client is given as one made with no
@@ -63,6 +66,7 @@ final class PluginFolders
         DeliveryReports::class,
         Mailers::class,
         TextReplies::class,
+        MessageReplies::class,
     ];
 
     /**
@@ -264,9 +268,15 @@ final class PluginFolders
                 return "It asks to be given a part of this server that a plugin may not have ({$service}). Ask its developer for a version that works with this server.";
             }
         }
-        if (in_array(TextReplies::class, $manifest->services, true)
-            && ($capability !== Capability::MessageTransportInterface || ! in_array(MessageTransportAbility::CarriesText, $manifest->abilities, true))) {
-            return 'Its manifest names the taker of text replies, which only a message transport that carries text is given.';
+        // A taker of replies writes as whoever replied, so only a transport that hears such replies is given it.
+        $takers = [
+            TextReplies::class => [MessageTransportAbility::CarriesText, 'Its manifest names the taker of text replies, which only a message transport that carries text is given.'],
+            MessageReplies::class => [MessageTransportAbility::ReceivesReplies, 'Its manifest names the taker of replies to messages, which only a message transport that receives replies is given.'],
+        ];
+        foreach ($takers as $service => [$ability, $words]) {
+            if (in_array($service, $manifest->services, true) && ($capability !== Capability::MessageTransportInterface || ! in_array($ability, $manifest->abilities, true))) {
+                return $words;
+            }
         }
         if ($manifest->devModeSetting !== null && $manifest->setting($manifest->devModeSetting)?->type !== PluginSettingType::Boolean) {
             return 'It says it has a dev mode, and the setting it names for it is not one of its own yes-or-no settings. Ask its developer for a version that works with this server.';

@@ -9,7 +9,8 @@
     or, on the guardian's page, where $appealCarried holds the way back to it, the child's registrations
     (ShowChildRegistrations::LIST); or the appeal's status in words once one is on file (EVT-22). Where
     $acknowledge holds the row's address, which only the guardian's page gives, Acknowledge for the warning
-    of a missed class (EVT-21), acting in place on the child's registrations, with its refusal under it. Send a new pass where $passKeys holds the row's key (portal.registrations.newPass).
+    of a missed class (EVT-21), acting in place on the child's registrations, with its refusal under it. Message the instructor, or "Messages closed {day}."
+    once the class's time for messages has passed (portal.registrations.messagesClosed, EVT-46). Send a new pass where $passKeys holds the row's key (portal.registrations.newPass).
     Where $signs holds anything still to sign of the row, as the registration's `toSign` names it (a
     class under way that has not ended), "Still to sign:" with each by its title and its link
     (portal.documents.stillToSign), "Sign it" or, on the guardian's page, $signWords; nothing where the
@@ -44,6 +45,13 @@
             <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER" testid="earlierAppeal" class="mt-1">Appeal</x-button>
         @elseif (($appeals[$registration->id]['status'] ?? null) !== null)
             <span class="d-block text-secondary" data-testid="earlierAppealStatus">{{ $appeals[$registration->id]['status'] }}</span>
+        @endif
+        @if ($registration->mayMessage && $appealCarried !== [])
+            <p class="mt-1 mb-0"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $registration->id])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($registration->messageCount) }}</x-button></p>
+        @elseif ($registration->mayMessage)
+            <p class="mt-1 mb-0"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $registration->id])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($registration->messageCount) }}</x-button></p>
+        @else
+            @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $registration->mayMessageUntil])
         @endif
         @include('portal.registrations.newPass', ['registrationId' => $registration->id])
     </td>

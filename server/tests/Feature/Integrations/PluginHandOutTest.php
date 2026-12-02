@@ -6,6 +6,7 @@ namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\MessageRecipient;
+use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\SentMessage;
@@ -118,6 +119,15 @@ final class PluginHandOutTest extends IntegrationsTestCase
 
         $this->assertSame('Its manifest names the taker of text replies, which only a message transport that carries text is given.', $email->unfit);
         $this->assertNull($text->unfit);
+    }
+
+    public function test_the_taker_of_replies_to_messages_is_given_only_to_a_message_transport_that_receives_replies(): void
+    {
+        $email = $this->plugin($this->placePlugin(['services' => [ClockInterface::class, MessageReplies::class]]));
+        $replying = $this->plugin($this->placePlugin(['abilities' => ['carriesEmail', 'receivesReplies'], 'services' => [ClockInterface::class, MessageReplies::class]]));
+
+        $this->assertSame('Its manifest names the taker of replies to messages, which only a message transport that receives replies is given.', $email->unfit);
+        $this->assertNull($replying->unfit);
     }
 
     public function test_a_plugin_in_use_whose_manifest_an_update_changed_is_handed_out_and_does_its_work_with_no_act_of_an_admin(): void

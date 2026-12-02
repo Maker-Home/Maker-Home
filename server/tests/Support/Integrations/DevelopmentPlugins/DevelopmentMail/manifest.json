@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "For a developer's machine only: carries every message, by email, text or chat, to a person or to a shared place, by writing it as one text file in a folder, where the developer reads it. It lists one place, a notice board, which keeps an announcement from its start to its end in a file of the folder. Nothing leaves the machine. The registry lists it only on a developer's machine.",
   "capability": "messageTransportInterface",
-  "contractVersion": "6",
+  "contractVersion": "7",
   "class": "Tests\\Support\\Integrations\\DevelopmentPlugins\\DevelopmentMail\\DevelopmentMailTransport",
   "abilities": ["carriesEmail", "carriesText", "carriesChat", "toSharedPlace", "keepsPersistentPlaces"],
   "settings": [

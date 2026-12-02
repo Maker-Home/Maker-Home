@@ -121,7 +121,7 @@ final class RegistrationsReader implements PooledReader
      * Each carries its registration's version tag as `yours` gives it, which Cancel sends back, with no
      * read of its own.
      *
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -138,7 +138,7 @@ final class RegistrationsReader implements PooledReader
      * asked nothing more.
      *
      * @param  int  $count  How many.
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
      */
     public function next(int $count): array|ShownRefusal
     {
@@ -178,7 +178,7 @@ final class RegistrationsReader implements PooledReader
      *
      * @param  list<CalendarEvent>  $events  The events, in the server's order.
      * @param  \DateTimeImmutable  $now  Now.
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool}>
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>
      */
     private function rows(array $events, \DateTimeImmutable $now): array
     {
@@ -211,6 +211,9 @@ final class RegistrationsReader implements PooledReader
                 'toSign' => $this->toSign->yours($event),
                 'started' => $event->started === true,
                 'passIssued' => $registration->passIssuedAt !== null,
+                'messageOpen' => $registration->mayMessage,
+                'messagesUntil' => $registration->mayMessageUntil,
+                'messageCount' => $registration->messageCount,
             ];
         }
 

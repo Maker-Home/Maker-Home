@@ -39,6 +39,8 @@ final readonly class Registrant
      * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  bool|null  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
      * @param  Reference|null  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the event offers several (EVT-43).
+     * @param  int|null  $messageCount  How many messages there are about the registration, between its person's side and the class's instructors (EVT-46); null to a caller who may not read them, a check-in tablet's key among them.
+     * @param  \DateTimeImmutable|null  $lastMessageAt  When the newest message about it was written; null for none, and to a caller who may not read them.
      */
     public function __construct(
         public string $id,
@@ -66,6 +68,8 @@ final readonly class Registrant
         public ?RegistrantMoney $money,
         public ?bool $courseCompleted,
         public ?Reference $pricingLevel,
+        public ?int $messageCount,
+        public ?\DateTimeImmutable $lastMessageAt,
     ) {}
 
     /**
@@ -103,6 +107,8 @@ final readonly class Registrant
             money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
             courseCompleted: ($data['courseCompleted'] ?? null) === null ? null : Decode::asBool($data['courseCompleted'] ?? null),
             pricingLevel: (Decode::field($data, 'pricingLevel')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'pricingLevel'))),
+            messageCount: ($data['messageCount'] ?? null) === null ? null : Decode::asInt($data['messageCount'] ?? null),
+            lastMessageAt: ($data['lastMessageAt'] ?? null) === null ? null : Decode::asMoment($data['lastMessageAt'] ?? null),
         );
     }
 
@@ -139,6 +145,8 @@ final readonly class Registrant
         $fields['money'] = $this->money === null ? null : $this->money->toArray();
         $fields['courseCompleted'] = $this->courseCompleted;
         $fields['pricingLevel'] = $this->pricingLevel === null ? null : $this->pricingLevel->toArray();
+        $fields['messageCount'] = $this->messageCount;
+        $fields['lastMessageAt'] = $this->lastMessageAt === null ? null : Decode::moment($this->lastMessageAt);
 
         return $fields;
     }

@@ -57,7 +57,7 @@ final readonly class RosterSheet
      * @param  string  $eventId  The event.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $registrationId  The registration.
-     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, permitted: bool}, completion?: ?string, notCompleted?: ?string}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it and the key each of its forms carries, by the form's name, and, where the page marks completion, the address Undo of Did not complete sends to and the form of Did not complete.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, permitted: bool}, completion?: ?string, notCompleted?: ?string, messages?: ?string}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it and the key each of its forms carries, by the form's name, and, where the page marks completion, the address Undo of Did not complete sends to and the form of Did not complete, and where the page offers it, the thread of messages with the person's side (EVT-46).
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
@@ -95,6 +95,7 @@ final readonly class RosterSheet
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted, $at['completion'] ?? null, $at['notCompleted'] ?? null),
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['keyFor'], $email['permitted'], $faults),
                 'option' => $option,
+                'messages' => $at['messages'] ?? null,
             ],
         ])->render());
     }

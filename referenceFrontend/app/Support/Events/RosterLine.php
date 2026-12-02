@@ -49,6 +49,7 @@ final readonly class RosterLine
      * @param  ?\DateTimeImmutable  $notCompletedAt  When they were marked Did not complete (EVT-10); null for not so marked.
      * @param  ?string  $completionNote  The note left with Did not complete, where the server gives it; null otherwise.
      * @param  ?NotCompletedBefore  $notCompletedBefore  The latest earlier class of the course they were marked Did not complete in, with its note, where the server gives it; null otherwise.
+     * @param  ?int  $messageCount  How many messages there are about their registration (EVT-46), where the server gives it; null otherwise.
      */
     public function __construct(
         public string $registrationId,
@@ -77,6 +78,7 @@ final readonly class RosterLine
         public ?\DateTimeImmutable $notCompletedAt = null,
         public ?string $completionNote = null,
         public ?NotCompletedBefore $notCompletedBefore = null,
+        public ?int $messageCount = null,
     ) {}
 
     /**

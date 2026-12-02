@@ -52,7 +52,12 @@
                                     @if ($row['paying'])
                                         <p class="mb-0">{{ MemberSide::PAYING_WORDS }}</p>
                                     @else
-                                        <p class="mb-0"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
+                                        <p class="mb-2"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
+                                        @if ($row['messageOpen'])
+                                            <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $row['registrationId']])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($row['messageCount']) }}</x-button></p>
+                                        @else
+                                            @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $row['messagesUntil']])
+                                        @endif
                                     @endif
                                 </li>
                             @endforeach

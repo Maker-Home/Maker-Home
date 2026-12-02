@@ -90,6 +90,9 @@ final readonly class NotificationEntry
      * @param  bool  $security  Whether it is a security notice about the person's own account: one that goes
      *                          everywhere is sent to an address on the do-not-send list for a complaint as
      *                          well, since it is not what the complaint was about (MSG-6).
+     * @param  bool  $takesReplies  Whether a reply to it is taken into the thread it is a notice of
+     *                              (EVT-46): through a transport that receives replies, its message
+     *                              carries a reply token.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
@@ -122,6 +125,7 @@ final readonly class NotificationEntry
         public bool $handedAgainOnSchedule = false,
         public array $alwaysCarried = [],
         public bool $security = false,
+        public bool $takesReplies = false,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");

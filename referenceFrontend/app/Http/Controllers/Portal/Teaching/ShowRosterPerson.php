@@ -97,6 +97,8 @@ final readonly class ShowRosterPerson
             ] : null,
             'completion' => $completes ? $this->urls->route('portal.teaching.completion.clear', $at) : null,
             'notCompleted' => $completes ? $this->urls->route('portal.teaching.notCompleted.show', $at) : null,
+            // The thread with the person's side of the registration (EVT-46).
+            'messages' => $this->urls->route('portal.teaching.messages', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]),
         ], $permitted || $open, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal', $permitted,
             // Change option, for a class of several options whose attendance is not submitted (EVT-44).
             $open && $event->severalPricingLevels === true ? $this->urls->route('portal.registrations.option', ['eventRegistrationId' => $eventRegistrationId, OptionChangePlace::FIELD => OptionChangePlace::Teaching->value]) : null);

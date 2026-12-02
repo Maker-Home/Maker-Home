@@ -223,6 +223,39 @@ final class RegistrationLinksTest extends PortalTestCase
         $page->assertDontSee('Attendees');
     }
 
+    public function test_the_registrations_page_draws_its_messages_newest_first_and_sends_one_in_place_with_its_key(): void
+    {
+        $this->holdToken('manageRegistration');
+        $message = static fn (string $word, ?array $writtenBy, string $writtenAs, string $text): array => ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'eventRegistrationId' => A::id('r'), 'writtenBy' => $writtenBy, 'writtenByIntegrationKey' => null,
+            'writtenAs' => $writtenAs, 'arrivedBy' => 'portal', 'text' => $text, 'attachmentsDropped' => 0, 'createdAt' => A::MOMENT];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'mayMessage' => true, 'messageCount' => 2,
+            'included' => ['messages' => A::list([$message('answer', null, 'instructor', 'Parking is free.'), $message('question', A::personSummary('visitor', 'Sample Visitor'), 'student', 'Is parking free?')])],
+            'includable' => ['messages'], 'includeWaiting' => []]);
+        $this->scriptEvent();
+
+        $page = $this->get('/registrations/'.$this->registrationId)->assertOk();
+
+        $page->assertSeeTextInOrder(['Messages', 'Instructor', 'Parking is free.', 'You', 'Is parking free?', 'Your message', 'Send']);
+        $page->assertSee('data-mh-target="manageMessages"', false);
+        $this->assertSame('messages', $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId)[0]['query']['include'] ?? null);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/messages', 201, $message('sent', A::personSummary('visitor', 'Sample Visitor'), 'student', 'Thank you.'));
+        $this->post('/registrations/'.$this->registrationId.'/messages', ['idempotencyKey' => str_repeat('e', 32), 'text' => 'Thank you.'])->assertRedirect('/registrations/'.$this->registrationId);
+        $sends = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/messages');
+        $this->assertSame([['text' => 'Thank you.'], str_repeat('e', 32)], [$sends[0]['body'], $sends[0]['headers']['Idempotency-Key'] ?? null]);
+    }
+
+    public function test_once_the_time_for_messages_has_passed_the_registrations_page_says_so_and_draws_no_send(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'mayMessage' => false, 'mayMessageUntil' => '2020-01-15T09:30:00Z', 'messageCount' => 1,
+            'included' => ['messages' => A::list([['id' => A::id('answer'), 'etag' => '"r1"', 'eventRegistrationId' => A::id('r'), 'writtenBy' => null, 'writtenByIntegrationKey' => null,
+                'writtenAs' => 'instructor', 'arrivedBy' => 'portal', 'text' => 'See you there.', 'attachmentsDropped' => 0, 'createdAt' => A::MOMENT]])],
+            'includable' => ['messages'], 'includeWaiting' => []]);
+        $this->scriptEvent();
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeText('Messages closed Wed 15 Jan.')->assertDontSee('data-testid="manageMessageForm"', false);
+    }
+
     public function test_a_refused_cancel_comes_back_in_the_servers_words_with_the_box_open(): void
     {
         $this->holdToken('manageRegistration');
@@ -430,7 +463,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
             'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
-            'eventStartsAt' => $mayCancelUntil, 'mayCancelUntil' => $mayCancelUntil, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'eventStartsAt' => $mayCancelUntil, 'mayCancelUntil' => $mayCancelUntil, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

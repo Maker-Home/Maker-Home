@@ -15,6 +15,7 @@ use App\ApiClient\SinglePurposeLinkType;
 use App\Http\Controllers\Public\Registrations\CancelManagedRegistration;
 use App\Http\Controllers\Public\Registrations\ConfirmAddress;
 use App\Http\Controllers\Public\Registrations\OpenRegistrationLink;
+use App\Http\Controllers\Public\Registrations\SendManagedRegistrationMessage;
 use App\Http\Controllers\Public\Registrations\ShowConfirmAddress;
 use App\Http\Controllers\Public\Registrations\ShowManagedRegistration;
 use App\Http\Controllers\Public\Registrations\ShowRegistrationLinkNotWorking;
@@ -28,6 +29,7 @@ Route::prefix('registrations')->name('registrationLinks.')->group(function () us
     Route::get('/notWorking', ShowRegistrationLinkNotWorking::class)->name('notWorking');
     Route::get('/{eventRegistrationId}', ShowManagedRegistration::class)->where($id)->name('show');
     Route::post('/{eventRegistrationId}/cancellation', CancelManagedRegistration::class)->where($id)->name('cancel');
+    Route::post('/{eventRegistrationId}/messages', SendManagedRegistrationMessage::class)->where($id)->name('messages');
     Route::get('/{eventRegistrationId}/addressConfirmation', ShowConfirmAddress::class)->where($id)->name('address');
     Route::post('/{eventRegistrationId}/addressConfirmation', ConfirmAddress::class)->where($id)->name('confirmAddress');
 });

@@ -163,7 +163,7 @@ final class OptionChangeTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+10 days')->setTime(18, 0);
         $keptFrom = $starts->modify('-3 days');
-        $registration = ['etag' => '"rfcdb91e340b24847b00821a32f41b67f"', 'mayCancel' => true, 'mayChangePricingLevel' => false, 'materialsFeeKeptFrom' => $keptFrom->format(C::MOMENT), 'pricingLevel' => PricingLevelAnswers::summary('Regular', A::id('regular'))] + C::yoursRegistration(A::id('coming'));
+        $registration = ['etag' => '"rfcdb91e340b24847b00821a32f41b67f"', 'mayCancel' => true, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'materialsFeeKeptFrom' => $keptFrom->format(C::MOMENT), 'pricingLevel' => PricingLevelAnswers::summary('Regular', A::id('regular'))] + C::yoursRegistration(A::id('coming'));
         $levels = [PricingLevelAnswers::level(A::id('regular'), 'Regular', C::money(2000), null, C::money(1200)), PricingLevelAnswers::level(A::id('kit'), 'Kit', C::money(2000), null, C::money(2500))];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, ['etag' => '"ra126f88f14ec2169961f3cd94720db62"', 'severalPricingLevels' => true, 'pricingLevels' => $levels, 'yours' => ['registration' => $registration, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'member']),
@@ -183,7 +183,7 @@ final class OptionChangeTest extends PortalTestCase
     private function scriptComing(bool $may): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $registration = ['mayChangePricingLevel' => $may, 'pricingLevel' => PricingLevelAnswers::summary('Regular', A::id('regular'))] + C::yoursRegistration(A::id('coming'));
+        $registration = ['etag' => '"rac14e66dccc5489518602264c912c10c"', 'mayChangePricingLevel' => $may, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevel' => PricingLevelAnswers::summary('Regular', A::id('regular'))] + C::yoursRegistration(A::id('coming'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, ['etag' => '"ra126f88f14ec2169961f3cd94720db62"', 'severalPricingLevels' => true, 'pricingLevels' => $this->levels(), 'yours' => ['registration' => $registration, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'member']),
         ]));
@@ -194,7 +194,7 @@ final class OptionChangeTest extends PortalTestCase
      */
     private function scriptRead(): void
     {
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('coming'), 200, ['mayChangePricingLevel' => true, 'pricingLevel' => PricingLevelAnswers::summary('Regular', A::id('regular')), 'pricingLevelChanges' => [
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('coming'), 200, ['mayChangePricingLevel' => true, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevel' => PricingLevelAnswers::summary('Regular', A::id('regular')), 'pricingLevelChanges' => [
             ['pricingLevelId' => A::id('basic'), 'cost' => null, 'givenBack' => C::money(500), 'soldOut' => false, 'amountDue' => null],
             ['pricingLevelId' => A::id('kit'), 'cost' => C::money(2000), 'givenBack' => null, 'soldOut' => false, 'amountDue' => C::money(2000)],
             ['pricingLevelId' => A::id('twin'), 'cost' => null, 'givenBack' => null, 'soldOut' => true, 'amountDue' => null],

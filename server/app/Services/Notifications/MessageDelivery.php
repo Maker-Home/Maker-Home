@@ -7,7 +7,9 @@ namespace App\Services\Notifications;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\NamedLock;
+use App\Contracts\RandomSource;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Models\Notifications\Message;
@@ -43,7 +45,10 @@ use Psr\Log\LoggerInterface;
  * post there send it (a queue's new items each have one).
  * To an address not known to be the person's, every value a person typed is replaced by its neutral
  * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in only for the transport, so the body,
- * and any secret in it, is never stored and never logged.
+ * and any secret in it, is never stored and never logged. The record keeps what caused the message, its
+ * origin, so the messages of one cause are read by it (MSG-8). A notice that may be answered, handed to a
+ * transport that receives replies, carries a reply token, 128 random bits kept only as a fingerprint on the
+ * record once the transport took it (EVT-46, SEC-32).
  *
  * When a transport refuses the recipient, or none carries the channel, the message is marked failed and
  * the notification is handed to the next channel allowed. When the transport cannot take it now, the
@@ -71,6 +76,9 @@ final readonly class MessageDelivery
     /** The front of the name of the lock a message is handed over under, before its public id. */
     public const string LOCK = 'message.handOver.';
 
+    /** How many random bytes a reply token has: 128 bits. */
+    private const int REPLY_TOKEN_BYTES = 16;
+
     /**
      * @param  Destinations  $destinations  Where it goes.
      * @param  MessageRecords  $records  The record of messages.
@@ -82,6 +90,7 @@ final readonly class MessageDelivery
      * @param  LoggerInterface  $log  The log.
      * @param  NamedLock  $locks  The lock a message is handed over under.
      * @param  QueuedJobTries  $tries  Whether the job it is sent in has a try left.
+     * @param  RandomSource  $random  The reply token of a notice that may be answered.
      */
     public function __construct(
         private Destinations $destinations,
@@ -94,6 +103,7 @@ final readonly class MessageDelivery
         private LoggerInterface $log,
         private NamedLock $locks,
         private QueuedJobTries $tries,
+        private RandomSource $random,
     ) {}
 
     /**
@@ -133,7 +143,7 @@ final readonly class MessageDelivery
 
                 return;
             }
-            $message = $this->records->record($entry->key, $recipient, $channel, $destination, $recorded, $dedupeKey, $notification->isTest);
+            $message = $this->records->record($entry->key, $recipient, $channel, $destination, $recorded, $dedupeKey, $notification->isTest, origin: $notification->origin);
         }
         if ($message->state === MessageState::Failed) {
             $this->fallBack($channel, $recipient, $notification);
@@ -193,6 +203,10 @@ final readonly class MessageDelivery
             return;
         }
         $rendered = $this->renderer->render($entry->carrying($this->wordings->wordingOf($entry, $channel->carries())), $values);
+        // A notice that may be answered carries a reply token through a transport that receives replies (EVT-46).
+        $replyToken = $entry->takesReplies && ! $notification->isTest && $handed->plugin->can(MessageTransportAbility::ReceivesReplies)
+            ? rtrim(strtr(base64_encode($this->random->bytes(self::REPLY_TOKEN_BYTES)), '+/', '-_'), '=')
+            : null;
         $sent = $handed->transport->send(new OutgoingMessage(
             $message->public_id,
             $channel->carriedAs(),
@@ -200,6 +214,7 @@ final readonly class MessageDelivery
             $rendered->subject,
             $rendered->text,
             $rendered->html,
+            replyToken: $replyToken,
         ));
         $recordId = (int) $handed->plugin->recordId;
         if ($sent instanceof Refusal) {
@@ -219,7 +234,7 @@ final readonly class MessageDelivery
 
             return;
         }
-        $this->records->markSent($message, $recordId, $sent);
+        $this->records->markSent($message, $recordId, $sent, $replyToken);
         $this->log->info('Message sent', [...$context, 'pluginId' => $handed->plugin->id->value]);
     }
 

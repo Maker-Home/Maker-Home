@@ -52,4 +52,15 @@ interface Teaching
      * @param  ?int  $courseKey  Only the classes of this course; null for the classes of any course.
      */
     public function classesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder;
+
+    /**
+     * Whether a person may write, and read, the messages about the registrations of one class now
+     * (EVT-46): they are named on it, it is a class not canceled, and its time for messages has not passed,
+     * the organization's number of days after its last meeting ends. Its attendance plays no part, so the
+     * reach outlasts the roster's.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $eventKey  The event's row key.
+     */
+    public function messagesAbout(int $personKey, int $eventKey): bool;
 }

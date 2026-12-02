@@ -20,6 +20,8 @@
  * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
  * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
  * course they teach; each lands on Classes.
+ * The messages about one person's registration, which Messages on their sheet and the Reply link of a
+ * student's message open, and the press that sends a reply, landing back on the thread (EVT-46).
  * I can teach that! (EVT-41) is its form, for a course that needs more instructors, and the press that
  * sends it; Withdraw takes back an application still open; each lands on Classes.
  * Every route but the redirect passes the sign-in door, and each marks Classes in the member's menu
@@ -55,6 +57,7 @@ use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ScanCode;
 use App\Http\Controllers\Portal\Teaching\ScheduleClass;
 use App\Http\Controllers\Portal\Teaching\SendClassMessage;
+use App\Http\Controllers\Portal\Teaching\SendTeachingMessage;
 use App\Http\Controllers\Portal\Teaching\SetClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
@@ -69,6 +72,7 @@ use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingMessages;
 use App\Http\Controllers\Portal\Teaching\StartClass;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
@@ -152,6 +156,8 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::get('/{eventId}/changeRequests/cancel', ShowAskToCancel::class)->where($event)->name('.changeRequests.cancel');
     Route::post('/{eventId}/changeRequests', RequestChange::class)->where($event)->name('.changeRequests.send');
     Route::delete('/{eventId}/changeRequests/{eventChangeRequestId}', WithdrawChangeRequest::class)->where([...$event, 'eventChangeRequestId' => $id])->name('.changeRequests.withdraw');
+    Route::get('/{eventId}/registrations/{eventRegistrationId}/messages', ShowTeachingMessages::class)->where([...$event, 'eventRegistrationId' => $id])->name('.messages');
+    Route::post('/{eventId}/registrations/{eventRegistrationId}/messages', SendTeachingMessage::class)->where([...$event, 'eventRegistrationId' => $id])->name('.messages.send');
     Route::get('/{eventId}/message', ShowClassMessage::class)->where($event)->name('.message');
     Route::post('/{eventId}/message', SendClassMessage::class)->where($event)->name('.message.send');
     Route::get('/{eventId}/links', ShowClassLinks::class)->where($event)->name('.links');

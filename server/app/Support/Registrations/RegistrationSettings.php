@@ -90,6 +90,18 @@ final readonly class RegistrationSettings
     /** The default seats one address holds at one event at a time. */
     public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
 
+    /**
+     * How many days after a class's last meeting ends its people and its instructors may still write about a
+     * registration (EVT-46): at least 1.
+     */
+    public const string MESSAGE_DAYS_AFTER_END = 'eventMessageDaysAfterEnd';
+
+    /** The days after a class's last meeting that messages may be written, until the setting is changed. */
+    public const int DEFAULT_MESSAGE_DAYS_AFTER_END = 30;
+
+    /** The most messages written about the registrations of one class in an hour, all writers together (EVT-46, P12). */
+    public const string MESSAGES_PER_EVENT_PER_HOUR = 'eventMessagesPerEventPerHour';
+
     /** The default holds one address may let lapse at one event in a day. */
     public const int DEFAULT_HOLDS_LAPSED_PER_ADDRESS = 5;
 
@@ -123,6 +135,8 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingType::Integer, 30),
             new SettingDeclaration(self::SIGN_REMINDERS_ENABLED, SettingType::Boolean, false),
             new SettingDeclaration(self::SIGN_REMINDER_SECONDS, SettingType::Integer, self::DEFAULT_SIGN_REMINDER_SECONDS),
+            new SettingDeclaration(self::MESSAGE_DAYS_AFTER_END, SettingType::Integer, self::DEFAULT_MESSAGE_DAYS_AFTER_END),
+            new SettingDeclaration(self::MESSAGES_PER_EVENT_PER_HOUR, SettingType::Integer, 20),
         ];
     }
 

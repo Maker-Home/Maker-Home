@@ -7,22 +7,33 @@ namespace Plugins\Slack\Tests;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\ReplyTaken;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
+use Tests\Support\Integrations\Conformance\MessageReplyCases;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
+use Tests\Support\Integrations\RecordingMessageReplies;
 
 /**
  * The events Slack posts to the app (docs/design.md SEC-26, SLK-11) pass the `webhookReceiver`
  * conformance suite, and are proven as Slack documents: the HMAC-SHA256 under the signing secret of
  * `v0:<timestamp>:<body>`, a timestamp within five minutes of arrival, and nothing fetched. The address
- * check is answered with its challenge once it is proven.
+ * check is answered with its challenge once it is proven. It receives replies (EVT-46): a person's message
+ * in the thread under one of the app's direct messages is handed to the core as a reply to it, one outside a
+ * thread is answered with the core's words where it was typed, and a bot's message, the app's own among them,
+ * is handed nothing.
  */
 final class SlackReceiverTest extends WebhookReceiverConformance
 {
+    use MessageReplyCases;
+
+    /** The `ts` of a direct message the app posted, which a reply in its thread carries. */
+    private const string POSTED_TS = '1799999000.000100';
+
     /** The plugin's world, fresh for each test. */
     private SlackHarness $harness;
 
@@ -454,5 +465,132 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     protected function keptHeaders(): array
     {
         return [];
+    }
+
+    /**
+     * A message outside a thread is answered with the core's words where it was typed.
+     */
+    public function test_a_message_outside_a_thread_is_answered_with_the_core_s_words_where_it_was_typed(): void
+    {
+        $this->harness->replies->answer = new ReplyTaken(false, 'To answer a message, reply in its thread.');
+        $at = new \DateTimeImmutable('@1800000000');
+
+        $processed = $this->harness->transport()->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Hello?', null, 'Ev0REPLY0005', $at), $at, $at)));
+
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $posts = $this->harness->slack->requestsTo('chat.postMessage');
+        $this->assertCount(1, $posts);
+        $this->assertSame([RecordedSlack::DIRECT, 'To answer a message, reply in its thread.'], [$posts[0]->data()['channel'], $posts[0]->data()['text']]);
+        $this->assertArrayNotHasKey('thread_ts', $posts[0]->data());
+    }
+
+    /**
+     * A reply placed, and one the core says nothing of, post nothing back.
+     */
+    public function test_a_reply_placed_and_one_the_core_says_nothing_of_post_nothing_back(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+
+        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks', self::POSTED_TS, 'Ev0REPLY0006', $at), $at, $at)));
+        $this->harness->replies->answer = new ReplyTaken(false);
+        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks again', self::POSTED_TS, 'Ev0REPLY0007', $at), $at, $at)));
+
+        $this->assertSame([], $this->harness->slack->requestsTo('chat.postMessage'));
+    }
+
+    /**
+     * An edit and another channel's message are not replies, and a reply's files are counted.
+     */
+    public function test_an_edit_a_file_and_another_channel_s_message_are_not_replies_and_files_are_counted(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $transport = $this->harness->transport();
+
+        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Changed', self::POSTED_TS, 'Ev0REPLY0008', $at, ['subtype' => 'message_changed']), $at, $at)));
+        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'In a channel', self::POSTED_TS, 'Ev0REPLY0009', $at, ['channel_type' => 'channel']), $at, $at)));
+        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Here is a photo', self::POSTED_TS, 'Ev0REPLY0010', $at, ['files' => [['id' => 'F1'], ['id' => 'F2']]]), $at, $at)));
+
+        $this->assertCount(1, $this->harness->replies->taken, 'Only the person\'s own new message is a reply.');
+        $this->assertSame(['Here is a photo', 2], [$this->harness->replies->taken[0]->text, $this->harness->replies->taken[0]->attachmentsDropped]);
+    }
+
+    /**
+     * A reply Slack sent with its formatting is handed in as plain text.
+     */
+    public function test_a_reply_s_slack_formatting_is_handed_in_as_plain_text(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $typed = 'Ask <@U0456OTHERX|sam> &amp; see <https://example.org/kit|the kit list> or <https://example.org> &lt;3';
+
+        $this->harness->transport()->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, $typed, self::POSTED_TS, 'Ev0REPLY0011', $at), $at, $at)));
+
+        $this->assertSame('Ask @sam & see the kit list (https://example.org/kit) or https://example.org <3', $this->harness->replies->taken[0]->text);
+    }
+
+    /**
+     * The plugin, which receives replies.
+     */
+    #[\Override]
+    protected function messageReceiver(): WebhookReceiver
+    {
+        return $this->harness->transport();
+    }
+
+    /**
+     * The core's taker of replies the plugin was given.
+     */
+    #[\Override]
+    protected function messageReplies(): RecordingMessageReplies
+    {
+        return $this->harness->replies;
+    }
+
+    /**
+     * A message typed in the app's direct messages, in the thread under the app's message where one is named.
+     *
+     * @param  ?string  $answers  The outside id of the app's message, `{channel}:{ts}`; null for none.
+     * @param  string  $from  The account that typed it.
+     * @param  string  $words  What they typed.
+     * @param  string  $callId  Made into the call's event id.
+     */
+    #[\Override]
+    protected function messageReplyCall(?string $answers, string $from, string $words, string $callId): IncomingCall
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        return SlackHarness::call(SlackHarness::directMessage($from, $words, $answers === null ? null : explode(':', $answers)[1], self::eventId($callId), $at), $at, $at);
+    }
+
+    /**
+     * The same message as a bot posts it, the app's own among them: it carries `bot_id`.
+     *
+     * @param  string  $answers  The outside id of the app's message.
+     * @param  string  $callId  Made into the call's event id.
+     */
+    #[\Override]
+    protected function automaticReplyCall(string $answers, string $callId): IncomingCall
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        return SlackHarness::call(SlackHarness::directMessage(RecordedSlack::APP_ACCOUNT, 'A message the app posted.', explode(':', $answers)[1], self::eventId($callId), $at, ['bot_id' => 'B0123ABCDE']), $at, $at);
+    }
+
+    /**
+     * The outside id of a direct message the app posted, as the plugin answers it.
+     */
+    #[\Override]
+    protected function answeredMessage(): string
+    {
+        return RecordedSlack::DIRECT.':'.self::POSTED_TS;
+    }
+
+    /**
+     * The account a reply comes from.
+     */
+    #[\Override]
+    protected function replySender(): string
+    {
+        return RecordedSlack::ACCOUNT;
     }
 }

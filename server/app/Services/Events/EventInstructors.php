@@ -17,6 +17,7 @@ use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventsSettings;
 use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -377,6 +378,44 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * Whether a person may write and read the messages about the registrations of a class now (EVT-46): named
+     * on it, as {@see namedOnClassesAt()} reads it now, and its time for messages not passed
+     * ({@see messagesEndAt()}); a class with no meeting yet has not reached its end. One statement.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $eventKey  The event's row key.
+     */
+    #[\Override]
+    public function messagesAbout(int $personKey, int $eventKey): bool
+    {
+        $at = CarbonImmutable::instance($this->days->now());
+        $endedAfter = CarbonImmutable::instance($this->days->movedByDays($at, -$this->messageDaysAfterEnd()))->utc()->format(self::MOMENT);
+
+        return $this->namedOnClassesAt($at)
+            ->where('event_instructors.person_id', $personKey)
+            ->where('events.id', $eventKey)
+            ->where(static function (QueryBuilder $open) use ($endedAfter): void {
+                $open->whereExists(static function (QueryBuilder $meetings) use ($endedAfter): void {
+                    $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $endedAfter);
+                })->orWhereNotExists(static function (QueryBuilder $meetings): void {
+                    $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id');
+                });
+            })
+            ->exists();
+    }
+
+    /**
+     * The moment messages about a class's registrations end (EVT-46): the organization's number of days after
+     * its last meeting ends, on the organization's calendar.
+     *
+     * @param  \DateTimeInterface  $lastEnd  When its last meeting ends.
+     */
+    public function messagesEndAt(\DateTimeInterface $lastEnd): \DateTimeImmutable
+    {
+        return $this->days->movedByDays($lastEnd, $this->messageDaysAfterEnd());
+    }
+
+    /**
      * Whether the person teaches an event that counts now, by the one rule {@see self::counted()} states.
      *
      * @param  Person  $person  The person.
@@ -439,6 +478,14 @@ final readonly class EventInstructors implements Teaching
                     });
                 });
             });
+    }
+
+    /**
+     * How many days after a class's last meeting ends messages about its registrations may be written, 1 at least.
+     */
+    private function messageDaysAfterEnd(): int
+    {
+        return max(1, $this->settings->integer(RegistrationSettings::MESSAGE_DAYS_AFTER_END));
     }
 
     /**

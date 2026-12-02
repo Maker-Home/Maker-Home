@@ -338,6 +338,8 @@ final class OperationReauthentications
         'setRegistrationCompletion' => Reauthentication::None,
         'clearRegistrationCompletion' => Reauthentication::None,
         'confirmRegistrationAddress' => Reauthentication::None,
+        'listEventRegistrationMessages' => Reauthentication::None,
+        'sendRegistrationMessage' => Reauthentication::None,
         'markRegistrationNoShow' => Reauthentication::None,
         'clearRegistrationNoShow' => Reauthentication::None,
         'readEventRegistrationPhoto' => Reauthentication::None,

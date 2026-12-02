@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations\Services;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -34,6 +35,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
      * @param  DeliveryReports  $reports  The taker of delivery reports.
      * @param  Mailers  $mailers  Builds a mailer.
      * @param  TextReplies  $replies  The taker of replies to texts.
+     * @param  MessageReplies  $messageReplies  The taker of replies to messages.
      * @param  ServicesGiven  $given  Where the test reads them; a class of the test's own, given by the container.
      */
     public function __construct(
@@ -45,6 +47,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
         DeliveryReports $reports,
         Mailers $mailers,
         TextReplies $replies,
+        MessageReplies $messageReplies,
         ServicesGiven $given,
     ) {
         $given->services = [
@@ -56,6 +59,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
             DeliveryReports::class => $reports,
             Mailers::class => $mailers,
             TextReplies::class => $replies,
+            MessageReplies::class => $messageReplies,
         ];
     }
 

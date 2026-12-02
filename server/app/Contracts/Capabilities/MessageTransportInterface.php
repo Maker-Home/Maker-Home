@@ -38,7 +38,7 @@ use App\Support\Refusal;
 interface MessageTransportInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '6';
+    public const string VERSION = '7';
 
     /**
      * Carry one message, once: the core does not hand the same message over again while a run of it is

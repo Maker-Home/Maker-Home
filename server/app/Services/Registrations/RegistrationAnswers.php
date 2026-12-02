@@ -93,6 +93,7 @@ final readonly class RegistrationAnswers
      * @param  RecordReach  $reach  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      * @param  ListedItems  $items  The Store items each event lists.
+     * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its class's instructors now, and how many messages each has.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -121,6 +122,7 @@ final readonly class RegistrationAnswers
         private RecordReach $reach,
         private PricingLevelChangeRules $changes,
         private ListedItems $items,
+        private RegistrationMessages $messages,
     ) {}
 
     /**
@@ -269,8 +271,11 @@ final readonly class RegistrationAnswers
         // whether the caller is an admin of every registration, so a page costs the same however many it holds.
         $asAdmin = $changer !== null && ! $teachingAsked && $this->changesAsAdmin($changer);
         $changing = $this->changes->rulesOf($registrations, $events->all(), $sets, $starts, fn (Registration $registration): bool => $changer !== null && ($teachingAsked ? $this->changesAsStaff($changer, $registration) : $asAdmin));
+        // Whether each one's person's side may write to its class's instructors now (EVT-46).
+        $windows = $this->messages->windowsOf($registrations, $events->all(), $meetings);
+        $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items, $sets): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items, $sets, $windows, $messageCounts): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -324,6 +329,9 @@ final readonly class RegistrationAnswers
                 $changing[$registration->id]->until,
                 itemIds: $presentedTo === null ? null : $items[$event->id] ?? [],
                 materialsFeeKeptFrom: $registration->without_charge || ($levels[$registration->pricing_level_id]->materialsFee->amount ?? 0) <= 0 ? null : MaterialsFeeKept::from($sets[$event->id] ?? throw new \LogicException('An event has its rules.'), $terms[$registration->id]),
+                mayMessage: $windows[$registration->id]->open,
+                mayMessageUntil: $windows[$registration->id]->until,
+                messageCount: $messageCounts[$registration->id]['count'] ?? 0,
             );
         }, $registrations);
     }
@@ -529,8 +537,9 @@ final readonly class RegistrationAnswers
         $completed = $this->completedOf($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))), $caller);
         $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
         $before = $this->notCompletedBefore($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
+        $messages = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -564,6 +573,8 @@ final readonly class RegistrationAnswers
                 $completed === null ? null : ($completed[$registration->person_id] ?? false),
                 $event,
                 Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
+                $messages[$registration->id]['count'] ?? 0,
+                $messages[$registration->id]['last'] ?? null,
             );
         }, $registrations);
     }

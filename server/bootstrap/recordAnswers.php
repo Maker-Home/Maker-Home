@@ -195,6 +195,7 @@ return [
     'App\\Http\\Resources\\Registrations\\RegistrationList' => null,
     'App\\Http\\Resources\\Registrations\\RegistrationMatch' => null,
     'App\\Http\\Resources\\Registrations\\RegistrationMatchList' => null,
+    'App\\Http\\Resources\\Registrations\\RegistrationMessage' => null,
     'App\\Http\\Resources\\Registrations\\SignatureRequest' => null,
     'App\\Http\\Resources\\Registrations\\SignatureRequestList' => null,
     'App\\Http\\Resources\\Registrations\\WaitlistEntry' => null,

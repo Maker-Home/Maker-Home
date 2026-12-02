@@ -13,6 +13,7 @@ use App\Enums\Events\EventInclude;
 use App\Enums\Items\ItemInclude;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
+use App\Enums\Registrations\RegistrationInclude;
 use App\Enums\SignIn\CurrentTokenInclude;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
@@ -37,6 +38,7 @@ use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Services\Registrations\EventRegistrationsInclude;
 use App\Services\Registrations\PersonEventRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
+use App\Services\Registrations\RegistrationMessagesInclude;
 use App\Services\SignIn\PersonalTokensInclude;
 use App\Services\SignIn\SignInSessionsInclude;
 use App\Support\Contract\ContractError;
@@ -187,7 +189,7 @@ final class IncludesContractTest extends TestCase
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');
-        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readEvent: it takes include, and no include is added for it', 'readCourse: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readEvent: it takes include, and no include is added for it', 'readCourse: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readEventRegistration: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
     }
 
     /**
@@ -219,6 +221,7 @@ final class IncludesContractTest extends TestCase
         $includes->add(ItemInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(ItemWaitlistEntriesInclude::class));
         $includes->add(CurrentTokenInclude::AppData, fn (): RecordInclude => $this->app->make(AppDataInclude::class));
         $includes->add(DocumentInclude::Versions, fn (): RecordInclude => $this->app->make(DocumentVersionsInclude::class));
+        $includes->add(RegistrationInclude::Messages, fn (): RecordInclude => $this->app->make(RegistrationMessagesInclude::class));
     }
 
     /**

@@ -86,6 +86,22 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertStringNotContainsString('/portal/documents/'.A::id('laserVideo'), $html);
     }
 
+    public function test_a_registration_the_person_may_write_about_offers_message_the_instructor_first_and_one_whose_time_has_passed_says_so(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'priceFor' => 'member', 'started' => false,
+            'yours' => ['registration' => ['mayMessage' => true, 'messageCount' => 2] + C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            ['mayMessageUntil' => '2020-01-15T09:30:00Z'] + self::registration('old', 'An old class', 'confirmed'),
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="http://localhost/portal/registrations/'.A::id('coming').'/messages" data-mh-modal="" data-mh-target="comingList earlierList" data-testid="messageInstructor">Message the instructor (2)</a>', InPlace::part($html, 'comingList'));
+        $this->assertStringContainsString('Messages closed Wed 15 Jan.', InPlace::part($html, 'earlierList'));
+    }
+
     public function test_a_registration_whose_event_lists_store_items_has_store_items_to_the_store_kept_to_it_and_one_with_none_has_none(): void
     {
         $this->signInAsMember();
@@ -549,7 +565,7 @@ final class RegistrationsTest extends PortalTestCase
             'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r1f60ddc8b60f508403e10f37ba4c4e27"', 'name' => $title],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 

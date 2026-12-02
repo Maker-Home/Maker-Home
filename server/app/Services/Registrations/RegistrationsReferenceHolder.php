@@ -8,12 +8,14 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\RegistrationMessage;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
  * The registrations' references to people, for a merge (docs/design.md MEM-14): a registration names its
- * person, who registered them and who canceled it, and a check-in names who checked them in, and each
+ * person, who registered them and who canceled it, a check-in names who checked them in, and a message
+ * about a registration names who wrote it (EVT-46), and each
  * moves to the person kept. Two records both
  * registered for one event are not merged, since a person holds one registration for an event that is not
  * canceled, and a merge never chooses which seat to let go.
@@ -53,6 +55,9 @@ final readonly class RegistrationsReferenceHolder implements PersonReferenceHold
             foreach (EventCheckIn::query()->where($column, $merge->from->id)->orderBy('id')->get() as $checkIn) {
                 $checkIn->movePerson($column, $merge->from->id, $merge->to->id);
             }
+        }
+        foreach (RegistrationMessage::query()->where('written_by_person_id', $merge->from->id)->orderBy('id')->get() as $message) {
+            $message->movePersonReference('written_by_person_id', $merge);
         }
     }
 }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Registrations;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
+use App\ApiClient\RegistrationInclude;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Http\Controllers\Portal\Registrations\LaterCancels;
@@ -19,6 +20,7 @@ use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Portal\MessageThread;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -38,6 +40,10 @@ use Psr\Clock\ClockInterface;
  * cancels too ({@see LaterCancels}). Where the event lists Store items, a class its course's, Store items
  * opens the Store kept to them (EVT-45), which asks the person to sign in. Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
+ * Messages (EVT-46), read with the registration as its include `messages`: the thread with the class's
+ * instructors newest first, its own person's messages as "You", "Your message" and Send, which acts in place
+ * on the section ({@see SendManagedRegistrationMessage}), or "Messages closed {day}." once the class's time for
+ * messages has passed; nothing for a general event, which has no instructor.
  */
 final readonly class ShowManagedRegistration
 {
@@ -49,6 +55,12 @@ final readonly class ShowManagedRegistration
 
     /** The name of the page's form, for a refusal shown above it. */
     public const string FORM = 'manageRegistration';
+
+    /** The name of the form that sends a message, for a refusal shown in its section. */
+    public const string MESSAGE_FORM = 'manageRegistrationMessage';
+
+    /** The part the messages are drawn in, which a message sent redraws. */
+    public const string MESSAGES = 'manageMessages';
 
     /** What the page says where the event has started, so it is too late to cancel. */
     public const string TOO_LATE = 'This event has started, so it is too late to cancel.';
@@ -89,7 +101,7 @@ final readonly class ShowManagedRegistration
         if ($token === null) {
             return $this->page([]);
         }
-        $registration = $this->links->client($token)->readEventRegistration($eventRegistrationId);
+        $registration = $this->links->client($token)->readEventRegistration($eventRegistrationId, RegistrationInclude::Messages->value);
         if ($registration instanceof Refusal) {
             return $this->page(['readRefusal' => $this->refusals->forPerson($registration, 'readEventRegistration')]);
         }
@@ -108,6 +120,11 @@ final readonly class ShowManagedRegistration
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'later' => $this->later->of($registration->id, $registration->heldUp),
             'itemIds' => $event->itemIds ?? [],
+            'messages' => MessageThread::rows($registration->included->messages->items ?? [], $registration->person?->id, $this->organization->zone()),
+            'messagesShown' => $registration->mayMessage || ($registration->included->messages->items ?? []) !== [],
+            'messageOpen' => $registration->mayMessage,
+            'messagesUntil' => $registration->mayMessageUntil,
+            'messageKey' => $this->keys->forForm($request, self::MESSAGE_FORM),
         ]);
     }
 
@@ -180,6 +197,11 @@ final readonly class ShowManagedRegistration
             'idempotencyKey' => '',
             'later' => ['later' => [], 'refused' => false],
             'itemIds' => [],
+            'messages' => [],
+            'messagesShown' => false,
+            'messageOpen' => false,
+            'messagesUntil' => null,
+            'messageKey' => '',
             'organizationName' => $this->organization->name(),
             'faults' => FormFaults::fromSession($this->session),
             ...$values,

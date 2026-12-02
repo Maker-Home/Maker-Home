@@ -39,7 +39,7 @@ final class PermissionRuleTest extends TestCase
     private const array PRIVATE_DETAILS = ['members.dateOfBirth.edit', 'members.legalName.edit', 'members.privatePhoto.edit'];
 
     /** How many permissions each starting role but the system admin holds, in the order of PRM-3's table. */
-    private const array STARTING_COUNTS = ['Board member' => 146, 'Membership' => 140, 'Treasurer' => 101, 'Events' => 142, 'Communications' => 69, 'Employee' => 87];
+    private const array STARTING_COUNTS = ['Board member' => 147, 'Membership' => 141, 'Treasurer' => 102, 'Events' => 144, 'Communications' => 70, 'Employee' => 88];
 
     /** The column each letter of PRM-3's table stands for. */
     private const array COLUMNS = ['V' => 'view', 'C' => 'create', 'E' => 'edit', 'D' => 'delete'];

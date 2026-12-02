@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PersistentPlaceKeeper;
@@ -15,6 +17,7 @@ use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\ReplyTaken;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\SharedPlacePoster;
@@ -38,7 +41,9 @@ use Psr\Clock\ClockInterface;
  * It keeps an announcement in the persistent part of each place a test gives it a text for, which holds
  * {@see PERSISTENT_MOST} characters: a listed place with one carries that most, a write stores the text
  * as given and a read answers it; a place with none, or a text past the most, is refused, and both are
- * unavailable while it is down.
+ * unavailable while it is down. It receives replies: a test hands it one as its outside system would
+ * ({@see hearReply()}), and it hands that on to the core's taker of replies it was given, as a receiver does
+ * from the calls it processes; the reply token of each message it carried is kept with the message.
  */
 final class FakeMessageTransportPlugin implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, PluginFactReporter, SharedPlacePoster
 {
@@ -85,11 +90,25 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
      * @param  ClockInterface  $clock  When a message is taken.
      * @param  array<string, string|list<string>>  $accounts  The accounts it finds, by their email address; an address
      *                                                        more than one account has is given them all.
+     * @param  ?MessageReplies  $replies  The core's taker of replies; null where a test hands it none.
      */
     public function __construct(
         private readonly ClockInterface $clock,
         public array $accounts = [],
+        private readonly ?MessageReplies $replies = null,
     ) {}
+
+    /**
+     * Hear a reply as its outside system would send one, and hand it to the core's taker of replies.
+     *
+     * @param  IncomingReply  $reply  The reply.
+     *
+     * @throws \LogicException When it was given no taker of replies.
+     */
+    public function hearReply(IncomingReply $reply): ReplyTaken|Refusal
+    {
+        return ($this->replies ?? throw new \LogicException('The fake was given no taker of replies.'))->take($reply);
+    }
 
     /**
      * The channels it carries.

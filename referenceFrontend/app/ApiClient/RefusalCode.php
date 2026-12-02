@@ -168,6 +168,7 @@ enum RefusalCode: string
     case PaymentUnderWay = 'paymentUnderWay';
     case RegistrationsRestOnThis = 'registrationsRestOnThis';
     case RegistrationNotValid = 'registrationNotValid';
+    case MessagingClosed = 'messagingClosed';
     case AlreadyCheckedIn = 'alreadyCheckedIn';
     case AttendanceSubmitted = 'attendanceSubmitted';
     case NotCheckedIn = 'notCheckedIn';

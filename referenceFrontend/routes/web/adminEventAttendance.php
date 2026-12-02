@@ -4,7 +4,8 @@
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10): the roster at one
  * meeting, the photo of a person on it, a person's sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, a signature request for a person waiting to sign and Close of its code (AGR-6), and Submit attendance, each mark coming
  * back to the roster at the meeting it was made at, at the address of the roster it was pressed on
- * (App\Http\Middleware\BackToRoster); and the form that corrects when an instructor started and stopped a meeting (INS-2). The event's page leads here. Every route passes the
+ * (App\Http\Middleware\BackToRoster); the messages about a person's registration, with whom each went to, and
+ * Send (EVT-46); and the form that corrects when an instructor started and stopped a meeting (INS-2). The event's page leads here. Every route passes the
  * sign-in door, and the API says who may.
  */
 
@@ -12,8 +13,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Events\AttendanceMarks;
 use App\Http\Controllers\Admin\Events\CorrectTimeEntry;
+use App\Http\Controllers\Admin\Events\SendAttendanceMessage;
 use App\Http\Controllers\Admin\Events\ShowAttendance;
 use App\Http\Controllers\Admin\Events\ShowAttendanceCompletion;
+use App\Http\Controllers\Admin\Events\ShowAttendanceMessages;
 use App\Http\Controllers\Admin\Events\ShowAttendanceNotCompleted;
 use App\Http\Controllers\Admin\Events\ShowAttendancePerson;
 use App\Http\Controllers\Admin\Events\ShowCorrectTimeEntry;
@@ -47,6 +50,8 @@ Route::prefix('admin/events/{eventId}/attendance')->middleware([RequireSignIn::A
     Route::delete($person.'/completion', [AttendanceMarks::class, 'clearCompletion'])->where($registration)->name('.completion.clear');
     Route::get($person.'/didNotComplete', ShowAttendanceNotCompleted::class)->where($registration)->name('.notCompleted.show');
     Route::put($person.'/didNotComplete', [AttendanceMarks::class, 'notComplete'])->where($registration)->name('.notCompleted');
+    Route::get($person.'/messages', ShowAttendanceMessages::class)->where($registration)->name('.messages');
+    Route::post($person.'/messages', SendAttendanceMessage::class)->where($registration)->name('.messages.send');
     Route::post('/meetings/{meetingId}/attendanceSubmission', [AttendanceMarks::class, 'submit'])->where($meeting)->name('.submit');
     Route::get('/meetings/{meetingId}/timeEntries/{personId}', ShowCorrectTimeEntry::class)->where($timeEntry)->name('.timeEntry');
     Route::put('/meetings/{meetingId}/timeEntries/{personId}', CorrectTimeEntry::class)->where($timeEntry)->name('.timeEntry.correct');

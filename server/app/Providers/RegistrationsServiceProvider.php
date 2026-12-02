@@ -7,6 +7,8 @@ namespace App\Providers;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\CredentialResolver;
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Capabilities\MessageReplies;
+use App\Contracts\Capabilities\MessageRepliesOfPlugins;
 use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\EventGround\RegisteredPeople;
@@ -28,6 +30,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\People\PersonInclude;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Purchases\PurchaseType;
+use App\Enums\Registrations\RegistrationInclude;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\AnnounceAttendanceDue;
@@ -71,12 +74,15 @@ use App\Services\Registrations\RegistrationChecks;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationLinks;
+use App\Services\Registrations\RegistrationMessageNotices;
+use App\Services\Registrations\RegistrationMessagesInclude;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationPaidLines;
 use App\Services\Registrations\RegistrationPathResolver;
 use App\Services\Registrations\RegistrationQuotes;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RegistrationRecordAnswer;
+use App\Services\Registrations\RegistrationReplies;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\RegistrationsReferenceHolder;
 use App\Services\Registrations\SentToPersonColumn;
@@ -164,6 +170,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
         $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
         $this->app->singleton(RegisteredPeople::class, RegisteredPeopleReader::class);
+        // The taker of replies to a message's notice, given to a transport that receives replies (EVT-46).
+        $this->app->singleton(MessageReplies::class, RegistrationReplies::class);
+        $this->app->singleton(MessageRepliesOfPlugins::class, RegistrationReplies::class);
         $this->app->singleton(CheckInCredentialTypeColumn::class);
         $this->app->singleton(CheckInGuestsPresentColumn::class);
         $this->app->singleton(EventWalkInCodeColumns::class);
@@ -226,6 +235,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventWalkInCodeReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignatureRequestReferenceHolder::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(PersonSignatureRequestsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(RegistrationInclude::Messages, fn (): RecordInclude => $this->app->make(RegistrationMessagesInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Registration, fn (): ActivitySource => $this->app->make(RegistrationActivitySource::class));
         $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceAttendanceDue::class);
@@ -259,6 +269,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS, SettingChecks::atLeast(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS));
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::MESSAGE_DAYS_AFTER_END, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::MESSAGES_PER_EVENT_PER_HOUR, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SIGN_REMINDER_SECONDS, SettingChecks::atLeast(RegistrationSettings::LEAST_SIGN_REMINDER_SECONDS));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
@@ -272,7 +284,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::AttendanceDue, 'Attendance due', [QueueKey::AttendanceDue->startingRole()], fn (): QueueReader => $this->app->make(AttendanceDueQueue::class)));
         $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(RefundsNotMadeQueue::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...SignatureRequestNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries()] as $entry) {
+        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...SignatureRequestNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries(), ...RegistrationMessageNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

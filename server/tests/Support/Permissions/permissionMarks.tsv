@@ -127,6 +127,10 @@ events.eventRegistration.mine.reissuePass
 events.eventRegistration.mine.view		
 events.eventRegistration.reissuePass		
 events.eventRegistration.view	yes	
+events.eventRegistrationMessage.create		
+events.eventRegistrationMessage.mine.create		
+events.eventRegistrationMessage.mine.view		
+events.eventRegistrationMessage.view	yes	
 events.eventRegistrationSearch.mine.view		
 events.eventRegistrationSearch.view	yes	
 events.eventRoster.mine.view		

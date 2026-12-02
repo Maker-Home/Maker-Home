@@ -139,6 +139,10 @@ enum PermissionKey: string
     case EventsEventRegistrationMineView = 'events.eventRegistration.mine.view';
     case EventsEventRegistrationReissuePass = 'events.eventRegistration.reissuePass';
     case EventsEventRegistrationView = 'events.eventRegistration.view';
+    case EventsEventRegistrationMessageCreate = 'events.eventRegistrationMessage.create';
+    case EventsEventRegistrationMessageMineCreate = 'events.eventRegistrationMessage.mine.create';
+    case EventsEventRegistrationMessageMineView = 'events.eventRegistrationMessage.mine.view';
+    case EventsEventRegistrationMessageView = 'events.eventRegistrationMessage.view';
     case EventsEventRegistrationSearchMineView = 'events.eventRegistrationSearch.mine.view';
     case EventsEventRegistrationSearchView = 'events.eventRegistrationSearch.view';
     case EventsEventRosterMineView = 'events.eventRoster.mine.view';

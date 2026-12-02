@@ -30,6 +30,8 @@ final class CatalogueMarksTest extends RegistrationsTestCase
         'events.eventRegistration.mine.create' => ['guardian'],
         'events.eventRegistration.mine.reissuePass' => ['guardian'],
         'events.eventRegistration.mine.view' => ['guardian'],
+        'events.eventRegistrationMessage.mine.create' => ['guardian'],
+        'events.eventRegistrationMessage.mine.view' => ['guardian'],
         'events.noShowAppeal.mine.create' => ['guardian'],
         'members.agreementSignature.mine.create' => ['guardian'],
         'members.agreementSignature.mine.view' => ['guardian'],

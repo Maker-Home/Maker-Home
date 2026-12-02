@@ -130,6 +130,7 @@ final readonly class RosterReader
             $registrant->notCompletedAt,
             $registrant->completionNote,
             $registrant->notCompletedBefore,
+            $registrant->messageCount,
         );
     }
 }

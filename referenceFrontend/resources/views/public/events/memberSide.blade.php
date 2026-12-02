@@ -22,7 +22,7 @@
       place and redraw this side (ShowEvent::YOURS), each carrying back who was ticked so the side is
       quoted again for the same people; with a code or a donation kept, the quote's lines, each discount
       under its line and the donation as "Donation: {item name}", then the total, every figure the quote's;
-    - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, and "Cancel my registration"
+    - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, Message the instructor where the server says the person may write (portal.registrations.messagesClosed, EVT-46), and "Cancel my registration"
       behind a box that says first what is given back, and, where later registrations rest on it, that it
       cancels them too, with its button saying so (portal.registrations.cancelLater); the registration's
       lines of what it rests on and what depends on it (portal.registrations.onItsWay); where the server says they may cancel no more,
@@ -153,6 +153,13 @@
     @elseif ($side->registered())
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>
+        @endif
+        @if ($event->yours?->registration !== null)
+            @if ($event->yours->registration->mayMessage)
+                <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $event->yours->registration->id])" modal :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($event->yours->registration->messageCount) }}</x-button></p>
+            @else
+                @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $event->yours->registration->mayMessageUntil])
+            @endif
         @endif
         @include('portal.registrations.onItsWay', ['restsOn' => $side->restsOn, 'heldUp' => $side->heldUp])
         @if ($side->noShowWords !== null)

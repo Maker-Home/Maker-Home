@@ -1033,16 +1033,15 @@ Built. The code's pages ask no sign-in, so a person registered without one pays 
 **Needs:** EVT-44, EVT-43, EVT-7, EVT-40, PAY-10, PAY-17, PAY-19, PAY-24, POR-12.
 
 ### W-136 A person messages their instructor
-**Who:** a person registered for a class, or whoever registered them. **Starts when:** they have a question for whoever teaches it.
-1. They open their registration, or the class's page, and press Message the instructor.
-2. They type the message and send it. It goes to every instructor of the class, each on the channels that instructor chose for messages from students: email, a Slack direct message, a text or the portal.
-3. The message names the sender, the class and its day, and links to the sender's row on the roster. The instructor answers from that row, and the answer reaches the person on the channels they chose.
+**Who:** a person registered for a class, their guardian, or whoever registered them; an instructor of the class. **Starts when:** they have a question for whoever teaches it.
+1. They open their registration, the child's page or the class's page, and press Message the instructor. The thread opens, with what was said before.
+2. They type the message and send it. It goes to every instructor named on the class, each on the channels that instructor chose: email or a Slack direct message.
+3. The message names the sender, the class and its day, and carries a Reply link to the thread under Teaching, where the roster's row shows how many messages there are. The instructor answers there, or replies in Slack in the thread under the message. The answer reaches the person, a guardian of a child, and anyone else who wrote for them, on the channels they chose, with a link to the thread.
+4. Either side answers again the same way until the set time after the class's last meeting.
 
-Not built yet.
-
-**Ends with:** a question answered, with neither side given the other's address, and both messages on record.
-**Goes wrong:** the registration was canceled, or the class ended longer ago than the set time (the page says so and offers no message); the person has sent too many in the hour (the page says when they can send again); an instructor's chosen channel fails (the next one they allow is tried, NTF-6).
-**Needs:** EVT-46, EVT-11, NTF-1, NTF-2, NTF-3, NTF-6, MSG-8.
+**Ends with:** a question answered, with neither side given the other's address, and every message on the registration's record.
+**Goes wrong:** the registration was canceled, or the class ended longer ago than the set time (the page says so and offers no message); the person has sent too many in the hour (the page says when they can send again); a reply comes from an address the message did not go to, or outside the thread in Slack (it is not placed, and in Slack the person is told to reply in the thread); an instructor's chosen channel fails (the next one they allow is tried, NTF-6).
+**Needs:** EVT-46, EVT-11, NTF-1, NTF-2, NTF-3, NTF-6, MSG-1, MSG-8.
 
 ### W-44 Canceling a registration
 1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.

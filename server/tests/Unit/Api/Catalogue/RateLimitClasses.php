@@ -26,5 +26,6 @@ final class RateLimitClasses
         'checkIn' => ['person', 'token'],
         'eventWalkInCode' => ['person'],
         'feedbackReport' => ['person'],
+        'registrationMessage' => ['person'],
     ];
 }

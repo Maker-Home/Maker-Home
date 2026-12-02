@@ -9,7 +9,8 @@
     opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel in the modal and redraws the list when
     it closes, or the same press drawn disabled with why it cannot be changed now (EVT-44), and "Cancel my
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
-    gives back, or, where the server says it may be canceled no more, that it is too late and no cancel,
+    gives back, or, where the server says it may be canceled no more, that it is too late and no cancel, Message the instructor first of a confirmed one's buttons where
+    the server says its person may write (portal.registrations.messagesClosed, EVT-46),
     or, while the payment goes through, that sentence and no cancel; then the past and
     canceled ones ($earlier), a page at a time, each leading to its event, under the list's bar (<x-list-bar>,
     $bar, App\Http\Controllers\Portal\Registrations\RegistrationsList): Attendance and Sort, sent by its Apply,
@@ -81,6 +82,11 @@
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
                             <p class="mb-2"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
+                            @if ($row['messageOpen'])
+                                <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $row['registrationId']])" modal target="comingList earlierList" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($row['messageCount']) }}</x-button></p>
+                            @else
+                                @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $row['messagesUntil']])
+                            @endif
                             @if (($row['level'] ?? null) !== null)
                                 <p class="mb-2">
                                     @if ($row['levelChangeOpen'])
