@@ -49,6 +49,7 @@ final readonly class HardwareKeySend
      * @param  AuditPath  $audit  Records the send on the key.
      * @param  LoggerInterface  $log  Told of a piece that did not say it will take a key.
      * @param  CommitBeforeCallOut  $commit  Saves the key before it is sent.
+     * @param  HardwareSecretSettings  $secrets  The piece's settings as its own read gives them, sent with its key.
      */
     public function __construct(
         private BuildingHttp $building,
@@ -57,6 +58,7 @@ final readonly class HardwareKeySend
         private AuditPath $audit,
         private LoggerInterface $log,
         private CommitBeforeCallOut $commit,
+        private HardwareSecretSettings $secrets,
     ) {}
 
     /**
@@ -122,7 +124,7 @@ final readonly class HardwareKeySend
         $body = json_encode([
             'key' => $key,
             'server' => rtrim($this->settings->text(HardwareSettings::SERVER_ADDRESS), '/'),
-            'settings' => (object) $hardware->settingValues(),
+            'settings' => (object) $this->secrets->ownValues($hardware),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $sentTo = CheckedBuildingHttp::setUpAddressOf($address);
         $this->commit->commit();

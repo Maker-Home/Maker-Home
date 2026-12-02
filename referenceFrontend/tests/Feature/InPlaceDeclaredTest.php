@@ -40,7 +40,9 @@ use Tests\TestCase;
  *   as a part in some view: an element with that id and data-mh-part, a card or a side of the
  *   registration panel given it as `part`, the list's bar, which is the part `listBar`, or the list's
  *   results (<x-list-bar.results>), the part `listResults`.
- * - No form that is a page by its secret names a target, so the script never sends it.
+ * - No form that is a page by its secret names a target, so the script never sends it. A password field is a
+ *   sign-in secret unless it is marked data-mh-device-secret: a secret a piece of hardware holds, such as a
+ *   camera's password, which its own form sends in place as any field is.
  * - No script but parts.js and modal.js reads an answer as a document or writes markup as text
  *   (DOMParser, innerHTML, outerHTML, insertAdjacentHTML, createContextualFragment).
  * - A tab switches in place: every tab link <x-tabs> draws names the parts its page redraws (the strip
@@ -585,7 +587,7 @@ final class InPlaceDeclaredTest extends TestCase
         $found = [];
         foreach (self::forms($markup) as [$tag, $body]) {
             $declared = self::namesTarget($tag, 'data-mh-target') || preg_match('/\sdata-mh-page\b/', $tag) === 1
-                || preg_match(self::SECRET_MARKS, $tag) === 1 || preg_match('/type="password"/', $body) === 1;
+                || preg_match(self::SECRET_MARKS, $tag) === 1 || self::holdsSignInSecret($body);
             if (preg_match('/\smethod="post"/i', $tag) === 1 && ! $declared) {
                 $found[] = self::shown($tag);
             }
@@ -740,6 +742,23 @@ final class InPlaceDeclaredTest extends TestCase
     }
 
     /**
+     * Whether a form's body holds a sign-in secret: an element typed password, an input or a kit field, not marked data-mh-device-secret.
+     *
+     * @param  string  $body  The form's markup between its tags.
+     */
+    private static function holdsSignInSecret(string $body): bool
+    {
+        preg_match_all('/<[A-Za-z][\w:.-]*(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $body, $tags);
+        foreach ($tags[0] as $tag) {
+            if (preg_match('/\stype="password"/', $tag) === 1 && preg_match('/\sdata-mh-device-secret\b/', $tag) !== 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The forms of a view that are pages by their secret and still name a target, each as written.
      *
      * @param  string  $source  The view.
@@ -749,7 +768,7 @@ final class InPlaceDeclaredTest extends TestCase
     {
         $found = [];
         foreach (self::forms(self::markup($source)) as [$tag, $body]) {
-            $secret = preg_match(self::SECRET_MARKS, $tag) === 1 || preg_match('/type="password"/', $body) === 1;
+            $secret = preg_match(self::SECRET_MARKS, $tag) === 1 || self::holdsSignInSecret($body);
             if ($secret && preg_match('/\sdata-mh-target\b/', $tag) === 1) {
                 $found[] = self::shown($tag);
             }

@@ -65,6 +65,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-120 | A person signs at the entrance tablet | Visitor, member |
 | W-133 | An admin updates the readers | Admin, system admin |
 | W-139 | An admin unlocks a door or a tool by hand | Admin, shop steward |
+| W-140 | A camera at a door reads a badge | Member, nonmember, admin, system admin |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
 | W-34 | Setting up a certification, its course and what it unlocks | Events, shop steward |
@@ -784,6 +785,20 @@ All of it is built, on the server, on the Hardware page and in the reference rea
 **Ends with:** a door or a tool unlocked for a set time and locked again, with one entry in the audit trail and one in the access record that say who unlocked it and until when. Nobody who came in, or used the machine, is on any record.
 **Goes wrong:** the time is over the limit (refused); the place goes out of service meanwhile (it locks, and stays locked while that lasts); the piece is moved, or its key revoked (the unlock ends with that change); the piece loses the server (it locks at once, W-29); a class holds the same door or tool unlocked (Lock ends the admin's unlock alone, and the page says that the class still holds it, and until when); the hook is lost (the piece learns of the unlock at its next heartbeat, within a minute).
 **Needs:** HW-16, HW-7, HW-5, HW-6, EVT-39, ACC-1, ACC-9, ACC-12, ACC-13, ADM-16, QUE-1, PRM-5, SEC-59.
+
+### W-140 A camera at a door reads a badge
+**Who:** a member, or a nonmember with a class pass, at a door with a camera; an admin and a system admin, to set it up. **Starts when:** a person holds their badge or class pass up to the camera at the door.
+1. Once, a system admin installs the camera reader program on the server host (`design.md` HW-18). For each camera an admin adds a camera reader on the Hardware page, located at the door's area, and on its page sets its settings: the camera's type, address, user and password, the door it opens and for how long, and what the camera says. The password is drawn empty with Set beside it once it is set (HW-17).
+2. The admin presses Set up. The key is shown once, and on the host the system admin runs the program with `-setUp` and types the key and the server's address. The program checks the key with the server and keeps it (HW-4).
+3. The program reads the camera's settings with that key and watches the camera. A person holds up their badge or class pass, on a phone's screen or on paper.
+4. The program decodes the code and asks the access check, as a reader does (ACC-8). On a yes it unlocks the door set on the camera for its seconds, as an admin's unlock does, and the camera says its words or plays its message. On a no nothing opens and the camera says the refusal's words.
+5. The access record has the check, with the person and the door's area, and the unlock with the camera's key as who made it (ACC-13, HW-16).
+
+The server's part and the Hardware page are built, and the reference program is built. It is not yet tried on a real doorbell.
+
+**Ends with:** the person through the door, recorded, and the door locked again a few seconds later by its own reader.
+**Goes wrong:** the code is not current or not the person's (refused, and the camera says so); the camera cannot be reached (nothing is read, and the camera reader's health says so); the door is offline or not set up (the unlock is refused, and the health says so); the server cannot be reached (nothing opens); the camera's password changes (the admin types the new one on the page, and the program reads it at once by its hook); a code shown twice in a row (asked once).
+**Needs:** HW-18, HW-17, HW-16, HW-2, HW-4, HW-7, ACC-8, ACC-13, ACC-24, SEC-59, SEC-60.
 
 ### W-33 Another system asks whether a person may use something
 1. Another system asks "may this person use this tool now?" with its integration key, which may make the access check.

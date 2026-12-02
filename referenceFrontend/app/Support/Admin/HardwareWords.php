@@ -42,6 +42,12 @@ final readonly class HardwareWords
     /** The value of a type's key delivery that sends the key to the piece (HW-4). */
     private const string KEY_SENT = 'sent';
 
+    /** What a hardware setting's choice says for the hardware it names where the person may not see that hardware. */
+    public const string HARDWARE_NOT_SEEN = 'Hardware you can\'t see';
+
+    /** What a secret setting's field says: what is typed replaces what is set, and nothing typed keeps it. */
+    public const string SECRET_KEPT = 'Type a new one to replace it. Left empty, it stays as it is.';
+
     /** How a time of day reads, as "6:04 PM". */
     private const string TIME = 'g:i A';
 
@@ -59,6 +65,7 @@ final readonly class HardwareWords
             HardwareType::Reader => 'Reader',
             HardwareType::WallDisplay => 'Wall display',
             HardwareType::LegacyReader => 'Legacy reader',
+            HardwareType::CameraReader => 'Camera reader',
             default => Words::of($type),
         };
     }

@@ -30,7 +30,7 @@ final class FrontTest extends TestCase
         $exit = $this->front()->run(['config', 'generate-key', '--key-version=3']);
 
         $this->assertSame(0, $exit);
-        $this->assertSame(['php artisan list --format=json', 'php artisan mh:config:generate-key --key-version=3'], $this->processes->commandLines());
+        $this->assertSame(['php artisan list --format=json', 'php -d memory_limit=1G artisan mh:config:generate-key --key-version=3'], $this->processes->commandLines());
     }
 
     public function test_the_commands_exit_code_is_the_fronts(): void
@@ -93,7 +93,7 @@ final class FrontTest extends TestCase
         $exit = $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run([]);
 
         $this->assertSame(0, $exit);
-        $this->assertSame('php artisan mh:lint:pint', $this->processes->commandLines()[1]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:lint:pint', $this->processes->commandLines()[1]);
     }
 
     public function test_back_in_the_menu_returns_to_the_groups_and_quit_leaves(): void
@@ -111,7 +111,7 @@ final class FrontTest extends TestCase
 
         $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['lint', '--fix']);
 
-        $this->assertSame(['php artisan list --format=json', 'npm --version', 'php artisan mh:lint --fix'], $this->processes->commandLines(), 'Where artisan runs here and npm is here, artisan runs the audit itself.');
+        $this->assertSame(['php artisan list --format=json', 'npm --version', 'php -d memory_limit=1G artisan mh:lint --fix'], $this->processes->commandLines(), 'Where artisan runs here and npm is here, artisan runs the audit itself.');
         $this->assertSame([], $prompter->asked());
     }
 
@@ -124,7 +124,7 @@ final class FrontTest extends TestCase
         $this->assertSame([
             'php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git pull --ff-only',
-            'php artisan mh:db:upgrade',
+            'php -d memory_limit=1G artisan mh:db:upgrade',
             'docker compose up -d mh-worker mh-long-worker',
             'docker compose restart mh-worker mh-long-worker',
         ], $this->processes->commandLines());
@@ -137,7 +137,7 @@ final class FrontTest extends TestCase
 
         $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['config']);
 
-        $this->assertSame('php artisan mh:config:generate-key', $this->processes->commandLines()[1]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:config:generate-key', $this->processes->commandLines()[1]);
         $this->assertSame('mh config', $prompter->asked()[0]['label']);
     }
 

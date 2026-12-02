@@ -19,7 +19,7 @@ final class WorkplaceTest extends TestCase
 
         $this->assertFalse($workplace->usesContainer());
         $this->assertSame(4, $workplace->artisan(['mh:config:generate-key', '--key-version=2']));
-        $this->assertSame(['php artisan mh:config:generate-key --key-version=2'], $processes->commandLines());
+        $this->assertSame(['php -d memory_limit=1G artisan mh:config:generate-key --key-version=2'], $processes->commandLines());
         $this->assertSame('/checkout/server', $processes->runs()[0]['workingDirectory']);
     }
 
@@ -41,7 +41,7 @@ final class WorkplaceTest extends TestCase
         $processes = new RecordingProcessRunner;
         (new Workplace(new FixedHostFacts([], null, true), $processes, '/checkout'))->artisan(['mh:lint']);
 
-        $this->assertSame(['docker compose exec -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:lint'], $processes->commandLines());
+        $this->assertSame(['docker compose exec -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:lint'], $processes->commandLines());
     }
 
     public function test_an_artisan_command_in_the_container_is_told_the_host_and_the_account_at_the_terminal(): void
@@ -51,7 +51,7 @@ final class WorkplaceTest extends TestCase
         (new Workplace($host, $processes, '/checkout'))->artisan(['mh:oneoff:sample']);
 
         $this->assertSame(
-            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php artisan mh:oneoff:sample'],
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:oneoff:sample'],
             $processes->commandLines(),
         );
     }
@@ -109,7 +109,7 @@ final class WorkplaceTest extends TestCase
         $workplace->artisan(['mh:db:status']);
 
         $this->assertSame(
-            ['docker compose -f compose.yml -f production/compose.yml exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:db:status'],
+            ['docker compose -f compose.yml -f production/compose.yml exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:status'],
             $processes->commandLines(),
         );
         $this->assertSame(['docker', 'compose', '-f', 'compose.yml', '-f', 'production/compose.yml', 'up', '-d'], $workplace->compose(['up', '-d']));

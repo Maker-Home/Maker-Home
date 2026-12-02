@@ -42,7 +42,7 @@ final readonly class Hardware
      * @param  Reference|null  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
      * @param  CannotUnlockReason|string|null  $cannotUnlockReason  Why it cannot be unlocked by hand now; null where it can. A screen offers the unlock by it and decides none of it.
      * @param  HardwareWebhookSubscription|null  $webhookSubscription  Its own subscription, by which the server tells it of a change; null while it holds no working key, or one made before hooks until it is replaced.
-     * @param  array<string, string|int|float|bool|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC. Empty for a type that states none.
+     * @param  array<string, string|int|float|bool|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC, a hardware setting as the id of the hardware it names. A secret is true where it is set, and its text only in the piece's own read with its own key (readCurrentIntegrationKey). Empty for a type that states none.
      */
     public function __construct(
         public string $id,

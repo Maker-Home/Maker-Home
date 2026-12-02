@@ -148,14 +148,15 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->lock($display, $as)->assertStatus(404);
     }
 
-    public function test_a_time_under_a_minute_or_over_the_limit_is_refused(): void
+    public function test_a_time_under_5_seconds_or_over_the_limit_is_refused(): void
     {
         $admin = $this->manager();
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
 
-        foreach ([59, 28801, '600', null] as $seconds) {
+        foreach ([4, 0, 28801, '600', null] as $seconds) {
             $this->unlock($reader['id'], $seconds, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['seconds']]]);
         }
+        $this->unlock($reader['id'], 5, $admin['headers'])->assertStatus(200);
         $this->unlock($reader['id'], 28800, $admin['headers'])->assertStatus(200);
     }
 

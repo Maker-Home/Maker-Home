@@ -23,7 +23,6 @@ use App\Services\Places\PlaceAnswers;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Hardware\HardwareFacts;
-use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\Refusal;
@@ -80,6 +79,7 @@ final readonly class HardwareService
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
      * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as it is moved or taken from its place.
      * @param  HardwareChanges  $changes  Announces each change of a piece that its own answer shows.
+     * @param  HardwareSecretSettings  $secrets  Keeps a piece's settings, its secrets encrypted.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -90,6 +90,7 @@ final readonly class HardwareService
         private CredentialTypesColumn $credentialTypesColumn,
         private ToolSessions $sessions,
         private HardwareChanges $changes,
+        private HardwareSecretSettings $secrets,
     ) {}
 
     /**
@@ -231,7 +232,8 @@ final readonly class HardwareService
 
     /**
      * Set a piece's settings, in place of those it had (docs/design.md HW-17): every name its type states,
-     * a name left out at the value it starts from, so the same values change nothing and write nothing.
+     * a name left out at the value it starts from, a secret left out as it is, so the same values change
+     * nothing and write nothing.
      * The caller has its actor set, and has checked the values against the type's list.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
@@ -242,15 +244,11 @@ final readonly class HardwareService
      */
     public function setSettings(Hardware $hardware, array $values): Hardware|Refusal
     {
-        return $this->act($hardware, static function (Hardware $locked) use ($values): Hardware|Refusal {
-            $type = $locked->typeOf();
-            if ($type->settings() === []) {
+        return $this->act($hardware, function (Hardware $locked) use ($values): Hardware|Refusal {
+            if ($locked->typeOf()->settings() === []) {
                 return StandardRefusals::notFound();
             }
-            $kept = HardwareSettingValues::kept($type, $values);
-            if ($kept !== $locked->settingValues()) {
-                $locked->keepSettings($kept);
-            }
+            $this->secrets->keep($locked, $values);
 
             return $locked;
         });
@@ -321,7 +319,7 @@ final readonly class HardwareService
      * located at stays open, or the tool stays switched on, for anyone until then. Refused, with words that
      * say why, for a piece that cannot be unlocked now ({@see CannotUnlockReason}); a type that holds no latch
      * is answered as not found. The caller has its actor set, and has asked that the
-     * time is from a minute to the limit `doorUnlockMaxSeconds`.
+     * time is from 5 seconds to the limit `doorUnlockMaxSeconds`.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  int  $seconds  For how long, in seconds.
@@ -413,6 +411,20 @@ final readonly class HardwareService
             $hardware->area_id !== null => $hardware->area,
             default => null,
         };
+    }
+
+    /**
+     * The hardware an id names where it can be what a hardware setting names (docs/design.md HW-17): on
+     * record, not retired, and of a type that asks the access check, so that it holds a latch to open.
+     *
+     * @param  string  $publicId  The id as the setting was sent.
+     * @return ?Hardware Null where none can: no such hardware, retired, or holding no latch.
+     */
+    public function latchNamed(string $publicId): ?Hardware
+    {
+        $named = $this->find($publicId);
+
+        return $named !== null && $named->retired_at === null && $named->typeOf()->asksTheAccessCheck() ? $named : null;
     }
 
     /**

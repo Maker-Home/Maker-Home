@@ -20,4 +20,19 @@ enum HardwareSettingType: string
 
     /** A moment, in ISO 8601 with its offset, answered in UTC. */
     case Moment = 'moment';
+
+    /**
+     * A text a piece needs that no person reads back, such as a camera's password: kept encrypted, answered
+     * as itself only to the piece's own key on its own read, and to everyone else as true where it is set.
+     */
+    case Secret = 'secret';
+
+    /** The id of another piece of hardware, one that holds a latch: a type whose own permissions hold the access check. */
+    case Hardware = 'hardware';
+
+    /** Whether a value of this type is kept encrypted and never answered to a person. */
+    public function isSecret(): bool
+    {
+        return $this === self::Secret;
+    }
 }

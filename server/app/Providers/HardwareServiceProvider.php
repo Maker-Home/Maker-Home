@@ -17,6 +17,7 @@ use App\Services\Hardware\CredentialTypesColumn;
 use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePathResolver;
 use App\Services\Hardware\HardwareReferenceHolder;
+use App\Services\Hardware\HardwareSecretSettings;
 use App\Services\Hardware\HardwareService;
 use App\Services\Hardware\LegacyHardware;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
@@ -105,6 +106,7 @@ final class HardwareServiceProvider extends ServiceProvider
         // follows, is ahead of it whatever order the parts boot in.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('hardwareReleaseKeys', fn (): HardwareReleaseKeys => $this->app->make(HardwareReleaseKeys::class));
+            $this->app->make(ReencryptableStores::class)->add('hardwareSecretSettings', fn (): HardwareSecretSettings => $this->app->make(HardwareSecretSettings::class));
         });
     }
 }

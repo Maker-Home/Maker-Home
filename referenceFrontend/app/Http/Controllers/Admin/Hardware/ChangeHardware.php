@@ -8,6 +8,7 @@ use App\ApiClient\AccessCredentialType;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeHardwareRequest;
 use App\ApiClient\Hardware;
+use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetHardwareCredentialTypesRequest;
 use App\ApiClient\SetHardwareLocationRequest;
@@ -125,7 +126,7 @@ final readonly class ChangeHardware
         $screen = $this->access->mayCall('setHardwareScreen') ? self::screenToSet($request) : null;
         $settings = $this->access->mayCall('setHardwareSettings') ? HardwareSettingFields::toSet($request, $this->moments) : null;
         if ($settings instanceof ShownRefusal) {
-            return $this->outcome->refusedShown($request, $settings, self::FORM, $form);
+            return $this->outcome->refusedShown($request, $settings, self::FORM, $form, notKept: self::secretFields($request));
         }
         $save = new SeveralCallSave($etag, count(array_filter([$location, $reads, $name, $screen, $settings], static fn (mixed $group): bool => $group !== null)));
         $for = ['hardwareId' => $hardwareId];
@@ -332,8 +333,22 @@ final readonly class ChangeHardware
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?array $reauthenticationFor): RedirectResponse
     {
-        return $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
-            ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form, $reauthenticationFor);
+        return $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $form, self::secretFields($request))
+            ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form, $reauthenticationFor, self::secretFields($request));
+    }
+
+    /**
+     * The fields of the secret settings of the type the form was drawn for, which a refused save never puts
+     * back (HW-17).
+     *
+     * @param  Request  $request  The form.
+     * @return list<string>
+     */
+    private static function secretFields(Request $request): array
+    {
+        $type = HardwareType::tryFrom(FormInput::text($request, HardwareSettingFields::DRAWN_TYPE));
+
+        return $type === null ? [] : HardwareSettingFields::secretFields($type);
     }
 
     /**

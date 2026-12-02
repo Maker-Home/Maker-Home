@@ -82,6 +82,9 @@ use Psr\Clock\ClockInterface;
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
  * it, to a caller who may see that piece of hardware and that person's name, whole or not at all. So the hardware
  * reading itself is given neither.
+ *
+ * A piece's secret settings are given as their text on its own read with its own key alone ({@see self::own()}),
+ * and as true where set to every other caller, the key's read of its own piece by readHardware included (HW-17).
  */
 final readonly class HardwareAnswers
 {
@@ -102,6 +105,7 @@ final readonly class HardwareAnswers
      * @param  HardwareSubscriptions  $subscriptions  Each piece's own subscription.
      * @param  WebhookDeliveries  $deliveries  When each piece's subscription last had a delivery taken.
      * @param  AccessUnlocks  $events  The event each place is kept unlocked for, to a caller who may read it.
+     * @param  HardwareSecretSettings  $secrets  The text of a piece's secret settings, for its own read alone.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -120,6 +124,7 @@ final readonly class HardwareAnswers
         private HardwareSubscriptions $subscriptions,
         private WebhookDeliveries $deliveries,
         private AccessUnlocks $events,
+        private HardwareSecretSettings $secrets,
     ) {}
 
     /**
@@ -246,6 +251,7 @@ final readonly class HardwareAnswers
                 self::handUnlock($piece, $now, $seesAdder[$piece->id] ? $starters[$piece->unlock_started_by_person_id ?? 0] ?? null : null, $shown, $starterKeyIds[$piece->unlock_started_by_integration_key_id ?? 0] ?? null),
                 $unlocks[$index]?->eventKey === null ? null : $unlockedFor[$unlocks[$index]->eventKey] ?? null,
                 self::subscription($pieceFacts->workingKey === null ? null : $subscriptions[$piece->id] ?? null, $delivered),
+                $own ? $this->secrets->ownValues($piece) : null,
             );
         }
 

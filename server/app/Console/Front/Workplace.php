@@ -262,6 +262,9 @@ final readonly class Workplace
         $this->processes->captureEach($prepared, $atOnce, $finished);
     }
 
+    /** The memory an artisan command run by the front may use: the contract is read whole by several of them, and PHP's own limit for the command line is too small for it. */
+    public const string ARTISAN_MEMORY = 'memory_limit=1G';
+
     /**
      * Run an artisan command on the person's terminal.
      *
@@ -270,7 +273,7 @@ final readonly class Workplace
      */
     public function artisan(array $arguments): int
     {
-        return $this->run(['php', 'artisan', ...$arguments], 'server', $this->operator());
+        return $this->run(['php', '-d', self::ARTISAN_MEMORY, 'artisan', ...$arguments], 'server', $this->operator());
     }
 
     /**

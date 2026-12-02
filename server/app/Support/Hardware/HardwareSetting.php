@@ -6,6 +6,7 @@ namespace App\Support\Hardware;
 
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\HardwareSettingType;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
@@ -19,6 +20,9 @@ final readonly class HardwareSetting
     /** The formats a moment is taken in: ISO 8601 with its offset, with or without fractions of a second. */
     public const string MOMENT_FORMATS = 'Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s.vp,Y-m-d\TH:i:s.uP,Y-m-d\TH:i:s.up';
 
+    /** One line with no control character: what a secret is. */
+    private const string ONE_LINE = '~^[^\x00-\x1F\x7F]+$~D';
+
     /** How a moment is kept and answered: in UTC, to the second. */
     private const string MOMENT_ANSWER = 'Y-m-d\TH:i:s\Z';
 
@@ -31,9 +35,9 @@ final readonly class HardwareSetting
      * @param  string  $description  A few words for the form; empty for none.
      * @param  list<array{0: int, 1: int}>  $ranges  For an integer, the ranges it may be in, each from and to, both taken; empty otherwise.
      * @param  list<string>  $choices  For a choice, the values it may be; empty otherwise.
-     * @param  ?int  $maxLength  For a text, the most bytes it may have, since a piece keeps it in that many; null otherwise.
+     * @param  ?int  $maxLength  For a text or a secret, the most bytes it may have, since a piece keeps it in that many; null otherwise.
      * @param  ?string  $pattern  For a text, the pattern it matches, as a regular expression without delimiters; null otherwise.
-     * @param  string  $format  For a text, what it must be, in words that follow "Enter": empty otherwise.
+     * @param  string  $format  For a text or a secret, what it must be, in words that follow "Enter"; for a hardware setting, which hardware it may name; empty otherwise.
      */
     public function __construct(
         public string $name,
@@ -52,7 +56,7 @@ final readonly class HardwareSetting
     /**
      * Its row in the catalogue of hardware types, every field present.
      *
-     * @return array{name: string, type: string, nullable: bool, default: int|string|null, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, maxLength: ?int, pattern: ?string}
+     * @return array{name: string, type: string, nullable: bool, default: int|string|null, label: string, description: string, ranges: list<array{0: int, 1: int}>, choices: list<string>, maxLength: ?int, pattern: ?string, format: string}
      */
     public function toCatalogue(): array
     {
@@ -67,6 +71,7 @@ final readonly class HardwareSetting
             'choices' => $this->choices,
             'maxLength' => $this->maxLength,
             'pattern' => $this->pattern,
+            'format' => $this->format,
         ];
     }
 
@@ -86,6 +91,8 @@ final readonly class HardwareSetting
             HardwareSettingType::Choice => is_string($value) && in_array($value, $this->choices, true) ? null : 'Choose one of '.implode(', ', $this->choices).'.',
             HardwareSettingType::Text => is_string($value) && strlen($value) <= ($this->maxLength ?? PHP_INT_MAX) && ($this->pattern === null || preg_match('~'.$this->pattern.'~D', $value) === 1) ? null : 'Enter '.$this->format.'.',
             HardwareSettingType::Moment => is_string($value) && self::moment($value) !== null ? null : 'Enter a date and time.',
+            HardwareSettingType::Secret => is_string($value) && $value !== '' && strlen($value) <= ($this->maxLength ?? PHP_INT_MAX) && preg_match(self::ONE_LINE, $value) === 1 ? null : 'Enter '.$this->format.'.',
+            HardwareSettingType::Hardware => is_string($value) && PublicId::fromText($value) instanceof PublicId ? null : 'Choose '.$this->format.'.',
         };
     }
 

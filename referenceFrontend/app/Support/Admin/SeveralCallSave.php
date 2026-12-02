@@ -175,9 +175,10 @@ final class SeveralCallSave
      * @param  ShownRefusal  $refusal  The refusal as the person reads it, its fields named as the form names them.
      * @param  string  $form  The form's name on its page.
      * @param  string  $backTo  The form's page.
+     * @param  list<string>  $notKept  The fields, dotted, that are never put back, as a secret typed.
      * @return ?RedirectResponse Null where nothing was saved yet: the form answers the refusal as any.
      */
-    public function refusedAfterSaving(Request $request, FormOutcome $outcome, ShownRefusal $refusal, string $form, string $backTo): ?RedirectResponse
+    public function refusedAfterSaving(Request $request, FormOutcome $outcome, ShownRefusal $refusal, string $form, string $backTo, array $notKept = []): ?RedirectResponse
     {
         if (! $this->saved) {
             return null;
@@ -189,7 +190,7 @@ final class SeveralCallSave
             ! $rest => self::OTHERS_SAVED,
             $stale => self::SOME_SAVED_STALE,
             default => self::SOME_SAVED,
-        }, ! $stale && ($this->callRefused || $this->made < $this->calls));
+        }, ! $stale && ($this->callRefused || $this->made < $this->calls), $notKept);
     }
 
     /**

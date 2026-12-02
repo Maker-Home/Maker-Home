@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\CannotUnlockReason;
 use App\ApiClient\Hardware;
+use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
 use App\ApiClient\SetHardwareSettingsRequest;
+use App\Http\Controllers\Admin\Hardware\ShowUnlock;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -17,9 +20,12 @@ use Illuminate\Http\Request;
  * as the form sends them. Nothing here names a type: a type that states no settings draws no Settings.
  *
  * A setting's field is `settings[<name>]`; a number's is a number field, a choice's a select, a text's a
- * text field and a moment's a date-and-time field in the organization's time zone. A field left empty is
- * null. The form carries the values it was drawn with ({@see DRAWN}) and the type it was drawn for
- * ({@see DRAWN_TYPE}), so the save sends the whole only where a value differs.
+ * text field, a moment's a date-and-time field in the organization's time zone, and a hardware setting's a
+ * select of the hardware that holds a lock ({@see hardwareChoices()}). A field left empty is null. A
+ * secret's is a password field, drawn empty with Set or Not set beside it: left empty it is not sent, so
+ * the server keeps what is set, and typed it is sent. The form carries the values it was drawn with
+ * ({@see DRAWN}) and the type it was drawn for ({@see DRAWN_TYPE}), so the save sends the whole only where
+ * a value differs or a secret is typed.
  */
 final readonly class HardwareSettingFields
 {
@@ -79,8 +85,62 @@ final readonly class HardwareSettingFields
     }
 
     /**
+     * Whether a piece's type states a hardware setting, whose field offers the hardware that holds a lock.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function namesHardware(Hardware $hardware): bool
+    {
+        return in_array('hardware', array_column(self::of($hardware), 'type'), true);
+    }
+
+    /**
+     * The hardware a hardware setting may name, each by its id with its words, as the Unlock form names
+     * them (docs/design.md HW-16): every piece the person may see that is not retired and holds a lock.
+     *
+     * @param  list<Hardware>  $pieces  The pieces the person may see.
+     * @return array<string, string> The words, by id, in the order of the words.
+     */
+    public static function hardwareChoices(array $pieces): array
+    {
+        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->state !== HardwareState::Retired && $piece->cannotUnlockReason !== CannotUnlockReason::NoLatch));
+
+        return array_map(static fn (array $choice): string => $choice['label'], ShowUnlock::choices($latched));
+    }
+
+    /**
+     * The fields of a type's secret settings, dotted as a request names them (`settings.password`), which a
+     * refused save never puts back.
+     *
+     * @param  HardwareType  $type  The type.
+     * @return list<string>
+     */
+    public static function secretFields(HardwareType $type): array
+    {
+        $fields = [];
+        foreach (self::ofType($type) as $setting) {
+            if ($setting['type'] === 'secret') {
+                $fields[] = self::FIELD.'.'.$setting['name'];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Whether a secret setting of a piece is set, as the server answers it.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  string  $name  The setting's name.
+     */
+    public static function secretSet(Hardware $hardware, string $name): bool
+    {
+        return ($hardware->settings[$name] ?? null) === true;
+    }
+
+    /**
      * Each setting's value as its field holds it, by name: empty for none, a moment in the organization's
-     * time zone.
+     * time zone, and a secret always empty, since it is never drawn back.
      *
      * @param  Hardware  $hardware  The piece.
      * @param  OrganizationTime  $moments  The organization's time zone.
@@ -92,7 +152,7 @@ final readonly class HardwareSettingFields
         foreach (self::of($hardware) as $setting) {
             $value = $hardware->settings[$setting['name']] ?? null;
             $values[$setting['name']] = match (true) {
-                $value === null => '',
+                $value === null, $setting['type'] === 'secret' => '',
                 $setting['type'] === 'moment' && is_string($value) => self::momentForField($value, $moments),
                 default => (string) $value,
             };
@@ -128,7 +188,7 @@ final readonly class HardwareSettingFields
         $typed = [];
         foreach (self::ofType($type) as $setting) {
             $field = $sent[$setting['name']] ?? '';
-            $typed[$setting['name']] = is_string($field) ? trim($field) : '';
+            $typed[$setting['name']] = is_string($field) ? ($setting['type'] === 'secret' ? $field : trim($field)) : '';
         }
         if (self::drawn($typed) === FormInput::text($request, self::DRAWN)) {
             return null;
@@ -136,6 +196,13 @@ final readonly class HardwareSettingFields
         $values = new \stdClass;
         foreach (self::ofType($type) as $setting) {
             $text = $typed[$setting['name']];
+            if ($setting['type'] === 'secret') {
+                if ($text !== '') {
+                    $values->{$setting['name']} = $text;
+                }
+
+                continue;
+            }
             if ($text === '') {
                 $values->{$setting['name']} = null;
 

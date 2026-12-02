@@ -19,6 +19,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
+use App\Support\Admin\HardwareSettingFields;
 use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -64,6 +65,9 @@ use Psr\Clock\ClockInterface;
  * read only for such a piece and a person who may read settings; its type draws no layout, so the page
  * draws no Screen for it. Each press that moves the piece's version tag redraws the head and
  * the part that holds the form ({@see self::DETAILS}), so the page asks first where the form holds a change.
+ *
+ * A piece whose type states a hardware setting reads the hardware the person may see, for its select, which
+ * offers each that holds a lock as the Unlock form names it ({@see HardwareSettingFields::hardwareChoices()}).
  *
  * For a piece whose type asks the access check, the card Recent activity lists the last hooks sent to it and
  * the last entries of the access record from it ({@see HardwareActivity}).
@@ -113,7 +117,7 @@ final readonly class ShowHardware
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas to choose from.
-     * @param  HardwareReads  $reads  The releases of the piece's type.
+     * @param  HardwareReads  $reads  The releases of the piece's type, and the hardware a hardware setting may name.
      * @param  HardwareActivity  $activity  The card Recent activity, of a piece whose type asks the access check.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
@@ -162,6 +166,7 @@ final readonly class ShowHardware
         $askedAreas = $placing ? Places::askAll($this->pool, HardwareLocationType::Area) : null;
         $askedNetwork = ! $retired && HardwareWords::mayBeSetUp($piece) && $this->access->mayCall('readSetting') ? $this->pool->readSetting(self::BUILDING_NETWORK) : null;
         $askedPlainHttp = HardwareWords::plainHttp($piece) && $this->access->mayCall('readSetting') ? $this->pool->readSetting(HardwareWords::PLAIN_HTTP_SETTING) : null;
+        $askedPieces = ! $retired && HardwareSettingFields::namesHardware($piece) ? $this->reads->askHardware() : null;
         $askedReleases = HardwareWords::mayBeUpdated($piece) && $piece->type instanceof HardwareType && $this->access->mayCall('listHardwareReleases') ? $this->reads->askReleases($piece->type) : null;
         $activity = $this->activity->of($piece, $request);
         if ($activity instanceof RedirectResponse) {
@@ -182,6 +187,7 @@ final readonly class ShowHardware
         }
         $location = $piece->location === null ? '' : ($piece->location->type instanceof HardwareLocationType ? LocationChoice::value($piece->location->type, $piece->location->id) : $piece->location->type.':'.$piece->location->id);
         $fieldsOpen = ! $retired && $this->access->mayCall('changeHardware');
+        $pieces = $askedPieces === null ? null : $this->reads->hardware($askedPieces);
 
         return new Response($this->views->make('admin.hardware.show', [
             'piece' => $piece,
@@ -199,6 +205,7 @@ final readonly class ShowHardware
             'lines' => ChangeHardware::MOST_LINES,
             'fieldsOpen' => $fieldsOpen,
             'settingsOpen' => ! $retired && $this->access->mayCall('setHardwareSettings'),
+            'hardwareChoices' => $pieces === null || $pieces instanceof Refusal ? [] : HardwareSettingFields::hardwareChoices($pieces['items']),
             'saveWhyOff' => $fieldsOpen || $retired ? null : NoPermission::WORDS,
             'buildingNetworkEmpty' => self::buildingNetworkEmpty($askedNetwork),
             'releaseOnFile' => $retired || $askedReleases === null || $this->releaseOnFile($piece, $askedReleases),

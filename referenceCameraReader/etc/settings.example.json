@@ -1,0 +1,7 @@
+{
+  "server": "https://members.example.org",
+  "hookPort": 8437,
+  "speechCommand": ["espeak-ng", "-w", "{wav}", "{text}"],
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe"
+}

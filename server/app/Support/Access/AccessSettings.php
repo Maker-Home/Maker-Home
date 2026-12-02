@@ -52,7 +52,7 @@ final readonly class AccessSettings
     /** The default of the longest a door is kept unlocked: eight hours. */
     public const int DEFAULT_DOOR_UNLOCK_MAX_SECONDS = 28800;
 
-    /** The fewest seconds of the longest a door is kept unlocked: a minute, the shortest time a door is kept unlocked. */
+    /** The fewest seconds of the longest a door is kept unlocked: a minute. */
     public const int FEWEST_DOOR_UNLOCK_MAX_SECONDS = 60;
 
     /**

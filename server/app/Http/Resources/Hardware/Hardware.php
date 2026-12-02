@@ -26,7 +26,7 @@ use App\Support\PublicId;
  * and the software it said it runs, are shown as they were typed and stated. The release it is ordered
  * to run is shown while the order stands (HW-15), and so is an order that ended not taken, with the last
  * fault of its update; and so is each fault it last reported of its parts. Its settings are every name its
- * type states (HW-17).
+ * type states (HW-17), a secret's text given only to the piece's own key on its own read.
  */
 final readonly class Hardware
 {
@@ -58,7 +58,7 @@ final readonly class Hardware
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  ?Reference  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  ?Reference  $addedByIntegrationKey  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did.
-     * @param  array<string, int|string|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC. Empty for a type that states none.
+     * @param  array<string, int|string|bool|null>  $settings  Its settings, by name: every name its type states (x-catalogues.hardwareTypes, settings), null where empty, a moment in UTC, a hardware setting as the id of the hardware it names. A secret is true where it is set, and its text only in the piece's own read with its own key (readCurrentIntegrationKey). Empty for a type that states none.
      */
     public function __construct(
         public PublicId $id,
@@ -109,11 +109,12 @@ final readonly class Hardware
      * @param  ?HardwareUnlock  $unlock  An admin's unlock of it that holds now; null for none.
      * @param  ?Reference  $unlockedFor  The event its place is kept unlocked for now, where the caller may read it; null otherwise.
      * @param  ?HardwareWebhookSubscription  $webhookSubscription  Its own subscription; null for none.
+     * @param  ?array<string, int|string|bool|null>  $settings  Its settings as its own key reads them, each secret that is set as its text; null for every other caller, who is given each as true.
      *
      * @throws \InvalidArgumentException When its screen holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?Reference $addedBy, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?Reference $addedBy, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null, ?array $settings = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -152,7 +153,7 @@ final readonly class Hardware
             $unlockedFor,
             CannotUnlockReason::of($hardware, $hardware->typeOf(), $facts->state, $mark === null),
             $webhookSubscription,
-            $hardware->settingValues(),
+            $settings ?? $hardware->settingValues(),
         );
     }
 }

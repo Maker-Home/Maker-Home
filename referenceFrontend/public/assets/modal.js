@@ -737,7 +737,7 @@
             }
             return;
         }
-        if (methodOf(form) !== 'post' || form.querySelector('input[type="password"]') || form.hasAttribute('data-mh-shown-once') || !ownAddress(actionOf(form))) {
+        if (methodOf(form) !== 'post' || form.querySelector('input[type="password"]:not([data-mh-device-secret])') || form.hasAttribute('data-mh-shown-once') || !ownAddress(actionOf(form))) {
             return;
         }
         event.preventDefault();

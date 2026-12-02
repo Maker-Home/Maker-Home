@@ -38,7 +38,7 @@ final readonly class TestCommand
     private const array PROJECT_WORDS = ['server' => 'server', 'frontend' => 'referenceFrontend'];
 
     /** The folders of the Go programs, in the order their tests run. */
-    public const array GO_PROGRAMS = ['referenceReader', 'referenceWallDisplay'];
+    public const array GO_PROGRAMS = ['referenceReader', 'referenceWallDisplay', 'referenceCameraReader'];
 
     /** The Go commands run in each Go program's folder, in order. */
     private const array GO_COMMANDS = [['go', 'vet', './...'], ['go', 'test', './...']];

@@ -14,7 +14,7 @@ final readonly class UnlockHardwareRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $seconds  For how long, in seconds: at least 60, and at most the setting doorUnlockMaxSeconds, eight hours until it is changed.
+     * @param  int  $seconds  For how long, in seconds: at least 5, and at most the setting doorUnlockMaxSeconds, eight hours until it is changed.
      */
     public function __construct(
         public int $seconds,

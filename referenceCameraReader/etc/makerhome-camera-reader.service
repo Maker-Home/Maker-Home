@@ -1,0 +1,50 @@
+# The MakerHome camera reader, run as a service of its own user on the server host. It holds each
+# camera's key, calls the server, reads each camera's video through ffmpeg, speaks through each camera,
+# and takes the server's hook on its hookPort. etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome camera reader
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+# Keep restarting however often it exits.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=makerhome-camera-reader
+Group=makerhome-camera-reader
+ExecStart=/usr/local/bin/makerhome-camera-reader -settings /etc/makerhome-camera-reader/settings.json -state /var/lib/makerhome-camera-reader
+Restart=always
+RestartSec=5
+UMask=0077
+# The program's own folder, the only place it can write: the cameras' keys set-up saves and the server
+# the first key named.
+StateDirectory=makerhome-camera-reader
+StateDirectoryMode=0700
+
+# Hardening. ffmpeg and the speech command run as its children, under the same rules: they need no
+# device but /dev/null, which PrivateDevices keeps, and write only to the private /tmp.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/makerhome-camera-reader
+ReadOnlyPaths=/etc/makerhome-camera-reader
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

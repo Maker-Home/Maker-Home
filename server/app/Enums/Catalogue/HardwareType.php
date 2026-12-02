@@ -5,17 +5,26 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 use App\Contracts\CatalogueEntryInPath;
+use App\Contracts\Hardware\HardwareTypeDefinition;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareKeyDelivery;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwarePreset;
 use App\Support\Hardware\HardwareSetting;
-use App\Support\Hardware\LegacyReaderSettings;
+use App\Support\Hardware\Types\CameraReader;
+use App\Support\Hardware\Types\CheckInTablet;
+use App\Support\Hardware\Types\LegacyReader;
+use App\Support\Hardware\Types\Reader;
+use App\Support\Hardware\Types\WallDisplay;
 use App\Support\HardwareReleases\ReleaseFacts;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
- * The types of hardware (docs/design.md D38, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
+ * The types of hardware (docs/design.md D38, HW-2, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
+ *
+ * Each case is a type's value in the API, and names the class that states the type's facts
+ * ({@see definition()}), one class for each type in `app/Support/Hardware/Types/`; the methods here answer
+ * from it, and work out once for every type what follows from it.
  *
  * Hardware is what the organization attaches or places, and each piece is of one type. A type is the one
  * place its facts are said: its own permissions; the types of thing it may be located at; the layouts it
@@ -56,6 +65,28 @@ enum HardwareType: string implements CatalogueEntryInPath
     case LegacyReader = 'legacyReader';
 
     /**
+     * A program on the server host that watches a camera at a door (HW-18): a person shows the camera a badge
+     * or a class pass, and it asks the access check as a reader does, opens the door it is set to by the
+     * unlock any admin uses (HW-16), and speaks the answer through the camera. It reads no card.
+     */
+    case CameraReader = 'cameraReader';
+
+    /**
+     * The class that states this type's facts, in `app/Support/Hardware/Types/`: the one list of the types'
+     * classes. A type is added by a case here, a line here, and a class of its own there.
+     */
+    public function definition(): HardwareTypeDefinition
+    {
+        return match ($this) {
+            self::Reader => new Reader,
+            self::WallDisplay => new WallDisplay,
+            self::CheckInTablet => new CheckInTablet,
+            self::LegacyReader => new LegacyReader,
+            self::CameraReader => new CameraReader,
+        };
+    }
+
+    /**
      * The type's own permissions, what its device does (ACC-24). A key reads its own state with no
      * permission.
      *
@@ -63,12 +94,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function permissions(): array
     {
-        return match ($this) {
-            self::Reader => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd],
-            self::LegacyReader => [Permission::AccessAccessCheck],
-            self::WallDisplay => [],
-            self::CheckInTablet => [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate],
-        };
+        return $this->definition()->permissions();
     }
 
     /**
@@ -79,12 +105,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function locationTypes(): array
     {
-        return match ($this) {
-            self::Reader,
-            self::WallDisplay => [HardwareLocationType::Tool, HardwareLocationType::Area],
-            self::CheckInTablet,
-            self::LegacyReader => [HardwareLocationType::Area],
-        };
+        return $this->definition()->locationTypes();
     }
 
     /**
@@ -94,15 +115,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function preset(): HardwarePreset
     {
-        $pace = match ($this) {
-            // A reader calls at least twice in its pace, so once a minute; a change between reaches it by its hook (HW-7).
-            self::Reader,
-            self::LegacyReader => 120,
-            self::WallDisplay,
-            self::CheckInTablet => 60,
-        };
-
-        return new HardwarePreset($this->givenAtMaking(), $pace, AllowedNetworks::building());
+        return new HardwarePreset($this->givenAtMaking(), $this->definition()->pace(), AllowedNetworks::building());
     }
 
     /**
@@ -110,34 +123,26 @@ enum HardwareType: string implements CatalogueEntryInPath
      * reader starts from the codes a camera reads, and reads cards once an admin says it does. A wall
      * display and a check-in tablet ask no access check, so what they read is used by nothing, a check-in
      * reading a badge and a class pass whatever reads them; every piece reads one type at least, and they
-     * start as a reader does. A legacy reader reads the access card, the one type it may read.
+     * start as a reader does. A legacy reader reads the access card, the one type it may read. A camera reader
+     * reads the codes, and no card.
      *
      * @return list<AccessCredentialType>
      */
     public function startingCredentialTypes(): array
     {
-        return match ($this) {
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => AccessCredentialType::codes(),
-            self::LegacyReader => [AccessCredentialType::AccessCard],
-        };
+        return $this->definition()->startingCredentialTypes();
     }
 
     /**
      * The types of credential a piece of this type may read (ACC-24): adding a piece, and setting what it
-     * reads, take none outside them. A legacy reader reads access cards only.
+     * reads, take none outside them. A legacy reader reads access cards only, and a camera reader the codes
+     * a camera reads.
      *
      * @return list<AccessCredentialType> In the order of the cases.
      */
     public function credentialTypes(): array
     {
-        return match ($this) {
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => AccessCredentialType::cases(),
-            self::LegacyReader => [AccessCredentialType::AccessCard],
-        };
+        return $this->definition()->credentialTypes();
     }
 
     /**
@@ -147,12 +152,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function plainHttp(): bool
     {
-        return match ($this) {
-            self::LegacyReader => true,
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => false,
-        };
+        return $this->definition()->plainHttp();
     }
 
     /**
@@ -164,12 +164,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function pointsAtAnEvent(): bool
     {
-        return match ($this) {
-            self::CheckInTablet => true,
-            self::Reader,
-            self::WallDisplay,
-            self::LegacyReader => false,
-        };
+        return $this->definition()->pointsAtAnEvent();
     }
 
     /**
@@ -182,12 +177,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function layouts(): ?array
     {
-        return match ($this) {
-            self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents],
-            self::LegacyReader => [],
-            self::Reader,
-            self::CheckInTablet => null,
-        };
+        return $this->definition()->layouts();
     }
 
     /**
@@ -251,12 +241,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function releases(): ?ReleaseFacts
     {
-        return match ($this) {
-            self::Reader => new ReleaseFacts('makerhome-reader release', 'MAKERHOME READER RELEASE PUBLIC KEY'),
-            self::WallDisplay,
-            self::CheckInTablet,
-            self::LegacyReader => null,
-        };
+        return $this->definition()->releases();
     }
 
     /**
@@ -274,12 +259,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function keyDelivery(): HardwareKeyDelivery
     {
-        return match ($this) {
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => HardwareKeyDelivery::Scanned,
-            self::LegacyReader => HardwareKeyDelivery::Sent,
-        };
+        return $this->definition()->keyDelivery();
     }
 
     /**
@@ -290,28 +270,18 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function settings(): array
     {
-        return match ($this) {
-            self::LegacyReader => LegacyReaderSettings::list(),
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => [],
-        };
+        return $this->definition()->settings();
     }
 
     /**
      * The faults across a piece's settings, by the name of the setting each is about (HW-17): the rules of
      * this type that no one setting can hold. Each value is one its own setting takes.
      *
-     * @param  array<string, int|string|null>  $values  Every setting's value, by name.
+     * @param  array<string, int|string|bool|null>  $values  Every setting's value, by name, a secret as true where it is set.
      * @return array<string, string>
      */
     public function settingFaults(array $values): array
     {
-        return match ($this) {
-            self::LegacyReader => LegacyReaderSettings::faults($values),
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => [],
-        };
+        return $this->definition()->settingFaults($values);
     }
 }

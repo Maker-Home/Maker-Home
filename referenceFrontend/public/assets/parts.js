@@ -4,7 +4,7 @@
 // What a view declares. A part is an element with an id and the mark data-mh-part: a list, a card, a
 // panel. A form or a link names the parts its answer redraws in data-mh-target, as ids of this page. A
 // form that is a page by the rules (a sign-in secret, a payment, a step of a flow, an answer shown once,
-// signing out) is marked data-mh-page, and is never taken here; neither is a form that holds a password
+// signing out) is marked data-mh-page, and is never taken here; neither is a form that holds a password (a sign-in secret; a password field marked data-mh-device-secret is a secret a piece of hardware holds, and is sent as any field is)
 // or a passkey's field, or one marked data-mh-shown-once or data-mh-sign-out. A part marked
 // data-mh-read-again reads itself again after its seconds, and one marked data-mh-reveal is scrolled to
 // and focused when an answer first draws it. The done line and the page's refusal are marked
@@ -359,7 +359,7 @@
      * @returns {boolean}
      */
     const takes = (form, sending) => (sending.method === 'post' || sending.method === 'get')
-        && !form.matches(PAGE_FORM) && form.querySelector('input[type="password"]') === null
+        && !form.matches(PAGE_FORM) && form.querySelector('input[type="password"]:not([data-mh-device-secret])') === null
         && ownAddress(sending.action) && partsHere(idsOf(form.getAttribute('data-mh-target'))) !== null;
 
     /**

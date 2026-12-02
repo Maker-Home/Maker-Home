@@ -270,8 +270,25 @@
                                                 <option value="" @selected($shown === '')>None</option>
                                             @endif
                                             @foreach ($setting['choices'] as $choice)
-                                                <option value="{{ $choice }}" @selected($shown === $choice)>{{ ucfirst($choice) }}</option>
+                                                <option value="{{ $choice }}" @selected($shown === $choice)>{{ \App\Support\Admin\Words::of($choice) }}</option>
                                             @endforeach
+                                        </x-field>
+                                    @elseif ($setting['type'] === 'hardware')
+                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="select" :hint="$hint" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
+                                            @if ($setting['nullable'])
+                                                <option value="" @selected($shown === '')>None</option>
+                                            @endif
+                                            @if ($shown !== '' && ! array_key_exists($shown, $hardwareChoices))
+                                                <option value="{{ $shown }}" selected>{{ HardwareWords::HARDWARE_NOT_SEEN }}</option>
+                                            @endif
+                                            @foreach ($hardwareChoices as $choiceId => $choiceWords)
+                                                <option value="{{ $choiceId }}" @selected($shown === (string) $choiceId)>{{ $choiceWords }}</option>
+                                            @endforeach
+                                        </x-field>
+                                    @elseif ($setting['type'] === 'secret')
+                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="password" :hint="trim($setting['description'].' '.HardwareWords::SECRET_KEPT)" autocomplete="new-password" data-mh-device-secret
+                                                 :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
+                                            <x-slot:suffix><span class="input-group-text" data-testid="{{ 'hardwareSetting'.$setting['name'].'Set' }}">{{ HardwareSettingFields::secretSet($piece, $setting['name']) ? 'Set' : 'Not set' }}</span></x-slot:suffix>
                                         </x-field>
                                     @else
                                         <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :value="$shown" :hint="$hint"

@@ -16,6 +16,7 @@ use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Contracts\Session\Session;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -131,6 +132,60 @@ final class HardwarePageTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body'];
         $this->assertIsArray($sent);
         $this->assertSame(['lockPin' => 6, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5], (array) ($sent['settings'] ?? null), 'Every setting goes whole, a number as a number and an empty field as null.');
+    }
+
+    public function test_a_secret_is_drawn_empty_with_whether_it_is_set_and_sent_only_where_typed_and_a_hardware_setting_offers_the_hardware_that_holds_a_lock(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $camera = self::camera();
+        $this->scriptForm($camera);
+        $door = ['id' => A::id('back'), 'name' => 'Back door reader', 'location' => ['type' => 'area', 'id' => A::id('yard'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Yard']] + self::piece();
+        $display = ['id' => A::id('wall'), 'name' => 'Lobby display', 'type' => 'wallDisplay', 'cannotUnlockReason' => 'noLatch'] + self::piece();
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$door, $display]));
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+
+        $this->assertSame('password', self::element($html, '#hardwareSettingpassword')->getAttribute('type'));
+        $this->assertSame('', (string) self::element($html, '#hardwareSettingpassword')->getAttribute('value'), 'A secret is never drawn back.');
+        $this->assertSame('Set', trim(self::element($html, '[data-testid="hardwareSettingpasswordSet"]')->textContent ?? ''));
+        $door = self::element($html, '#hardwareSettingdoor');
+        $this->assertSame('SELECT', $door->tagName);
+        $offered = array_map(static fn (Element $option): string => $option->getAttribute('value') ?? '', iterator_to_array($door->querySelectorAll('option')));
+        $this->assertSame(['', A::id('back')], $offered, 'It offers None and the hardware that holds a lock, and not the wall display.');
+        $this->assertSame(A::id('back'), $door->querySelector('option[selected]')?->getAttribute('value'));
+
+        $fields = self::fieldsOf($html);
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+        $this->assertSame([], $this->changes(), 'A secret left empty and nothing else changed sends nothing.');
+
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
+        $fields['settings']['address'] = '192.0.2.1';
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+        $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body']['settings'] ?? null);
+        $this->assertArrayNotHasKey('password', $sent, 'A secret left empty is left out, so the server keeps it.');
+        $this->assertSame(A::id('back'), $sent['door'] ?? null);
+
+        $fields['settings']['password'] = 'new secret';
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+        $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[1]['body']['settings'] ?? null);
+        $this->assertSame('new secret', $sent['password'] ?? null, 'A secret typed is sent as typed.');
+    }
+
+    public function test_a_refused_save_puts_back_what_was_typed_but_a_secret(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::camera());
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([]));
+        $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 400, A::refusal('malformed', 'Enter the camera\'s address.', ['settings.address' => 'Enter the camera\'s address.']));
+        $fields['settings']['address'] = 'not an address!';
+        $fields['settings']['password'] = 'typed secret';
+
+        $this->patch(self::page(), $fields)->assertRedirect(self::page());
+
+        $old = $this->app->make(Session::class)->get('_old_input');
+        $this->assertIsArray($old);
+        $this->assertSame('not an address!', $old['settings']['address'] ?? null, 'What was typed is put back.');
+        $this->assertArrayNotHasKey('password', (array) ($old['settings'] ?? []), 'A secret typed is never put back.');
     }
 
     public function test_without_the_permission_to_manage_hardware_the_settings_are_drawn_disabled(): void
@@ -517,6 +572,19 @@ final class HardwarePageTest extends AdminScreenTestCase
         $settings = (object) ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5];
 
         return ['type' => 'legacyReader', 'credentialTypes' => ['accessCard'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
+    }
+
+    /**
+     * A camera reader, its password set and its door the back door's reader (HW-17, HW-18).
+     *
+     * @return array<string, mixed>
+     */
+    private static function camera(): array
+    {
+        $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'door' => A::id('back'), 'openSeconds' => 10,
+            'allowedSays' => 'nothing', 'allowedQuickReply' => null, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
+
+        return ['type' => 'cameraReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
     }
 
     /**

@@ -129,15 +129,16 @@ final readonly class FormOutcome
      * @param  string  $backTo  The page's address.
      * @param  ?array<string, string>  $reauthenticationFor  The record a reauthentication is for, as the operation's path
      *                                                       parameters by name; null for an action that never asks for one.
+     * @param  list<string>  $notKept  The fields, dotted, that are never put back, as a secret typed.
      */
-    public function refused(Request $request, Refusal $refusal, string $operation, string $form, string $backTo, ?array $reauthenticationFor = null): RedirectResponse
+    public function refused(Request $request, Refusal $refusal, string $operation, string $form, string $backTo, ?array $reauthenticationFor = null, array $notKept = []): RedirectResponse
     {
         $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operation), $operation, $reauthenticationFor, $request, $form, $backTo);
         if ($shown instanceof RedirectResponse) {
             return $shown;
         }
         $this->feedback->refused($shown, $form);
-        $request->flashExcept(['_token']);
+        $request->flashExcept(['_token', ...$notKept]);
 
         return new RedirectResponse($backTo, 303);
     }
@@ -172,12 +173,13 @@ final readonly class FormOutcome
      * @param  ?array<string, mixed>  $typed  What is put back in the form: null for all that was sent but
      *                                        the session's token; a list of its own where a field may not be
      *                                        drawn back (a secret), empty for nothing.
+     * @param  list<string>  $notKept  Where all that was sent is put back, the fields, dotted, that are not, as a secret typed.
      */
-    public function refusedShown(Request $request, ShownRefusal $refusal, ?string $form, string $backTo, ?array $typed = null): RedirectResponse
+    public function refusedShown(Request $request, ShownRefusal $refusal, ?string $form, string $backTo, ?array $typed = null, array $notKept = []): RedirectResponse
     {
         $this->feedback->refused($refusal, $form);
         if ($typed === null) {
-            $request->flashExcept(['_token']);
+            $request->flashExcept(['_token', ...$notKept]);
         } elseif ($typed !== []) {
             $request->session()->flash('_old_input', $typed);
         }
@@ -216,11 +218,12 @@ final readonly class FormOutcome
      * @param  bool  $keepTyped  Whether what was typed is put back but the version tag, so the form reads its
      *                           tag afresh and nothing typed is dropped unsent; otherwise it is drawn from the
      *                           record as it now stands.
+     * @param  list<string>  $notKept  The fields, dotted, that are never put back, as a secret typed.
      */
-    public function partlyDone(Request $request, ShownRefusal $refusal, string $form, string $backTo, string $saved, bool $keepTyped): RedirectResponse
+    public function partlyDone(Request $request, ShownRefusal $refusal, string $form, string $backTo, string $saved, bool $keepTyped, array $notKept = []): RedirectResponse
     {
         if ($keepTyped) {
-            $request->flashExcept(['_token', RecordTags::FIELD]);
+            $request->flashExcept(['_token', RecordTags::FIELD, ...$notKept]);
         }
         $this->feedback->refused($refusal, $form);
         $this->feedback->keep(self::PARTLY_DONE, ['saved' => $saved]);

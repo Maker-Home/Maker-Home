@@ -12,7 +12,7 @@ final readonly class SetHardwareSettingsRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  \stdClass  $settings  Its settings, by name, sent whole: they replace what it had, and a name left out takes the value it starts from. Each name is one its type states, with a value of that setting's type and inside its limits, or null where it may be left empty (x-catalogues.hardwareTypes, settings). A legacy reader takes no pin twice, and the card system's address only with its door id and its end.
+     * @param  \stdClass  $settings  Its settings, by name, sent whole: they replace what it had, and a name left out takes the value it starts from. A secret is the one exception: left out, it keeps what it holds; null clears it; a text sets it. Each name is one its type states, with a value of that setting's type and inside its limits, or null where it may be left empty (x-catalogues.hardwareTypes, settings). A hardware setting names hardware that is on record, not retired, and of a type that asks the access check, so it holds a lock. A legacy reader takes no pin twice. A camera reader takes a quick reply only for a camera type that has them, and the number or the words of what it is set to say.
      */
     public function __construct(
         public \stdClass $settings,
