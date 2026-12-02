@@ -18,6 +18,21 @@ It is an API server and a reference web frontend, both Laravel apps, with three 
 
 Every feature, and whether it is built yet, is in the table at the top of [`docs/overview.md`](docs/overview.md).
 
+## What is in the repository
+
+| Folder | What it holds |
+|---|---|
+| [`api/`](api/README.md) | The API contract, one OpenAPI document generated from the server's code |
+| [`server/`](server/README.md) | The API server, a Laravel app: the core, the plugins, the migrations and the command line |
+| [`referenceFrontend/`](referenceFrontend/README.md) | The reference web frontend, a Laravel app of its own: the public, member and admin pages |
+| [`referenceReader/`](referenceReader/README.md) | The reference reader: a Go program on a Raspberry Pi that scans a badge or a card at a door or a machine and switches a relay |
+| [`referenceReaderArduino/`](referenceReaderArduino/README.md) | A legacy door reader on an Arduino board, kept until such boards are replaced |
+| [`referenceWallDisplay/`](referenceWallDisplay/README.md) | The reference wall display: a Go program that shows who is in the building or the events coming up on a TV |
+| [`referenceCameraReader/`](referenceCameraReader/README.md) | The reference camera reader: a Go program on the server host that reads a badge or a class pass off a phone screen in any camera's video stream, opens the door and answers through the camera's speaker |
+| [`tests/e2e/`](tests/e2e/README.md) | The browser tests |
+| [`dev/`](dev/README.md) | The development containers |
+| [`production/`](production/README.md) | How it runs on a real host |
+
 ## Screenshots
 
 All from the sample data.
