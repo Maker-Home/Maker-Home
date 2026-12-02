@@ -19,6 +19,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -66,6 +67,7 @@ final readonly class HardwareSignatureRequests
      * @param  EventBook  $events  Whether a pass's class is over.
      * @param  AreaRequirements  $requirements  The agreements a place requires.
      * @param  AgreementSignatures  $signatures  Whether the person is current in each.
+     * @param  AskedAgreements  $asked  Which of them are asked of the person.
      * @param  SignatureRequests  $requests  Makes the request.
      * @param  LoggerInterface  $log  The log.
      */
@@ -77,6 +79,7 @@ final readonly class HardwareSignatureRequests
         private EventBook $events,
         private AreaRequirements $requirements,
         private AgreementSignatures $signatures,
+        private AskedAgreements $asked,
         private SignatureRequests $requests,
         private LoggerInterface $log,
     ) {}
@@ -182,8 +185,8 @@ final readonly class HardwareSignatureRequests
     }
 
     /**
-     * The first agreement the tablet's place requires, in the place's order, that the person is not current
-     * in now, by the agreements part's one rule; null where they are current in all of them.
+     * The first agreement the tablet's place requires, in the place's order, asked of the person, that they are
+     * not current in now, by the agreements part's one rule; null where they are current in all asked of them.
      *
      * @param  Hardware  $tablet  The tablet.
      * @param  Person  $person  The person.
@@ -191,8 +194,9 @@ final readonly class HardwareSignatureRequests
     private function firstLeft(Hardware $tablet, Person $person): ?Document
     {
         $area = $tablet->area_id === null ? null : Area::query()->whereKey($tablet->area_id)->first();
-        $agreements = $this->requirements->agreementsAt($area === null ? new AreaChain([]) : $area->chain());
-        $current = $agreements === [] ? [] : $this->signatures->currentIn($person, $agreements, $this->days->now());
+        $now = $this->days->now();
+        $agreements = $this->asked->of($person, $this->requirements->agreementsAt($area === null ? new AreaChain([]) : $area->chain()), $now);
+        $current = $agreements === [] ? [] : $this->signatures->currentIn($person, $agreements, $now);
         foreach ($agreements as $agreement) {
             if (! ($current[$agreement->id] ?? false)) {
                 return $agreement;

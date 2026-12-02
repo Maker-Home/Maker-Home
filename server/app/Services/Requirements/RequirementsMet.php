@@ -16,7 +16,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 /**
  * Whether a person meets each of a list of requirements at a moment (docs/design.md CERT-15), whatever holds the
  * list: the one evaluator, worked out from the person's records at each asking and never kept. An agreement is met
- * while the person is current in it, a minor's two parts included; an ID check while one is on record; a credential
+ * while the person is current in it, a minor's two parts included, or while it is not asked of them (AGR-4); an ID check while one is on record; a credential
  * while a card is assigned to them for an access card, while an enrollment of theirs not revoked has been accepted
  * at least once for a badge, and either for either.
  */
@@ -24,7 +24,7 @@ final readonly class RequirementsMet
 {
     /**
      * @param  Requirements  $requirements  The agreements a list names.
-     * @param  Agreements  $agreements  Whether each person is current in an agreement.
+     * @param  Agreements  $agreements  Whether each person is asked and current in an agreement.
      * @param  IdentityChecks  $checks  Whose ID check is on record.
      * @param  AccessCards  $cards  Who has a card assigned.
      * @param  BadgeEnrollments  $badges  Who has a badge enrolled and used.
@@ -39,7 +39,7 @@ final readonly class RequirementsMet
 
     /**
      * Whether each of some people meets each requirement at a moment, in a fixed number of statements however
-     * many people and requirements: the agreements named, one for each agreement, and one for each of the checks,
+     * many people and requirements: the agreements named, whom each is asked of, one for each agreement, and one for each of the checks,
      * the cards and the badges where any is asked. A person is judged as their whole record stands: where an
      * agreement is asked and a person was loaded without their date of birth or their stated age, those people are read again whole,
      * in one statement more, so none is judged an adult for want of it.
@@ -68,6 +68,7 @@ final readonly class RequirementsMet
         if ($agreements !== []) {
             $people = self::whole($people);
         }
+        $asked = $agreements === [] ? [] : $this->agreements->askedOf($people, array_values($agreements));
         foreach ($agreements as $agreement) {
             $current[$agreement->id] = $this->agreements->currentOfEach($people, $agreement, $at);
         }
@@ -80,7 +81,7 @@ final readonly class RequirementsMet
         foreach ($personKeys as $personKey) {
             foreach ($requirements as $requirement) {
                 $met[$personKey][$requirement->id] = match ($requirement->type) {
-                    RequirementType::Agreement => ($current[(int) $requirement->document_id][$personKey] ?? false) === true,
+                    RequirementType::Agreement => ! ($asked[$personKey][(int) $requirement->document_id] ?? true) || ($current[(int) $requirement->document_id][$personKey] ?? false) === true,
                     RequirementType::IdentityCheck => isset($checked[$personKey]),
                     RequirementType::Credential => match ($requirement->accepts) {
                         CredentialAccepts::AccessCard => isset($cards[$personKey]),

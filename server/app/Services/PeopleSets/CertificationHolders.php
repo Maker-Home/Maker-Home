@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
+use App\Contracts\PeopleSets\PeopleSetOfRecords;
 use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
@@ -18,7 +19,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * it can still be renewed, and never a lapsed or revoked one. It is chosen with a certification on record
  * that is not deleted, and a certification not on record holds nobody.
  */
-final readonly class CertificationHolders implements PeopleSetWhileRenewable
+final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleSetWhileRenewable
 {
     /**
      * @param  CertificationHoldings  $holdings  Whose holding counts, or can still be renewed, now or at a moment.
@@ -58,6 +59,28 @@ final readonly class CertificationHolders implements PeopleSetWhileRenewable
     public function containsWhileRenewable(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
         return $this->holds($person, $recordId, $at, true);
+    }
+
+    /**
+     * Which of some certifications the person's holding of could still be renewed at the moment, as
+     * {@see containsWhileRenewable()} answers it for one, the longer reading a document's set takes: the
+     * certifications read in one statement and the person's holdings of them in the statements one person's take.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<string>  $recordIds  The certifications' public ids.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string>
+     */
+    #[\Override]
+    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    {
+        $ids = $recordIds === [] ? [] : array_map(strval(...), Certification::query()->whereIn('public_id', $recordIds)->pluck('public_id', 'id')->all());
+        if ($ids === []) {
+            return [];
+        }
+        $records = $this->holdings->recordsOf([$person->id], array_keys($ids))[$person->id] ?? [];
+
+        return array_map(static fn (int $key): string => $ids[$key], array_values(array_intersect($this->holdings->renewableAt($records, $at), array_keys($ids))));
     }
 
     /**

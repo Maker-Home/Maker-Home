@@ -78,6 +78,33 @@ final class PersonAgreementsTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
+    public function test_an_agreement_no_longer_asked_of_the_person_reads_the_day_it_was_signed_in_place_of_its_status(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
+            ['etag' => '"ra17f2d29184f6999719db25042eb945e"', ...self::line('toolRulesxxxxxxxxxxxxx', 'Tool rules', false, [self::signature(self::ONLINE, 'portal', 1, false, self::at('-20 days'))]), 'asked' => false, 'stillToSign' => []],
+        ])));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSeeInOrder(['Tool rules', 'Signed on '.self::shownDay('-20 days'), 'Portal']);
+        $this->assertStringNotContainsString('Not current', (string) $page->getContent());
+        $this->assertStringNotContainsString('Not signed', (string) $page->getContent());
+    }
+
+    public function test_an_agreement_no_longer_asked_whose_only_signature_was_voided_reads_signed_with_no_day(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
+            ['etag' => '"r1af09cad89d6e309e2f6eec520bda7fc"', ...self::line('toolRulesxxxxxxxxxxxxx', 'Tool rules', false, [[...self::signature(self::ONLINE, 'portal', 1, false, self::at('-20 days')), 'voided' => true, 'counts' => false]]), 'asked' => false, 'stillToSign' => []],
+        ])));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="notAsked"[^>]*>\s*Signed\s*<#', $html);
+        $this->assertStringNotContainsString('Signed on', $html);
+    }
+
     public function test_a_tablet_signature_says_the_credential_shown_and_links_who_pointed_the_tablet_where_the_read_gives_them(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView);
@@ -518,7 +545,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function line(string $key, string $name, bool $current, array $signatures): array
     {
-        return ['etag' => '"r7479869119d144776b5010d31c480b36"', 'personId' => self::OTHER, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null,
+        return ['etag' => '"r7479869119d144776b5010d31c480b36"', 'personId' => self::OTHER, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'asked' => true, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null,
             'signatures' => array_map(static fn (array $signature): array => [...$signature, 'documentId' => $key], $signatures)];
     }
 
@@ -549,7 +576,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function agreement(string $key, string $name, int $version): array
     {
         return ['id' => $key, 'etag' => '"r1336f2dd7274d2a280f4b3adcdc47b8a"', 'title' => $name, 'version' => $version, 'changedAt' => self::at('-30 days'), 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]];
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]];
     }
 
     /**

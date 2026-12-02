@@ -159,21 +159,23 @@ final readonly class AgreementDocuments
 
     /**
      * One page of a person's agreements, by the title of the version each stands at, then by when it was
-     * made: every document that must be signed and is not retired, and every retired one the person has a
-     * signature of, so what they signed stays on their record.
+     * made: every document that must be signed and is not retired that is asked of the person (AGR-4), and
+     * every one the person has a signature of, so what they signed stays on their record. The agreements asked
+     * are worked out before the page is read, so the page is full and counted.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
+     * @param  list<int>  $asked  The row keys of the agreements in use asked of the person ({@see AskedAgreements::inUseAskedOf()}).
      * @return Page<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function pageFor(Person $person, PageRequest $page): Page|Refusal
+    public function pageFor(Person $person, PageRequest $page, array $asked): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Document::query()->join('document_versions', 'document_versions.document_id', '=', 'documents.id')
             ->select(['documents.*', 'document_versions.title as current_title'])
             ->where('documents.signing', true)
-            ->where(static function (Builder $listed) use ($person): void {
-                $listed->whereNull('documents.retired_at')->orWhereExists(static function (QueryBuilder $signed) use ($person): void {
+            ->where(static function (Builder $listed) use ($person, $asked): void {
+                $listed->whereIn('documents.id', $asked)->orWhereExists(static function (QueryBuilder $signed) use ($person): void {
                     $signed->from('agreement_signatures')->join('document_versions as signed_versions', 'signed_versions.id', '=', 'agreement_signatures.document_version_id')
                         ->whereColumn('signed_versions.document_id', 'documents.id')->where('agreement_signatures.person_id', $person->id);
                 });

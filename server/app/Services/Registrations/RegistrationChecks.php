@@ -25,6 +25,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventAgreements;
@@ -110,6 +111,7 @@ final readonly class RegistrationChecks
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that can still be renewed, for a refresher.
      * @param  EventAgreements  $asked  What an event asks to be signed.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
+     * @param  AskedAgreements  $askedOfPeople  Which of what an event asks is asked of each person.
      * @param  Suspensions  $suspensions  Who of the people asked of is suspended now, and until when.
      * @param  MembershipStandings  $standings  Where each of the people asked of stands now, read for them all at once.
      */
@@ -131,6 +133,7 @@ final readonly class RegistrationChecks
         private CertificationHoldings $holdings,
         private EventAgreements $asked,
         private AgreementSignatures $signatures,
+        private AskedAgreements $askedOfPeople,
         private Suspensions $suspensions,
         private MembershipStandings $standings,
     ) {}
@@ -446,21 +449,24 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * Of what an event asks to be signed, what a person is not current in now, in the same order: their
-     * signatures of every one read in two statements.
+     * Of what an event asks to be signed, what is asked of a person ({@see AskedAgreements}) and they are not
+     * current in now, in the same order: their signatures of every one read in two statements. A person not on
+     * record is asked only what is for everyone, and has signed none of it.
      *
      * @param  list<array{document: Document, version: DocumentVersion}>  $asked  What the event asks, as {@see askedOf()} gives it.
-     * @param  Person  $person  The person.
+     * @param  ?Person  $person  The person; null for one not on record.
      * @return list<array{document: Document, version: DocumentVersion}>
      */
-    public function notCurrentIn(array $asked, Person $person): array
+    public function notCurrentIn(array $asked, ?Person $person): array
     {
         if ($asked === []) {
             return [];
         }
-        $current = $this->signatures->currentIn($person, array_map(static fn (array $one): Document => $one['document'], $asked), $this->days->now());
+        $now = $this->days->now();
+        $theirs = $this->askedOfPeople->of($person, array_map(static fn (array $one): Document => $one['document'], $asked), $now);
+        $current = $theirs === [] ? [] : ($person === null ? array_fill_keys(array_map(static fn (Document $document): int => $document->id, $theirs), false) : $this->signatures->currentIn($person, $theirs, $now));
 
-        return array_values(array_filter($asked, static fn (array $one): bool => ! ($current[$one['document']->id] ?? false)));
+        return array_values(array_filter($asked, static fn (array $one): bool => isset($current[$one['document']->id]) && ! $current[$one['document']->id]));
     }
 
     /**
@@ -476,8 +482,8 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * What a person has still to sign for an event (docs/design.md R574, AGR-5, CNT-7): each document the
-     * event asks that they are not current in now, as {@see askedOf()} orders them, by its id, the number of
+     * What a person has still to sign for an event (docs/design.md R574, AGR-4, AGR-5, CNT-7): each document the
+     * event asks that is asked of them and they are not current in now, as {@see askedOf()} orders them, by its id, the number of
      * the version it stands at, the one signed, and that version's title; empty where nothing is left. It holds no registration back,
      * and a signature counts for every event while it is current (AGR-3), so once signed nothing is named for
      * any event.
@@ -509,10 +515,12 @@ final readonly class RegistrationChecks
                 $all[$one['document']->id] = $one['document'];
             }
         }
-        $current = $all === [] ? [] : $this->signatures->currentIn($person, array_values($all), $this->days->now());
+        $now = $this->days->now();
+        $theirs = $all === [] ? [] : $this->askedOfPeople->of($person, array_values($all), $now);
+        $current = $theirs === [] ? [] : $this->signatures->currentIn($person, $theirs, $now);
         $toSign = [];
         foreach ($asked as $eventKey => $documents) {
-            $left = array_values(array_filter($documents, static fn (array $one): bool => ! ($current[$one['document']->id] ?? false)));
+            $left = array_values(array_filter($documents, static fn (array $one): bool => isset($current[$one['document']->id]) && ! $current[$one['document']->id]));
             $toSign[$eventKey] = array_map(static fn (array $one): array => ['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title], $left);
         }
 
@@ -521,8 +529,8 @@ final readonly class RegistrationChecks
 
     /**
      * What an event asks to be signed, for each of some people, read for them all in the one reading of their
-     * signatures, whatever the number of people and documents: each document it asks that each is not current
-     * in, in its order ({@see askedOf()}), with who still signs it, as the roster and the check-in give it.
+     * signatures, whatever the number of people and documents: each document it asks that is asked of each
+     * ({@see AskedAgreements::ofEach()}) and each is not current in, in its order ({@see askedOf()}), with who still signs it, as the roster and the check-in give it.
      *
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  The people.
@@ -537,10 +545,14 @@ final readonly class RegistrationChecks
         if ($documents === []) {
             return [];
         }
+        $askedOfEach = $this->askedOfPeople->ofEach($people, array_map(static fn (array $one): Document => $one['document'], $documents));
         $asked = [];
         $of = [];
         foreach ($people as $person) {
             foreach ($documents as $place => $one) {
+                if (! $askedOfEach[$person->id][$one['document']->id]) {
+                    continue;
+                }
                 $of[] = [$person->id, $place];
                 $asked[] = [$person, $one['document']];
             }

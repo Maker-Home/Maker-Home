@@ -12,10 +12,12 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\Standing;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Purchases\PurchaseState;
 use App\Jobs\Ledger\SendLedgerNotice;
 use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Documents\Document;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Joining\MembershipPurchase;
@@ -25,12 +27,15 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Billing\BillingDays;
+use App\Services\Documents\DocumentBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\Purchases;
+use App\Support\Documents\DocumentChange;
 use App\Support\Joining\JoiningSettings;
 use App\Support\People\NewPerson;
+use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Agreements\TestAgreements;
@@ -220,6 +225,26 @@ final class JoinOnlineTest extends JoiningTestCase
         $person = $this->peopleAt($body['email'])[0];
         $signature = $this->stored(AgreementSignature::class)->where('person_id', $person->id)->sole();
         $this->assertSame($this->app->make(TestAgreements::class)->findVersion($this->agreement, 1)?->id, $signature->document_version_id, 'The signature is of the version signed.');
+    }
+
+    public function test_an_agreement_narrowed_to_members_after_it_was_signed_is_dropped_from_the_join_which_places_the_membership(): void
+    {
+        $body = $this->visitor();
+        [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
+        $this->signAll($purchaseId, $secret);
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($this->agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+
+        $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertStatus(200)->assertJsonPath('agreements', []);
+        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Joiner'])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->payFor($purchaseId, $secret);
+
+        $person = $this->peopleAt($body['email'])[0];
+        $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->purchase($purchaseId)), 'Placing does not fail on the signature dropped.');
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count(), 'The kept signature, refused for its audience, is not recorded.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing, 'A document for a set holds no membership.');
+
+        $this->join($this->fixture->plan(), $this->visitor())->assertStatus(201)->assertJsonPath('purchase.agreements', []);
     }
 
     public function test_two_joins_with_one_address_leave_the_first_open_and_one_being_paid_holds_the_other(): void

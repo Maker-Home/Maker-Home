@@ -20,6 +20,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\AgreementDays;
 use App\Support\Portal\CertificationLines;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PortalRefusals;
@@ -154,7 +155,9 @@ final readonly class ShowChild
 
     /**
      * One agreement of the child's: its title, who has signed its two parts, what is still to sign, and the
-     * page that signs the guardian's part where it is still to sign or a newer version asks it again.
+     * page that signs the guardian's part where it is still to sign or a newer version asks it again. One no
+     * longer asked of the child (`asked`), listed because it was signed, says the day it was signed and offers
+     * nothing to sign.
      *
      * @param  PersonAgreement  $agreement  Where the child stands in it.
      * @param  Person  $child  The child.
@@ -162,6 +165,12 @@ final readonly class ShowChild
      */
     private function agreementLine(PersonAgreement $agreement, Person $child): array
     {
+        if (! $agreement->asked) {
+            $on = AgreementDays::lastSignedOn($agreement, $this->time->zone());
+
+            return ['title' => $agreement->title, 'signedBy' => null, 'stillToSign' => $on === null ? 'Signed.' : 'Signed on '.$on.'.', 'sign' => null];
+        }
+
         return [
             'title' => $agreement->title,
             'signedBy' => MinorSignatures::sentence($agreement, $child->displayName),

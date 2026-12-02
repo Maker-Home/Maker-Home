@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PeopleSets;
 
 use App\Contracts\People\Guardianships;
-use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\PeopleSets\PeopleSetOfRecords;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
  * holds nobody, by the event's own state, whatever the registrations say while the cancel's job runs; a look
  * back at a moment before the cancel answers who was registered then.
  */
-final readonly class EventRegistrants implements PeopleSet
+final readonly class EventRegistrants implements PeopleSetOfRecords
 {
     /**
      * @param  RegistrationReader  $registrations  Who is registered, now or at a moment.
@@ -68,6 +68,38 @@ final readonly class EventRegistrants implements PeopleSet
         $children = array_map(static fn (Person $child): int => $child->id, $this->guardianships->childrenOf($person));
 
         return $this->registrations->registeredAt($event->id, $at, $children) !== [];
+    }
+
+    /**
+     * Which of some events the person was registered for at the moment, or is a guardian of today of a person under
+     * 18 who was, as {@see contains()} answers it for one: the events read in one statement, the person's
+     * registrations in one more, and their children's in two more where any event is left.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<string>  $recordIds  The events' public ids.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string>
+     */
+    #[\Override]
+    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    {
+        $open = [];
+        foreach ($recordIds === [] ? [] : Event::query()->whereIn('public_id', $recordIds)->get(['id', 'public_id', 'canceled_at']) as $event) {
+            if ($event->canceled_at === null || $event->canceled_at > $at) {
+                $open[$event->id] = $event->public_id;
+            }
+        }
+        if ($open === []) {
+            return [];
+        }
+        $held = $this->registrations->eventsRegisteredForAt([$person->id], array_keys($open), $at);
+        $left = array_values(array_diff(array_keys($open), $held));
+        if ($left !== []) {
+            $children = array_map(static fn (Person $child): int => $child->id, $this->guardianships->childrenOf($person));
+            $held = [...$held, ...$this->registrations->eventsRegisteredForAt($children, $left, $at)];
+        }
+
+        return array_values(array_map(static fn (int $key): string => $open[$key], array_unique($held)));
     }
 
     /**

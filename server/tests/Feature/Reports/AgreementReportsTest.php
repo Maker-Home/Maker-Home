@@ -8,13 +8,22 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Documents\Document;
+use App\Models\Permissions\RoleGrant;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Documents\DocumentChange;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +138,25 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $this->signed($again, $fresh);
         $this->app->make(TestAgreements::class)->publish($again, 'The second text.', $this->day(5));
         $this->assertSame([[$fresh->public_id, $this->day(5)]], array_map(static fn (array $row): array => [$row['personId'], $row['runsOutOn']], $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $again->public_id, 'withinDays' => '7']], $viewer), $people)), 'A day to sign again by ends it on that day.');
+    }
+
+    public function test_a_person_the_agreement_is_not_asked_of_has_no_row_of_status_or_expiry_and_their_signature_is_listed(): void
+    {
+        $agreement = $this->agreement(40);
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.bin2hex(random_bytes(4)), []));
+        $holder = $this->people->person(name: 'Holder Example');
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $outside = $this->people->person(name: 'Outside Example');
+        $this->signed($agreement, $holder, at: $this->daysAgo(30));
+        $this->signed($agreement, $outside, at: $this->daysAgo(30));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), null));
+        $viewer = $this->viewer();
+        $people = [$holder, $outside];
+        $named = ['documentId' => $agreement->public_id];
+
+        $this->assertSame([$holder->public_id], array_column($this->rowsOf($this->runReport('agreementStatus', ['parameters' => $named], $viewer), $people), 'personId'), 'The status: a row only for whom it is asked of.');
+        $this->assertSame([$holder->public_id], array_column($this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => $named], $viewer), $people), 'personId'), 'Running out: the same.');
+        $this->assertSame(self::idsOf([$holder, $outside]), self::sorted(array_column($this->rowsOf($this->runReport('agreementSignatures', ['from' => $this->day(-31), 'to' => $this->day(), 'parameters' => $named], $viewer), $people), 'personId')), 'A signature is a record, whoever it was for.');
     }
 
     public function test_with_no_agreement_named_who_is_current_is_told_for_each_agreement_the_areas_at_the_top_list_and_none_where_none_is_listed(): void

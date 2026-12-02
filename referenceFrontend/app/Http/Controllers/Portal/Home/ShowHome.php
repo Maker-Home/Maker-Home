@@ -193,7 +193,7 @@ final readonly class ShowHome
             ...$this->appeal($registration),
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
-            'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],
+            'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => $agreement->asked && ! $agreement->current)) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
             'children' => $this->person->children(),

@@ -207,7 +207,7 @@ final class ContractAnswers
     public static function agreement(string $word, int $version, array $fields = []): array
     {
         return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'title' => 'Liability waiver', 'version' => $version, 'changedAt' => self::MOMENT, 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false],
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false],
             'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => [], ...$fields];
     }
 

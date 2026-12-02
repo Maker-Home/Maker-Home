@@ -241,7 +241,7 @@
                         </x-card>
                         @unless ($link)
                             <x-card title="Signing" id="documentSigningTitle" testid="documentSigning" :level="3">
-                                @include('admin.documents.signingFields', ['form' => $form, 'agreement' => $agreement, 'signing' => $document->signing, 'setOpen' => $fieldsOpen['set'], 'clearOpen' => $fieldsOpen['clear'], 'open' => $open])
+                                @include('admin.documents.signingFields', ['form' => $form, 'agreement' => $agreement, 'signing' => $document->signing, 'audience' => $document->audience, 'setOpen' => $fieldsOpen['set'], 'clearOpen' => $fieldsOpen['clear'], 'open' => $open])
                             </x-card>
                         @endunless
                     </x-slot:side>

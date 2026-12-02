@@ -130,8 +130,8 @@ final readonly class EventPurchaseType implements PurchaseType
 
     /**
      * What the event asks to be signed ({@see RegistrationChecks::askedOf()}): the agreements its place
-     * requires, where it asks them, then each agreement a class's course asks, for each attendee who would not be current
-     * in it, attendee by attendee, none of them required: whether it is signed holds nothing back (EVT-12,
+     * requires, where it asks them, then each agreement a class's course asks, for each attendee it is asked of who would
+     * not be current in it, attendee by attendee, an attendee not on record asked only what is for everyone (AGR-4), none of them required: whether it is signed holds nothing back (EVT-12,
      * CNT-7). A buyer under 18 is named, marked that a guardian on record signs it for them, so the purchase
      * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child they are a guardian of today, and is asked nothing for another adult, who signs their own (AGR-5).
      *
@@ -153,7 +153,7 @@ final readonly class EventPurchaseType implements PurchaseType
             if ($attendee !== 0 && $person !== null && ! $this->guardsToday($purchase->buyer, $person)) {
                 continue;
             }
-            $left = $person === null ? $documents : $this->checks->notCurrentIn($documents, $person);
+            $left = $this->checks->notCurrentIn($documents, $person);
             foreach ($left as $one) {
                 $asked[] = new AskedAgreement($one['version'], $attendee, false, $attendee === 0 && $this->buyerUnder18($person, $details));
             }

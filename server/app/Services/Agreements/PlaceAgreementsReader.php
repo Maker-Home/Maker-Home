@@ -14,8 +14,9 @@ use App\Support\Areas\AreaChain;
 
 /**
  * The agreements a place requires, as the access part reads them (docs/design.md ACC-30, ACC-2 step 5, AGR-4,
- * AGR-8): those the areas of its chain list, read by {@see AreaRequirements::agreementsAt()}, and whether a
- * person is current in each, by the one rule of {@see AgreementSignatures::currentIn()}. Where the place
+ * AGR-8): those the areas of its chain list, read by {@see AreaRequirements::agreementsAt()}, kept to those
+ * asked of the person ({@see AskedAgreements}), and whether the person is current in each, by the one rule of
+ * {@see AgreementSignatures::currentIn()}. An agreement not asked of them is not missing. Where the place
  * requires none, no signature is read; the titles are read only of those the person is not current in. It
  * reads no setting, decides nothing, which {@see AccessDecision} does, and writes nothing.
  */
@@ -25,15 +26,18 @@ final readonly class PlaceAgreementsReader implements AccessAgreements
      * @param  AreaRequirements  $requirements  What a place's areas list.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each.
      * @param  AgreementDocuments  $documents  The current version of each not current in, for its title.
+     * @param  AskedAgreements  $asked  Which of them are asked of the person.
      */
     public function __construct(
         private AreaRequirements $requirements,
         private AgreementSignatures $signatures,
         private AgreementDocuments $documents,
+        private AskedAgreements $asked,
     ) {}
 
     /**
-     * The agreements a place requires that a person is not current in at a moment, in the place's order.
+     * The agreements a place requires, asked of a person, that the person is not current in at a moment, in the
+     * place's order.
      *
      * @param  Person  $person  The person.
      * @param  AreaChain  $chain  The place's chain, nearest first; empty for a place in no area.
@@ -43,7 +47,7 @@ final readonly class PlaceAgreementsReader implements AccessAgreements
     #[\Override]
     public function notCurrentIn(Person $person, AreaChain $chain, \DateTimeImmutable $at): array
     {
-        $required = $this->requirements->agreementsAt($chain);
+        $required = $this->asked->of($person, $this->requirements->agreementsAt($chain), $at);
         if ($required === []) {
             return [];
         }

@@ -12,11 +12,13 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Registrations\ListEventAccessRecordsRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
+use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
@@ -33,6 +35,7 @@ use App\Models\Tools\Tool;
 use App\Services\Access\BuildingRoster;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
+use App\Services\Documents\DocumentBook;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -44,12 +47,14 @@ use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\RosterEntry;
 use App\Support\ActedBy;
+use App\Support\Documents\DocumentChange;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Memberships\Money;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
 use Carbon\CarbonImmutable;
@@ -485,6 +490,40 @@ final class ClassPassCheckTest extends AreasTestCase
         foreach ($badges as $badge) {
             $this->assertSame('ageLimit', $this->scan($badge(), $atDoor['key'])->json('reason'), 'Signed: the same step after it.');
         }
+    }
+
+    public function test_a_visitor_on_a_pass_and_a_lapsed_member_on_a_registration_pass_a_members_only_agreement_a_member_is_asked(): void
+    {
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView]);
+        $door = $this->area($admin['headers']);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $door);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        $access = new EventAccess([$this->areaKey($door)], [], 900, 900, false);
+        [, , $text] = $this->classWithPass($access, $start);
+        $checks = $this->app->make(AccessCheckFixture::class);
+        $member = $checks->inGoodStanding();
+        $registered = $checks->lapsed();
+        $this->classWithPass($access, $start, $registered);
+        $badges = [];
+        foreach ([$member, $registered] as $person) {
+            $phone = PhoneKey::make();
+            $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($person, $phone->publicKey(), 'Sample phone');
+            $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+            $badges[] = fn (): string => $this->badge($phone, $person, $enrollment);
+        }
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $membersOnly = $signedAgreements->agreement();
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $signedAgreements->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $membersOnly);
+
+        $this->travelTo($start->subMinutes(10));
+        $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'), 'A visitor on a pass is not asked a members\' agreement.');
+        $asked = $this->scan($badges[0](), $atDoor['key']);
+        $this->assertSame(['agreementMissing', [$membersOnly->public_id]], [$asked->json('reason'), array_column((array) $asked->json('missingAgreements'), 'id')], 'A member is.');
+        $this->travel(2)->seconds();
+        $this->assertTrue($this->scan($badges[1](), $atDoor['key'])->json('allowed'), 'A lapsed member let in by their registration is not.');
+        // Made for everyone again, so no later test at these areas meets an agreement for a set.
+        $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, null), null);
     }
 
     public function test_a_pass_of_an_imported_member_in_good_standing_is_not_asked_for_the_agreements_before_the_day(): void

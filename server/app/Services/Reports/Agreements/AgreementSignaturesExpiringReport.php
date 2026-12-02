@@ -13,6 +13,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\People\PersonListing;
 use App\Support\Memberships\Money;
@@ -60,6 +61,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
      * @param  AgreementSignatures  $signatures  Whether a person is current at a moment.
      * @param  MembershipDays  $days  The end of each day ahead.
      * @param  ReportAgreements  $agreement  The agreements a run reads.
+     * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
         private MembershipStandings $standings,
@@ -67,6 +69,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
         private AgreementSignatures $signatures,
         private MembershipDays $days,
         private ReportAgreements $agreement,
+        private AskedAgreements $asked,
     ) {}
 
     /**
@@ -221,8 +224,8 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
     }
 
     /**
-     * The people on file at the query's moment who are current then in an agreement and stop within the
-     * days chosen, by the day each stops, then by name, then by the agreements' order. Every batch is read before the rows are ordered, since the
+     * The people on file at the query's moment who are current then in an agreement asked of them, its audience
+     * read at the run (AGR-4, AGR-9), and stop within the days chosen, by the day each stops, then by name, then by the agreements' order. Every batch is read before the rows are ordered, since the
      * order is by the day. No agreement to read finds no rows.
      *
      * @param  ReportQuery  $query  The day and the parameters.
@@ -239,6 +242,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
         $titles = $this->agreement->titles($agreements);
         $within = (int) ($query->parameter('withinDays') ?? self::DEFAULT_DAYS);
         $only = $query->parameter('standing');
+        $readers = $this->asked->readersOf($agreements);
         $found = [];
         $people = $this->listing->query(new PersonFilter)->where('created_at', '<=', $query->atText());
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
@@ -247,7 +251,8 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
             $stopping = [];
             $stoppingPeople = [];
             foreach ($agreements as $order => $agreement) {
-                foreach ($this->stopping($batch, $agreement, $query, $within) as [$person, $day]) {
+                $asked = $readers->among($batch, $agreement);
+                foreach ($asked === [] ? [] : $this->stopping($asked, $agreement, $query, $within) as [$person, $day]) {
                     $stopping[] = [$person, $day, $order, $agreement];
                     $stoppingPeople[$person->id] = $person;
                 }

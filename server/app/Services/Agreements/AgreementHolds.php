@@ -19,6 +19,10 @@ use App\Support\Agreements\AgreementsSettings;
  * memberships from that day or before, whose first version took effect by then, where that day is on or
  * after the day agreements took effect here ({@see AgreementsSettings::HOLD_MEMBERSHIPS_FROM}). With that
  * setting empty, no cover is held to any agreement.
+ *
+ * Only an agreement for everyone holds a cover (AGR-4): the hold judges a person as they stand before the cover,
+ * with no membership, and a set of members is read from standing, so a hold that read a set would ask standing
+ * to decide standing. A hold ticked on a document for a set is kept and holds nobody.
  */
 final readonly class AgreementHolds
 {
@@ -32,7 +36,7 @@ final readonly class AgreementHolds
     ) {}
 
     /**
-     * Each agreement a cover can be held to, with the first day a cover that begins is held to it: the
+     * Each agreement a cover can be held to, one for everyone, with the first day a cover that begins is held to it: the
      * latest of the day agreements took effect here, the day it holds memberships from, and the day its
      * first version took effect. Read in two queries, neither of which loads a version's text.
      *
@@ -44,7 +48,7 @@ final readonly class AgreementHolds
         if ($from === '') {
             return [];
         }
-        $holding = Document::query()->where('signing', true)->whereNull('retired_at')->whereNotNull('signing_holds_memberships_from')->get(['id', 'signing_holds_memberships_from']);
+        $holding = Document::query()->where('signing', true)->whereNull('retired_at')->whereNotNull('signing_holds_memberships_from')->whereNull('audience_set')->get(['id', 'signing_holds_memberships_from']);
         if ($holding->isEmpty()) {
             return [];
         }

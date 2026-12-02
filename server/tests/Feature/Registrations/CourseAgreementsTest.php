@@ -10,6 +10,7 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\Registrant;
 use App\Models\Areas\Area;
@@ -29,9 +30,11 @@ use App\Services\Registrations\SignatureRequestNotices;
 use App\Services\Registrations\SignatureRequests;
 use App\Support\ActedBy;
 use App\Support\Audit\Actor;
+use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -105,6 +108,18 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertSame([], $toSign(), 'Before the new version\'s day nothing is named.');
         $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, 'America/New_York'));
         $this->assertSame([$this->named($this->rules, 2)], $toSign(), 'From its day the new version is.');
+    }
+
+    public function test_a_course_s_agreement_for_its_registrants_is_asked_of_nobody_before_they_register_and_at_their_check_in(): void
+    {
+        $event = $this->classAsking();
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($this->rules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::CourseRegistrants)), null));
+        $person = $this->people->withSignIn();
+        $toSign = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->json('yours.toSign'));
+
+        $this->assertSame([$this->named($this->placeAgreement, 1)], $toSign(), 'Before registering, the course\'s agreement is not theirs to sign.');
+        $at = $this->arrive($event, $person);
+        $this->assertSame([$this->placeAgreement->public_id, $this->rules->public_id], array_column($this->toSignOf($at['checkIn']), 0), 'Registered, the check-in waits on it too.');
     }
 
     public function test_a_person_under_18_is_named_each_until_both_parts_of_it_count(): void

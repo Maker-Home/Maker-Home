@@ -12,6 +12,7 @@ use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\WordingVersion;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Models\Agreements\AgreementSignature;
@@ -23,13 +24,16 @@ use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\SignAgainMoments;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Documents\DocumentBook;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Documents\DocumentChange;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\People\NewPerson;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\System\SystemSettings;
@@ -113,6 +117,25 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->runOn($start, 20);
         $this->runOn($start, 25);
         $this->assertCount(2, $this->hooksOf($person, $agreement), 'Nothing from the day.');
+    }
+
+    public function test_a_signer_outside_the_set_the_agreement_was_narrowed_to_is_told_nothing(): void
+    {
+        $start = CarbonImmutable::now();
+        $agreement = $this->agreement(holdsMemberships: false);
+        $member = $this->people->person();
+        $this->fixture->inGoodStanding(holder: $member);
+        $outside = $this->people->person();
+        $this->sign($agreement, $member);
+        $this->sign($agreement, $outside);
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+
+        $this->runOn($start, 0);
+
+        $this->assertSame([SignAgainMoments::ASKED], $this->momentsOf($member, $agreement), 'A member of the set is told.');
+        $this->assertSame([], $this->momentsOf($outside, $agreement), 'A signer the agreement is no longer asked of is told nothing.');
+        $this->assertSame([], $this->hooksOf($outside, $agreement));
     }
 
     public function test_a_day_3_days_on_is_one_notice_due_soon(): void

@@ -36,9 +36,9 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $lasting = $this->documents->document();
 
         $this->setSigning($holding, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('id', $holding->public_id)->assertJsonPath('signing', ['holdsMembershipsFrom' => $this->dayAhead(1), 'signatureLifetimeDays' => null]);
+            ->assertJsonPath('id', $holding->public_id)->assertJsonPath('signing', ['holdsMembershipsFrom' => $this->dayAhead(1), 'signatureLifetimeDays' => null, 'holding' => true]);
         $this->setSigning($lasting, ['holdsMemberships' => false, 'signatureLifetimeDays' => 365], $as)->assertStatus(200)
-            ->assertJsonPath('signing', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365]);
+            ->assertJsonPath('signing', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365, 'holding' => false]);
 
         $stored = $this->stored(Document::class)->whereKey($holding->id)->sole();
         $this->assertSame([true, $this->dayAhead(1), null], [$stored->signing, $stored->signing_holds_memberships_from, $stored->signing_lifetime_days]);
@@ -53,11 +53,11 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
         $this->setSigning($document, ['holdsMemberships' => true, 'signatureLifetimeDays' => 30], $as)->assertStatus(200)
-            ->assertJsonPath('signing', ['holdsMembershipsFrom' => $from, 'signatureLifetimeDays' => 30]);
+            ->assertJsonPath('signing', ['holdsMembershipsFrom' => $from, 'signatureLifetimeDays' => 30, 'holding' => true]);
         $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => 30], $as)->assertStatus(200)
-            ->assertJsonPath('signing', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30]);
+            ->assertJsonPath('signing', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30, 'holding' => false]);
         $this->setSigning($document, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $as)->assertStatus(200)
-            ->assertJsonPath('signing', ['holdsMembershipsFrom' => $this->dayAhead(1), 'signatureLifetimeDays' => null]);
+            ->assertJsonPath('signing', ['holdsMembershipsFrom' => $this->dayAhead(1), 'signatureLifetimeDays' => null, 'holding' => true]);
     }
 
     public function test_a_lifetime_out_of_bounds_or_not_a_whole_number_and_a_missing_term_are_refused_naming_the_field(): void
@@ -217,13 +217,13 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $ours = [$agreement->public_id, $plain->public_id];
 
         foreach ([[], $member, $key] as $headers) {
-            $this->callOperation('GET', self::pathOf($agreement), headers: $headers)->assertStatus(200)->assertJsonPath('signing', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30]);
+            $this->callOperation('GET', self::pathOf($agreement), headers: $headers)->assertStatus(200)->assertJsonPath('signing', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30, 'holding' => false]);
             $this->callOperation('GET', self::pathOf($plain), headers: $headers)->assertStatus(200)->assertJsonPath('signing', null);
             $this->assertSame([$agreement->public_id], $this->ofOurs('/api/v1/documents?signing=true&limit=200', $headers, $ours));
             $this->assertSame([$plain->public_id], $this->ofOurs('/api/v1/documents?signing=false&limit=200', $headers, $ours));
         }
         $listed = $this->rowsOfOurs('/api/v1/documents?limit=200', $member, $ours);
-        $this->assertSame(['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30], ApiTestCase::withoutTags($listed[$agreement->public_id]['signing']));
+        $this->assertSame(['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 30, 'holding' => false], ApiTestCase::withoutTags($listed[$agreement->public_id]['signing']));
         $this->assertNull($listed[$plain->public_id]['signing']);
     }
 

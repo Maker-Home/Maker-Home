@@ -263,7 +263,9 @@ final readonly class ShowProfile
      * signature of it is not counted, since it was typed before the email address was confirmed, and each
      * signature, newest first, with its version, its day and the page that shows what it signed. For a
      * person under 18, who has signed its two parts ({@see MinorSignatures}); while only a parent or
-     * guardian's part is left, nothing to sign is offered, since the person has signed theirs.
+     * guardian's part is left, nothing to sign is offered, since the person has signed theirs. One no longer
+     * asked of them (`asked`), listed because they signed it, offers nothing to sign and says the day it was
+     * signed.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
      * @param  string  $name  The person's display name.
@@ -271,6 +273,17 @@ final readonly class ShowProfile
      */
     private function agreementLine(PersonAgreement $agreement, string $name): array
     {
+        if (! $agreement->asked) {
+            return [
+                'title' => $agreement->title,
+                'signedOn' => AgreementDays::lastSignedOn($agreement, $this->time->zone()),
+                'signAgainBy' => null,
+                'voided' => false,
+                'minor' => null,
+                'sign' => null,
+                'signatures' => $this->signatureLines($agreement),
+            ];
+        }
         $signedOn = $agreement->current ? AgreementDays::signedOn($agreement, $this->time->zone()) : null;
         $minor = MinorSignatures::sentence($agreement, $name);
         $ownSigned = $minor !== null && ! $agreement->current && ! MinorSignatures::stillToSign($agreement, AgreementSigner::Person);
@@ -282,11 +295,23 @@ final readonly class ShowProfile
             'voided' => array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => $signature->voided) !== [],
             'minor' => $minor,
             'sign' => ($agreement->current && $agreement->signAgainBy === null) || $ownSigned ? null : $this->urls->route('portal.agreements.sign', ['documentId' => $agreement->documentId, 'versionNumber' => $agreement->currentVersionNumber], false),
-            'signatures' => array_map(fn (AgreementSignature $signature): array => [
-                'versionNumber' => $signature->versionNumber,
-                'day' => MembershipWords::day($signature->signedAt->setTimezone($this->time->zone())->format('Y-m-d')),
-                'href' => $this->urls->route('portal.profile.agreement', ['signatureId' => $signature->id], false),
-            ], $agreement->signatures),
+            'signatures' => $this->signatureLines($agreement),
         ];
+    }
+
+    /**
+     * Each signature of an agreement, newest first, with its version, its day and the page that shows what it
+     * signed.
+     *
+     * @param  PersonAgreement  $agreement  Where the person stands in it.
+     * @return list<array{versionNumber: int, day: string, href: string}>
+     */
+    private function signatureLines(PersonAgreement $agreement): array
+    {
+        return array_map(fn (AgreementSignature $signature): array => [
+            'versionNumber' => $signature->versionNumber,
+            'day' => MembershipWords::day($signature->signedAt->setTimezone($this->time->zone())->format('Y-m-d')),
+            'href' => $this->urls->route('portal.profile.agreement', ['signatureId' => $signature->id], false),
+        ], $agreement->signatures);
     }
 }

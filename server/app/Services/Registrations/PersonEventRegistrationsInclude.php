@@ -16,6 +16,7 @@ use App\Enums\Registrations\RegistrationSort;
 use App\Http\Resources\Registrations\RegistrationList;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Agreements\PersonAgreementsInclude;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\NoShows\NoShow;
@@ -120,14 +121,17 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
     }
 
     /**
-     * Sixty-six: the page, and each fact its rows name (their events, the meetings, courses and prices of those, the
+     * The page, and each fact its rows name (their events, the meetings, courses and prices of those, the
      * check-ins, the no-shows and the documents presented) read once for the page at each step that names it,
-     * however many rows it holds. Two more count the list's total.
+     * however many rows it holds, sixty-six; and whom each document asked is for, read once for each set the
+     * documents are for however many records the sets name (AGR-4), at most twenty-nine more, as the person's
+     * agreements measure it with a document for every set ({@see PersonAgreementsInclude::statements()}). Two
+     * more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 66;
+        return 95;
     }
 
     /**

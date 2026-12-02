@@ -90,7 +90,7 @@ final class OnboardingPersonTest extends PortalTestCase
      */
     private static function agreement(bool $current, array $signatures = []): array
     {
-        return ['etag' => '"r80b4926942b543b4471644835d655e77"', 'personId' => self::NEW_MEMBER, 'documentId' => 'releasexxxxxxxxxxxxxxx', 'title' => 'Release', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
+        return ['etag' => '"r80b4926942b543b4471644835d655e77"', 'personId' => self::NEW_MEMBER, 'documentId' => 'releasexxxxxxxxxxxxxxx', 'title' => 'Release', 'currentVersionNumber' => 3, 'asked' => true, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Requirements\RequirementType;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
@@ -23,6 +24,7 @@ use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
+use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
@@ -30,8 +32,11 @@ use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessWords;
+use App\Support\Access\AgreementNotCurrent;
+use App\Support\Documents\DocumentChange;
 use App\Support\People\NewPerson;
 use App\Support\People\PeopleSettings;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
 use Carbon\CarbonImmutable;
@@ -147,6 +152,42 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
 
         $this->signedAgreements->requireOn($this->areaOf($door));
         $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($never), $reader), 'allowed', 'line2'), 'An area that lists nothing asks nothing, of a person who signed nothing.');
+    }
+
+    public function test_a_members_only_agreement_on_the_area_at_the_top_is_asked_of_members_alone_and_its_set_is_read_once_for_two(): void
+    {
+        $door = $this->area($this->keeper['headers']);
+        $reader = $this->readerAt('area', $door);
+        $membersOnly = $this->signedAgreements->agreement(title: 'Members agreement');
+        $this->forMembers($membersOnly);
+        $this->signedAgreements->requireOn($this->areaOf($door), $this->placeAgreement, $membersOnly);
+        $member = $this->member($this->born(34));
+        $nonmember = $this->member($this->born(34), member: false);
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+
+        $this->assertSame(['agreementMissing', [['id' => $membersOnly->public_id, 'name' => 'Members agreement']]], self::withoutTags($this->lines($this->scan($this->badgeOf($member), $reader), 'reason', 'missingAgreements')), 'A member is asked the members\' agreement, and refused naming it.');
+        $asked = $this->ask($member, $this->areaOf($door), $now);
+        $this->assertSame([AccessReason::AgreementMissing], $asked->reasons, 'An ask is answered alike.');
+        $this->assertSame([$membersOnly->public_id], array_map(static fn (AgreementNotCurrent $missing): string => $missing->id->value, $asked->missingAgreements));
+        $this->assertNotContains(AccessReason::AgreementMissing, $this->ask($nonmember, $this->areaOf($door), $now)->reasons, 'A nonmember is not asked it.');
+        $this->signedAgreements->sign($membersOnly, $member);
+        $this->assertTrue($this->scan($this->badgeOf($member), $reader)->json('allowed'));
+
+        $imported = $this->member($this->born(34));
+        $this->brought($imported);
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, CarbonImmutable::parse($this->app->make(MembershipDays::class)->today())->addDays(7)->format('Y-m-d'));
+        $this->assertTrue($this->scan($this->badgeOf($imported), $reader)->json('allowed'), 'The import\'s grace is unchanged.');
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
+
+        $one = $this->statementsOfAsk($member, $door);
+        $second = $this->signedAgreements->agreement(title: 'Members shop rules');
+        $this->forMembers($second);
+        $this->signedAgreements->requireOn($this->areaOf($door), $this->placeAgreement, $membersOnly, $second);
+        $this->signedAgreements->sign($second, $member);
+        $this->assertSame($one, $this->statementsOfAsk($member, $door), 'Two agreements for members read the set once, as one does.');
+        // Made for everyone again, so no later test at these areas meets an agreement for a set.
+        $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, null), null);
+        $this->app->make(DocumentBook::class)->change($second, new DocumentChange(true, null), null);
     }
 
     public function test_an_id_check_listed_on_a_doors_area_is_never_asked_at_the_door(): void
@@ -527,6 +568,38 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         }
 
         return $person;
+    }
+
+    /**
+     * Make an agreement for the members in good standing alone.
+     *
+     * @param  Document  $agreement  The agreement.
+     */
+    private function forMembers(Document $agreement): void
+    {
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+    }
+
+    /**
+     * How many statements the decider's answer for a person at an area takes, after a first answer has read what is
+     * read once.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $areaId  The area.
+     */
+    private function statementsOfAsk(Person $person, string $areaId): int
+    {
+        $area = $this->areaOf($areaId);
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+        $this->ask($person, $area, $now);
+        $statements = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
+            $statements++;
+        });
+        $this->assertTrue($this->ask($person, $area, $now)->allowed);
+        $counted = $statements;
+
+        return $counted;
     }
 
     /**

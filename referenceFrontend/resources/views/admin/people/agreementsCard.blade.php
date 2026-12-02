@@ -7,7 +7,9 @@
     row under it, the newest first, with its version, the day it was signed, where, and a paper one's
     scan to download; one made at a check-in tablet says, with its place, the type of credential the person
     was checked in by as the server recorded it, or that none was shown, and, where the read gives the person
-    who pointed the tablet at the class, names them as a link to their page; an agreement never signed says so. A signature is never changed or removed, so no
+    who pointed the tablet at the class, names them as a link to their page; an agreement never signed says so. An
+    agreement no longer asked of the person (`asked`), listed because they signed it, reads the day it was signed in
+    place of its status. A signature is never changed or removed, so no
     row offers either. For a person under 18 ($personName), the first row of an agreement says who has
     signed its two parts (App\Support\Portal\MinorSignatures). Record a paper signature leads to its page, carrying the list the person's page was opened from ($fromList), and, for a paper signature without
     its scan, Attach the scan opens its own; each is drawn disabled where the caller may not make its call (recordPaperSignature, setSignatureScan). A scan the API refused when the paper was recorded
@@ -67,7 +69,10 @@
                         <tr data-testid="signature">
                             <td>{{ $loop->first ? $agreement->title : '' }}</td>
                             <td>
-                                @if ($loop->first)
+                                @if ($loop->first && ! $agreement->asked)
+                                    @php($signedOn = \App\Support\Portal\AgreementDays::lastSignedOn($agreement, $zone))
+                                    <x-status tone="neutral" data-testid="notAsked">{{ $signedOn === null ? 'Signed' : 'Signed on '.$signedOn }}</x-status>
+                                @elseif ($loop->first)
                                     <x-status :tone="$agreement->current ? Tone::Success : Tone::Warning">{{ $agreement->current ? 'Current' : 'Not current' }}</x-status>
                                     @if (\App\Support\Portal\MinorSignatures::sentence($agreement, $personName) !== null)
                                         <div class="small" data-testid="minorSignedBy">{{ \App\Support\Portal\MinorSignatures::sentence($agreement, $personName) }}</div>

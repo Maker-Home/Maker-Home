@@ -14,6 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Areas\Area;
 use App\Models\Badges\BadgeEnrollment;
@@ -27,14 +28,17 @@ use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Badges\BadgeEnrollments;
+use App\Services\Documents\DocumentBook;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\Ledger;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationReader;
 use App\Support\ActedBy;
+use App\Support\Documents\DocumentChange;
 use App\Support\Memberships\Money;
 use App\Support\People\NewPerson;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -248,6 +252,22 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
 
         $this->newAgreement();
         $this->scan($tablet, $badge)->assertStatus(201)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
+    }
+
+    public function test_an_agreement_for_a_set_the_person_is_not_in_leaves_them_nothing_to_sign(): void
+    {
+        $area = $this->ground->area();
+        $tablet = $this->tabletAt($area->key);
+        $membersOnly = $this->agreement('Members agreement');
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->app->make(SignedAgreementFixture::class)->requireOn($this->areaOf($area->key), $this->placeAgreement, $membersOnly);
+        $person = $this->people->person();
+        $this->app->make(SignedAgreementFixture::class)->sign($this->placeAgreement, $person);
+
+        $this->scan($tablet, $this->badgeOf($person))->assertStatus(409)->assertJsonPath('error.code', 'alreadySigned');
+        $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'Nothing left: the members\' agreement is not asked of a nonmember.');
+        // Made for everyone again, so no later test at these areas meets an agreement for a set.
+        $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, null), null);
     }
 
     public function test_each_refusal_counts_against_the_key_and_past_the_number_every_call_of_the_key_is_over_the_limit(): void

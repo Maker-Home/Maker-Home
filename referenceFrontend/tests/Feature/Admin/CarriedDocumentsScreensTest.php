@@ -81,7 +81,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([
             self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout'), self::heading('gone', 'Gone sheet', ['retiredAt' => A::MOMENT]),
-            self::heading('beta', 'Beta notes', ['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]), self::heading('rules', 'Zebra rules'),
+            self::heading('beta', 'Beta notes', ['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]), self::heading('rules', 'Zebra rules'),
         ]));
 
         $form = $this->get($this->coursePage());
@@ -395,7 +395,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_an_agreements_manager_alone_may_delete_an_agreement_and_change_its_menu_where_a_steward_may_not(): void
     {
         $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'files' => [], 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'files' => [], 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
 

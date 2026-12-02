@@ -19,6 +19,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\PersonUnder18OfSignAgainDue;
 use App\Services\Agreements\SignerOfSignAgainDue;
 use App\Services\Areas\AreaRequirements;
@@ -26,6 +27,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Access\AccessSettings;
+use App\Support\Agreements\AgreementReaders;
 use App\Support\Areas\AreaChain;
 use App\Support\Imports\ImportSettings;
 use App\Support\Memberships\MembershipFacts;
@@ -95,6 +97,7 @@ final readonly class ImportedMembersAsked
      * @param  SettingsReader  $settings  Whether asking is on, the spacing and the count, the organization's name, the frontend's address and the doors' day.
      * @param  MembershipDays  $days  The time now and the organization's today.
      * @param  LoggerInterface  $log  The log.
+     * @param  AskedAgreements  $asked  Whom each agreement listed is asked of, read once for a run.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -111,6 +114,7 @@ final readonly class ImportedMembersAsked
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private AskedAgreements $asked,
     ) {}
 
     /**
@@ -134,13 +138,14 @@ final readonly class ImportedMembersAsked
             return 0;
         }
         $versions = $this->book->currentVersions($agreements);
+        $readers = $this->asked->readersOf($agreements);
         $sent = 0;
         $people = Person::query()->whereNull('merged_into_person_id')
             ->whereIn('id', $this->links->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->select('person_id'));
-        $people->chunkById(self::CHUNK, function (Collection $chunk) use ($now, $agreements, $versions, $identityAsked, &$sent): void {
+        $people->chunkById(self::CHUNK, function (Collection $chunk) use ($now, $agreements, $versions, $identityAsked, $readers, &$sent): void {
             /** @var list<Person> $all */
             $all = array_values($chunk->all());
-            $sent += $this->askEach($all, $now, $agreements, $versions, $identityAsked);
+            $sent += $this->askEach($all, $now, $agreements, $versions, $identityAsked, $readers);
         });
 
         return $sent;
@@ -154,9 +159,10 @@ final readonly class ImportedMembersAsked
      * @param  list<Document>  $agreements  The agreements the areas at the top list; empty for none.
      * @param  array<int, DocumentVersion>  $versions  The current version of each, by its row key.
      * @param  bool  $identityAsked  Whether the areas at the top list the ID check.
+     * @param  AgreementReaders  $readers  Whom each agreement is asked of, read once for the run.
      * @return int How many were sent.
      */
-    private function askEach(array $people, \DateTimeImmutable $now, array $agreements, array $versions, bool $identityAsked): int
+    private function askEach(array $people, \DateTimeImmutable $now, array $agreements, array $versions, bool $identityAsked, AgreementReaders $readers): int
     {
         $standings = $this->standings->peopleNow($people);
         $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($standings[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
@@ -165,7 +171,7 @@ final readonly class ImportedMembersAsked
         }
         $keys = array_map(static fn (Person $person): int => $person->id, $members);
         $checked = $identityAsked ? $this->identityChecks->latestOf($keys) : [];
-        $missing = $this->missingOfEach($members, $agreements, $now);
+        $missing = $this->missingOfEach($members, $agreements, $now, $readers);
         $before = $this->sentBefore($keys);
         $sent = 0;
         foreach ($members as $member) {
@@ -186,15 +192,16 @@ final readonly class ImportedMembersAsked
     }
 
     /**
-     * The agreements each of some people is not current in, with the parts each takes and who still signs
-     * it, read for them all at once.
+     * The agreements asked of each of some people (AGR-4) that each is not current in, with the parts each takes
+     * and who still signs it, read for them all at once.
      *
      * @param  list<Person>  $members  The people.
      * @param  list<Document>  $agreements  The agreements listed.
      * @param  \DateTimeImmutable  $now  The time now.
+     * @param  AgreementReaders  $readers  Whom each agreement is asked of, read once for the run.
      * @return array<int, list<array{agreement: Document, signers: list<AgreementSigner>, stillToSign: non-empty-list<AgreementSigner>}>> By the person's row key, in the agreements' order; a person current in each is left out.
      */
-    private function missingOfEach(array $members, array $agreements, \DateTimeImmutable $now): array
+    private function missingOfEach(array $members, array $agreements, \DateTimeImmutable $now, AgreementReaders $readers): array
     {
         if ($agreements === []) {
             return [];
@@ -202,6 +209,9 @@ final readonly class ImportedMembersAsked
         $asked = [];
         foreach ($members as $member) {
             foreach ($agreements as $agreement) {
+                if (! $readers->asked($member, $agreement)) {
+                    continue;
+                }
                 $asked[] = [$member, $agreement];
             }
         }

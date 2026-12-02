@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Services\PeopleSets;
 
 use App\Contracts\People\Households;
-use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\PeopleSets\PeopleSetOfRecords;
+use App\Contracts\PeopleSets\PeopleSetOfStanding;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlans;
+use App\Support\Memberships\PersonStanding;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -20,7 +22,7 @@ use Psr\Clock\ClockInterface;
  * grace. A person's standing comes from the best of the memberships that cover them, so a person with
  * two is on the plan of that one. A plan that is not on record holds nobody.
  */
-final readonly class MembersOnPlan implements PeopleSet
+final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfStanding
 {
     /**
      * @param  StandingPeopleReader  $standing  Where people stand.
@@ -57,6 +59,56 @@ final readonly class MembersOnPlan implements PeopleSet
         $plan = $this->plan($recordId);
 
         return $plan !== null && $this->onPlan($person, $plan, $at);
+    }
+
+    /**
+     * Which of some plans the person is a member on at the moment, as {@see contains()} answers it for one: at most
+     * one, the plan of the membership that makes them a member, their standing read once.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<string>  $recordIds  The plans' public ids.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string>
+     */
+    #[\Override]
+    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    {
+        if ($recordIds === []) {
+            return [];
+        }
+
+        return array_values(array_filter($this->heldByStanding($this->standing->at($person, $at), $recordIds), static fn (?string $id): bool => $id !== null));
+    }
+
+    /**
+     * Where a person stands at a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function standingAt(Person $person, \DateTimeImmutable $at): PersonStanding
+    {
+        return $this->standing->at($person, $at);
+    }
+
+    /**
+     * Of some plans, the one a person who stands so is a member on: at most one, the plan of the membership that
+     * makes them a member.
+     *
+     * @param  PersonStanding  $standing  Where the person stands.
+     * @param  list<?string>  $recordIds  The plans' public ids.
+     * @return list<?string>
+     */
+    #[\Override]
+    public function heldByStanding(PersonStanding $standing, array $recordIds): array
+    {
+        if ($recordIds === [] || ! ($standing->standing?->isMember() ?? false) || $standing->membership === null) {
+            return [];
+        }
+        $plan = $this->plans->now($standing->membership);
+
+        return in_array($plan->public_id, $recordIds, true) ? [$plan->public_id] : [];
     }
 
     /**

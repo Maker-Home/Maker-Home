@@ -7,20 +7,25 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Events\EventPlaceType;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
+use App\Services\Documents\DocumentBook;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Access\AccessQuestion;
+use App\Support\Documents\DocumentChange;
 use App\Support\EventGround\AreaFacts;
 use App\Support\Events\EventPlaceInput;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Requirements\RequirementToSet;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
@@ -224,6 +229,25 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $this->checkIn($event, $registrations[$tapped->id], $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
     }
 
+    public function test_a_members_only_agreement_of_the_place_is_not_asked_of_a_nonmember_nor_signed_through_a_request_and_a_widening_asks_it_at_the_next_check_in(): void
+    {
+        ['event' => $event, 'shopRules' => $shopRules] = $this->shopClass(carried: false);
+        $this->setAudience($shopRules, new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $nonmember = $this->people->withSignIn();
+
+        $this->assertSame([$this->named($this->placeAgreement)], $this->yoursToSign($event, $nonmember), 'The event names the agreement for everyone alone.');
+        $at = $this->arrive($event, $nonmember);
+        $this->assertSame([$this->placeAgreement->public_id], $this->idsOf($at['checkIn']), 'The check-in waits on it alone.');
+        $checkInId = (string) $at['checkIn']->json('id');
+        $this->press($checkInId, $at['as'], body: ['delivery' => 'code', 'documentId' => $shopRules->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+
+        $this->setAudience($shopRules, null);
+        $this->signDocument($this->placeAgreement, $nonmember);
+        $again = $this->checkIn($event, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $nonmember->id)->sole(), $at['meeting'], $at['as'])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
+        $this->assertSame([$shopRules->public_id], array_column((array) $again->json('error.checkIn.toSign'), 'documentId'), 'Widened, the next check-in is judged again and waits on it.');
+        $this->assertNull($again->json('error.checkIn.checkedInAt'));
+    }
+
     public function test_an_event_answers_what_it_asks_to_be_signed_in_order_and_names_it_in_its_asks(): void
     {
         $event = $this->twoPriceClass(0, 0, 0);
@@ -338,6 +362,17 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $this->app->make(SignedAgreementFixture::class)->requireOn($shop, $shopRules, $this->placeAgreement);
 
         return ['event' => $event, 'shop' => $shop, 'shopRules' => $shopRules, 'rules' => $rules];
+    }
+
+    /**
+     * Set who a document is for, through the documents' own change.
+     *
+     * @param  Document  $document  The document.
+     * @param  ?PeopleSetChoice  $audience  The set; null for everyone.
+     */
+    private function setAudience(Document $document, ?PeopleSetChoice $audience): void
+    {
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($document, new DocumentChange(true, $audience), null));
     }
 
     /**

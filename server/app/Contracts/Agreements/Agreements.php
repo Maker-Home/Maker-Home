@@ -13,7 +13,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
 /**
- * What other parts ask of agreements (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, MEM-4): what a person
+ * What other parts ask of agreements (docs/design.md AGR-2, AGR-3, AGR-4, AGR-5, AGR-8, MEM-4): what a person
  * still has to sign, whether they are current in an agreement, and recording a signature inside the
  * caller's own transaction, so that joining, the portal and a hand-over record it with the change it
  * belongs to.
@@ -61,6 +61,17 @@ interface Agreements
      * @return array<int, bool> By the people's row keys.
      */
     public function currentOfEach(array $people, Document $agreement, \DateTimeImmutable $at): array;
+
+    /**
+     * Whether each of some agreements is asked of each of some people (AGR-4): asked while the person may read
+     * it as its audience, everyone or the people in its set, the set read as it stands now. What a person owes is
+     * what is asked of them and not current. One reading of each agreement's set for the whole batch.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  list<Document>  $agreements  The agreements.
+     * @return array<int, array<int, bool>> By the person's row key, then the agreement's.
+     */
+    public function askedOf(array $people, array $agreements): array;
 
     /**
      * Record a signature, now, inside the caller's transaction, and announce `agreement.signed` once it

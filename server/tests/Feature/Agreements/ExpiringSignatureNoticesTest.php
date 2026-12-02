@@ -8,17 +8,26 @@ use App\Contracts\Notifications\Notifier;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\WordingVersion;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Agreements\AnnounceExpiringSignatures;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
 use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\ExpiringSignatureMoments;
+use App\Services\Documents\DocumentBook;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
 use App\Support\Agreements\AgreementsSettings;
+use App\Support\Documents\DocumentChange;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
@@ -111,6 +120,25 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $this->runAt($start->addDays(21));
         $this->runAt($start->addDays(29));
         $this->assertCount(1, $this->hooksOf($person, $agreement), 'A second run tells nothing more.');
+    }
+
+    public function test_a_signer_outside_the_set_the_agreement_was_narrowed_to_is_told_nothing(): void
+    {
+        $this->turnOn();
+        $start = CarbonImmutable::now();
+        $agreement = $this->agreement(holdsMemberships: false, lifetimeDays: self::LIFETIME);
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.bin2hex(random_bytes(4)), []));
+        $holder = $this->people->person();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $outside = $this->people->person();
+        $this->sign($agreement, $holder);
+        $this->sign($agreement, $outside);
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), null));
+
+        $this->runAt($start->addDays(20));
+
+        $this->assertCount(1, $this->hooksOf($holder, $agreement), 'A holder of the role is told.');
+        $this->assertSame([], $this->hooksOf($outside, $agreement), 'A signer the agreement is no longer asked of is told nothing.');
     }
 
     public function test_one_whose_signature_runs_out_after_the_days_ahead_is_told_only_once_inside_them(): void

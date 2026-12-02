@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\PeopleSets\PeopleSetOfStanding;
 use App\Enums\Memberships\Standing;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
+use App\Support\Memberships\PersonStanding;
 
 /**
  * The members whose standing is good (docs/design.md MEM-6): a person in grace, lapsed or suspended
  * is not in it.
  */
-final readonly class MembersInGoodStanding implements PeopleSet
+final readonly class MembersInGoodStanding implements PeopleSetOfStanding
 {
     /**
      * @param  StandingPeopleReader  $standing  Where people stand.
@@ -40,6 +41,31 @@ final readonly class MembersInGoodStanding implements PeopleSet
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
         return $this->standing->at($person, $at)->standing === Standing::Good;
+    }
+
+    /**
+     * Where a person stands at a moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function standingAt(Person $person, \DateTimeImmutable $at): PersonStanding
+    {
+        return $this->standing->at($person, $at);
+    }
+
+    /**
+     * The one choice, null, where the person stands so that their standing is good.
+     *
+     * @param  PersonStanding  $standing  Where the person stands.
+     * @param  list<?string>  $recordIds  The ids asked: the set names no record.
+     * @return list<?string>
+     */
+    #[\Override]
+    public function heldByStanding(PersonStanding $standing, array $recordIds): array
+    {
+        return $standing->standing === Standing::Good ? [null] : [];
     }
 
     /**

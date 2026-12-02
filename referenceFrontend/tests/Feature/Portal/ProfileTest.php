@@ -575,6 +575,19 @@ final class ProfileTest extends PortalTestCase
             ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRulesxxxxxxxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>'], false);
     }
 
+    public function test_an_agreement_no_longer_asked_of_the_person_reads_the_day_it_was_signed_and_offers_nothing_to_sign(): void
+    {
+        $signed = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
+        $this->signInReadEveryTime(self::agreementsIncluded([[...$signed, 'asked' => false, 'current' => false, 'signAgainBy' => '2030-02-01', 'signatures' => [[...$signed['signatures'][0], 'counts' => false]]]]));
+
+        $page = $this->get('/portal/profile')->assertOk();
+        $page->assertSeeInOrder(['Liability waiver:', 'signed on 15 Jan 2030', 'View version 2, signed on 15 Jan 2030'], false);
+        $html = (string) $page->getContent();
+        $this->assertStringNotContainsString('/portal/agreements/liabilityWaiverxxxxxxx/versions/2"', $html, 'No Sign is offered.');
+        $this->assertStringNotContainsString('not signed.', $html);
+        $this->assertStringNotContainsString('Sign again by', $html);
+    }
+
     public function test_an_agreement_to_sign_again_by_a_day_says_the_day_while_current_and_sign_again_once_not_with_the_link_to_the_new_version(): void
     {
         $this->signInReadEveryTime(self::agreementsIncluded([
@@ -678,6 +691,6 @@ final class ProfileTest extends PortalTestCase
     {
         $signature = ['id' => A::id('signature'), 'etag' => '"r20da7d163ccf9e766d1ce8175f858642"', 'personId' => $this->personId, 'documentId' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
 
-        return ['etag' => '"rd1aaf62cd7f92656eaa84b0bccf48b69"', 'personId' => $this->personId, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
+        return ['etag' => '"rd1aaf62cd7f92656eaa84b0bccf48b69"', 'personId' => $this->personId, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'asked' => true, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
     }
 }

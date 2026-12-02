@@ -18,6 +18,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\People\StandingPeople;
+use App\Support\Agreements\AgreementReaders;
 use App\Support\Agreements\PersonAgreementState;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Audit\RecordGone;
@@ -60,6 +61,7 @@ final readonly class AgreementSignatures implements Agreements
      * @param  AgreementHolds  $holds  Which agreements a cover is held to.
      * @param  GuardianNotOnRecordColumn  $notOnRecord  Whether a signature keeps that a guardian not on record signed it yet.
      * @param  PeopleSets  $sets  Whether the person a signature is for is in the set an agreement is for.
+     * @param  AskedAgreements  $asked  Whether an agreement is asked of a person.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -72,12 +74,13 @@ final readonly class AgreementSignatures implements Agreements
         private AgreementHolds $holds,
         private GuardianNotOnRecordColumn $notOnRecord,
         private PeopleSets $sets,
+        private AskedAgreements $asked,
     ) {}
 
     /**
      * The current version of each agreement a membership whose cover begins at a moment is held to, as
-     * {@see AgreementHolds} answers it for the standing condition too, in which a person is not current
-     * then, by the title each stands at.
+     * {@see AgreementHolds} answers it for the standing condition too, asked of the person
+     * ({@see AskedAgreements}) and in which they are not current then, by the title each stands at.
      *
      * @param  ?Person  $person  The person; null for one not on file yet.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -88,7 +91,7 @@ final readonly class AgreementSignatures implements Agreements
     {
         $heldTo = $this->holds->heldTo($this->days->dayOf($at));
         /** @var list<Document> $held */
-        $held = $heldTo === [] ? [] : array_values(Document::query()->whereKey($heldTo)->orderBy('id')->get()->all());
+        $held = $heldTo === [] ? [] : $this->asked->of($person, array_values(Document::query()->whereKey($heldTo)->orderBy('id')->get()->all()), $at);
         $current = $this->book->currentVersions($held);
         usort($held, static fn (Document $one, Document $other): int => [$current[$one->id]->title, $one->id] <=> [$current[$other->id]->title, $other->id]);
         $currentIn = $person === null ? [] : $this->currentIn($person, $held, $at);
@@ -134,6 +137,19 @@ final readonly class AgreementSignatures implements Agreements
         }
 
         return $current;
+    }
+
+    /**
+     * Whether each of some agreements is asked of each of some people, as {@see AskedAgreements::ofEach()} reads it.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  list<Document>  $agreements  The agreements.
+     * @return array<int, array<int, bool>> By the person's row key, then the agreement's.
+     */
+    #[\Override]
+    public function askedOf(array $people, array $agreements): array
+    {
+        return $this->asked->ofEach($people, $agreements);
     }
 
     /**
@@ -299,15 +315,18 @@ final readonly class AgreementSignatures implements Agreements
      * holds it, whether they are under 18 then, and who of them still signs again: for a person under 18
      * each part that has a day to sign again by, the person's own and the guardian's, so a part signed of
      * the new version already is not asked again; for anyone else the person alone. A person not asked
-     * is left out. The versions are read in one statement and the signatures of them all in one more.
+     * is left out, and so is one the agreement is not asked of at all ({@see AskedAgreements}). The versions are
+     * read in one statement and the signatures of them all in one more.
      *
      * @param  list<Person>  $people  The people.
      * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?AgreementReaders  $readers  Whom it is asked of, read once for a run over many batches; null to read it here.
      * @return array<int, array{signAgainBy: string, versionNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>}> By the people's row keys.
      */
-    public function askedToSignAgain(array $people, Document $agreement, \DateTimeImmutable $at): array
+    public function askedToSignAgain(array $people, Document $agreement, \DateTimeImmutable $at, ?AgreementReaders $readers = null): array
     {
+        $people = $this->askedAmong($people, $agreement, $readers);
         $asked = [];
         foreach ($this->signaturesOfEach($people, $agreement, $at) as $personId => ['age' => $age, 'signatures' => $theirs]) {
             $again = $this->againOf($age, $theirs['byAgreement'][$agreement->id], $theirs['numbers'], $theirs['againBy'][$agreement->id] ?? [], $at);
@@ -339,22 +358,24 @@ final readonly class AgreementSignatures implements Agreements
      * and the parts whose counting signature runs out by the last day: for anyone not under 18 the person
      * alone; for a person under 18 their own part, a parent or guardian's, or both (AGR-8). A person is left
      * out where something else ends their being current on or before that day: a day to sign again by
-     * (AGR-3), or turning 18 (AGE-7). Nothing is stored. The versions are read in one statement and the
-     * signatures of them all in one more.
+     * (AGR-3), or turning 18 (AGE-7), and so is one the agreement is not asked of ({@see AskedAgreements}).
+     * Nothing is stored. The versions are read in one statement and the signatures of them all in one more.
      *
      * @param  list<Person>  $people  The people.
      * @param  Document  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  string  $lastDay  The last day looked at, `Y-m-d`, in the organization's days.
+     * @param  ?AgreementReaders  $readers  Whom it is asked of, read once for a run over many batches; null to read it here.
      * @return array<int, array{expiresOn: string, versionNumber: int, under18: bool, toSign: non-empty-list<AgreementSigner>}> By the people's row keys.
      */
-    public function expiringOfEach(array $people, Document $agreement, \DateTimeImmutable $at, string $lastDay): array
+    public function expiringOfEach(array $people, Document $agreement, \DateTimeImmutable $at, string $lastDay, ?AgreementReaders $readers = null): array
     {
         $lifetime = $agreement->signing_lifetime_days;
         if ($lifetime === null) {
             return [];
         }
         $today = $this->days->dayOf($at);
+        $people = $this->askedAmong($people, $agreement, $readers);
         $expiring = [];
         foreach ($this->signaturesOfEach($people, $agreement, $at) as $personId => ['age' => $age, 'signatures' => $theirs]) {
             if (! $this->judged($age, [$agreement], $theirs, $at)[$agreement->id]) {
@@ -521,17 +542,21 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
-     * Where a person stands in each of some agreements at a moment: its current version, whether they are
-     * current, who still signs it for them, the day by which they must sign again, and their signatures,
-     * the newest first, a voided one among them, marked as not counted.
+     * Where a person stands in each of some agreements at a moment: its current version, whether it is asked of
+     * them (AGR-4), whether they are current, who still signs it for them, empty for one not asked, the day by
+     * which they must sign again, and their signatures, the newest first, a voided one among them, marked as not
+     * counted.
      *
      * @param  Person  $person  The person.
      * @param  list<Document>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
+     * @param  ?list<int>  $asked  The row keys of the agreements asked of the person, where the caller read them already
+     *                             ({@see AskedAgreements::inUseAskedOf()}); null to read them here.
      * @return list<PersonAgreementState> In the agreements' order.
      */
-    public function statesOf(Person $person, array $agreements, \DateTimeImmutable $at): array
+    public function statesOf(Person $person, array $agreements, \DateTimeImmutable $at, ?array $asked = null): array
     {
+        $asked = array_flip($asked ?? array_map(static fn (Document $agreement): int => $agreement->id, $this->asked->of($person, array_values(array_filter($agreements, static fn (Document $agreement): bool => $agreement->retired_at === null)), $at)));
         $current = $this->book->currentVersions($agreements);
         $signatures = $this->signaturesOf($person, $agreements, $at);
         $voided = $signatures['voided'];
@@ -544,10 +569,29 @@ final readonly class AgreementSignatures implements Agreements
             usort($theirs, static fn (AgreementSignature $one, AgreementSignature $other): int => [$other->signed_at, $other->id] <=> [$one->signed_at, $one->id]);
             $voidedKeys = array_fill_keys(array_map(static fn (AgreementSignature $signature): int => $signature->id, $voided[$agreement->id] ?? []), true);
             $signAgainBy = $this->againOf($age, $signatures['byAgreement'][$agreement->id] ?? [], $signatures['numbers'], $signatures['againBy'][$agreement->id] ?? [], $at)['day'] ?? null;
-            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $stillToSign[$agreement->id] === [], $theirs, $signatures['numbers'], $signers, $this->countingKeys($age, $agreement, $signatures, $at), $voidedKeys, $signAgainBy, $stillToSign[$agreement->id]);
+            $isAsked = isset($asked[$agreement->id]);
+            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $stillToSign[$agreement->id] === [], $theirs, $signatures['numbers'], $signers, $this->countingKeys($age, $agreement, $signatures, $at), $voidedKeys, $signAgainBy, $isAsked ? $stillToSign[$agreement->id] : [], $isAsked);
         }
 
         return $states;
+    }
+
+    /**
+     * Of some people, those an agreement is asked of, as {@see AskedAgreements::readersOf()} reads it: everyone for
+     * an agreement for everyone, with nothing read, and by the readers a run read once where it gives them.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Document  $agreement  The agreement.
+     * @param  ?AgreementReaders  $readers  Whom it is asked of, read once for a run; null to read it here.
+     * @return list<Person> In their order.
+     */
+    private function askedAmong(array $people, Document $agreement, ?AgreementReaders $readers): array
+    {
+        if ($people === [] || $agreement->audience() === null) {
+            return $people;
+        }
+
+        return ($readers ?? $this->asked->readersOf([$agreement]))->among($people, $agreement);
     }
 
     /**

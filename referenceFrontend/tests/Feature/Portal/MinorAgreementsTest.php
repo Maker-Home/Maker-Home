@@ -78,6 +78,20 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/certificationHoldings'), 'The certifications come with the record.');
     }
 
+    public function test_a_guardians_page_of_their_child_says_the_day_an_agreement_no_longer_asked_was_signed_and_offers_no_sign(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([
+            ['etag' => '"r337c9e9dc224a75618800cdff90121c4"', ...self::standing($child, [], [self::signature($child, 'person', 'Sample Child')]), 'asked' => false, 'current' => false, 'signAgainBy' => '2030-02-01'],
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::AGREEMENTS);
+
+        $this->assertStringContainsString('Liability waiver:</span> Signed on 15 Jan 2030.', $card);
+        $this->assertStringNotContainsString('data-testid="signForChild"', $card);
+        $this->assertStringNotContainsString('data-testid="minorSignedBy"', $card);
+    }
+
     public function test_a_guardians_page_of_their_child_whose_agreements_the_read_does_not_offer_says_they_may_not_see_them(): void
     {
         $child = $this->signInAsGuardian();
@@ -275,7 +289,7 @@ final class MinorAgreementsTest extends PortalTestCase
      */
     private static function standing(string $personId, array $stillToSign, array $signatures): array
     {
-        return ['etag' => '"r0e16ebd961c9fee4cdb43a4e0bed1fc8"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $stillToSign === [],
+        return ['etag' => '"r0e16ebd961c9fee4cdb43a4e0bed1fc8"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => $stillToSign === [],
             'signers' => ['person', 'guardian'], 'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
     }
 

@@ -44,4 +44,27 @@ final readonly class CourseCompletionReader
 
         return array_values(array_map(intval(...), $query->distinct()->orderBy('person_id')->pluck('person_id')->all()));
     }
+
+    /**
+     * Of some courses, those a person's completion of a class of took effect at or before the moment, with its
+     * mark of completion standing now, as {@see completedBy()} reads one course's people, in one statement.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The courses' row keys, each once, the lowest first.
+     */
+    public function coursesCompletedBy(int $personKey, array $courseKeys, \DateTimeImmutable $at): array
+    {
+        if ($courseKeys === []) {
+            return [];
+        }
+        $query = Registration::query()->join('events', 'events.id', '=', 'event_registrations.event_id')
+            ->whereIn('events.course_id', $courseKeys)
+            ->where('event_registrations.person_id', $personKey)
+            ->where('event_registrations.completion_took_effect_at', '<=', CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT))
+            ->whereNotNull('event_registrations.completed_at');
+
+        return array_values(array_map(intval(...), $query->distinct()->orderBy('events.course_id')->pluck('events.course_id')->all()));
+    }
 }

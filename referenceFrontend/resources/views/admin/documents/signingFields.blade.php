@@ -3,7 +3,9 @@
     AGR-1, AGR-3, MEM-4), one group of the page's form, which its Save sends ($form is the form's name, as
     its refusal names it): It must be signed, a tick, on for an agreement ($agreement); and, shown while it is
     on (formFits.js), Hold a membership until it is signed, a tick, with under it on an agreement that holds
-    one the sentence of the day it holds from (AgreementWords::holds()), and whether signatures expire, with
+    one the sentence of the day it holds from (AgreementWords::holds()), or, where the answer says it holds
+    nobody now (`holding` false) since it is for a set of people ($audience), that it holds nobody while it is for
+    them, and whether signatures expire, with
     the days a signature counts (admin.documents.expires), from $signing, the document's terms or null. Each
     tick stands after a hidden "0" in its own fieldset, so a tick taken off is told apart from a group not
     sent. After a refusal what was sent is put back, and the server's refusal of the tick stands at it.
@@ -18,6 +20,7 @@
     document ($open false) draws every field disabled with no sentence: the head's Save says why.
 --}}
 @use('App\Http\Controllers\Admin\Documents\AgreementInput')
+@use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Support\Admin\AgreementWords')
 @use('App\Support\Kit\NoPermission')
 @php
@@ -48,7 +51,9 @@
             <legend class="visually-hidden">Its terms</legend>
             <input type="hidden" name="{{ AgreementInput::HOLDS }}" value="0">
             <x-field field="holds" :name="AgreementInput::HOLDS" id="documentSigningHolds" label="Hold a membership until it is signed" type="checkbox" value="1" :checked="$holds" hint="A membership that begins tomorrow or later stays pending until its member signs this. Nobody who has already joined goes back to pending." testid="holdsMemberships" />
-            @if ($agreement && $holdsNow)
+            @if ($agreement && $holdsNow && ! $signing->holding)
+                <p class="text-secondary" data-testid="signingNotHolding">Not holding anyone while the document is for {{ lcfirst(DocumentWords::audience($audience ?? null)) }}.</p>
+            @elseif ($agreement && $holdsNow)
                 <p class="text-secondary" data-testid="signingHolds">{{ AgreementWords::holds($signing->holdsMembershipsFrom) }}</p>
             @endif
             @include('admin.documents.expires', ['form' => $form, 'days' => $signing?->signatureLifetimeDays])

@@ -12,6 +12,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\People\PersonListing;
 use App\Support\Memberships\Money;
 use App\Support\People\PersonFilter;
@@ -47,12 +48,14 @@ final readonly class AgreementStatusReport implements ReportDefinition
      * @param  PersonListing  $listing  The people on file, as the people list reads them.
      * @param  AgreementSignatures  $signatures  Whether a person is current, and who still signs.
      * @param  ReportAgreements  $agreement  The agreements a run reads.
+     * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
         private MembershipStandings $standings,
         private PersonListing $listing,
         private AgreementSignatures $signatures,
         private ReportAgreements $agreement,
+        private AskedAgreements $asked,
     ) {}
 
     /**
@@ -211,8 +214,8 @@ final readonly class AgreementStatusReport implements ReportDefinition
     }
 
     /**
-     * The people on file at the query's moment, by name, each judged in each agreement then, in the
-     * agreements' order, a batch at a time. No agreement to read finds no rows.
+     * The people on file at the query's moment, by name, each judged in each agreement asked of them, its audience
+     * read at the run (AGR-4, AGR-9), in the agreements' order, a batch at a time. No agreement to read finds no rows.
      *
      * @param  ReportQuery  $query  The day and the parameters.
      * @param  int  $limit  The most rows a run keeps.
@@ -228,6 +231,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
         $titles = $this->agreement->titles($agreements);
         $onlyCurrent = $query->parameter('current');
         $onlyStanding = $query->parameter('standing');
+        $readers = $this->asked->readersOf($agreements);
         $rows = [];
         $people = $this->listing->query(new PersonFilter)->where('created_at', '<=', $query->atText());
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
@@ -237,13 +241,16 @@ final readonly class AgreementStatusReport implements ReportDefinition
             $asked = [];
             foreach ($batch as $person) {
                 foreach ($agreements as $agreement) {
+                    if (! $readers->asked($person, $agreement)) {
+                        continue;
+                    }
                     $asked[] = [$person, $agreement];
                 }
             }
             $parts = $this->signatures->partsOfEach($asked, $query->at);
             $again = [];
             foreach ($agreements as $agreement) {
-                $again[$agreement->id] = $this->signatures->askedToSignAgain($batch, $agreement, $query->at);
+                $again[$agreement->id] = $this->signatures->askedToSignAgain($batch, $agreement, $query->at, $readers);
             }
             foreach ($asked as $index => [$person, $agreement]) {
                 $standing = ReportAgreements::standingOf($standings[$person->id] ?? null);

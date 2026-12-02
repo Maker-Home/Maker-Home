@@ -28,6 +28,8 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Agreements\AgreementDocuments;
+use App\Services\Agreements\AgreementHolds;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
@@ -94,6 +96,8 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  SignInGivingPurchases  $signInGiving  The lock and the check of a visitor's joining, shared with every purchase that gives a sign-in.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
+     * @param  AskedAgreements  $asked  Which of the agreements kept when the join started are still asked of the buyer.
+     * @param  AgreementHolds  $holds  Which of them still hold a membership.
      */
     public function __construct(
         private Purchases $purchases,
@@ -112,6 +116,8 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private SignInGivingPurchases $signInGiving,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private AskedAgreements $asked,
+        private AgreementHolds $holds,
     ) {}
 
     /**
@@ -148,8 +154,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Every agreement that holds memberships and that the buyer is not current in, each required of the
-     * buyer: those asked when it was started, and any that came to hold memberships since.
+     * Every agreement that holds memberships and that the buyer is not current in: those asked when it was
+     * started and still asked of the buyer now (AGR-4), and any that came to hold memberships since. Each is
+     * required of the buyer while it holds memberships now; one kept that no longer holds them is asked and not
+     * required, and one narrowed since to a set the buyer is not in is dropped, so placing never fails on it.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      * @return list<AskedAgreement>
@@ -157,6 +165,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
     #[\Override]
     public function agreementsAsked(PurchaseFacts $purchase): array
     {
+        $now = $this->days->now();
         $versions = [];
         $kept = $purchase->typed()['documentIds'] ?? [];
         $agreements = [];
@@ -166,14 +175,16 @@ final readonly class MembershipPurchaseType implements PurchaseType
                 $agreements[] = $agreement;
             }
         }
+        $agreements = $agreements === [] ? [] : $this->asked->of($purchase->buyer, $agreements, $now);
         foreach ($agreements === [] ? [] : $this->book->currentVersions($agreements) as $version) {
             $versions[$version->document_id] = $version;
         }
-        foreach ($this->agreements->stillToSign($purchase->buyer, $this->days->now()) as $version) {
+        foreach ($this->agreements->stillToSign($purchase->buyer, $now) as $version) {
             $versions[$version->document_id] ??= $version;
         }
+        $held = array_flip($this->holds->heldTo($this->days->dayOf($now)));
 
-        return array_values(array_map(static fn (DocumentVersion $version): AskedAgreement => new AskedAgreement($version, 0, true), $versions));
+        return array_values(array_map(static fn (DocumentVersion $version): AskedAgreement => new AskedAgreement($version, 0, isset($held[$version->document_id])), $versions));
     }
 
     /**

@@ -6,15 +6,19 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\Documents\DocumentBook;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\Documents\DocumentChange;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Reports\ReportQuery;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +72,21 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $this->assertSame([[$unsigned->public_id, 'Sample class for ages', $this->titleOf($this->placeAgreement), 'person']], array_map(static fn (array $row): array => [$row['personId'], $row['event'], $row['agreement'], $row['stillToSign']], $rows));
         $this->assertSame($this->at(3)->format('Y-m-d\TH:i:s.u\Z'), $rows[0]['startsAt']);
         $this->assertSame([$unsigned->public_id, $later->public_id], array_column($this->rowsOf($this->runReport(['parameters' => ['withinDays' => '30']], $viewer), $people), 'personId'), 'By the meeting\'s start.');
+    }
+
+    public function test_a_registrant_the_agreement_is_not_asked_of_gives_no_row(): void
+    {
+        $asking = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $member = $this->unsignedPerson('Member Example');
+        $this->fixture->inGoodStanding(holder: $member);
+        $nonmember = $this->unsignedPerson('Nonmember Example');
+        $this->registered($asking, $member);
+        $this->registered($asking, $nonmember);
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($this->placeAgreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+
+        $this->assertSame([$member->public_id], array_column($this->rowsOf($this->runReport([], $this->viewer()), [$member, $nonmember]), 'personId'), 'An agreement for members gives a row for a member alone.');
+        // Made for everyone again, so no later test at these areas meets an agreement for a set.
+        $this->app->make(DocumentBook::class)->change($this->placeAgreement, new DocumentChange(true, null), null);
     }
 
     public function test_a_class_asking_its_area_s_agreement_and_its_course_s_document_gives_a_row_for_each_still_to_sign(): void

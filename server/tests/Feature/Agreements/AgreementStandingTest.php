@@ -12,18 +12,22 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipService;
 use App\Services\Settings\SettingsStore;
 use App\Support\Agreements\AgreementsSettings;
+use App\Support\Documents\DocumentChange;
 use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\StandingConditions;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +38,8 @@ use Illuminate\Support\Facades\DB;
  * here, a household's cover dated from the person's place in it, only until each agreement required on
  * the day it began is signed once, and as of the day asked. A hold switched on today holds from tomorrow,
  * the day agreements took effect is never moved to today or earlier, and a membership the import source
- * bills is never held. Nothing later returns a member to pending, and a membership's own standing, which
+ * bills is never held. Only a document for everyone holds a cover (AGR-4): one for a set holds nobody, and made
+ * for everyone again it holds from the next day, so nothing returns to pending. Nothing later returns a member to pending, and a membership's own standing, which
  * billing reads, is never held. The condition is asked once for a page.
  */
 final class AgreementStandingTest extends AgreementsTestCase
@@ -107,6 +112,35 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->travelTo(CarbonImmutable::now()->addDay());
         $this->assertSame(Standing::Good, $this->standings->personNow($joinedToday)->standing);
         $this->assertSame(Standing::Pending, $this->standings->personNow($joinsTomorrow)->standing, 'A cover that begins the day after is held.');
+    }
+
+    public function test_a_document_for_a_set_holds_no_cover_and_made_for_everyone_again_holds_from_the_next_day(): void
+    {
+        $this->holdFrom($this->fixture->day(0));
+        $agreement = $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        $person = $this->people->person();
+        $this->paidFrom($person, 0, 60);
+        $this->assertSame(Standing::Pending, $this->standings->personNow($person)->standing, 'Held while the document is for everyone.');
+
+        $this->travelTo(CarbonImmutable::now()->addDays(4));
+        $this->audience($agreement, new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing, 'A document for a set holds nobody.');
+        $joinedMeanwhile = $this->people->person();
+        $this->paidFrom($joinedMeanwhile, 0, 60);
+        $this->assertSame(Standing::Good, $this->standings->personNow($joinedMeanwhile)->standing);
+        $this->assertSame([], $this->signatures->stillToSign(null, $this->now()), 'Joining is asked nothing for it.');
+
+        $this->travelTo(CarbonImmutable::now()->addDays(4));
+        $this->audience($agreement, null);
+        $this->assertSame($this->fixture->day(1), $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'), 'Made for everyone again, it holds from the next day.');
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing, 'A cover that began before is not returned to pending.');
+        $this->assertSame(Standing::Good, $this->standings->personNow($joinedMeanwhile)->standing);
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        $joinsAfter = $this->people->person();
+        $this->paidFrom($joinsAfter, 0, 30);
+        $this->assertSame(Standing::Pending, $this->standings->personNow($joinsAfter)->standing, 'A cover that begins on the hold\'s new day is held.');
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing);
     }
 
     public function test_a_holds_day_switched_on_again_a_day_later_keeps_its_first_day(): void
@@ -319,6 +353,17 @@ final class AgreementStandingTest extends AgreementsTestCase
         }
 
         return $agreement;
+    }
+
+    /**
+     * Set who a document is for, through the documents' own change.
+     *
+     * @param  Document  $agreement  The document.
+     * @param  ?PeopleSetChoice  $audience  The set; null for everyone.
+     */
+    private function audience(Document $agreement, ?PeopleSetChoice $audience): void
+    {
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, $audience), null));
     }
 
     /**

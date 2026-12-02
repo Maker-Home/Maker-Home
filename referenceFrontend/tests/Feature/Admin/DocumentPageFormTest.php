@@ -90,7 +90,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
      */
     private static function agreement(array $fields = []): array
     {
-        return self::text(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => substr(A::MOMENT, 0, 10), 'signatureLifetimeDays' => 365], ...$fields]);
+        return self::text(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => substr(A::MOMENT, 0, 10), 'signatureLifetimeDays' => 365, 'holding' => true], ...$fields]);
     }
 
     /** The document's page. */

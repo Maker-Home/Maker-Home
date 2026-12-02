@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSetGrowth;
+use App\Contracts\PeopleSets\PeopleSetOfRecords;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -28,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * their own holding. Only those who left are removed from a channel that follows the set. It is chosen with
  * a course on record that is not retired, and a course not on record holds nobody.
  */
-final readonly class CompletedCourse implements PeopleSetGrowth
+final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfRecords
 {
     /**
      * @param  CourseCompletionReader  $completions  Who completed a course by a moment.
@@ -72,6 +73,50 @@ final readonly class CompletedCourse implements PeopleSetGrowth
         }
 
         return $this->leftAmong($course, [$person->id], $at) === [];
+    }
+
+    /**
+     * Which of some courses the person is in the set of completers of at the moment, as {@see contains()} answers
+     * it for one: the courses read in one statement, those they completed in one more, and, where a certification of
+     * one removes people, their holdings of those and the courses they teach in a fixed number more.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<string>  $recordIds  The courses' public ids.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string>
+     */
+    #[\Override]
+    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    {
+        $ids = $recordIds === [] ? [] : array_map(strval(...), Course::query()->whereIn('public_id', $recordIds)->pluck('public_id', 'id')->all());
+        $completed = $this->completions->coursesCompletedBy($person->id, array_keys($ids), $at);
+        $removing = $this->removing($completed);
+        $records = $removing === [] ? [] : $this->holdings->recordsOf([$person->id], array_values(array_unique(array_merge(...array_values($removing)))))[$person->id] ?? [];
+        $counting = $records === [] ? [] : $this->holdings->countingAt($records, $at);
+        $listed = null;
+        $holding = [];
+        foreach ($completed as $courseKey) {
+            $held = [];
+            foreach ($records as $record) {
+                if (in_array($record->holding->certification_id, $removing[$courseKey] ?? [], true)) {
+                    foreach ($record->grants as $grant) {
+                        if ($grant->granted_at->toDateTimeImmutable() <= $at) {
+                            $held[] = $record->holding->certification_id;
+                        }
+                    }
+                }
+            }
+            $left = array_diff(array_unique($held), $counting) !== [];
+            if ($left) {
+                $listed ??= $this->instructors->listedOn($person->id);
+                $left = ! in_array($courseKey, $listed, true);
+            }
+            if (! $left) {
+                $holding[] = $ids[$courseKey];
+            }
+        }
+
+        return $holding;
     }
 
     /**

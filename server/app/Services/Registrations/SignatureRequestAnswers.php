@@ -24,6 +24,7 @@ use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Agreements\AskedAgreements;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Services\Documents\DocumentVersions;
@@ -54,6 +55,7 @@ final readonly class SignatureRequestAnswers
      * @param  RegistrationChecks  $checks  What each class still asks its person to sign.
      * @param  HardwareSignatureRequests  $hardwareRequests  The place of the tablet a request was made at.
      * @param  AreaRequirements  $requirements  The agreements each place requires.
+     * @param  AskedAgreements  $askedAgreements  Which of them are asked of each person.
      */
     public function __construct(
         private SignatureRequests $requests,
@@ -67,6 +69,7 @@ final readonly class SignatureRequestAnswers
         private HardwareSignatureRequests $hardwareRequests,
         private AreaRequirements $requirements,
         private DocumentVersions $versionFiles,
+        private AskedAgreements $askedAgreements,
     ) {}
 
     /**
@@ -244,8 +247,8 @@ final readonly class SignatureRequestAnswers
     /**
      * What the place of the check-in tablet each of some requests made for a person was made at still asks
      * its person to sign now, for those made at a tablet, read in a fixed number of statements however many:
-     * the place of the tablet the request's key stands for, each agreement it requires that the person is not
-     * current in, in the place's order, with who still signs it, as a class's check-in gives it. A request
+     * the place of the tablet the request's key stands for, each agreement it requires that is asked of the person
+     * (AGR-4) and they are not current in, in the place's order, with who still signs it, as a class's check-in gives it. A request
      * whose key or tablet is gone asks nothing.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each made for a person.
@@ -272,10 +275,14 @@ final readonly class SignatureRequestAnswers
             }
         }
         $versions = $this->agreementBook->currentVersions(array_values($documents));
+        $askedOfEach = $documents === [] ? [] : $this->askedAgreements->ofEach(array_map(static fn (SignatureRequest $request): Person => $people[$request->person_id], $atHardware), array_values($documents));
         $asked = [];
         $of = [];
         foreach ($atHardware as $request) {
             foreach ($agreementsOf[(int) $request->made_by_integration_key_id] ?? [] as $agreement) {
+                if (! $askedOfEach[$request->person_id][$agreement->id]) {
+                    continue;
+                }
                 $of[] = [$request->id, $agreement];
                 $asked[] = [$people[$request->person_id], $agreement];
             }

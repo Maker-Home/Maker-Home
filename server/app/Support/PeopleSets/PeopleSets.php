@@ -7,6 +7,8 @@ namespace App\Support\PeopleSets;
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PeopleSets\PeopleSetGrowth;
 use App\Contracts\PeopleSets\PeopleSetOfDocument;
+use App\Contracts\PeopleSets\PeopleSetOfRecords;
+use App\Contracts\PeopleSets\PeopleSetOfStanding;
 use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
@@ -144,6 +146,77 @@ final class PeopleSets
         }
 
         return $keys;
+    }
+
+    /**
+     * Which of some documents for a set hold a person in their audience at a moment, each read as
+     * {@see containsForDocument()} reads one, at a cost that does not grow with the records the sets name: a set
+     * read with its document asks its part once for every such document ({@see PeopleSetOfDocument::documentsFor()}),
+     * a set chosen with records that its part reads for many at once ({@see PeopleSetOfRecords}) is asked once for
+     * all its records, the sets decided by standing ({@see PeopleSetOfStanding}) share one reading of the person's
+     * standing, and any other is asked once for each set and record.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<array{0: Document, 1: PeopleSetChoice}>  $documents  Each document for a set, with its set.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The row keys of those whose set holds the person, in the order given.
+     */
+    public function documentsHolding(Person $person, array $documents, \DateTimeImmutable $at): array
+    {
+        $ofDocument = [];
+        $records = [];
+        $ofStanding = [];
+        foreach ($documents as [$document, $choice]) {
+            $set = $this->set($choice->key);
+            if ($set instanceof PeopleSetOfStanding) {
+                $ofStanding[$choice->key->value][$choice->recordId ?? ''] = $choice->recordId;
+            } elseif ($set instanceof PeopleSetOfDocument) {
+                $ofDocument[$choice->key->value][] = $document;
+            } elseif ($set instanceof PeopleSetOfRecords && $choice->recordId !== null) {
+                $records[$choice->key->value][$choice->recordId] = $choice->recordId;
+            }
+        }
+        $held = [];
+        foreach ($ofDocument as $key => $alike) {
+            $set = $this->set(PeopleSetKey::from($key));
+            foreach ($set instanceof PeopleSetOfDocument ? $set->documentsFor($person, $alike, $at) : [] as $documentKey) {
+                $held['document/'.$documentKey] = true;
+            }
+        }
+        $standing = null;
+        foreach ($ofStanding as $key => $ids) {
+            $set = $this->set(PeopleSetKey::from($key));
+            if ($set instanceof PeopleSetOfStanding) {
+                $standing ??= $set->standingAt($person, $at);
+                foreach ($set->heldByStanding($standing, array_values($ids)) as $recordId) {
+                    $held[$key.'/'.($recordId ?? '')] = true;
+                }
+            }
+        }
+        foreach ($records as $key => $ids) {
+            $set = $this->set(PeopleSetKey::from($key));
+            foreach ($set instanceof PeopleSetOfRecords ? $set->recordsHolding($person, array_values($ids), $at) : [] as $recordId) {
+                $held[$key.'/'.$recordId] = true;
+            }
+        }
+        $holding = [];
+        foreach ($documents as [$document, $choice]) {
+            $set = $this->set($choice->key);
+            if ($set instanceof PeopleSetOfStanding) {
+                $in = isset($held[self::askKey($choice)]);
+            } elseif ($set instanceof PeopleSetOfDocument) {
+                $in = isset($held['document/'.$document->id]);
+            } elseif ($set instanceof PeopleSetOfRecords && $choice->recordId !== null) {
+                $in = isset($held[self::askKey($choice)]);
+            } else {
+                $in = $held[self::askKey($choice)] ??= $this->containsWhileRenewable($choice, $person, $at);
+            }
+            if ($in) {
+                $holding[] = $document->id;
+            }
+        }
+
+        return $holding;
     }
 
     /**

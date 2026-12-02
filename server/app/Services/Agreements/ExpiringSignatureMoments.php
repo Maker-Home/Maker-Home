@@ -57,6 +57,7 @@ final readonly class ExpiringSignatureMoments
      * @param  HookAnnouncer  $hooks  Announces each moment.
      * @param  MembershipDays  $days  The time now and the organization's today.
      * @param  SettingsReader  $settings  Whether people are told, and how many days ahead.
+     * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -66,6 +67,7 @@ final readonly class ExpiringSignatureMoments
         private HookAnnouncer $hooks,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private AskedAgreements $asked,
     ) {}
 
     /**
@@ -83,20 +85,21 @@ final readonly class ExpiringSignatureMoments
         $announced = 0;
         foreach (Document::query()->where('signing', true)->whereNull('retired_at')->whereNotNull('signing_lifetime_days')->orderBy('id')->get() as $agreement) {
             $lifetime = (int) $agreement->signing_lifetime_days;
+            $readers = $this->asked->readersOf([$agreement]);
             // Only a signature given within the lifetime can count now; a day more keeps a change of the clock in.
             $signed = AgreementSignature::query()->select('person_id')
                 ->whereIn('document_version_id', DocumentVersion::query()->select('id')->where('document_id', $agreement->id))
                 ->where('signed_at', '>', CarbonImmutable::instance($now)->subDays($lifetime + 1)->utc()->format(self::MOMENT_FORMAT));
             Person::query()->whereNull('merged_into_person_id')
                 ->whereIn('id', $signed)
-                ->chunkById(self::CHUNK, function (Collection $chunk) use ($agreement, $now, $lastDay, &$announced): void {
+                ->chunkById(self::CHUNK, function (Collection $chunk) use ($agreement, $now, $lastDay, $readers, &$announced): void {
                     /** @var list<Person> $people */
                     $people = array_values($chunk->all());
                     $byKey = [];
                     foreach ($people as $person) {
                         $byKey[$person->id] = $person;
                     }
-                    foreach ($this->signatures->expiringOfEach($people, $agreement, $now, $lastDay) as $personId => $expiring) {
+                    foreach ($this->signatures->expiringOfEach($people, $agreement, $now, $lastDay, $readers) as $personId => $expiring) {
                         if ($this->announceOnce($byKey[$personId], $agreement, $expiring['expiresOn'], $expiring['versionNumber'])) {
                             $announced++;
                         }

@@ -293,7 +293,8 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
     /**
      * Each document each registration of a batch is asked that its person still has a part of to sign, at a
      * moment, in the batch's order and then each event's order of what it asks: a registration whose event
-     * asks nothing gives none, and one whose person is current in every document gives none.
+     * asks nothing gives none, one whose person is current in every document gives none, and a document not
+     * asked of its person, its audience read at the run (AGR-4, AGR-9), gives none.
      *
      * @param  list<Registration>  $batch  The registrations.
      * @param  array<int, Person>  $people  Their people, by row key.
@@ -303,6 +304,13 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
      */
     private function stillToSign(array $batch, array $people, array $asks, \DateTimeImmutable $at): array
     {
+        $documents = [];
+        foreach ($batch as $registration) {
+            foreach ($asks[$registration->event_id] ?? [] as $one) {
+                $documents[$one['document']->id] = $one['document'];
+            }
+        }
+        $askedOf = $documents === [] ? [] : $this->signatures->askedOf(array_values($people), array_values($documents));
         $asked = [];
         $of = [];
         foreach ($batch as $registration) {
@@ -311,6 +319,9 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
                 continue;
             }
             foreach ($asks[$registration->event_id] ?? [] as $one) {
+                if (! $askedOf[$person->id][$one['document']->id]) {
+                    continue;
+                }
                 $asked[] = [$person, $one['document']];
                 $of[] = [$registration, $one];
             }

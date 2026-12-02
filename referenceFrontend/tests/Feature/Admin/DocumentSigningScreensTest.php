@@ -53,7 +53,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     private static function document(array $fields = []): array
     {
         return ['id' => A::id('releasexxxxxxxxxxxxxxx'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n- not a list\n", 'bodyFormat' => 'plain', 'pdf' => null,
-            'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365], 'version' => 3, 'changedAt' => A::MOMENT,
+            'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => true], 'version' => 3, 'changedAt' => A::MOMENT,
             'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
@@ -93,7 +93,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_the_menu_has_documents_and_no_agreements_for_a_person_who_manages_agreements_alone(): void
     {
         $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null])]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
 
         $page = $this->get('/admin/documents');
 
@@ -116,9 +116,9 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([
             self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null),
-            self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]),
+            self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]),
         ]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null])]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null)]));
 
         $page = $this->get('/admin/documents');
@@ -172,13 +172,25 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_one_holding_no_membership_whose_signatures_never_run_out_draws_both_so(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $form = InPlace::part((string) $this->get(self::page())->getContent(), ShowDocument::FORM_PART);
 
         $this->assertDoesNotMatchRegularExpression('#<input[^>]*id="documentSigningHolds"[^>]*checked#', $form);
         $this->assertStringNotContainsString('data-testid="signingHolds"', $form);
         $this->assertMatchesRegularExpression('#name="signaturesExpire"[^>]*value="no"[^>]*checked#', $form, 'Signatures never expire.');
+    }
+
+    public function test_one_that_holds_memberships_and_is_for_a_set_says_it_holds_nobody_while_it_is(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['audience' => ['set' => 'goodStanding', 'record' => null], 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => false]]));
+
+        $form = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);
+
+        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigningHolds"[^>]*checked#', $form, 'The tick stays as it is.');
+        $this->assertStringContainsString('Not holding anyone while the document is for members in good standing.', $form);
+        $this->assertStringNotContainsString('data-testid="signingHolds"', $form);
     }
 
     public function test_a_deleted_agreement_draws_its_signing_terms_disabled(): void

@@ -18,9 +18,11 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RoleService;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\DocumentFixture;
@@ -68,6 +70,70 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$outsider->id, $minor->id])->count());
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count());
+    }
+
+    public function test_a_persons_agreements_are_those_asked_of_them_and_those_they_signed_each_saying_whether_it_is_asked_on_full_pages(): void
+    {
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.bin2hex(random_bytes(4)), []));
+        $forRole = new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id);
+        $person = $this->people->person();
+        $asked = [];
+        $notAsked = [];
+        for ($made = 0; $made < 12; $made++) {
+            $agreement = $this->agreement(holdsMemberships: false);
+            if ($made % 4 === 0) {
+                $this->audience($agreement, $forRole);
+                $notAsked[] = $agreement->public_id;
+            } else {
+                $asked[] = $agreement->public_id;
+            }
+        }
+        $signedThenNarrowed = $this->agreement(holdsMemberships: false);
+        $this->sign($signedThenNarrowed, $person);
+        $this->audience($signedThenNarrowed, $forRole);
+        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
+
+        $listed = [];
+        $cursor = null;
+        $total = null;
+        do {
+            $page = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=5&returnTotalSize=true".($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $viewer)->assertStatus(200);
+            $cursor = $page->json('nextCursor');
+            $total ??= $page->json('totalSize');
+            if ($cursor !== null) {
+                $this->assertCount(5, (array) $page->json('items'), 'A page with a next one is full.');
+            }
+            foreach ((array) $page->json('items') as $item) {
+                $listed[$item['documentId']] = $item;
+            }
+        } while (is_string($cursor));
+
+        $this->assertSame($total, count($listed), 'The total counts what the pages hold.');
+        foreach ($asked as $id) {
+            $this->assertTrue($listed[$id]['asked'] ?? null, 'An agreement asked of them is listed, and says so.');
+        }
+        foreach ($notAsked as $id) {
+            $this->assertArrayNotHasKey($id, $listed, 'One for a set they are not in is not listed.');
+        }
+        $this->assertFalse($listed[$signedThenNarrowed->public_id]['asked'], 'One they signed stays, no longer asked.');
+        $this->assertTrue($listed[$signedThenNarrowed->public_id]['current']);
+        $this->assertCount(1, $listed[$signedThenNarrowed->public_id]['signatures']);
+        $included = (array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}?include=agreements", headers: $viewer)->assertStatus(200)->json('included.agreements.items');
+        $this->assertNotSame([], $included);
+        foreach ($included as $item) {
+            $this->assertSame($listed[$item['documentId']]['asked'], $item['asked'], 'The include says it as the list does.');
+        }
+    }
+
+    public function test_an_agreement_that_holds_memberships_says_it_holds_none_while_it_is_for_a_set(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesDocumentView]);
+        $agreement = $this->agreement(holdsMemberships: true);
+        $path = "/api/v1/documents/{$agreement->public_id}";
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('signing.holding', true);
+
+        $this->audience($agreement, new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('signing.holding', false)->assertJsonPath('signing.holdsMembershipsFrom', $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'));
     }
 
     public function test_the_operations_of_agreements_themselves_answer_not_found_and_so_does_a_repeat_with_a_kept_key(): void
@@ -201,6 +267,17 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
         $this->assertNull($this->stored(Document::class)->whereKey($holding->id)->value('signing_holds_memberships_from'), 'Clearing signing ends the hold with it.');
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
+    }
+
+    /**
+     * Set who a document is for, through the documents' own change.
+     *
+     * @param  Document  $agreement  The document.
+     * @param  ?PeopleSetChoice  $audience  The set; null for everyone.
+     */
+    private function audience(Document $agreement, ?PeopleSetChoice $audience): void
+    {
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, $audience), null));
     }
 
     /**

@@ -334,7 +334,8 @@ final readonly class DocumentBook
 
     /**
      * Change a document's properties, who may read it and whether it is listed, each sent and nothing else,
-     * through the document's own audit path. No version is written.
+     * through the document's own audit path. No version is written. A document that holds memberships, made for
+     * everyone again, holds them from tomorrow, since only a document for everyone holds a cover (AGR-4).
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  DocumentChange  $change  What changes.
@@ -370,6 +371,11 @@ final readonly class DocumentBook
                 return $this->refusedToSteward($caller);
             }
             if ($change->setsAudience) {
+                // A holding document made for everyone again switches its hold on from tomorrow, as ticking it does,
+                // so no cover that began while it was for a set returns to pending (AGR-4, AGR-3, MEM-6).
+                if ($locked->audience_set !== null && $change->audience === null && $locked->signing_holds_memberships_from !== null) {
+                    $locked->signing_holds_memberships_from = MembershipFacts::addDays($this->days->today(), 1);
+                }
                 $locked->audience_set = $change->audience?->key->value;
                 $locked->audience_record = $change->audience?->recordId;
             }

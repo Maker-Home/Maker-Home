@@ -37,17 +37,19 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * @param  AgreementSignatures  $signatures  Where the person stands in each.
      * @param  MembershipDays  $days  The time now.
      * @param  SignatureScans  $scans  Which signatures have their scan kept.
+     * @param  AskedAgreements  $asked  Which agreements are asked of the person.
      */
     public function __construct(
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
         private SignatureScans $scans,
+        private AskedAgreements $asked,
     ) {}
 
     /**
      * One page of where the person stands in each agreement, by the title each stands at: every agreement
-     * not retired, and each retired one the person has a signature of.
+     * not retired that is asked of them (AGR-4), and each other one the person has a signature of.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -55,15 +57,17 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      */
     public function page(Person $person, PageRequest $page): PersonAgreementList|Refusal
     {
-        $agreements = $this->book->pageFor($person, $page);
+        $now = $this->days->now();
+        $asked = $this->asked->inUseAskedOf($person, $now);
+        $agreements = $this->book->pageFor($person, $page, $asked);
         if ($agreements instanceof Refusal) {
             return $agreements;
         }
-        $states = $this->signatures->statesOf($person, $agreements->items, $this->days->now());
+        $states = $this->signatures->statesOf($person, $agreements->items, $now, $asked);
         $rows = $this->signatureRows($states);
         $items = [];
         foreach ($states as $index => $state) {
-            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $rows[$index]);
+            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->asked, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $rows[$index]);
         }
 
         return new PersonAgreementList($items, $agreements->nextCursor, $agreements->previousCursor, $agreements->totalSize, $agreements->totalSizeIsMore);
@@ -172,14 +176,18 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     }
 
     /**
-     * The statements that read the page, which do not grow with the number of agreements or signatures:
-     * the agreements that must be signed, their current versions, the person's signatures, the versions they signed, the
-     * people the signatures name, and which signatures have their scan kept. Two more count the list's total.
+     * The statements that read the page, which do not grow with the number of agreements, signatures or records:
+     * the agreements in use and whom each is asked of, the sets they are for read once for each set however many
+     * records they name (a member's standing read once for the three sets of members together, the most of it), the
+     * agreements that must be signed, their current versions, the person's signatures, the versions they signed,
+     * the people the signatures name, and which signatures have their scan kept. Two more count the list's total.
+     * Measured with an agreement in use for every set a document may be for, with room for the reads of a person
+     * who completed a course whose certification removes people from its set.
      */
     #[\Override]
     public function statements(): int
     {
-        return 8;
+        return 38;
     }
 
     /**

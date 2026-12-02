@@ -161,7 +161,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     public function test_publish_version_draws_its_button_disabled_where_the_document_says_the_person_may_not_publish(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null],
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false],
             'yours' => ['mayChange' => true, 'mayPublish' => false, 'mayRetire' => false]]));
 
         $html = (string) $this->get(self::page().'/versions/new')->assertOk()->getContent();

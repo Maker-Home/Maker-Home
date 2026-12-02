@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\PeopleSets\PeopleSetOfRecords;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
  * certifications counted for them that day (PRM-7). A holding that carries a limit is a holding of the
  * role all the same. A role that is not on record holds nobody.
  */
-final readonly class RoleHolders implements PeopleSet
+final readonly class RoleHolders implements PeopleSetOfRecords
 {
     /**
      * @param  RoleHoldings  $holdings  The holdings that count now, and the condition of a role's needed certifications.
@@ -66,6 +66,40 @@ final readonly class RoleHolders implements PeopleSet
             });
 
         return $this->holdings->meetingNeeds($held, $this->days->dayOf($moment))->exists();
+    }
+
+    /**
+     * Which of some roles the person held at the moment, as {@see contains()} answers it for one: the roles read in
+     * one statement and the person's grants of them in one more.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<string>  $recordIds  The roles' public ids.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<string>
+     */
+    #[\Override]
+    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    {
+        if ($recordIds === []) {
+            return [];
+        }
+        $moment = CarbonImmutable::instance($at)->utc();
+        $live = [];
+        foreach (Role::query()->whereIn('public_id', $recordIds)->get(['id', 'public_id', 'retired_at']) as $role) {
+            if ($role->retired_at === null || $role->retired_at->greaterThan($moment)) {
+                $live[$role->id] = $role->public_id;
+            }
+        }
+        if ($live === []) {
+            return [];
+        }
+        $when = $moment->format(Role::MOMENT_FORMAT);
+        $held = RoleGrant::query()->where('person_id', $person->id)->whereIn('role_id', array_keys($live))->where('created_at', '<=', $when)
+            ->where(static function (Builder $query) use ($when): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>', $when);
+            });
+
+        return array_values(array_map(static fn (mixed $roleKey): string => $live[(int) $roleKey], $this->holdings->meetingNeeds($held, $this->days->dayOf($moment))->distinct()->pluck('role_id')->all()));
     }
 
     /**

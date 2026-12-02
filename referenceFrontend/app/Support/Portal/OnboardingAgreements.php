@@ -19,7 +19,8 @@ final readonly class OnboardingAgreements
     public const string FIELD = 'documentId';
 
     /**
-     * Of a person's agreements, the one the address names, where they are not current in it; empty otherwise.
+     * Of a person's agreements, the one the address names, where it is asked of them and they are not current in
+     * it; empty otherwise.
      *
      * @param  list<PersonAgreement>  $agreements  Where the person stands in each agreement, as read.
      * @param  Request  $request  The request, whose address names the agreement.
@@ -30,7 +31,7 @@ final readonly class OnboardingAgreements
         $documentId = $request->query(self::FIELD) ?? $request->old(self::FIELD);
 
         return is_string($documentId) && $documentId !== ''
-            ? array_values(array_filter($agreements, static fn (PersonAgreement $agreement): bool => $agreement->documentId === $documentId && ! $agreement->current))
+            ? array_values(array_filter($agreements, static fn (PersonAgreement $agreement): bool => $agreement->documentId === $documentId && $agreement->asked && ! $agreement->current))
             : [];
     }
 }

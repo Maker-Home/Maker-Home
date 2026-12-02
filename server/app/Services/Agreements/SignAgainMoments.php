@@ -60,6 +60,7 @@ final readonly class SignAgainMoments
      * @param  WorkingStore  $store  The claims.
      * @param  HookAnnouncer  $hooks  Announces each moment.
      * @param  MembershipDays  $days  The time now and the organization's today.
+     * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -68,6 +69,7 @@ final readonly class SignAgainMoments
         private WorkingStore $store,
         private HookAnnouncer $hooks,
         private MembershipDays $days,
+        private AskedAgreements $asked,
     ) {}
 
     /**
@@ -93,17 +95,18 @@ final readonly class SignAgainMoments
         }
         $announced = 0;
         foreach (Document::query()->whereKey(array_keys($highest))->where('signing', true)->whereNull('retired_at')->orderBy('id')->get() as $agreement) {
+            $readers = $this->asked->readersOf([$agreement]);
             $below = DocumentVersion::query()->select('id')->where('document_id', $agreement->id)->where('number', '<', $highest[$agreement->id]);
             Person::query()->whereNull('merged_into_person_id')
                 ->whereIn('id', AgreementSignature::query()->select('person_id')->whereIn('document_version_id', $below))
-                ->chunkById(self::CHUNK, function (Collection $chunk) use ($agreement, $now, $today, &$announced): void {
+                ->chunkById(self::CHUNK, function (Collection $chunk) use ($agreement, $now, $today, $readers, &$announced): void {
                     /** @var list<Person> $people */
                     $people = array_values($chunk->all());
                     $byKey = [];
                     foreach ($people as $person) {
                         $byKey[$person->id] = $person;
                     }
-                    foreach ($this->signatures->askedToSignAgain($people, $agreement, $now) as $personId => $asked) {
+                    foreach ($this->signatures->askedToSignAgain($people, $agreement, $now, $readers) as $personId => $asked) {
                         if ($this->announceOnce($byKey[$personId], $agreement, $asked['signAgainBy'], $asked['versionNumber'], self::momentOn($asked['signAgainBy'], $today))) {
                             $announced++;
                         }

@@ -126,7 +126,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
             'etag' => '"rd7af7905474e96e08df24a5a8b5a31dc"',
-            'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
+            'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
     }
 
