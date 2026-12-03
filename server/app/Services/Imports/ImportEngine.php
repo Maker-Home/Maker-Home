@@ -125,10 +125,10 @@ final readonly class ImportEngine
     public const int FULL_READ_EVENTS = 25;
 
     /** How many times a page the source refused as unavailable is asked for again before the run fails. */
-    public const int UNAVAILABLE_TRIES = 3;
+    public const int UNAVAILABLE_TRIES = 4;
 
     /** How long it waits before it asks again for a page refused as unavailable, in seconds, times the try. */
-    public const int UNAVAILABLE_WAIT_SECONDS = 5;
+    public const int UNAVAILABLE_WAIT_SECONDS = 20;
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a dry run rolls back. Its default connection is asked at each call.

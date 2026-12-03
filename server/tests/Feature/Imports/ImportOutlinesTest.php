@@ -223,26 +223,26 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertSame($dry->madeCount, $real->madeCount);
     }
 
-    public function test_a_page_refused_as_unavailable_is_asked_again_three_times_after_a_wait_before_the_run_fails(): void
+    public function test_a_page_refused_as_unavailable_is_asked_again_four_times_after_a_growing_wait_before_the_run_fails(): void
     {
         $source = $this->source();
         $this->held->hold($source->name(), self::personRecord('u1', 'Umber Sample'));
         $busy = new Refusal(RefusalCode::Unavailable, 'The account is busy.', 'Busy.');
-        $this->held->refuseReads($source->name(), [1, 2, 3], $busy);
+        $this->held->refuseReads($source->name(), [1, 2, 3, 4], $busy);
 
         $recovered = $this->importFrom($source);
 
         $this->assertSame(ImportRunState::Finished, $recovered->state, 'A page given on the last try is read.');
-        $this->assertSame([5, 10, 15], $this->pause->waits);
+        $this->assertSame([20, 40, 60, 80], $this->pause->waits, 'The waits grow past a minute, so a source\'s limit of requests a minute is waited out.');
 
         $this->pause->waits = [];
-        $this->held->refuseReads($source->name(), [1, 2, 3, 4], $busy);
+        $this->held->refuseReads($source->name(), [1, 2, 3, 4, 5], $busy);
 
         $failed = $this->importFrom($source);
 
         $this->assertSame(ImportRunState::Failed, $failed->state);
         $this->assertSame('The source refused a read: The account is busy.', $failed->failure);
-        $this->assertSame([5, 10, 15], $this->pause->waits, 'It is asked again three times, no more.');
+        $this->assertSame([20, 40, 60, 80], $this->pause->waits, 'It is asked again four times, no more.');
         $this->pause->waits = [];
         $this->held->refuseReads($source->name(), [1], new Refusal(RefusalCode::Malformed, 'Not a cursor it gave.', 'Malformed.'));
 
