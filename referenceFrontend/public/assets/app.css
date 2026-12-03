@@ -1134,7 +1134,7 @@ details[open] > .btn.mh-account__toggle {
 }
 
 /*
- * ---------- The site's theme: the choice (theme-choice.blade.php) and a visitor's menu (theme-menu.blade.php) ----------
+ * ---------- The site's theme: the choice (theme-choice.blade.php) ----------
  * "Theme" and its three buttons on one line, the one chosen filled as a chosen entry of a menu is. In the
  * account menu it stands between the person's entries and Sign out. For a visitor it drops down from the
  * header's "Theme", drawn as the account menu's mark is, a pill with a line round it.
@@ -1190,30 +1190,6 @@ details[open] > .btn.mh-account__toggle {
 .mh-theme__choice:focus-visible {
     outline: 2px solid var(--tblr-primary);
     outline-offset: 1px;
-}
-
-/* A visitor's theme menu's button: "Theme" in a pill with a line round it, as the account menu's. */
-.btn.mh-theme-menu__toggle {
-    min-height: var(--mh-control-small);
-    padding: 0 0.85rem;
-    border: 1px solid var(--mh-line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--tblr-body-color);
-    font-size: 0.875rem;
-    font-weight: 400;
-    box-shadow: none;
-}
-
-.btn.mh-theme-menu__toggle:hover,
-details[open] > .btn.mh-theme-menu__toggle {
-    border-color: var(--mh-line);
-    background: var(--tblr-active-bg);
-    color: var(--tblr-body-color);
-}
-
-.mh-theme-menu .mh-theme {
-    flex-wrap: nowrap;
 }
 
 /*

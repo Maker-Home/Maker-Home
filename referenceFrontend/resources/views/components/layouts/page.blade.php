@@ -3,13 +3,13 @@
     the site's icon (the organization's logo where it has one, else the portal's own,
     assets/portal/icon.svg, so no browser asks for a /favicon.ico that is not there), a skip link, the header, the page, and the footer with the link to the source
     (POR-17).
-    Every page shows the theme the person chose, Light, Dark or Auto, and dark where they have chosen none
-    (App\Services\Theme\ThemeChoice, read from its cookie, asking the API nothing but on the first page
-    after a sign-in): the kit's theme on the root element (data-bs-theme), and the choice beside it
-    (data-mh-theme). Auto is drawn dark, and the theme's script (assets/theme.js), which loads first and
-    is not deferred, sets the browser's own before the page is painted and follows it as it changes; it
-    also sends the theme's control in place (<x-theme-choice>), which the account menu holds and, for a
-    visitor, the public header.
+    Every page shows the theme the signed-in person chose, Light, Dark or Auto, dark where they have chosen
+    none, and light for nobody signed in (App\Services\Theme\ThemeChoice, read from its cookie, asking
+    the API nothing but on the first page after a sign-in): the kit's theme on the root element
+    (data-bs-theme), and the choice beside it (data-mh-theme). Auto is drawn dark, and the theme's script
+    (assets/theme.js), which loads first and is not deferred, sets the browser's own before the page is
+    painted and follows it as it changes; it also sends the theme's control in place (<x-theme-choice>),
+    which the account menu holds.
     At the end of every page stands one empty sign-out form (SignOut::FORM_ID), outside every other form,
     which a refusal's Sign in again and Sign out send by their `form` attribute (<x-refusal>), so a refusal
     drawn inside a page's form holds no form of its own. A page the portal's service worker keeps to show

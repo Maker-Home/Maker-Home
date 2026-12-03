@@ -438,7 +438,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
             $this->assertStringNotContainsStringIgnoringCase('<script', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('style=', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('<style', $body, $page);
-            $this->assertStringContainsString('<html lang="en" data-bs-theme="dark">', $body, $page.' shows the kit\'s dark theme.');
+            $this->assertStringContainsString('<html lang="en" data-bs-theme="light">', $body, $page.' shows the kit\'s light theme.');
             $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/tabler/tabler\.min\.css\?v=\d+">#', $body, $page);
             $this->assertMatchesRegularExpression('#<link rel="icon" type="image/svg\+xml" href="/assets/icon\.svg\?v=\d+">#', $body, $page.' names its own icon, so a browser asks for no other.');
         }

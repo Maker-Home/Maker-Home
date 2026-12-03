@@ -35,7 +35,7 @@ export async function checkSignInPage(page, response) {
         expect(policy, `${response.url()} allows no script and no style but the server's own files`).toMatch(/^default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'/);
         expect(response.headers()['cache-control'] ?? '', 'nothing is stored along the way').toContain('no-store');
     }
-    await expect(page.locator('html'), 'the page shows the kit\'s dark theme').toHaveAttribute('data-bs-theme', 'dark');
+    await expect(page.locator('html'), 'the page shows the kit\'s light theme').toHaveAttribute('data-bs-theme', 'light');
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
     const size = page.viewportSize();

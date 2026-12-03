@@ -1,49 +1,13 @@
 /*
  * The sign-in pages' own stylesheet, over the Tabler kit's (docs/design.md API-13, D168, D190, section 5.4).
  *
- * The pages show the kit's dark theme, as the reference frontend does, so a person passing between the
- * two sees one system. The layout chooses the theme on the root element and gives the page the kit's
- * centred card. The pages' forms are plain HTML, with no kit classes, so a sign-in page written later
- * looks the same without asking for any: this stylesheet draws their labels, fields, buttons and the
- * words above a form from the kit's own variables. The pages run no script and carry no style attribute
- * and no <style> element (SEC-18).
- *
- * The kit's primary, success, warning, info and danger colors fail the contrast WCAG 2.1 AA asks for as
- * text on its dark surfaces, so each is set here as the frontend's stylesheet sets it, light, with the
- * page's own near-black (#171717) as the text on it. As text on the page (#171717) and on a card
- * (#262626), and with #171717 text on each, they give primary 7.7 and 6.5, success 8.3 and 7.0,
- * warning 8.8 and 7.4, info 7.4 and 6.3, and danger 6.5 and 5.5 to 1, the text on each being the first
- * figure. The kit derives its hover, tint and border shades from these, so those follow.
+ * The pages show the kit's light theme, as the reference frontend shows a page for nobody signed in, so a
+ * person passing between the two sees one system. The layout chooses the theme on the root element and
+ * gives the page the kit's centred card. The pages' forms are plain HTML, with no kit classes, so a
+ * sign-in page written later looks the same without asking for any: this stylesheet draws their labels,
+ * fields, buttons and the words above a form from the kit's own variables. The pages run no script and
+ * carry no style attribute and no <style> element (SEC-18).
  */
-
-[data-bs-theme="dark"] {
-    --tblr-primary: #73adf3;
-    --tblr-primary-rgb: 115, 173, 243;
-    --tblr-primary-fg: #171717;
-    --tblr-blue: #73adf3;
-    --tblr-blue-fg: #171717;
-    --tblr-success: #4cc764;
-    --tblr-success-rgb: 76, 199, 100;
-    --tblr-warning: #f5a524;
-    --tblr-warning-rgb: 245, 165, 36;
-    --tblr-info: #5eadf0;
-    --tblr-info-rgb: 94, 173, 240;
-    --tblr-danger: #f87171;
-    --tblr-danger-rgb: 248, 113, 113;
-    --tblr-green: #4cc764;
-    --tblr-yellow: #f5a524;
-    --tblr-azure: #5eadf0;
-    --tblr-red: #f87171;
-    --tblr-success-fg: #171717;
-    --tblr-warning-fg: #171717;
-    --tblr-info-fg: #171717;
-    --tblr-danger-fg: #171717;
-    --tblr-green-fg: #171717;
-    --tblr-yellow-fg: #171717;
-    --tblr-azure-fg: #171717;
-    --tblr-red-fg: #171717;
-}
-
 /* The system's name above the card, as the frontend's top bar shows it. */
 .mh-sign-in-name {
     font-size: 1.25rem;

@@ -1,7 +1,8 @@
 {{--
     The frame of every sign-in page (docs/design.md API-13, SEC-18, D190): a plain server page with no
     script, no style attribute and no <style> element, which loads nothing from another host. It shows the
-    kit's dark theme in the kit's centred card, as the reference frontend shows it; its two stylesheets,
+    kit's light theme in the kit's centred card, as the reference frontend shows a page for nobody signed in
+    (section 5.4); its two stylesheets,
     the kit's and public/assets/signIn.css, are the server's own copies, each address carrying the file's
     modification time so a changed file is fetched again. Its icon, public/assets/icon.svg, is the server's
     copy of the reference frontend's, so a browser asks for no other. The organization's name, from its settings, heads
@@ -18,7 +19,7 @@
     $icon = '/assets/icon.svg?v='.(int) filemtime(public_path('assets/icon.svg'));
 @endphp
 <!doctype html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

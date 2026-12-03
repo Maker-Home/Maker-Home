@@ -55,11 +55,14 @@ final class ThemeChoiceTest extends TestCase
         $this->now = CarbonImmutable::now()->utc();
     }
 
-    public function test_a_visitor_with_no_cookie_or_a_word_that_is_not_a_theme_is_shown_dark_and_the_api_is_not_asked(): void
+    public function test_nobody_signed_in_has_no_choice_and_is_shown_light_whatever_the_cookie_says_and_the_api_is_not_asked(): void
     {
         $this->assertNull($this->choice(signedIn: false, cookie: null)->chosen());
-        $this->assertSame(Theme::Dark, $this->choice(signedIn: false, cookie: 'blue')->shown());
-        $this->assertSame(Theme::Auto, $this->choice(signedIn: false, cookie: 'auto')->shown());
+        $this->assertNull($this->choice(signedIn: false, cookie: 'dark')->chosen());
+        $this->assertSame(Theme::Light, $this->choice(signedIn: false, cookie: null)->shown());
+        $this->assertSame(Theme::Light, $this->choice(signedIn: false, cookie: 'blue')->shown());
+        $this->assertSame(Theme::Light, $this->choice(signedIn: false, cookie: 'dark')->shown());
+        $this->assertSame(Theme::Light, $this->choice(signedIn: false, cookie: 'auto')->shown());
         $this->assertSame([], $this->api->calls);
         $this->assertSame([], $this->cookies->getQueuedCookies());
     }

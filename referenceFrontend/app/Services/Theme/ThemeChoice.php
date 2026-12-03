@@ -30,7 +30,9 @@ use Symfony\Component\HttpFoundation\Cookie;
  * for the theme. The kept choice there wins over the cookie and is written to the cookie. A sign-in
  * forgets the note (App\Services\SignIn\SessionSignInStore), so each person's choice is read at their own
  * sign-in. A read that could not be made notes nothing and is tried on the next page. A value that is not
- * one of the three words, in the cookie or the app data, is no choice; nobody's choice is dark.
+ * one of the three words, in the cookie or the app data, is no choice; nobody's choice is dark. The choice
+ * is a signed-in person's: a page drawn for nobody signed in, the public pages and the sign-in's, is light,
+ * whatever the cookie says, and offers no control; the cookie waits for the next sign-in.
  * One instance serves one request.
  */
 #[Scoped]
@@ -70,10 +72,10 @@ final class ThemeChoice
     ) {}
 
     /**
-     * The choice: the cookie's, or, on the first page after a sign-in, the person's kept one where they
-     * have one, which is then written to the cookie.
+     * The signed-in person's choice: the cookie's, or, on the first page after a sign-in, the person's
+     * kept one where they have one, which is then written to the cookie.
      *
-     * @return ?Theme Null where there is none.
+     * @return ?Theme Null where there is none, and for nobody signed in.
      */
     public function chosen(): ?Theme
     {
@@ -81,11 +83,11 @@ final class ThemeChoice
             return $this->chosen;
         }
         $this->settled = true;
+        if (! $this->request->hasSession() || ! $this->signedIn->isSignedIn()) {
+            return null;
+        }
         $cookie = $this->request->cookies->get(self::COOKIE);
         $this->chosen = Theme::fromKept(is_string($cookie) ? $cookie : null);
-        if (! $this->request->hasSession() || ! $this->signedIn->isSignedIn()) {
-            return $this->chosen;
-        }
         $session = $this->request->session();
         if ($session->has(self::CHECKED)) {
             return $this->chosen;
@@ -106,29 +108,31 @@ final class ThemeChoice
     }
 
     /**
-     * The theme the page is shown in: the choice, or dark where there is none.
+     * The theme the page is shown in: the signed-in person's choice, dark where they have none, and light
+     * for nobody signed in.
      */
     public function shown(): Theme
     {
+        if (! $this->request->hasSession() || ! $this->signedIn->isSignedIn()) {
+            return Theme::Light;
+        }
+
         return $this->chosen() ?? Theme::START;
     }
 
     /**
-     * Keep a choice: in this browser's cookie, and for a signed-in person in the app data, naming that
-     * key alone.
+     * Keep the signed-in person's choice: in this browser's cookie, and in the app data, naming that key
+     * alone.
      *
      * @param  Theme  $theme  The theme chosen.
      * @return bool Whether it was kept wherever it is kept: false where the server did not keep it for
-     *              the signed-in person, the cookie still being written.
+     *              the person, the cookie still being written.
      */
     public function choose(Theme $theme): bool
     {
         $this->settled = true;
         $this->chosen = $theme;
         $this->queueCookie($theme);
-        if (! $this->signedIn->isSignedIn()) {
-            return true;
-        }
         $patch = new \stdClass;
         $patch->{self::KEY} = $theme->value;
         $kept = $this->appData->change($patch);

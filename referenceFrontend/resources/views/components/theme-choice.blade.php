@@ -1,8 +1,8 @@
 {{--
-    The site's theme, chosen by the person (docs/design.md section 5.4): "Theme", then Light, Dark and
-    Auto, three buttons of one form, the present choice pressed (aria-pressed), or Dark for one who has
-    never chosen (App\Services\Theme\ThemeChoice). It stands in the account menu (<x-account-menu>), and
-    for a visitor in the header's own menu (<x-theme-menu>).
+    The site's theme, chosen by the signed-in person (docs/design.md section 5.4): "Theme", then Light,
+    Dark and Auto, three buttons of one form, the present choice pressed (aria-pressed), or Dark for one
+    who has never chosen (App\Services\Theme\ThemeChoice). It stands in the account menu
+    (<x-account-menu>) and nowhere else: a page for nobody signed in is light and offers no control.
 
     The form posts the button's word to `theme.choose` (App\Http\Controllers\Theme\ChooseTheme), which
     keeps it and comes back to the page it was sent from, so it works with script off. The page writes

@@ -19,7 +19,7 @@
 
     `lead`, a slot, is passed on to the shell, which draws it flush under the header at the full width:
     the home pages' headline block (<x-hero>). Sign in, for a visitor, is the header's small button, after
-    the theme's menu (<x-theme-menu>); a person signed in chooses the theme in the account menu.
+    Sign in; a person signed in chooses the theme in the account menu, and a visitor's page is light.
     `head`, a slot, is passed on to the shell's head: an event's Open Graph tags.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null, 'head' => null])
@@ -53,7 +53,6 @@
                 <x-menu.entry :href="route('portal.profile')" label="Profile" />
             </x-account-menu>
         @else
-            <x-theme-menu />
             <x-button variant="primary" :href="$signInHref" testid="signInLink">Sign in</x-button>
         @endif
     </x-slot:actions>

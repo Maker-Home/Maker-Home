@@ -13,10 +13,11 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The site's theme a person chooses, Light, Dark or Auto (docs/design.md section 5.4, API-27), with the
- * client faked: the control is drawn on a member's page, an admin's and a public page with the present
- * choice pressed; each choice sets the page's theme and the cookie, and for a person signed in sends one
- * merge of the frontend's app data naming the theme alone; the first page after a sign-in takes the
- * person's kept choice over the cookie, and no page after it reads the app data again; nobody's choice is
+ * client faked: the control is drawn in the account menu of a member's page and an admin's with the present
+ * choice pressed, and a page for nobody signed in is light with no control, whatever the cookie says; each
+ * choice sets the page's theme and the cookie and sends one merge of the frontend's app data naming the
+ * theme alone; the first page after a sign-in takes the person's kept choice over the cookie, and no page
+ * after it reads the app data again; nobody's choice is
  * dark; and a value that is not one of the three, in the cookie or the app data, is no choice.
  */
 final class ThemeTest extends PortalTestCase
@@ -24,50 +25,43 @@ final class ThemeTest extends PortalTestCase
     /** A public page that asks the API nothing: the visitor's home as the approved sketch draws it. */
     private const string PUBLIC_PAGE = '/components/sketches/visitorHome';
 
-    public function test_nobodys_choice_is_dark_on_a_public_page_with_dark_pressed_in_the_visitors_menu(): void
+    public function test_a_page_for_nobody_signed_in_is_light_with_no_theme_control_whatever_the_cookie_says(): void
     {
-        $page = $this->get(self::PUBLIC_PAGE)->assertOk();
+        foreach ([null, 'dark', 'auto', 'blue'] as $cookie) {
+            $page = ($cookie === null ? $this : $this->withCookie(ThemeChoice::COOKIE, $cookie))->get(self::PUBLIC_PAGE)->assertOk();
 
-        self::assertShownIn($page, 'dark', 'dark');
-        self::assertPressed($page, 'dark');
-        $page->assertSee('data-testid="themeMenu"', false);
-    }
-
-    public function test_a_word_in_the_cookie_that_is_not_a_theme_is_no_choice(): void
-    {
-        $page = $this->withCookie(ThemeChoice::COOKIE, 'blue')->get(self::PUBLIC_PAGE)->assertOk();
-
-        self::assertShownIn($page, 'dark', 'dark');
-        self::assertPressed($page, 'dark');
-    }
-
-    public function test_each_choice_of_a_visitor_sets_the_cookie_and_comes_back_to_the_page_drawn_in_it(): void
-    {
-        foreach (['light' => 'light', 'dark' => 'dark', 'auto' => 'dark'] as $theme => $drawn) {
-            $chosen = $this->from('http://localhost'.self::PUBLIC_PAGE.'?view=month')->post('/theme', ['theme' => $theme]);
-
-            $chosen->assertStatus(303)->assertRedirect(self::PUBLIC_PAGE.'?view=month');
-            $chosen->assertCookie(ThemeChoice::COOKIE, $theme);
-            $cookie = $chosen->getCookie(ThemeChoice::COOKIE);
-            $this->assertNotNull($cookie);
-            $this->assertSame([true, true, 'lax', '/', null], [$cookie->isSecure(), $cookie->isHttpOnly(), $cookie->getSameSite(), $cookie->getPath(), $cookie->getDomain()]);
-
-            $page = $this->withCookie(ThemeChoice::COOKIE, $theme)->get(self::PUBLIC_PAGE)->assertOk();
-            self::assertShownIn($page, $drawn, $theme);
-            self::assertPressed($page, $theme);
+            self::assertShownIn($page, 'light', 'light');
+            $page->assertDontSee('data-testid="themeMenu"', false);
+            $page->assertDontSee('data-testid="themeChoice"', false);
         }
-        $this->assertSame([], $this->api->callsBesideTheOrganization(), 'A visitor\'s choice asks the API nothing.');
+        $this->assertSame([], $this->api->callsBesideTheOrganization(), 'A visitor\'s page asks the API nothing for the theme.');
+    }
+
+    public function test_a_choice_sent_by_nobody_signed_in_is_sent_to_sign_in_and_keeps_nothing(): void
+    {
+        $refused = $this->from('http://localhost'.self::PUBLIC_PAGE)->post('/theme', ['theme' => 'light']);
+
+        $refused->assertRedirect('/signIn?returnTo=%2Fcomponents%2Fsketches%2FvisitorHome')->assertCookieMissing(ThemeChoice::COOKIE);
     }
 
     public function test_a_word_that_is_not_a_theme_is_refused_and_keeps_nothing(): void
     {
-        $refused = $this->from('http://localhost'.self::PUBLIC_PAGE)->post('/theme', ['theme' => 'blue']);
+        $this->readAppData();
+        $this->signInAsMember();
+
+        $refused = $this->from('http://localhost/portal/lists')->post('/theme', ['theme' => 'blue']);
 
         $refused->assertStatus(422)->assertCookieMissing(ThemeChoice::COOKIE);
     }
 
     public function test_a_form_sent_from_elsewhere_or_from_no_page_goes_back_to_the_home_page(): void
     {
+        $this->readAppData();
+        $this->signInAsMember();
+        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
+        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
+        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
+
         $this->from('https://elsewhere.example/portal/lists')->post('/theme', ['theme' => 'light'])->assertRedirect('/');
         $this->from('http://localhost//elsewhere.example/')->post('/theme', ['theme' => 'light'])->assertRedirect('/');
         $this->post('/theme', ['theme' => 'light'])->assertRedirect('/');
