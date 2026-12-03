@@ -137,7 +137,9 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_registering_the_same_frontend_again_leaves_its_client_and_its_key_as_they_are(): void
     {
+        config(['app.url' => 'https://server.localhost:8192', 'app.development.second_address' => null]);
         $fixture = $this->app->make(FrontendFixture::class);
+        $this->nameAlone($fixture);
         $first = $fixture->development();
         $this->assertNotInstanceOf(Refusal::class, $first);
         $clients = DB::table('oauth_clients')->count();
@@ -154,9 +156,11 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_the_development_frontend_returns_to_its_name_alone_when_no_address_is_configured(): void
     {
-        config(['app.url' => 'https://server.localhost:8192']);
+        config(['app.url' => 'https://server.localhost:8192', 'app.development.second_address' => null]);
+        $fixture = $this->app->make(FrontendFixture::class);
+        $this->nameAlone($fixture);
 
-        $made = $this->app->make(FrontendFixture::class)->development();
+        $made = $fixture->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
 
         $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
@@ -165,8 +169,9 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_the_development_frontend_also_returns_to_the_address_the_site_is_reached_by(): void
     {
-        config(['app.url' => 'https://192.0.2.1:8192']);
+        config(['app.url' => 'https://192.0.2.1:8192', 'app.development.second_address' => null]);
         $fixture = $this->app->make(FrontendFixture::class);
+        $this->nameAlone($fixture);
         $made = $fixture->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
         $first = $made['client']->redirect_uris;
@@ -197,6 +202,7 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         config(['app.url' => 'https://192.0.2.1:8192', 'app.development.second_address' => '192.0.2.1']);
         $fixture = $this->app->make(FrontendFixture::class);
+        $this->nameAlone($fixture);
         $made = $fixture->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
         $first = $made['client']->redirect_uris;
@@ -399,5 +405,19 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $this->assertSame(DevelopmentCredentials::KEY_FINGERPRINTS, [hash('sha256', FrontendFixture::DEVELOPMENT_KEY), hash('sha256', FrontendFixture::EARLIER_DEVELOPMENT_KEY)]);
         $this->assertSame(DevelopmentCredentials::CLIENT_SECRET_FINGERPRINT, hash('sha256', FrontendFixture::DEVELOPMENT_CLIENT_SECRET));
+    }
+
+    /**
+     * Give the development client, one for the whole run, its name's addresses alone, as a run on a
+     * machine with no development address leaves it: an earlier test of the run, or the server's own
+     * configuration where the site is reached by an address, may have added that address's.
+     *
+     * @param  FrontendFixture  $fixture  The fixture that registers the development frontend.
+     */
+    private function nameAlone(FrontendFixture $fixture): void
+    {
+        $made = $fixture->development();
+        $this->assertNotInstanceOf(Refusal::class, $made);
+        $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS]));
     }
 }
