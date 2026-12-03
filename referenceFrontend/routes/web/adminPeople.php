@@ -4,7 +4,7 @@
  * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14, AGE-8): the list, a new
  * person, a person's page and its forms, and merging two records. From the page also: the link that
  * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
- * (MEM-21), a chat account tied and untied by hand (SLK-2), an access card assigned, replaced and unassigned, and a phone's badge revoked
+ * (MEM-21), a chat account tied and untied by hand (SLK-2), a message an admin writes to the person (ADM-2), an access card assigned, replaced and unassigned, and a phone's badge revoked
  * (ACC-6, ACC-18), the events the person registered for (EVT-7), the person's activity in time order (ADM-2),
  * and the person brought up to date from the import source (MIG-29).
  */
@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\People\RefreshFromImport;
 use App\Http\Controllers\Admin\People\ReinstatePerson;
 use App\Http\Controllers\Admin\People\RemoveGuardian;
 use App\Http\Controllers\Admin\People\RevokeBadgeEnrollment;
+use App\Http\Controllers\Admin\People\SendAdminMessage;
 use App\Http\Controllers\Admin\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Admin\People\ShowAssignAccessCard;
 use App\Http\Controllers\Admin\People\ShowChangeSignInAddress;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Admin\People\ShowCreatePerson;
 use App\Http\Controllers\Admin\People\ShowLinkChatAccount;
 use App\Http\Controllers\Admin\People\ShowMerge;
 use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Controllers\Admin\People\ShowSendAdminMessage;
 use App\Http\Controllers\Admin\People\SuspendPerson;
 use App\Http\Controllers\Admin\People\TieChatAccount;
 use App\Http\Controllers\Admin\People\UnassignAccessCard;
@@ -61,6 +63,8 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::get('/{personId}/chatAccounts/new', ShowLinkChatAccount::class)->name('chatAccounts.create');
     Route::post('/{personId}/chatAccounts', TieChatAccount::class)->name('chatAccounts.tie');
     Route::post('/{personId}/chatAccounts/{pluginId}/removal', UntieChatAccount::class)->name('chatAccounts.untie');
+    Route::get('/{personId}/adminMessages/new', ShowSendAdminMessage::class)->name('adminMessages.create');
+    Route::post('/{personId}/adminMessages', SendAdminMessage::class)->name('adminMessages.send');
     Route::post('/{personId}/importRefresh', RefreshFromImport::class)->name('importRefresh');
     Route::get('/{personId}/merges', FindMerge::class)->name('merges.find');
     Route::get('/{personId}/merges/{mergedPersonId}', ShowMerge::class)->name('merge');

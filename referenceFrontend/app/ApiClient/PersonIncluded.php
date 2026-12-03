@@ -16,6 +16,7 @@ final readonly class PersonIncluded
      */
     public function __construct(
         public ?MessageRecordList $messages,
+        public ?AdminMessageList $adminMessages,
         public ?PersonAgreementList $agreements,
         public ?IdentityCheckList $identityChecks,
         public ?ProofList $proofs,
@@ -41,6 +42,7 @@ final readonly class PersonIncluded
     {
         return new self(
             messages: ($data['messages'] ?? null) === null ? null : MessageRecordList::fromArray(Decode::asObject($data['messages'] ?? null)),
+            adminMessages: ($data['adminMessages'] ?? null) === null ? null : AdminMessageList::fromArray(Decode::asObject($data['adminMessages'] ?? null)),
             agreements: ($data['agreements'] ?? null) === null ? null : PersonAgreementList::fromArray(Decode::asObject($data['agreements'] ?? null)),
             identityChecks: ($data['identityChecks'] ?? null) === null ? null : IdentityCheckList::fromArray(Decode::asObject($data['identityChecks'] ?? null)),
             proofs: ($data['proofs'] ?? null) === null ? null : ProofList::fromArray(Decode::asObject($data['proofs'] ?? null)),
@@ -65,6 +67,7 @@ final readonly class PersonIncluded
     {
         $fields = [];
         $fields['messages'] = $this->messages === null ? null : $this->messages->toArray();
+        $fields['adminMessages'] = $this->adminMessages === null ? null : $this->adminMessages->toArray();
         $fields['agreements'] = $this->agreements === null ? null : $this->agreements->toArray();
         $fields['identityChecks'] = $this->identityChecks === null ? null : $this->identityChecks->toArray();
         $fields['proofs'] = $this->proofs === null ? null : $this->proofs->toArray();

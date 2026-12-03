@@ -382,7 +382,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 27 of 27.
+Built: 28 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -393,6 +393,7 @@ Built: 27 of 27.
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | A System status page for admins: which database changes are applied, and when, and which wait, each slow step that runs afterwards with its state, its error and when it last ran, and whether the database is up to date with the code. A step that failed is scheduled again from the page. Applying a change stays a command on the server | Launch | Asked | ADM-17 | ✓ |
 | The person page: one page under one head, in sections Details, Overview, Billing, Access, Registrations, Messages and Activity, everything on it when it opens. The person's details are open on it and saved by its Save. Every other card is changed by a form opened from its head | Launch | WA | ADM-2 | ✓ |
+| An admin writes to one person from the Messages section of their page, on the channels the person chose; the message is kept on the page with who wrote it, its text and how each channel's delivery stands | Launch | Asked | ADM-2, MSG-8 | ✓ |
 | A record's page is one page under a head that stays in view, with Back, Previous, Next and the place in the list. The record is edited there: its fields are open and ready to change, with Save and Discard and a question before changes are left unsaved, and there is no separate Edit. What the page shows stands in sections the head links to, everything on it when it opens, so a search of the page finds it. A form opens over a page only where it has five fields or fewer. Tabs stand only between separate lists | Launch | Asked | `design.md` section 5.4 | ✓ |
 | Admin roles hold permissions one by one. A screen shows a row for each of the API's groups, with view, create, edit and delete following the API's paths and methods, and after them a tick for each named act of the row, as Publish, Cancel and Message on Events. Making a record is a create, money included, as correcting an invoice makes an invoice adjustment. The single permissions stand under a row for finer control. A short explanation shows only where a name alone would mislead, behind a small information mark. What the system decides by itself, for a person's own record or an instructor's own class, is on no row and is listed in one closed section, Advanced. Every screen that shows or sets permissions draws them the same way | Launch | Asked | PRM-1, PRM-3, ADM-3 | ✓ |
 | Roles limited to one area, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 | ✓ |

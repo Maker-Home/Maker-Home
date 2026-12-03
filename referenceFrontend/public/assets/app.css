@@ -5895,7 +5895,7 @@ dialog.mh-badge-dialog::backdrop {
     overflow-wrap: anywhere;
 }
 
-/* A message of a registration's thread (EVT-46): its words as written, line breaks kept. */
+/* A message a person wrote, of a registration's thread (EVT-46) or from an admin (ADM-2): its words as written, line breaks kept. */
 .mh-message-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;

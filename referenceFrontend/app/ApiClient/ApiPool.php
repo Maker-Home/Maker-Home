@@ -146,6 +146,34 @@ final class ApiPool
     }
 
     /**
+     * List the messages admins wrote to a person, the newest first.
+     *
+     * `GET /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AdminMessageList>
+     */
+    public function listPersonAdminMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonAdminMessages', strtr('/api/v1/people/{personId}/adminMessages', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): AdminMessageList => AdminMessageList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read a run that brought one person up to date, under the permission that starts one, so whoever asked for a refresh can see whether it finished or failed, and why.
      *
      * `GET /api/v1/people/{personId}/importRefreshes/{importRunId}`, permission members.importRefresh.view.

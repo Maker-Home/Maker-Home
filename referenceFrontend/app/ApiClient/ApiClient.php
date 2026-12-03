@@ -193,6 +193,61 @@ final readonly class ApiClient
     }
 
     /**
+     * List the messages admins wrote to a person, the newest first.
+     *
+     * `GET /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonAdminMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AdminMessageList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/adminMessages', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AdminMessageList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Write to one person from their page.
+     *
+     * `POST /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.create.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  SendAdminMessageRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendAdminMessage(string $personId, SendAdminMessageRequest $body, string $idempotencyKey): AdminMessage|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/adminMessages', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AdminMessage::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set a student's fields through their course.
      *
      * `PATCH /api/v1/people/{personId}/courseFields`, permission members.courseField.edit.

@@ -5,7 +5,8 @@
  * SEC-10, API-5): the roll, one person's record, corrections under a role, likely duplicates and merges,
  * suspension and the household; a person brought up to date from the old member system and how
  * that went (MIG-6), what a person still needs before a certification is granted to them (CERT-15), and the
- * link that confirms the address a person's messages go to (MEM-21), each of which reads a person. Loaded
+ * link that confirms the address a person's messages go to (MEM-21), and the messages an admin writes to a
+ * person from their page (ADM-2), each of which reads a person. Loaded
  * under /api/v1 in the api group.
  */
 
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\IdentifyPerson;
 use App\Http\Controllers\Api\People\ListPeople;
+use App\Http\Controllers\Api\People\ListPersonAdminMessages;
 use App\Http\Controllers\Api\People\ListPersonRequirements;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
 use App\Http\Controllers\Api\People\MergePeople;
@@ -31,6 +33,7 @@ use App\Http\Controllers\Api\People\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\RefreshPersonFromImport;
 use App\Http\Controllers\Api\People\ReinstatePerson;
+use App\Http\Controllers\Api\People\SendAdminMessage;
 use App\Http\Controllers\Api\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
@@ -43,6 +46,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
@@ -185,4 +189,24 @@ Route::post('/people/{personId}/sendEmailConfirmationLink', [SendEmailConfirmati
     KeepIdempotency::class,
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+// The messages admins wrote to a person from their page (ADM-2, MSG-8), an admin's record: no relationship gives
+// either permission, the person themselves among them, who was told by the notice.
+Route::get('/people/{personId}/adminMessages', [ListPersonAdminMessages::class, '__invoke'])->middleware([
+    CheckPermission::byPath(addressesPerson: []),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/people/{personId}/adminMessages', [SendAdminMessage::class, '__invoke'])->middleware([
+    CheckPermission::byPath(addressesPerson: []),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NoWorkingChannel),
+    KeepIdempotency::class,
+    // A repeat sent without a key would write the message, and tell the person, twice.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

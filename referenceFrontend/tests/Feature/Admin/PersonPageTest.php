@@ -56,7 +56,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/registrationBlocks',
             'GET /api/v1/people/'.self::OTHER.'/activity',
         ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and every list a card draws comes with the person or the account.');
-        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,adminMessages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
@@ -350,7 +350,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,adminMessages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"'], false);
         $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
@@ -392,7 +392,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="messageBroadcast"'));
     }
 
-    public function test_messages_that_wait_say_to_confirm_it_is_you_ones_not_read_say_so_and_ones_not_offered_draw_no_card(): void
+    public function test_messages_that_wait_say_to_confirm_it_is_you_ones_not_read_say_so_and_ones_not_offered_say_so_in_the_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => ['messages'], 'includeWaiting' => ['messages']]));
@@ -405,8 +405,9 @@ final class PersonPageTest extends AdminTestCase
 
         $waiting->assertSeeInOrder(['data-testid="messages"', 'Confirm it is you to see this.'], false);
         $failed->assertSeeInOrder(['data-testid="messages"', 'This could not be read just now.'], false);
-        $notOffered->assertDontSee('data-testid="messages"', false)->assertSee('data-testid="channels"', false);
+        $notOffered->assertSeeInOrder(['data-testid="messages"', 'data-testid="messagesClosed"'], false)->assertSee('data-testid="channels"', false);
         self::assertControlDisabled($notOffered, 'linkChatAccount');
+        self::assertControlDisabled($notOffered, 'messagePerson');
     }
 
     public function test_the_messages_section_is_closed_where_the_read_gives_neither_the_messages_nor_the_channels(): void

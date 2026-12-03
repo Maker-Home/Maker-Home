@@ -96,6 +96,8 @@ final readonly class PermissionFacts
         'events.teachingOffer.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'events.timeEntry.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.activity.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
+        'members.adminMessage.create' => ['mayBeLimitedTo' => [], 'readsPersonalData' => false],
+        'members.adminMessage.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.agreementSignature.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.courseField.edit' => ['mayBeLimitedTo' => ['course'], 'readsPersonalData' => true],
         'members.freeMonthGrant.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
@@ -201,6 +203,8 @@ final readonly class PermissionFacts
         'events.timeEntry.view' => 'Read when each instructor of a class really started and stopped each meeting: a role that sees events, and the instructors of the class.',
         'events.waitlistPurchase.create' => 'Take a seat offered from an event\'s waitlist for any person on it.',
         'members.activity.view' => 'Read a person\'s activity, one list in time order. Each type of line needs its own permission as well. No relationship gives it, so the list is an admin\'s.',
+        'members.adminMessage.create' => 'Write to one person from their page: a message on the channels they chose, kept with who wrote it.',
+        'members.adminMessage.view' => 'Read the messages admins wrote to a person.',
         'members.agreementSignature.view' => 'Read the agreements a person has signed and which of them are current.',
         'members.courseField.edit' => 'Set a student\'s fields that their course lists. Held only within a course, where it reaches the holder\'s students through that course and the fields that course lists; held anywhere else, it gives nothing.',
         'members.dateOfBirth.edit' => 'Correct another person\'s date of birth, and save an age where none is on record. Nobody changes their own.',
@@ -372,6 +376,8 @@ final readonly class PermissionFacts
         'events.timeEntry.mine.end' => 'End class',
         'events.timeEntry.mine.start' => 'Start class',
         'events.waitlistPurchase.create' => 'Take a seat offered from the waitlist',
+        'members.adminMessage.create' => 'Message a person',
+        'members.adminMessage.view' => 'View messages to a person',
         'members.agreementSignature.edit' => 'Attach the scan of a paper agreement',
         'members.agreementSignature.mine.create' => 'Sign an agreement',
         'members.dateOfBirth.edit' => 'Correct a date of birth',
@@ -568,6 +574,7 @@ final readonly class PermissionFacts
         'events.timeEntry' => 'time entries',
         'events.waitlistPurchase' => 'seats offered from the waitlist',
         'members.activity' => 'people\'s activity',
+        'members.adminMessage' => 'messages from admins',
         'members.agreementSignature' => 'signed agreements',
         'members.appData' => 'app data',
         'members.courseField' => 'a course\'s fields for its students',
@@ -701,6 +708,8 @@ final readonly class PermissionFacts
         ['tag' => 'people', 'label' => 'Merge with sign-in', 'permissions' => ['members.person.mergeWithSignIn'], 'sentence' => 'Joins two records where either person can sign in. One sign-in is kept.'],
         ['tag' => 'people', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => ''],
         ['tag' => 'people', 'label' => 'Identify', 'permissions' => ['members.person.identify'], 'sentence' => ''],
+        ['tag' => 'people', 'label' => 'Message', 'permissions' => ['members.adminMessage.create'], 'sentence' => 'Writes to the person from their page, on the channels they chose.'],
+        ['tag' => 'people', 'label' => 'View messages from admins', 'permissions' => ['members.adminMessage.view'], 'sentence' => ''],
         ['tag' => 'signIn', 'label' => 'Reset second factor', 'permissions' => ['members.secondFactor.reset'], 'sentence' => ''],
         ['tag' => 'signIn', 'label' => 'Change sign-in address', 'permissions' => ['members.person.changeSignInAddress'], 'sentence' => ''],
         ['tag' => 'proofs', 'label' => 'End', 'permissions' => ['members.proof.end'], 'sentence' => ''],
@@ -825,6 +834,7 @@ final readonly class PermissionFacts
      */
     public const array TICK_HEADINGS = [
         'people.Correct date of birth' => 'Private details',
+        'people.Message' => 'Messages from admins',
     ];
 
     /**

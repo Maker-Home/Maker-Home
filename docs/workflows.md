@@ -115,6 +115,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-118 | Confirming a phone number by a texted code | Member |
 | W-60 | Slack accounts matched, and directory syncs | System, admins |
 | W-61 | Addressing a notification to a Slack channel | System admin |
+| W-141 | An admin messages a person | Admin |
 | **Sign-in, website directory and pages** | | |
 | W-107 | Signing in | Member, admin |
 | W-108 | An action that asks for a reauthentication | Member, admin |
@@ -1355,6 +1356,17 @@ A course's own channel is named in W-34 and filled in W-95.
 **Goes wrong:** the test cannot be sent (the admin is told so, and it is never shown as sent).
 
 **Needs:** NTF-1, SLK-5, SLK-9.
+
+### W-141 An admin messages a person
+**Who:** an admin who may message people, as the Membership and Board member roles may. **Starts when:** they need to tell one person something.
+1. They open the person's page and, in the Messages section, press Message on the Messages card.
+2. They type the message, as plain text, and press Send.
+3. The person is told on the channels they chose, by email or a Slack direct message. The message names the admin who wrote it and carries no address of either side.
+4. The message stands on the person's page under From admins, with who wrote it, its text and when, and its delivery on each channel stands among the messages sent to the person.
+
+**Ends with:** the person told, and the message kept on their record with who wrote it.
+**Goes wrong:** the person has no email address or chat account that works (the form says so, and nothing is kept); the same words were sent to the same person earlier that day (the message is kept and the person is not told again); the admin does not hold the permission (Message is drawn disabled).
+**Needs:** ADM-2, MSG-8, NTF-1, NTF-3, NTF-6, NTF-7, PRM-3.
 
 ## Sign-in, website directory and pages
 

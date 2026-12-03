@@ -106,6 +106,8 @@ enum PermissionResource: string
 
     case MembersActivity = 'members.activity';
 
+    case MembersAdminMessage = 'members.adminMessage';
+
     case MembersAgreementSignature = 'members.agreementSignature';
 
     case MembersAppData = 'members.appData';
@@ -393,6 +395,7 @@ enum PermissionResource: string
             self::EventsTimeEntry => 'timeEntries',
             self::EventsWaitlistPurchase => 'waitlistPurchases',
             self::MembersActivity => 'activity',
+            self::MembersAdminMessage => 'people',
             self::MembersAgreementSignature => 'agreements',
             self::MembersAppData => 'appData',
             self::MembersCourseField => 'people',

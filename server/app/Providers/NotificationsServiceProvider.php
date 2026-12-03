@@ -36,6 +36,8 @@ use App\Models\Notifications\UntiedChatAccount;
 use App\Services\Activity\ActivitySources;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Notifications\AdminMessageNotices;
+use App\Services\Notifications\AdminMessagesInclude;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountPoints;
@@ -96,7 +98,8 @@ use Illuminate\Support\ServiceProvider;
  *
  *     $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(...));
  *
- * Here the security notices and the merge notice are declared, the part's contracts bound (the taker of
+ * Here the security notices, the merge notice and the notice of a message an admin wrote to a person
+ * ({@see AdminMessageNotices}) are declared, with the include of those messages on the person's read, the part's contracts bound (the taker of
  * delivery reports in place of the stand-in the integrations part leaves, and the people part's reader of
  * chat accounts in place of its stand-in), the cap declared,
  * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
@@ -146,6 +149,7 @@ final class NotificationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Messages, fn (): RecordInclude => $this->app->make(PersonMessagesInclude::class));
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::AdminMessages, fn (): RecordInclude => $this->app->make(AdminMessagesInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Message, fn (): ActivitySource => $this->app->make(MessageActivitySource::class, ['caller' => function (): Caller {
             try {
                 return Caller::of($this->app->make(Request::class));
@@ -183,7 +187,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         );
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (SecurityNotices::entries() as $entry) {
+        foreach ([...SecurityNotices::entries(), ...AdminMessageNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
 

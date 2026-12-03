@@ -24,6 +24,8 @@ final class OperationPermissions
         'identifyPerson' => ['permission' => PermissionKey::MembersPersonIdentify, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readPerson' => ['permission' => PermissionKey::MembersPersonView, 'public' => false, 'for' => [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Student], 'forEach' => [], 'alsoAsks' => []],
         'changePerson' => ['permission' => PermissionKey::MembersPersonEdit, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersPersonMineEdit, PermissionKey::MembersLegalNameEdit]],
+        'listPersonAdminMessages' => ['permission' => PermissionKey::MembersAdminMessageView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'sendAdminMessage' => ['permission' => PermissionKey::MembersAdminMessageCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setPersonCourseFields' => ['permission' => PermissionKey::MembersCourseFieldEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changePersonDateOfBirth' => ['permission' => PermissionKey::MembersDateOfBirthEdit, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'refreshPersonFromImport' => ['permission' => PermissionKey::MembersImportRefreshCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

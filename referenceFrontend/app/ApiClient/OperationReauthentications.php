@@ -19,6 +19,8 @@ final class OperationReauthentications
         'identifyPerson' => Reauthentication::None,
         'readPerson' => Reauthentication::None,
         'changePerson' => Reauthentication::None,
+        'listPersonAdminMessages' => Reauthentication::None,
+        'sendAdminMessage' => Reauthentication::None,
         'setPersonCourseFields' => Reauthentication::None,
         'changePersonDateOfBirth' => Reauthentication::None,
         'refreshPersonFromImport' => Reauthentication::None,

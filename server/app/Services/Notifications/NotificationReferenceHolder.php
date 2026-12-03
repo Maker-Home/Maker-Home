@@ -9,8 +9,8 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The notifications part's references to people, for a merge (docs/design.md MEM-14): every message
- * moves to the person kept, and every chat account but one at a transport where the person kept has
+ * The notifications part's references to people, for a merge (docs/design.md MEM-14): every message,
+ * and every message an admin wrote to or by the person, moves to the person kept, and every chat account but one at a transport where the person kept has
  * one already, which is removed. Nothing refuses a merge.
  */
 final readonly class NotificationReferenceHolder implements PersonReferenceHolder
@@ -18,10 +18,12 @@ final readonly class NotificationReferenceHolder implements PersonReferenceHolde
     /**
      * @param  MessageRecords  $messages  The messages.
      * @param  ChatAccountService  $chatAccounts  The chat accounts.
+     * @param  AdminMessages  $adminMessages  The messages admins wrote.
      */
     public function __construct(
         private MessageRecords $messages,
         private ChatAccountService $chatAccounts,
+        private AdminMessages $adminMessages,
     ) {}
 
     /**
@@ -36,7 +38,7 @@ final readonly class NotificationReferenceHolder implements PersonReferenceHolde
     }
 
     /**
-     * Move the messages and the chat accounts.
+     * Move the messages, the messages admins wrote and the chat accounts.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -45,5 +47,6 @@ final readonly class NotificationReferenceHolder implements PersonReferenceHolde
     {
         $this->messages->moveForMerge($merge);
         $this->chatAccounts->moveForMerge($merge);
+        $this->adminMessages->moveForMerge($merge);
     }
 }

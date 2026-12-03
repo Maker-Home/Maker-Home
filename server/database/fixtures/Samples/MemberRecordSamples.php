@@ -9,10 +9,12 @@ use App\Models\Badges\BadgeEnrollment;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\IdentityChecks\IdentityCheck;
+use App\Models\Notifications\AdminMessage;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWalkInCode;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Services\Notifications\AdminMessages;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Support\ActedBy;
 use App\Support\Registrations\MadeEventWalkInCode;
@@ -22,10 +24,12 @@ use App\Support\Registrations\MadeEventWalkInCode;
  * person's own that a member gathers over time, three of each, so the pages that list them show more than
  * one. The first sample member who signs in has set up the badge on three phones (docs/design.md ACC-5),
  * and has had their ID checked three times at the front desk by the sample admin, once with each type of
- * document a person shows (MEM-18); and the sample member who teaches the class after next
+ * document a person shows (MEM-18), and has been written one message by the sample admin from their page,
+ * which the Messages section shows with its deliveries once the queue is worked (ADM-2); and the sample member who teaches the class after next
  * ({@see InstructorSamples}) has made three walk-in codes for the first class they teach that takes them,
  * one after another, as an instructor does at the door when a code runs out (EVT-40). A person who has
- * three already is given no more, so a second load adds nothing.
+ * three already is given no more, and one written to already is written no more, so a second load adds
+ * nothing.
  */
 final readonly class MemberRecordSamples implements SampleChapter
 {
@@ -38,6 +42,9 @@ final readonly class MemberRecordSamples implements SampleChapter
     /** How many of each record the chapter gives. */
     private const int EACH = 3;
 
+    /** What the sample admin wrote to the member. */
+    private const string ADMIN_MESSAGE = 'Your locker is ready. Come by the front desk for the key, and bring a padlock of your own.';
+
     /** The names the member gave the phones they set the badge up on. */
     private const array PHONES = ['My phone', 'Work phone', 'Old phone in the shop'];
 
@@ -48,11 +55,13 @@ final readonly class MemberRecordSamples implements SampleChapter
      * @param  BadgeEnrollments  $badges  Enrolls each phone.
      * @param  IdentityChecks  $checks  Records each ID check.
      * @param  EventWalkInCodes  $walkInCodes  Makes each walk-in code.
+     * @param  AdminMessages  $adminMessages  Writes the sample admin's message.
      */
     public function __construct(
         private BadgeEnrollments $badges,
         private IdentityChecks $checks,
         private EventWalkInCodes $walkInCodes,
+        private AdminMessages $adminMessages,
     ) {}
 
     /**
@@ -70,7 +79,7 @@ final readonly class MemberRecordSamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'a member\'s phones for the badge and ID checks, and an instructor\'s walk-in codes';
+        return 'a member\'s phones for the badge, ID checks and a message from an admin, and an instructor\'s walk-in codes';
     }
 
     /**
@@ -97,7 +106,7 @@ final readonly class MemberRecordSamples implements SampleChapter
     }
 
     /**
-     * Give the member their phones and ID checks, and the teacher their walk-in codes, where they lack them.
+     * Give the member their phones, ID checks and message, and the teacher their walk-in codes, where they lack them.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -107,7 +116,7 @@ final readonly class MemberRecordSamples implements SampleChapter
         $made = 0;
         $member = $context->people[self::MEMBER] ?? null;
         if ($member !== null) {
-            $made += $this->phones($member) + $this->checked($member, $context->admin());
+            $made += $this->phones($member) + $this->checked($member, $context->admin()) + $this->written($member, $context->admin());
         }
         $teacher = $context->people[self::TEACHER] ?? null;
 
@@ -149,6 +158,22 @@ final readonly class MemberRecordSamples implements SampleChapter
         }
 
         return max(0, self::EACH - $has);
+    }
+
+    /**
+     * Write the sample admin's message to the member, where none was written to them yet.
+     *
+     * @param  Person  $member  The member.
+     * @param  Person  $admin  The sample admin.
+     * @return int How many were written.
+     */
+    private function written(Person $member, Person $admin): int
+    {
+        if ((new AdminMessage)->newQuery()->where('person_id', $member->id)->exists()) {
+            return 0;
+        }
+
+        return $this->adminMessages->write($member, ActedBy::person($admin), self::ADMIN_MESSAGE) instanceof AdminMessage ? 1 : 0;
     }
 
     /**
