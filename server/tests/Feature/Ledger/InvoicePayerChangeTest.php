@@ -154,6 +154,39 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         }
     }
 
+    public function test_each_payers_list_and_balance_hold_every_invoice_of_theirs_by_each_way_it_comes_to_them_and_none_of_another(): void
+    {
+        $family = $this->family();
+        [$former, $new, $other] = [$family['former'], $family['new'], $family['other']];
+        $raisedForNew = $this->ledgerRows->invoice($new, [self::AMOUNT + 100]);
+        $paidByNew = $this->invoiceOf($family);
+        $spentByNew = $this->invoiceOf($family);
+        $owedByOther = $this->invoiceOf($family);
+        $paidByFormer = $this->invoiceOf($family);
+        $this->ledgerRows->pay($paidByFormer);
+        $this->changePayer($family['household'], $new);
+        $this->ledgerRows->pay($paidByNew);
+        $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($new, $this->ledgerRows->money(self::AMOUNT), 'Goodwill.'));
+        $this->assertSame(self::AMOUNT, $this->ledger()->spendCredit($spentByNew));
+        $this->changePayer($family['household'], $other);
+
+        $expected = [
+            'raised for the former payer and paid by them' => [$former, [$paidByFormer], 0],
+            'raised for the new payer, and paid by a payment and by a credit of theirs' => [$new, [$raisedForNew, $paidByNew, $spentByNew], self::AMOUNT + 100],
+            'owed through the household they pay for now' => [$other, [$owedByOther], self::AMOUNT],
+        ];
+        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $reader = $this->app->make(LedgerReader::class);
+        foreach ($expected as $case => [$payer, $invoices, $owed]) {
+            $ids = array_map(static fn (Invoice $invoice): string => $invoice->public_id, $invoices);
+            sort($ids);
+            $listed = array_column((array) $this->callOperation('GET', '/api/v1/invoices?personId='.$payer->public_id, headers: $admin)->assertStatus(200)->json('items'), 'id');
+            sort($listed);
+            $this->assertSame($ids, $listed, $case);
+            $this->assertSame($owed, $reader->balance($payer)->owed->amount, $case);
+        }
+    }
+
     public function test_the_report_of_invoices_names_whose_each_is_and_the_kept_name_only_on_the_row_of_the_person_it_was_raised_for(): void
     {
         $family = $this->family();

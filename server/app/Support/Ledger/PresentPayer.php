@@ -65,6 +65,21 @@ final readonly class PresentPayer
     }
 
     /**
+     * The SQL of the row keys of every invoice a person may owe now through a household they pay for, with
+     * one placeholder for the person's row key: each invoice that holds a line for a membership of a
+     * household whose payer they are now. It is read from the person's side by index, never by asking
+     * every invoice who pays it, and holds more than {@see ofInvoice()} gives the person, since only an
+     * invoice's first such line names its household: the caller keeps, of these and of the invoices raised
+     * for the person, those {@see ofInvoice()} or {@see whoseInvoice()} gives them.
+     *
+     * @return literal-string
+     */
+    public static function householdInvoicesOf(): string
+    {
+        return 'select candidate_line.invoice_id from households candidate_household join memberships candidate_membership on candidate_membership.household_id = candidate_household.id join invoice_lines candidate_line on candidate_line.for_record = candidate_membership.public_id and candidate_line.type in '.self::TYPES.' where candidate_household.payer_person_id = ?';
+    }
+
+    /**
      * The SQL of the row key of the household whose present payer pays a row of `invoices`, in a query of
      * the table by its own name; null for an invoice of no household's membership.
      *

@@ -792,9 +792,12 @@ final readonly class LedgerReader
         $today = $this->days->today();
         $owed = new Money(0, $currency);
         $overdue = new Money(0, $currency);
+        $candidates = $this->owedCandidates($payer);
         $lines = $this->connections->connection()->table('invoice_lines')->select('invoice_lines.id')
-            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id]);
-        foreach (FiguresQuery::invoiceFigures($this->connections->connection(), $lines)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->get() as $row) {
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')
+            ->whereIn('invoice_lines.invoice_id', $candidates)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id]);
+        foreach (FiguresQuery::invoiceFigures($this->connections->connection(), $lines)
+            ->whereIn('invoices.id', $candidates)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->get() as $row) {
             $owing = new Money((int) $row->owed, $currency);
             $owed = $owed->plus($owing);
             if ((string) $row->due_on < $today) {
@@ -1124,8 +1127,9 @@ final readonly class LedgerReader
 
     /**
      * The row keys of every invoice that could belong to a payer now: those raised for them, those they
-     * owe now ({@see PresentPayer::ofInvoice()}), and those a payment or a credit of theirs paid. Whose each
-     * is, of these, is for {@see PresentPayer::whoseInvoice()} to say.
+     * could owe now through a household they pay for, and those a payment or a credit of theirs paid, each
+     * read by index from the payer's own rows ({@see owedCandidates()}). Whose each is, of these, is for
+     * {@see PresentPayer::whoseInvoice()} to say.
      *
      * @param  Person  $payer  The payer.
      */
@@ -1135,10 +1139,25 @@ final readonly class LedgerReader
             ->join('payments', 'payments.id', '=', 'payment_allocations.payment_id')->where('payments.payer_person_id', $payer->id)->select('invoice_lines.invoice_id');
         $spentBy = $this->connections->connection()->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
             ->join('credits', 'credits.id', '=', 'payment_allocations.credit_id')->where('credits.payer_person_id', $payer->id)->select('invoice_lines.invoice_id');
-        $owed = $this->connections->connection()->table('invoices')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->select('invoices.id');
 
-        return $this->connections->connection()->table('invoices')->where('invoices.payer_person_id', $payer->id)->select('invoices.id')
-            ->union($owed)->union($paidBy)->union($spentBy);
+        return $this->owedCandidates($payer)->union($paidBy)->union($spentBy);
+    }
+
+    /**
+     * The row keys of every invoice a payer could owe now ({@see PresentPayer::ofInvoice()}): those raised
+     * for them, and those of a membership of a household they pay for now
+     * ({@see PresentPayer::householdInvoicesOf()}). Read from the payer's side by index, so that who pays
+     * an invoice now is asked only of these, never of every invoice; which of them the payer owes is for
+     * {@see PresentPayer::ofInvoice()} to say.
+     *
+     * @param  Person  $payer  The payer.
+     */
+    private function owedCandidates(Person $payer): QueryBuilder
+    {
+        $database = $this->connections->connection();
+        $ofHouseholds = $database->table('invoices')->select('invoices.id')->whereRaw('invoices.id in ('.PresentPayer::householdInvoicesOf().')', [$payer->id]);
+
+        return $database->table('invoices')->where('invoices.payer_person_id', $payer->id)->select('invoices.id')->union($ofHouseholds);
     }
 
     /**
