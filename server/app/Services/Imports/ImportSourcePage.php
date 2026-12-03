@@ -13,6 +13,7 @@ use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\FactTone;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Scheduling\Schedule;
 use App\Http\Resources\Imports\ImportRunsSection;
 use App\Http\Resources\Plugins\PluginSection;
@@ -42,7 +43,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      * @param  ScheduledJobEvents  $events  The organization's time zone, which a daily job runs in.
      * @param  PermissionAnswer  $permissions  Which acts the caller may take.
      * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  Whether the import's own schedule is on, and its two intervals.
+     * @param  SettingsReader  $settings  The import's own schedule's two intervals.
      */
     public function __construct(
         private ImportRuns $runs,
@@ -130,7 +131,7 @@ final readonly class ImportSourcePage implements PluginPageSource
 
     /**
      * Which run of the source is due next and when: the sooner of the run the import's own schedule starts
-     * next, where it is on, and the soonest mirror a person scheduled for the source (MIG-6).
+     * next, where the source is on, and the soonest mirror a person scheduled for the source (MIG-6).
      *
      * @param  InstalledPlugin  $plugin  The import source.
      */
@@ -149,7 +150,7 @@ final readonly class ImportSourcePage implements PluginPageSource
                 $words = ($row->parameters['dryRun'] ?? true) !== false ? 'A full dry run a person scheduled is due' : 'A full run a person scheduled is due';
             }
         }
-        $own = $plugin->recordId === null ? null : $this->dueOnSchedule($plugin->recordId, $now);
+        $own = $plugin->recordId === null || $plugin->state !== PluginState::InUse ? null : $this->dueOnSchedule($plugin->recordId, $now);
         if ($own !== null && ($soonest === null || $own[0] < $soonest)) {
             [$soonest, $type] = $own;
             $words = $type === ImportRunType::Full ? 'A full run is due' : 'An incremental run is due';
@@ -159,8 +160,7 @@ final readonly class ImportSourcePage implements PluginPageSource
     }
 
     /**
-     * When the import's own schedule starts the next run of a source, and of which type, where the schedule
-     * is on; null where it is off. With the newest run that wrote what it read beginning the wait of the
+     * When the import's own schedule starts the next run of a source in use, and of which type. With the newest run that wrote what it read beginning the wait of the
      * minutes, and the newest finished full run the wait of the days, the next run is due once the minutes
      * have passed, and is a full run where the days have passed by then, an incremental run otherwise; a
      * full run whose comparison counts invoices or payments still to bring is due as soon as the minutes allow. A
@@ -168,13 +168,10 @@ final readonly class ImportSourcePage implements PluginPageSource
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  CarbonImmutable  $now  The time now.
-     * @return ?array{0: \DateTimeImmutable, 1: ImportRunType}
+     * @return array{0: \DateTimeImmutable, 1: ImportRunType}
      */
-    private function dueOnSchedule(int $pluginId, CarbonImmutable $now): ?array
+    private function dueOnSchedule(int $pluginId, CarbonImmutable $now): array
     {
-        if (! $this->settings->boolean(ImportSettings::SCHEDULE_ENABLED)) {
-            return null;
-        }
         $newest = $this->runs->newestRealRun($pluginId);
         $full = $this->runs->newestFinishedFullRun($pluginId);
         $next = $newest === null ? $now : CarbonImmutable::instance($newest->startedAt ?? $newest->createdAt)->addMinutes($this->settings->integer(ImportSettings::INCREMENTAL_RUN_MINUTES));

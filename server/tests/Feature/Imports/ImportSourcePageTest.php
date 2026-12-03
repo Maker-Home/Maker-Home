@@ -7,12 +7,14 @@ namespace Tests\Feature\Imports;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunType;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Scheduling\Schedule;
 use App\Enums\WorkingTable;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Audit\WorkingStore;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\MoneyImport;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -24,6 +26,7 @@ use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * What an import source's page holds (docs/design.md MIG-3, MIG-6, R575, SEC-6), read by readPlugin and
@@ -52,7 +55,7 @@ final class ImportSourcePageTest extends ImportsTestCase
             ['Last run', 'Finished, a full run', 'good'],
             ['Now', 'No run is waiting or running', null],
             ['Waiting for a person', '1 record', 'warning'],
-            ['Next run', 'Not on a schedule', null],
+            ['Next run', 'An incremental run is due', null],
         ], array_map(static fn (array $line): array => [$line['label'], $line['value'], $line['tone']], $lines));
         $this->assertSame($run->finishedAt?->getTimestamp(), CarbonImmutable::parse((string) $lines[0]['at'])->getTimestamp());
         $page->assertJsonPath('sections.1.importRuns', ['pluginId' => $source->id->value, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 1]);
@@ -84,6 +87,8 @@ final class ImportSourcePageTest extends ImportsTestCase
     {
         $source = $this->source();
         $other = $this->source();
+        $this->settings->set(ImportSettings::INCREMENTAL_RUN_MINUTES, 1440);
+        $this->importFrom($source);
         $scheduled = $this->app->make(ScheduledJobs::class);
         [$hourly, $elsewhere] = DB::transaction(static fn (): array => [
             $scheduled->schedule('imports.mirror', Schedule::Hourly, null, ['pluginId' => $source->id->value, 'dryRun' => false], ActedBy::system()),
@@ -95,9 +100,9 @@ final class ImportSourcePageTest extends ImportsTestCase
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
-        $page->assertJsonPath('sections.0.facts.lines.0.value', 'None yet')->assertJsonPath('sections.0.facts.lines.2.label', 'Next run')
-            ->assertJsonPath('sections.0.facts.lines.2.value', 'A full run a person scheduled is due');
-        $due = CarbonImmutable::parse((string) $page->json('sections.0.facts.lines.2.at'));
+        $page->assertJsonPath('sections.0.facts.lines.3.label', 'Next run')
+            ->assertJsonPath('sections.0.facts.lines.3.value', 'A full run a person scheduled is due');
+        $due = CarbonImmutable::parse((string) $page->json('sections.0.facts.lines.3.at'));
         $now = CarbonImmutable::now();
         $this->assertTrue($due > $now && $due <= $now->addHour(), 'An hourly mirror is due within the hour.');
         $this->assertSame(0, $due->minute);
@@ -114,14 +119,16 @@ final class ImportSourcePageTest extends ImportsTestCase
         [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
         $next = fn (InstalledPlugin $of): array => (array) $this->callOperation('GET', '/api/v1/plugins/'.$of->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines.3');
 
-        $off = $next($source);
-        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
         $incremental = $next($source);
         $leftToBring = $next($other);
         $this->travel(8)->days();
         $daysPassed = $next($source);
+        $administration = $this->app->make(PluginAdministration::class);
+        $turnedOff = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, PluginState::Off)));
+        $this->assertInstanceOf(InstalledPlugin::class, $turnedOff);
+        $off = $next($source);
 
-        $this->assertSame(['Next run', 'Not on a schedule', null], [$off['label'], $off['value'], $off['at']]);
+        $this->assertSame(['Next run', 'Not on a schedule', null], [$off['label'], $off['value'], $off['at']], 'A source that is off is not scheduled.');
         $this->assertSame('An incremental run is due', $incremental['value']);
         $this->assertSame(CarbonImmutable::instance($full->startedAt ?? $full->createdAt)->addMinutes(15)->getTimestamp(), CarbonImmutable::parse((string) $incremental['at'])->getTimestamp());
         $this->assertSame('A full run is due', $leftToBring['value'], 'A full run that left invoices to bring is followed by another.');
@@ -132,7 +139,6 @@ final class ImportSourcePageTest extends ImportsTestCase
     public function test_where_a_person_scheduled_a_mirror_beside_the_import_schedule_the_sooner_is_shown_and_named(): void
     {
         $source = $this->source();
-        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
         $this->settings->set(ImportSettings::INCREMENTAL_RUN_MINUTES, 1440);
         $this->importFrom($source);
         $scheduled = $this->app->make(ScheduledJobs::class);

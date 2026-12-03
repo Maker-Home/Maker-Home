@@ -106,13 +106,6 @@ final readonly class ImportSettings
     /** The most notices of each the setting takes. */
     public const int MOST_REMINDER_COUNT = 12;
 
-    /**
-     * Whether the schedule starts import runs: an incremental run every few minutes and a full run every few
-     * days, for each import source in use. Off, the job that starts them does nothing, and a mirror a person
-     * scheduled runs as its row says.
-     */
-    public const string SCHEDULE_ENABLED = 'importScheduleEnabled';
-
     /** How many minutes apart the runs the schedule starts are, counted from when the last one began. */
     public const string INCREMENTAL_RUN_MINUTES = 'importIncrementalRunMinutes';
 
@@ -154,7 +147,6 @@ final readonly class ImportSettings
             new SettingDeclaration(self::ASKING_ENABLED, SettingType::Boolean, false),
             new SettingDeclaration(self::REMINDER_DAYS, SettingType::Integer, self::DEFAULT_REMINDER_DAYS),
             new SettingDeclaration(self::REMINDER_COUNT, SettingType::Integer, self::DEFAULT_REMINDER_COUNT),
-            new SettingDeclaration(self::SCHEDULE_ENABLED, SettingType::Boolean, false),
             new SettingDeclaration(self::INCREMENTAL_RUN_MINUTES, SettingType::Integer, self::DEFAULT_INCREMENTAL_RUN_MINUTES),
             new SettingDeclaration(self::FULL_RUN_DAYS, SettingType::Integer, self::DEFAULT_FULL_RUN_DAYS),
         ];

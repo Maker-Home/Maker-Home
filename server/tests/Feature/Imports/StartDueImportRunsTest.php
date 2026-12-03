@@ -6,23 +6,26 @@ namespace Tests\Feature\Imports;
 
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
+use App\Enums\Integrations\PluginState;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Jobs\Imports\StartDueImportRuns;
 use App\Services\Audit\WorkingStore;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\MoneyImport;
+use App\Services\Integrations\PluginAdministration;
 use App\Support\Imports\ImportRunRecord;
-use App\Support\Imports\ImportSettings;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\JobQueue\LongQueue;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
- * The built-in job that starts the import run due for each source (docs/design.md MIG-6, OPS-12): off
- * until the schedule is turned on; on, a full run where none has finished, an incremental run once the
+ * The built-in job that starts the import run due for each source in use (docs/design.md MIG-6, OPS-12):
+ * none for a source that is off; a full run where none has finished, an incremental run once the
  * minutes have passed since the newest run began, and a full run once the days have passed or while the
  * newest full run's comparison counts invoices or payments still to bring; never while a run of the source waits or
  * runs, a mirror's among them, and a run whose worker stopped is failed and the due run started. Each run it
@@ -30,16 +33,17 @@ use Illuminate\Support\Facades\DB;
  */
 final class StartDueImportRunsTest extends ImportsTestCase
 {
-    public function test_off_by_default_it_starts_nothing_and_on_it_starts_a_full_run_queued_to_the_long_worker_with_nobody_as_its_starter(): void
+    public function test_a_source_in_use_gets_a_full_run_queued_to_the_long_worker_with_nobody_as_its_starter_and_one_that_is_off_gets_none(): void
     {
         $source = $this->source();
-        $runs = $this->rows('import_runs');
+        $off = $this->source();
+        $administration = $this->app->make(PluginAdministration::class);
+        $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($off, PluginState::Off)));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
         $this->tick();
-        $this->assertSame($runs, $this->rows('import_runs'), 'The schedule is off until an admin turns it on.');
-        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
-        $this->tick();
 
+        $this->assertSame(0, DB::table('import_runs')->where('plugin_id', $off->recordId)->count(), 'A source that is off is not scheduled.');
         $started = $this->newestOf($source->recordId);
         $this->assertSame([ImportRunType::Full, false, ImportRunState::Waiting, null], [$started->type, $started->dryRun, $started->state, $started->startedByPerson]);
         $job = DB::table('jobs')->orderByDesc('id')->first();
@@ -51,7 +55,6 @@ final class StartDueImportRunsTest extends ImportsTestCase
     public function test_an_incremental_run_is_due_once_the_minutes_have_passed_and_a_full_run_once_the_days_have(): void
     {
         $source = $this->source();
-        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
         $full = $this->importFrom($source);
 
         $this->tick();
@@ -74,7 +77,6 @@ final class StartDueImportRunsTest extends ImportsTestCase
     public function test_a_full_run_that_left_documents_to_bring_is_followed_by_another_full_run(): void
     {
         $source = $this->source();
-        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
         $full = $this->importFrom($source);
         // A full run that leaves documents to bring needs a source larger than a run's share; its line is written as the run writes it.
         $this->app->make(WorkingStore::class)->write(WorkingTable::ImportComparisonRows, static fn (Builder $rows): bool => $rows->insert(['import_run_id' => $full->id, 'position' => 99, 'measure' => MoneyImport::INVOICES_TO_BRING, 'source_figure' => 4, 'here_figure' => 0, 'created_at' => now(), 'updated_at' => now()]));
@@ -90,7 +92,6 @@ final class StartDueImportRunsTest extends ImportsTestCase
     public function test_nothing_starts_while_a_run_of_the_source_waits_and_a_run_whose_worker_stopped_is_failed_and_the_due_run_started(): void
     {
         $source = $this->source();
-        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
         $waiting = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $waiting);
 

@@ -24,9 +24,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starts the import run that is due for each import source in use (docs/design.md MIG-6, OPS-12), while
- * the setting {@see ImportSettings::SCHEDULE_ENABLED} is on; off, it does nothing. A run is due where no
- * run of the source waits or runs, a mirror's run included, and the newest run of the source that wrote
+ * Starts the import run that is due for each import source in use (docs/design.md MIG-6, OPS-12): a source
+ * that is on is scheduled, and one that is off is not. A run is due where no run of the source waits or runs, a mirror's run included, and the newest run of the source that wrote
  * what it read began at least {@see ImportSettings::INCREMENTAL_RUN_MINUTES} ago. The run due is a full run
  * where no full run that wrote what it read has finished, where the newest one began at least
  * {@see ImportSettings::FULL_RUN_DAYS} ago, or where its comparison counts invoices or payments still to bring, so the
@@ -56,7 +55,7 @@ final readonly class StartDueImportRuns implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Starts the import run that is due for each import source: an incremental run every few minutes and a full run every few days, while the schedule is on.';
+        return 'Starts the import run that is due for each import source in use: an incremental run every few minutes and a full run every few days.';
     }
 
     /**
@@ -85,7 +84,7 @@ final readonly class StartDueImportRuns implements SchedulableJob
      * Start the run due for each source.
      *
      * @param  ImportRuns  $runs  The runs and the sources.
-     * @param  SettingsReader  $settings  Whether the schedule is on, and its two intervals.
+     * @param  SettingsReader  $settings  The schedule's two intervals.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      * @param  ActorContext  $actors  Who acts: a person's row sets them; the built-in schedule sets nobody, and the job
@@ -93,11 +92,6 @@ final readonly class StartDueImportRuns implements SchedulableJob
      */
     public function handle(ImportRuns $runs, SettingsReader $settings, ClockInterface $clock, LoggerInterface $log, ActorContext $actors): void
     {
-        if (! $settings->boolean(ImportSettings::SCHEDULE_ENABLED)) {
-            $log->debug('The import schedule is off: no run is started');
-
-            return;
-        }
         if ($actors->current() === null) {
             $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($runs, $settings, $clock, $log): bool {
                 self::startDue($runs, $settings, $clock, $log);

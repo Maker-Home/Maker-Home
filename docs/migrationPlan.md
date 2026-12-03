@@ -570,5 +570,5 @@ The tool certifications were made as granted by hand, never expiring, each attac
 
 - `importChatTransport`: the Slack plugin, keyed by the source's name, so the account's `slackid` field ties each person to their chat account.
 - The areas: one building at the top with its postal address, the shops under it, the rooms under the shops; the plans carry no area or hour limits.
-- The pace and the schedule: the plugin's `requestsPerMinute` and the settings `importScheduleEnabled`, `importIncrementalRunMinutes` and `importFullRunDays` at their defaults (MIG-6).
+- The pace and the schedule: the plugin's `requestsPerMinute` and the settings `importIncrementalRunMinutes` and `importFullRunDays` at their defaults (MIG-6).
 - The first bring of this account, about 1,300 contacts, 350 events and 10,000 each of invoices and payments, took several full runs of about eighteen minutes each, as MIG-3 says; each run read about two thousand documents in full.
