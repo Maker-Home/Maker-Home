@@ -6,6 +6,7 @@ namespace App\Http\Requests\Settings;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NotARecord;
 use App\Support\Settings\AnyObject;
 use App\Support\Settings\SettingValues;
 
@@ -13,6 +14,7 @@ use App\Support\Settings\SettingValues;
  * The input of changing a structured setting in place (docs/design.md OPS-16): the parts to change, as
  * an object whose properties belong to the setting. A part set to null is removed.
  */
+#[NotARecord('patch', 'The parts are the setting\'s own structure, which its declaration checks: a key named like an id field is a value of that structure and names no record here.')]
 #[Describes('The parts of the structured value to change. A property set to null is removed. The rest of the value is left as it is. The server checks the result against that setting\'s own definition.', field: 'patch')]
 final class ChangeSettingRequest extends ApiRequest
 {

@@ -118,6 +118,20 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
             ->assertStatus(200)->assertJsonPath('sections.0.settings.settings.1', ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true]);
     }
 
+    public function test_a_setting_named_like_an_id_field_is_the_plugins_own_value_and_names_no_record(): void
+    {
+        $plugin = $this->plugin($this->placePlugin(['settings' => [
+            ['key' => 'clientId', 'type' => 'text', 'secret' => false, 'description' => 'The id of the application at the outside system.'],
+        ]]));
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
+        $this->permissions->reach($adminId, $plugin->id);
+        $outside = 'AeqZhJx9HbMsEUodn4AxPUZMBLe046PMoqOPgoh';
+        $response = $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['clientId' => $outside]], $as);
+        $response->assertStatus(200)->assertJsonPath('sections.0.settings.settings.0.value', $outside);
+        $recordId = DB::table('plugins')->where('public_id', $plugin->id->value)->value('id');
+        $this->assertSame(json_encode($outside), DB::table('plugin_settings')->where('plugin_id', $recordId)->where('key', 'clientId')->value('value'), 'The key is the plugin\'s own setting: its value is the outside system\'s, looked up as no record here, so the write stands.');
+    }
+
     public function test_a_key_the_manifest_does_not_declare_or_a_value_of_another_type_is_refused_and_nothing_is_stored(): void
     {
         $plugin = $this->plugin($this->placePlugin());

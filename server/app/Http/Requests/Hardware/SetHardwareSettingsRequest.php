@@ -11,6 +11,7 @@ use App\Models\Hardware\Hardware;
 use App\Services\Hardware\HardwareService;
 use App\Support\Api\Caller;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NotARecord;
 use App\Support\Contract\Example;
 use App\Support\Hardware\HardwareSettingValues;
 use App\Support\Settings\AnyObject;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Validator;
  * whole, which replaces what it had. Each is checked against the list its type states (HW-2), and then
  * against the type's rules across settings; `after()` hands each fault to the setting it is about.
  */
+#[NotARecord('settings', 'The keys are the hardware type\'s own settings, which its class declares: one named like an id field holds a value of the device and names no record here.')]
 #[Describes('Its settings, by name, sent whole: they replace what it had, and a name left out takes the value it starts from. A secret is the one exception: left out, it keeps what it holds; null clears it; a text sets it. Each name is one its type states, with a value of that setting\'s type and inside its limits, or null where it may be left empty (x-catalogues.hardwareTypes, settings). A hardware setting names hardware that is on record, not retired, and of a type that holds a latch (x-catalogues.hardwareTypes, holdsLatch). A legacy reader takes no pin twice. A camera barcode reader takes a quick reply only for a camera type that has them, and the number or the words of what it is set to say.', field: 'settings', checkedBeyondRules: true)]
 #[Example(['settings' => ['lockPin' => 5, 'lockOnLevel' => 'high', 'openSeconds' => 5]])]
 final class SetHardwareSettingsRequest extends ApiRequest

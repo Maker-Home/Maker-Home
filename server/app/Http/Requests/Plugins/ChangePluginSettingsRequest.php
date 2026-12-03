@@ -6,6 +6,7 @@ namespace App\Http\Requests\Plugins;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\NotARecord;
 use App\Support\Integrations\PlainSettingValue;
 
 /**
@@ -13,6 +14,7 @@ use App\Support\Integrations\PlainSettingValue;
  * value or null. The keys are the plugin's: which ones it takes, and of which type, is checked against
  * its manifest by the operation.
  */
+#[NotARecord('settings', 'The keys are the plugin\'s own settings, which its manifest declares: one named like an id field, such as a payment company\'s clientId, holds a value of the outside system and names no record here.')]
 #[Describes('The settings to change, by key. Only keys the plugin\'s manifest declares are accepted. A secret is stored encrypted and never shown again.', field: 'settings')]
 final class ChangePluginSettingsRequest extends ApiRequest
 {
