@@ -180,6 +180,24 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     }
 
     #[Group('slow')]
+    public function test_a_new_system_admin_is_handed_only_the_days_that_ended_after_they_held_the_role(): void
+    {
+        $admin = $this->admin();
+        $this->app->make(SystemAdmins::class)->make($admin['person']);
+        $this->makeKey($admin['headers'], ['system.integrationKey.view']);
+        $this->travelTo(CarbonImmutable::now('UTC')->addDays(2)->startOfDay()->addHours(14));
+        $newAdmin = $this->admin();
+        $this->app->make(SystemAdmins::class)->make($newAdmin['person']);
+        $this->makeKey($newAdmin['headers'], ['system.integrationKey.view']);
+
+        $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));
+        $this->runJob();
+
+        $this->assertCount(2, $this->summariesOf($admin['person']->id), 'The older admin is told both days that had a key.');
+        $this->assertCount(1, $this->summariesOf($newAdmin['person']->id), 'The new admin is told only the day that ended after they held the role.');
+    }
+
+    #[Group('slow')]
     public function test_a_key_is_named_by_its_short_id_and_counted_whatever_its_name_says(): void
     {
         $admin = $this->systemAdmin();
