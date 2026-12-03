@@ -160,6 +160,10 @@ enum PermissionResource: string
 
     case MembersProfileField = 'members.profileField';
 
+    case MembersProof = 'members.proof';
+
+    case MembersProofType = 'members.proofType';
+
     case MembersRecurringItem = 'members.recurringItem';
 
     case MembersReferral = 'members.referral';
@@ -416,6 +420,8 @@ enum PermissionResource: string
             self::MembersPlan => 'memberships',
             self::MembersPrivatePhoto => 'people',
             self::MembersProfileField => 'people',
+            self::MembersProof => 'proofs',
+            self::MembersProofType => 'proofs',
             self::MembersRecurringItem => 'recurringItems',
             self::MembersReferral => 'referrals',
             self::MembersReferralCode => 'referrals',

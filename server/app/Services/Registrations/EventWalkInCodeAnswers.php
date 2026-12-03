@@ -146,7 +146,7 @@ final readonly class EventWalkInCodeAnswers
             return new MoneyAnswer(0, $this->ledger->currency());
         }
         $currency = $beforeTax->currency;
-        $lines = $this->quotes->quote(new PriceRequest($charge->items($event->public_id, mb_substr($rules->title, 0, self::TITLE_LENGTH), new Money(0, $currency)), $this->days->today(), $reader?->public_id));
+        $lines = $this->quotes->quote(new PriceRequest($charge->items($event->public_id, mb_substr($rules->title, 0, self::TITLE_LENGTH), new Money(0, $currency), $reader?->public_id), $this->days->today(), $reader?->public_id));
         if ($lines instanceof Refusal) {
             return null;
         }

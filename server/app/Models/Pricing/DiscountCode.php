@@ -10,6 +10,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
+use App\Models\People\ProofType;
 use App\Models\People\WritesMoments;
 use App\Services\Pricing\DiscountCodes;
 use App\Support\Audit\AuditReference;
@@ -23,7 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  * A discount code (docs/design.md PAY-17, R187): the code a payer types, kept in capitals, its words, and
  * what it takes off a line of one type, or of any type but a donation: an amount in minor units of a
  * currency, or a share in millionths, never both. Its limits: one person or anyone, how many uses in all
- * and for one person, and the days it may be used on, both ends included. What it takes off never changes
+ * and for one person, and the days it may be used on, both ends included; and the type of proof whose
+ * holders alone it applies to, where it may also apply by itself, with no code typed (MEM-23). What it takes off never changes
  * once it is made; its limits and its end do, and it can be ended at once, after which it is never usable
  * again. How many times it is used is counted from its
  * {@see DiscountRedemption}s, never stored. Made and changed only through {@see DiscountCodes}.
@@ -42,11 +44,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $starts_on The first day it may be used, `Y-m-d`.
  * @property ?string $ends_on The last day it may be used, `Y-m-d`; null for no end.
  * @property ?CarbonImmutable $ended_at When it was ended at once; null for a code not ended.
+ * @property ?int $proof_type_id The type of proof whose holders alone it applies to (MEM-23); null for anyone.
+ * @property bool $applies_by_itself Whether it applies to its holders with no code typed: only with a proof type, and never with a number of uses.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('discount_codes')]
-#[Fillable(['code', 'words', 'line_type', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on', 'ended_at'])]
+#[Fillable(['code', 'words', 'line_type', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on', 'ended_at', 'proof_type_id', 'applies_by_itself'])]
 final class DiscountCode extends Model implements AuditedRecord
 {
     use Audited;
@@ -75,6 +79,8 @@ final class DiscountCode extends Model implements AuditedRecord
             'starts_on' => AuditClass::Ordinary,
             'ends_on' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
+            'proof_type_id' => AuditClass::Ordinary,
+            'applies_by_itself' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -88,7 +94,7 @@ final class DiscountCode extends Model implements AuditedRecord
     #[\Override]
     public static function auditReferences(): array
     {
-        return ['for_person_id' => AuditReference::toRecord(Person::class)];
+        return ['for_person_id' => AuditReference::toRecord(Person::class), 'proof_type_id' => AuditReference::toRecord(ProofType::class)];
     }
 
     /**
@@ -126,6 +132,8 @@ final class DiscountCode extends Model implements AuditedRecord
             'uses_allowed' => 'integer',
             'uses_per_person' => 'integer',
             'ended_at' => 'immutable_datetime',
+            'proof_type_id' => 'integer',
+            'applies_by_itself' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

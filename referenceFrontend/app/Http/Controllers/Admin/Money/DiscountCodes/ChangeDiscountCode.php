@@ -121,10 +121,13 @@ final readonly class ChangeDiscountCode
         $usesPerPerson = $request->exists('usesPerPerson') && $limits->usesPerPerson !== $code->usesPerPerson ? $limits->usesPerPerson : Omitted::Field;
         $startsOn = $limits->startsOn !== null && $limits->startsOn !== $code->startsOn ? $limits->startsOn : Omitted::Field;
         $endsOn = $request->exists('endsOn') && $limits->endsOn !== $code->endsOn ? $limits->endsOn : Omitted::Field;
-        if ([$sentWords, $usesAllowed, $usesPerPerson, $startsOn, $endsOn] === [Omitted::Field, Omitted::Field, Omitted::Field, Omitted::Field, Omitted::Field]) {
+        // The tick is sent with the select, and a tick left off is sent as nothing.
+        $proofTypeId = $request->exists('proofTypeId') && HoldersInput::proofTypeId($request) !== $code->proofType?->id ? HoldersInput::proofTypeId($request) : Omitted::Field;
+        $byItself = $request->exists('proofTypeId') && HoldersInput::byItself($request) !== $code->appliesByItself ? HoldersInput::byItself($request) : Omitted::Field;
+        if ([$sentWords, $usesAllowed, $usesPerPerson, $startsOn, $endsOn, $proofTypeId, $byItself] === [Omitted::Field, Omitted::Field, Omitted::Field, Omitted::Field, Omitted::Field, Omitted::Field, Omitted::Field]) {
             return null;
         }
 
-        return new ChangeDiscountCodeRequest(words: $sentWords, usesAllowed: $usesAllowed, usesPerPerson: $usesPerPerson, startsOn: $startsOn, endsOn: $endsOn);
+        return new ChangeDiscountCodeRequest(words: $sentWords, usesAllowed: $usesAllowed, usesPerPerson: $usesPerPerson, startsOn: $startsOn, endsOn: $endsOn, proofTypeId: $proofTypeId, appliesByItself: $byItself);
     }
 }

@@ -17,6 +17,7 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\ProfileField;
 use App\ApiClient\ProfileFieldList;
 use App\ApiClient\ProfileFieldVisibility;
+use App\ApiClient\ProofList;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\SignInSecurity\ChangeSignInAddress;
 use App\Services\Admin\AdminFeedback;
@@ -114,6 +115,7 @@ final readonly class ShowProfile
         'emailSection' => 'Email',
         'agreementsSection' => 'Agreements',
         'certificationsSection' => 'Certifications',
+        'proofsSection' => 'Proofs',
         'guardiansSection' => 'Your guardians',
         'childrenSection' => 'Your children',
     ];
@@ -153,7 +155,7 @@ final readonly class ShowProfile
     {
         // The page draws the agreements, the certifications and the ID check that accepted the legal name beside
         // the record, so they come with it in one call.
-        $this->person->draws(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings);
+        $this->person->draws(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings, PersonInclude::Proofs);
         $record = $this->person->record();
         if (! $record instanceof Person) {
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', 'Profile');
@@ -163,6 +165,7 @@ final readonly class ShowProfile
         $photo = $record->hasPhoto === true ? $this->pool->readPersonPhoto($record->id)->answer() : null;
         $privatePhoto = $record->privatePhoto !== null ? $this->pool->readPersonPrivatePhoto($record->id)->answer() : null;
         $certifications = $this->person->included(PersonInclude::CertificationHoldings, CertificationHoldingList::class);
+        $proofs = $this->person->included(PersonInclude::Proofs, ProofList::class);
         $fields = $this->pool->listProfileFields(null, self::FIELDS_READ)->answer();
         $signsIn = $record->signInAddress !== null;
 
@@ -197,6 +200,9 @@ final readonly class ShowProfile
             'moreValues' => self::values($record),
             'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
             'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,
+            'proofs' => $proofs instanceof ProofList ? $proofs->items : [],
+            'proofsZone' => $this->time->zone(),
+            'proofsRefused' => $proofs instanceof Refusal ? $this->refusals->forPerson($proofs, 'listPersonProofs') : null,
         ])->render());
     }
 

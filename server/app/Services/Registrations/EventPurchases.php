@@ -673,11 +673,14 @@ final readonly class EventPurchases
             // each line in the class the event's rules set it apart in.
             $level = $rules->levelOfKey($details->levelKeys[$attendee] ?? -1) ?? $rules->first();
             $charge = RegistrationChecks::seatCharge($rules, $level, $details->priceFor[$attendee]);
+            // A child's lines name the child on record, by whom a discount for the holders of a proof is
+            // judged; the buyer's are the payer's.
+            $personId = $attendee === 0 ? null : ($details->attendeeIds[$attendee - 1] ?? null);
             if (! isset($seen[$attendee])) {
                 $seen[$attendee] = true;
-                $items[] = $charge->seatItem($event->public_id, $title, $details->prices[$attendee]);
+                $items[] = $charge->seatItem($event->public_id, $title, $details->prices[$attendee], $personId);
             } else {
-                $fee = $charge->materialsItem($event->public_id, $title);
+                $fee = $charge->materialsItem($event->public_id, $title, $personId);
                 if ($fee !== null) {
                     $items[] = $fee;
                 }

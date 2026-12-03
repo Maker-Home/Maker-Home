@@ -7,14 +7,18 @@ namespace App\Http\Resources\Pricing;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Reference;
+use App\Models\People\ProofType;
 use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
+use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
  * A discount code, as the API gives it (docs/design.md PAY-17): what it takes off, which never changes, its
- * limits, whether it was ended at once, and how many times it is used, counted from its claims that count.
+ * limits, the type of proof whose holders alone it applies to and whether it applies by itself, whether it
+ * was ended at once, and how many times it is used, counted from its claims that count.
  */
 final readonly class DiscountCode
 {
@@ -32,6 +36,8 @@ final readonly class DiscountCode
      * @param  string  $startsOn  The first day it may be used, in the organization's time zone.
      * @param  ?string  $endsOn  The last day it may be used; null for no end.
      * @param  ?\DateTimeInterface  $endedAt  When it was ended at once, after which it is never usable; null for a code not ended.
+     * @param  ?Reference  $proofType  The type of proof whose holders alone it applies to, by id and name; null for anyone.
+     * @param  bool  $appliesByItself  Whether it applies to those holders with no code typed.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      */
@@ -49,6 +55,8 @@ final readonly class DiscountCode
         #[Format(StringFormat::Date)] public string $startsOn,
         #[Format(StringFormat::Date)] public ?string $endsOn,
         public ?\DateTimeInterface $endedAt,
+        #[References('proofType')] public ?Reference $proofType,
+        public bool $appliesByItself,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}
@@ -59,8 +67,9 @@ final readonly class DiscountCode
      * @param  DiscountCodeRecord  $code  The code, saved.
      * @param  int  $uses  How many times it is used.
      * @param  ?string  $forPersonId  The public id of the person it is for; null for anyone.
+     * @param  ?ProofType  $proofType  The type of proof whose holders alone it applies to; null for anyone.
      */
-    public static function of(DiscountCodeRecord $code, int $uses, ?string $forPersonId): self
+    public static function of(DiscountCodeRecord $code, int $uses, ?string $forPersonId, ?ProofType $proofType): self
     {
         $amountOff = $code->amountOff();
 
@@ -78,6 +87,8 @@ final readonly class DiscountCode
             $code->starts_on,
             $code->ends_on,
             $code->ended_at,
+            $proofType === null ? null : Reference::byId($proofType->publicId(), $proofType->name),
+            $code->applies_by_itself,
             $code->created_at,
             $code->updated_at,
         );

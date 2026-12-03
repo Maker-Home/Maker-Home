@@ -211,7 +211,7 @@ final readonly class PricingLevelChangeRules
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         $title = mb_substr($rules->title, 0, 200);
         $charge = RegistrationChecks::seatCharge($rules, $level, $this->checks->priceFor($person));
-        $items = $charge->items($registration->public_id, $title, $nothing);
+        $items = $charge->items($registration->public_id, $title, $nothing, $person->public_id);
         $lines = $this->reader->linesOf($registration);
         $payer = $this->payerOf($registration, $lines);
         [$code, $order] = $this->codeOf($registration);
@@ -240,7 +240,8 @@ final readonly class PricingLevelChangeRules
                 // The difference before tax, in the proportion the new line's price bears to its total, so
                 // the purchase prices it with the new line's own tax.
                 $beforeTax = $new->total()->isZero() ? $difference : $difference->fraction($new->beforeTax()->amount, $new->total()->amount, Rounding::HalfUp);
-                $toPay[] = new DueItem($type, $registration->public_id, mb_substr('Change of option: '.$new->item->words, 0, 500), $beforeTax, taxClassKey: $new->item->taxClassKey);
+                // The difference is of a price already discounted, so no discount comes off it again.
+                $toPay[] = new DueItem($type, $registration->public_id, mb_substr('Change of option: '.$new->item->words, 0, 500), $beforeTax, taxClassKey: $new->item->taxClassKey, personId: $person->public_id, discountable: false);
                 $cost = $cost->plus($difference);
             }
             if ($difference->compareTo($nothing) < 0) {

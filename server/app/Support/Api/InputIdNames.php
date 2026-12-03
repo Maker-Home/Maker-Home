@@ -62,6 +62,7 @@ final class InputIdNames
         'personIds' => 'personId',
         'planId' => 'planId',
         'pluginId' => 'pluginId',
+        'proofTypeId' => 'proofTypeId',
         'publisherId' => 'publisherId',
         'purchaseId' => 'purchaseId',
         'refresherCourseId' => 'courseId',

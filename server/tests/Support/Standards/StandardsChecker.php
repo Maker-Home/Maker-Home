@@ -457,7 +457,7 @@ final class StandardsChecker
             if ($readsWaiverWord && WaiverWordAllowlist::holdsTheOldWord($line, $relative)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'waiverWord', 'a name or word for one agreement as the waiver, which nothing is named for: say agreement, or what is left to sign');
             }
-            if ($readsReauthenticationWord && ReauthenticationWordAllowlist::holdsTheOldWord($line)) {
+            if ($readsReauthenticationWord && ReauthenticationWordAllowlist::holdsTheOldWord($line, $relative)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'reauthenticationWord', 'the old word for a reauthentication, which is no word of this project: reauthentication');
             }
             if (str_starts_with($relative, 'referenceFrontend/') && preg_match('#(\.\./)+server\b|/makerhome/server\b#', $line) === 1) {

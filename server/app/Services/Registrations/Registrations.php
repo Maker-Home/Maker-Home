@@ -42,6 +42,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
+use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -51,6 +52,7 @@ use App\Support\Events\PricingLevelFacts;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PayerNoLongerStands;
+use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\Money;
@@ -771,7 +773,7 @@ final readonly class Registrations
         }
         $this->heldToShown($ask, max(0, $total) - $credit, $lines === [] ? $made[0]->price_currency : $lines[0]->total()->currency, $total > 0);
         if ($total <= 0) {
-            $this->claimed($ask, $payer, $order);
+            $this->claimed($ask, $payer, $order, $lines);
             array_map($this->confirm(...), $made);
 
             return new RegistrationsMade($made, null);
@@ -795,7 +797,7 @@ final readonly class Registrations
         }
         // Claimed after every other check, in the transaction that orders the charge, so a use is never
         // given beyond the code's limit and nothing is charged for a use another order took.
-        $this->claimed($ask, $payer, self::claimingOrderOf($made, $lines));
+        $this->claimed($ask, $payer, self::claimingOrderOf($made, $lines), $lines);
         foreach ($made as $registration) {
             if (self::costsNothing($registration, $lines)) {
                 // Nothing of its own is paid, so no payment confirms it: it is confirmed now, as a free seat is.
@@ -867,12 +869,12 @@ final readonly class Registrations
         $items = [];
         $title = $this->title($event);
         $rules = $this->events->rulesOf($event);
-        foreach ($registrations as [$registration]) {
+        foreach ($registrations as [$registration, $person]) {
             // The seat at the price it was given, and the fee by the rule a code's read asks the quote of.
             $price = $registration->price();
             $level = $rules->levelOfKey($registration->pricing_level_id) ?? throw new \LogicException('A registration names a pricing level of its event.');
             $charge = RegistrationChecks::seatCharge($rules, $level, $registration->price_for)->withSeat($price);
-            array_push($items, ...$charge->items($registration->public_id, $title, $price));
+            array_push($items, ...$charge->items($registration->public_id, $title, $price, $person->public_id));
         }
         if ($ask->donationPriceId !== null) {
             $donation = $this->donations->offer($ask->donationPriceId, $ask->donationAmount, $payer->public_id);
@@ -891,17 +893,21 @@ final readonly class Registrations
 
     /**
      * Claim the use of the discount code a call carries, for its order, inside the transaction that orders
-     * its charge or confirms it with nothing to pay. A call with no code claims nothing.
+     * its charge or confirms it with nothing to pay. A call with no code claims nothing, and nor does one
+     * whose lines carry no discount of its code, since a discount that applied by itself took more off
+     * (PAY-17): the code is claimed only where it applied.
      *
      * @param  RegistrationAsk  $ask  The call.
      * @param  Person  $payer  Who pays.
      * @param  ClaimingOrder  $order  The order the use is claimed as ({@see claimingOrderOf()}).
+     * @param  list<PricedLine>  $lines  The call's lines, priced.
      *
      * @throws RegistrationRefused With `codeRefused` where the code can no longer be used, its last use taken by another order meanwhile among the causes.
      */
-    private function claimed(RegistrationAsk $ask, Person $payer, ClaimingOrder $order): void
+    private function claimed(RegistrationAsk $ask, Person $payer, ClaimingOrder $order, array $lines): void
     {
-        if ($ask->discountCode === null) {
+        $applied = array_filter($lines, static fn (PricedLine $line): bool => array_filter($line->adjustments, static fn (PriceAdjustment $adjustment): bool => $adjustment->rule === DiscountCodeRule::NAME) !== []) !== [];
+        if ($ask->discountCode === null || ! $applied) {
             return;
         }
         $claimed = $this->redemptions->claim($ask->discountCode, $payer, $order, $this->days->today());

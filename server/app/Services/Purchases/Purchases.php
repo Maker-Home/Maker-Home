@@ -27,6 +27,7 @@ use App\Models\Purchases\PurchaseMade;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\StandardRefusals;
@@ -241,8 +242,9 @@ final readonly class Purchases
             'invoice_id' => null,
         ]);
         $purchase->save();
+        $people = self::personKeysOf($lines);
         foreach ($lines as $position => $line) {
-            self::lineOf($purchase, $position, $line)->save();
+            self::lineOf($purchase, $position, $line, $people)->save();
         }
         $this->details->keep($purchase, new PurchaseDetails($new->name, $new->email, $new->typed), $now);
         $this->log->info('Purchase opened', ['purchaseId' => $purchase->public_id, 'type' => $purchase->type->value, 'total' => $purchase->total_amount]);
@@ -351,9 +353,10 @@ final readonly class Purchases
     }
 
     /**
-     * A purchase as read now. An open purchase whose discount code no longer holds for its buyer today is
-     * priced without it, as paying it would be, and answers that no code is applied; where that quote
-     * refuses, it answers the price it was kept at.
+     * A purchase as read now. An open purchase whose discount no longer holds today is priced again, as
+     * paying it would be ({@see self::withoutDeadCode()}), and answers that no code is applied where its code
+     * is the one that no longer holds, or where no line carries its discount because a discount that applied
+     * by itself took more off; where that quote refuses, it answers the price it was kept at.
      *
      * @param  Purchase  $purchase  The purchase.
      */
@@ -364,14 +367,18 @@ final readonly class Purchases
         $checkoutId = is_string($checkout) ? PublicId::fromText($checkout) : null;
         $state = $this->stateOf($purchase);
         $lines = $facts->allLines();
-        $codeApplied = $purchase->discount_code_id !== null;
-        if ($codeApplied && $state === PurchaseState::Open) {
+        $codeKept = $purchase->discount_code_id !== null;
+        if ($state === PurchaseState::Open) {
             $without = $this->withoutDeadCode($facts, false);
-            if ($without !== null) {
-                $codeApplied = false;
-                $lines = $without instanceof Refusal ? $lines : $without;
+            if ($without instanceof Refusal) {
+                $codeKept = false;
+            } elseif ($without !== null) {
+                $codeKept = $without['codeId'] !== null;
+                $lines = $without['lines'];
             }
         }
+        // A code kept but taking less off than a discount that applied by itself is not applied (PAY-17).
+        $codeApplied = $codeKept && self::codeApplied($lines);
 
         return new PurchaseView(
             $purchase,
@@ -411,32 +418,86 @@ final readonly class Purchases
     }
 
     /**
-     * A purchase's lines priced again without the discount code kept with it, where that code no longer
-     * holds for its buyer today (docs/design.md PAY-17): its last use went to another order, it ended, its
-     * days are past, it is not for this buyer, or this purchase's claim of it was released. It is the one
-     * rule by which every place that prices a purchase leaves out a code that no longer holds. The lines
-     * are the purchase's own and its donation, in their order, by the one price quote.
+     * A purchase's kept lines priced again where a discount on them no longer holds today (docs/design.md
+     * PAY-17, MEM-23): the one rule, "a discount that no longer holds", by which every place that prices or
+     * charges a purchase judges its kept lines. The code kept with it no longer holds where its last use went
+     * to another order, it ended, its days are past, it is not for this buyer, no line's person holds
+     * the proof it is limited to, or this purchase's claim of it was released: the lines are priced without it.
+     * A line that carries a discount that applied by itself is judged again too, since the proof it rests on
+     * may have ended or run out: where pricing the lines again today, with the code where it holds, changes
+     * them, the new price stands. The lines are the purchase's own and its donation, in their order, by the
+     * one price quote.
      *
      * @param  PurchaseFacts  $facts  The purchase.
      * @param  bool  $lockCode  Whether the code's row is read under the lock a claim takes, in the caller's
      *                          transaction, so a use another order claims at that moment is counted.
-     * @return list<PricedLine>|Refusal|null The lines priced without the code, or the refusal the price quote
-     *                                       answers; null where the purchase keeps no code or its code holds.
+     * @return array{lines: list<PricedLine>, codeId: ?int}|Refusal|null The lines priced again, with the row key
+     *                                                                   of the code still kept, null for none;
+     *                                                                   or the refusal the price quote answers;
+     *                                                                   null where every discount on them holds.
      */
     public function withoutDeadCode(PurchaseFacts $facts, bool $lockCode): array|Refusal|null
     {
         $purchase = $facts->purchase;
-        if ($purchase->discount_code_id === null) {
+        $lines = $facts->allLines();
+        $byItself = array_filter($lines, static fn (PricedLine $line): bool => array_filter($line->adjustments, static fn (PriceAdjustment $adjustment): bool => $adjustment->rule === DiscountCodeRule::BY_ITSELF) !== []);
+        if ($purchase->discount_code_id === null && $byItself === []) {
             return null;
         }
         $today = $this->days->today();
         $order = PurchasePrices::orderOf($purchase);
-        if ($this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $today, $order, $lockCode)) {
+        $items = array_map(static fn (PricedLine $line): DueItem => $line->item, $lines);
+        $holders = array_values(array_filter($this->redemptions->holderKeys(array_map(static fn (DueItem $item): ?string => $item->personId ?? $facts->buyer?->public_id, $items)), static fn (?int $key): bool => $key !== null));
+        $codeHolds = $purchase->discount_code_id !== null && $this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $today, $order, $lockCode, $holders);
+        if ($codeHolds && $byItself === []) {
             return null;
         }
-        $items = array_map(static fn (PricedLine $line): DueItem => $line->item, $facts->allLines());
+        $codeId = $codeHolds ? $purchase->discount_code_id : null;
+        if ($items === []) {
+            return ['lines' => [], 'codeId' => $codeId];
+        }
+        $code = $codeId === null ? null : $this->redemptions->byKey($codeId)?->code;
+        $priced = $this->prices->quote(new PriceRequest($items, $today, $facts->buyer?->public_id, $code, $order));
+        if ($priced instanceof Refusal) {
+            return $priced;
+        }
+        if ($codeId === $purchase->discount_code_id && self::sameDiscounts($lines, $priced)) {
+            return null;
+        }
 
-        return $items === [] ? [] : $this->prices->quote(new PriceRequest($items, $today, $facts->buyer?->public_id, null, $order));
+        return ['lines' => $priced, 'codeId' => $codeId];
+    }
+
+    /**
+     * Whether a typed code applied to some lines: one of them carries its discount. A code kept with a
+     * purchase that took less off than a discount that applied by itself carries none, and is not claimed.
+     *
+     * @param  list<PricedLine>  $lines  The lines as priced.
+     */
+    public static function codeApplied(array $lines): bool
+    {
+        foreach ($lines as $line) {
+            foreach ($line->adjustments as $adjustment) {
+                if ($adjustment->rule === DiscountCodeRule::NAME) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether two pricings of the same lines take the same off each, by the same rules.
+     *
+     * @param  list<PricedLine>  $kept  The lines as kept.
+     * @param  list<PricedLine>  $again  The lines priced again.
+     */
+    private static function sameDiscounts(array $kept, array $again): bool
+    {
+        $shape = static fn (PricedLine $line): array => array_map(static fn (PriceAdjustment $adjustment): array => [$adjustment->rule, $adjustment->amount->amount], $line->adjustments);
+
+        return array_map($shape, $kept) === array_map($shape, $again);
     }
 
     /**
@@ -630,8 +691,11 @@ final readonly class Purchases
     public function linesOf(Purchase $purchase): array
     {
         $lines = [];
-        foreach (PurchaseLine::query()->where('purchase_id', $purchase->id)->orderBy('position')->get() as $row) {
-            $lines[] = self::pricedOf($row, $purchase->currency);
+        $rows = PurchaseLine::query()->where('purchase_id', $purchase->id)->orderBy('position')->get();
+        $keys = array_values(array_unique(array_filter($rows->pluck('person_id')->all(), static fn (mixed $key): bool => $key !== null)));
+        $people = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->pluck('public_id', 'id')->all();
+        foreach ($rows as $row) {
+            $lines[] = self::pricedOf($row, $purchase->currency, $row->person_id === null ? null : (string) $people[$row->person_id]);
         }
 
         return $lines;
@@ -669,9 +733,10 @@ final readonly class Purchases
         foreach (PurchaseLine::query()->where('purchase_id', $purchase->id)->orderBy('position')->lockForUpdate()->get() as $row) {
             $stored[$row->position] = $row;
         }
+        $people = self::personKeysOf($lines);
         foreach ($lines as $position => $line) {
             $row = $stored[$position] ?? new PurchaseLine;
-            $row->fill(self::lineAttributes($purchase, $position, $line));
+            $row->fill(self::lineAttributes($purchase, $position, $line, $people));
             $row->save();
             unset($stored[$position]);
         }
@@ -692,7 +757,7 @@ final readonly class Purchases
      */
     public static function placedLine(PricedLine $line, DueItem $item): PricedLine
     {
-        $for = new DueItem($line->item->type, $item->forId, $item->words, $line->item->amount, $item->term ?? $line->item->term, $line->item->taxClassKey, classOfType: $line->item->classOfType);
+        $for = new DueItem($line->item->type, $item->forId, $item->words, $line->item->amount, $item->term ?? $line->item->term, $line->item->taxClassKey, classOfType: $line->item->classOfType, personId: $line->item->personId, discountable: $line->item->discountable);
 
         return new PricedLine($for, $line->adjustments, $line->taxes, $line->taxClassKey);
     }
@@ -921,10 +986,25 @@ final readonly class Purchases
      * @param  Purchase  $purchase  The purchase.
      * @param  int  $position  Its place.
      * @param  PricedLine  $line  The line.
+     * @param  array<string, int>  $people  The row keys of the people the lines name, by public id.
      */
-    private static function lineOf(Purchase $purchase, int $position, PricedLine $line): PurchaseLine
+    private static function lineOf(Purchase $purchase, int $position, PricedLine $line, array $people): PurchaseLine
     {
-        return new PurchaseLine(self::lineAttributes($purchase, $position, $line));
+        return new PurchaseLine(self::lineAttributes($purchase, $position, $line, $people));
+    }
+
+    /**
+     * The row keys of the people some lines name as the person each is for, by public id, in one read; a
+     * person not on record is left out, and their line names nobody.
+     *
+     * @param  list<PricedLine>  $lines  The lines.
+     * @return array<string, int>
+     */
+    private static function personKeysOf(array $lines): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(static fn (PricedLine $line): ?string => $line->item->personId, $lines), static fn (?string $id): bool => $id !== null)));
+
+        return $ids === [] ? [] : array_map(static fn (mixed $key): int => (int) $key, Person::query()->whereIn('public_id', $ids)->pluck('id', 'public_id')->all());
     }
 
     /**
@@ -933,11 +1013,14 @@ final readonly class Purchases
      * @param  Purchase  $purchase  The purchase.
      * @param  int  $position  Its place.
      * @param  PricedLine  $line  The line.
+     * @param  array<string, int>  $people  The row keys of the people the lines name, by public id.
      * @return array<string, mixed>
      */
-    private static function lineAttributes(Purchase $purchase, int $position, PricedLine $line): array
+    private static function lineAttributes(Purchase $purchase, int $position, PricedLine $line, array $people): array
     {
         return [
+            'person_id' => $line->item->personId === null ? null : ($people[$line->item->personId] ?? null),
+            'discountable' => $line->item->discountable,
             'purchase_id' => $purchase->id,
             'position' => $position,
             'type' => $line->item->type,
@@ -957,12 +1040,14 @@ final readonly class Purchases
      *
      * @param  PurchaseLine  $row  The line.
      * @param  string  $currency  The purchase's currency.
+     * @param  ?string  $personId  The public id of the person the line is for; null for the buyer.
      */
-    private static function pricedOf(PurchaseLine $row, string $currency): PricedLine
+    private static function pricedOf(PurchaseLine $row, string $currency, ?string $personId): PricedLine
     {
         $term = $row->starts_on === null || $row->ends_on === null ? null : new LineTerm(substr($row->starts_on, 0, 10), substr($row->ends_on, 0, 10));
-        // The line keeps the class it was priced in, so pricing it again, as a code does, taxes it the same.
-        $item = new DueItem($row->type, $row->for_reference, $row->words, new Money($row->list_amount, $currency), $term, $row->tax_class_key);
+        // The line keeps the class it was priced in, its person and whether a discount may come off it, so
+        // pricing it again, as a code does, taxes and discounts it the same.
+        $item = new DueItem($row->type, $row->for_reference, $row->words, new Money($row->list_amount, $currency), $term, $row->tax_class_key, personId: $personId, discountable: $row->discountable);
 
         return new PricedLine(
             $item,

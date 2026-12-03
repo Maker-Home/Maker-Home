@@ -189,6 +189,7 @@
             </x-grid>
             <x-slot:side>
                 @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'own' => $ownRecord, 'zone' => $zone])
+                @include('admin.proofs.card', ['proofs' => $proofs, 'own' => $ownRecord, 'zone' => $zone])
             </x-slot:side>
         </x-record-section>
 

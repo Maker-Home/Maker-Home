@@ -171,6 +171,9 @@ final readonly class ShowPerson
     /** Check ID: the ID check card, the legal name in the head, and the form, whose legal name a check locks. */
     public const string IDENTITY = 'identityChecks personHead personActs personDetails';
 
+    /** What recording or ending a proof for a lower price redraws: the Proofs card (MEM-23). */
+    public const string PROOFS = 'proofs';
+
     /** Attach the scan: the Agreements card. Record a paper signature is a page of its own, which leads back to the person's page. */
     public const string AGREEMENTS = 'personAgreements';
 
@@ -246,7 +249,7 @@ final readonly class ShowPerson
         // Round 1: the person with the includes the cards draw, and the organization. A card that pages
         // names its include for its first page alone, as each reader's opening says.
         $this->record->open($personId);
-        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::Messages);
+        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::Proofs, PersonInclude::Messages);
         $this->details->open();
         $this->overview->open($request, $personId);
         $this->billing->open();
@@ -311,6 +314,7 @@ final readonly class ShowPerson
             'allMemberships' => $this->overview->allMemberships(),
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
+            'proofs' => self::included($person, PersonInclude::Proofs, $person->included?->proofs),
             'ownRecord' => $this->access->id() === $person->id,
             'relationships' => Relationships::toPerson($person, $this->access),
             ...$this->details->shown($request, $person),

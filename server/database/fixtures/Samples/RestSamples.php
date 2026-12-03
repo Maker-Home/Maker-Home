@@ -114,6 +114,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  SampleAgreements  $sampleAgreements  Finds or makes the two agreements.
      * @param  AgreementFixture  $agreementFixture  Publishes the waiver's second version.
      * @param  ListedItemSamples  $listedItems  The items a course lists.
+     * @param  ProofSamples  $proofs  The types of proof, the holders of a student ID and their discount.
      */
     public function __construct(
         private Items $items,
@@ -138,6 +139,7 @@ final readonly class RestSamples implements SampleChapter
         private IncludedSourceSamples $sources,
         private AttachedDocumentSamples $attachedDocuments,
         private ListedItemSamples $listedItems,
+        private ProofSamples $proofs,
     ) {}
 
     /**
@@ -248,7 +250,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context) + $this->listedItems->made($context);
+        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context) + $this->listedItems->made($context) + $this->proofs->made($context);
     }
 
     /**

@@ -374,6 +374,79 @@ final class ApiPool
     }
 
     /**
+     * List a person's proofs for a lower price.
+     *
+     * `GET /api/v1/people/{personId}/proofs`, permission members.proof.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ProofList>
+     */
+    public function listPersonProofs(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonProofs', strtr('/api/v1/people/{personId}/proofs', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): ProofList => ProofList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the types of proof for a lower price.
+     *
+     * `GET /api/v1/proofTypes`, permission members.proofType.view.
+     *
+     * @param  ProofTypeState|null  $state  Only the types in this state: offered, or retired. Every type where it is left out.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ProofTypeList>
+     */
+    public function listProofTypes(?ProofTypeState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listProofTypes', '/api/v1/proofTypes', $query, [],
+            static fn (Response $response): ProofTypeList => ProofTypeList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a type of proof for a lower price, retired or not.
+     *
+     * `GET /api/v1/proofTypes/{proofTypeId}`, permission members.proofType.view.
+     *
+     * @param  string  $proofTypeId  The proof type's id.
+     * @return PendingCall<ProofType>
+     */
+    public function readProofType(string $proofTypeId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readProofType', strtr('/api/v1/proofTypes/{proofTypeId}', ['{proofTypeId}' => rawurlencode((string) $proofTypeId)]), [], [],
+            static fn (Response $response): ProofType => ProofType::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read one household.
      *
      * `GET /api/v1/households/{householdId}`, permission members.membership.view.

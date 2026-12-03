@@ -7,15 +7,21 @@ namespace Database\Fixtures;
 use App\Contracts\RandomSource;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\People\Person;
+use App\Models\People\Proof;
+use App\Models\People\ProofType;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
 use App\Services\Memberships\MembershipDays;
+use App\Services\People\Proofs;
+use App\Services\People\ProofTypes;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\TaxTable;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 
 /**
  * Tax classes, rates and discount codes for tests (docs/codingStandards.md, Tests), built through the
@@ -34,13 +40,62 @@ final readonly class PricingFixture
      * @param  DiscountCodes  $codes  The codes.
      * @param  RandomSource  $random  The tail of every key and code.
      * @param  MembershipDays  $days  Today, in the organization's days.
+     * @param  ProofTypes  $proofTypes  The types of proof for a lower price.
+     * @param  Proofs  $proofs  The proofs.
      */
     public function __construct(
         private TaxTable $table,
         private DiscountCodes $codes,
         private RandomSource $random,
         private MembershipDays $days,
+        private ProofTypes $proofTypes,
+        private Proofs $proofs,
     ) {}
+
+    /**
+     * A type of proof for a lower price, with a name no other test uses.
+     */
+    public function proofType(): ProofType
+    {
+        return $this->accepted($this->proofTypes->create('Sample ID '.strtoupper(bin2hex($this->random->bytes(5)))));
+    }
+
+    /**
+     * A proof of a type recorded for a person, running out on a day, recorded by another person.
+     *
+     * @param  Person  $holder  Who showed it.
+     * @param  ProofType  $type  Its type.
+     * @param  Person  $recordedBy  Who records it.
+     * @param  ?string  $runsOutOn  The last day it holds, `Y-m-d`; null for a year from today.
+     */
+    public function recordProof(Person $holder, ProofType $type, Person $recordedBy, ?string $runsOutOn = null): Proof
+    {
+        return $this->proofs->record($holder, $type, $runsOutOn ?? CarbonImmutable::parse($this->days->today())->addYear()->format('Y-m-d'), ActedBy::person($recordedBy));
+    }
+
+    /**
+     * A discount limited to the holders of a type of proof, a share off, that applies by itself with no code typed.
+     *
+     * @param  ProofType  $type  The type of proof.
+     * @param  int  $shareOffMillionths  The share, in millionths.
+     * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any.
+     */
+    public function proofDiscount(ProofType $type, int $shareOffMillionths = 200000, ?InvoiceLineType $lineType = null): DiscountCode
+    {
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'Student price', $lineType, null, $shareOffMillionths, proofType: $type, appliesByItself: true)));
+    }
+
+    /**
+     * A code a payer types, a share off, limited to the holders of a type of proof.
+     *
+     * @param  ProofType  $type  The type of proof.
+     * @param  int  $shareOffMillionths  The share, in millionths.
+     * @param  ?int  $usesAllowed  Its uses in all.
+     */
+    public function holdersCode(ProofType $type, int $shareOffMillionths = 250000, ?int $usesAllowed = null): DiscountCode
+    {
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', null, null, $shareOffMillionths, usesAllowed: $usesAllowed, proofType: $type)));
+    }
 
     /**
      * A tax class with its rates, each from today unless a day is given, and types of line put in it on a

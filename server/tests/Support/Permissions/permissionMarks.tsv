@@ -254,6 +254,14 @@ members.privatePhoto.edit
 members.profileField.create		
 members.profileField.delete		
 members.profileField.edit		
+members.proof.create		
+members.proof.end		
+members.proof.mine.view		
+members.proof.view	yes	
+members.proofType.create		
+members.proofType.delete		
+members.proofType.edit		
+members.proofType.view		
 members.recurringItem.create		
 members.recurringItem.mine.end		
 members.recurringItem.mine.previewTake		

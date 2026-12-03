@@ -11,6 +11,7 @@ use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
+use App\Services\People\Proofs;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -68,6 +69,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * @param  PersonRecords  $people  Finds a payer who stands.
      * @param  ClaimingOrders  $orders  Whether each claim's order is live.
      * @param  CursorPager  $pager  Pages a code's claims.
+     * @param  Proofs  $proofs  Who holds a proof on a day, for a code limited to holders.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -75,6 +77,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
         private PersonRecords $people,
         private ClaimingOrders $orders,
         private CursorPager $pager,
+        private Proofs $proofs,
     ) {}
 
     /**
@@ -108,10 +111,12 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * @param  string  $day  The day, `Y-m-d`.
      * @param  ClaimingOrder  $order  The order that keeps it.
      * @param  bool  $lock  Whether to lock the code's row.
+     * @param  ?list<int>  $holders  The row keys of the people the order's lines are for, of whom one must hold the
+     *                               code's proof where it is limited to holders; null where they are not known.
      *
      * @throws \LogicException When asked to lock outside a transaction.
      */
-    public function stillHolds(int $codeKey, ?Person $payer, string $day, ClaimingOrder $order, bool $lock): bool
+    public function stillHolds(int $codeKey, ?Person $payer, string $day, ClaimingOrder $order, bool $lock, ?array $holders = null): bool
     {
         $query = DiscountCode::query()->whereKey($codeKey);
         if ($lock) {
@@ -121,7 +126,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
             $query->lockForUpdate();
         }
 
-        return $this->usable($query->first(), $payer, $day, $order);
+        return $this->usable($query->first(), $payer, $day, $order, $holders);
     }
 
     /**
@@ -141,16 +146,23 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * ({@see self::heldClaim()}); one that has made none, or no order, is judged afresh: the code exists and
      * was not ended, the day is within its days, it is for anyone or for this payer, it has uses left in
      * all, and this payer has uses of it left. A payer not on record may use a code for anyone; their own
-     * uses are counted when the charge is ordered.
+     * uses are counted when the charge is ordered. A code limited to the holders of a proof is usable only
+     * where one of the people the lines are for holds it on the day ({@see Proofs::heldOn()}); where they
+     * are not known yet, as before a call is priced, that is judged when it is priced, and a code no line's
+     * person holds is refused there in the same words.
      *
      * @param  ?DiscountCode  $code  The code; null for one that does not exist, which is never usable.
      * @param  ?Person  $payer  Who would pay; null for a payer not on record.
      * @param  string  $day  The day, `Y-m-d`.
      * @param  ?ClaimingOrder  $asking  The order that asks; null for none.
+     * @param  ?list<int>  $holders  The row keys of the people the lines are for; null where they are not known.
      */
-    public function usable(?DiscountCode $code, ?Person $payer, string $day, ?ClaimingOrder $asking = null): bool
+    public function usable(?DiscountCode $code, ?Person $payer, string $day, ?ClaimingOrder $asking = null, ?array $holders = null): bool
     {
         if ($code === null) {
+            return false;
+        }
+        if ($code->proof_type_id !== null && $holders !== null && $this->proofs->holdersOf($holders, $code->proof_type_id, $day) === []) {
             return false;
         }
         $held = $asking === null ? null : $this->heldClaim($code, $asking);
@@ -164,6 +176,57 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
             && ($code->for_person_id === null || $code->for_person_id === $payer?->id)
             && ($code->uses_allowed === null || ! $this->usedUp($code, null, $code->uses_allowed))
             && ($code->uses_per_person === null || $payer === null || ! $this->usedUp($code, $payer, $code->uses_per_person));
+    }
+
+    /**
+     * The discounts that apply by themselves on a day, with no code typed (PAY-17, MEM-23): not ended, the day
+     * within their days, the oldest first. Whether each is for the payer, and which lines' people are
+     * holders of the proof it is limited to, is judged by the price rule.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return list<DiscountCode>
+     */
+    public function applyingByThemselves(string $day): array
+    {
+        return array_values(DiscountCode::query()->where('applies_by_itself', true)->whereNull('ended_at')
+            ->where('starts_on', '<=', $day)->where(static function (Builder $query) use ($day): void {
+                $query->whereNull('ends_on')->orWhere('ends_on', '>=', $day);
+            })->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The row keys of the people some lines are for, by the lines' positions: a line names its person where
+     * that is not the payer, and is otherwise the payer's. Read in one query; a person not on record, or
+     * merged into another, is null, and holds nothing.
+     *
+     * @param  array<int, ?string>  $publicIds  Each line's person's public id, by position; null for nobody on record.
+     * @return array<int, ?int> By position.
+     */
+    public function holderKeys(array $publicIds): array
+    {
+        $wanted = array_values(array_unique(array_filter($publicIds, static fn (?string $id): bool => $id !== null)));
+        $keys = $wanted === [] ? [] : Person::query()->whereIn('public_id', $wanted)->whereNull('merged_into_person_id')->pluck('id', 'public_id')->all();
+
+        return array_map(static fn (?string $id): ?int => $id === null || ! isset($keys[$id]) ? null : (int) $keys[$id], $publicIds);
+    }
+
+    /**
+     * Of some lines' people, those who hold the proof a code is limited to on a day, by the lines' positions;
+     * every line's person where the code is for anyone.
+     *
+     * @param  DiscountCode  $code  The code.
+     * @param  array<int, ?int>  $holders  Each line's person's row key, by position; null for nobody on record.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return array<int, bool> By position.
+     */
+    public function holding(DiscountCode $code, array $holders, string $day): array
+    {
+        if ($code->proof_type_id === null) {
+            return array_map(static fn (?int $key): bool => true, $holders);
+        }
+        $holding = $this->proofs->holdersOf(array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)), $code->proof_type_id, $day);
+
+        return array_map(static fn (?int $key): bool => $key !== null && in_array($key, $holding, true), $holders);
     }
 
     /**

@@ -96,7 +96,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         foreach (['a browser' => $this->signedIn($person), 'a personal token' => $this->signedInWithPersonalToken($person)] as $who => $headers) {
             $answer = $this->read($person, $headers, self::ALL)->assertStatus(200);
 
-            $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations'], $answer->json('includable'), $who);
+            $this->assertSame(['messages', 'agreements', 'identityChecks', 'proofs', 'accessCards', 'certificationHoldings', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations'], $answer->json('includable'), $who);
             $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys((array) $answer->json('included')), $who);
             $this->assertSame([], $answer->json('includeWaiting'), $who);
             $this->assertCount(1, (array) $answer->json('included.messages.items'));
@@ -136,7 +136,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $everything = $this->read($person, $this->signedIn($this->admin()), self::ALL)->assertStatus(200);
         $members = $this->read($person, $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersAgreementSignatureView, Permission::MembersIdentityCheckView])), self::ALL)->assertStatus(200);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], $everything->json('includable'));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'proofs', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], $everything->json('includable'));
         $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys((array) $everything->json('included')));
         $this->assertSame(['agreements', 'identityChecks'], $members->json('includable'), 'A role of the members area alone gives no messages.');
         $this->assertSame(['agreements', 'identityChecks'], array_keys((array) $members->json('included')));
@@ -152,7 +152,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $some = $this->read($minor, $notLive, 'agreements')->assertStatus(200);
 
         $this->assertSame(['agreements'], array_keys((array) $named->json('included')));
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], $named->json('includable'));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'proofs', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], $named->json('includable'));
         $this->assertSame(['messages', 'identityChecks'], $named->json('includeWaiting'), 'Only a role gives them, and its powers are not live.');
         $this->assertSame([], $some->json('includeWaiting'), 'One not named does not wait.');
     }

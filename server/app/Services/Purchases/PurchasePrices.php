@@ -207,25 +207,27 @@ final readonly class PurchasePrices
     }
 
     /**
-     * Take a discount code that no longer holds for its buyer today off a purchase, and keep its price
-     * without it, inside the caller's transaction, which pays or completes it ({@see Purchases::withoutDeadCode()}).
-     * The code's row is read under the lock a claim takes, so a use another order claims at that moment is
-     * counted. A purchase whose code holds, or that keeps none, is left as it is.
+     * Price a purchase again where a discount on its kept lines no longer holds today, and keep that price,
+     * inside the caller's transaction, which pays or completes it ({@see Purchases::withoutDeadCode()}): a
+     * code that no longer holds is taken off, and a discount that applied by itself whose proof ended or ran
+     * out comes off the lines, so the total the caller was shown is held to it after. The code's row is read
+     * under the lock a claim takes, so a use another order claims at that moment is counted. A purchase
+     * whose discounts all hold is left as it is.
      *
      * @param  Purchase  $purchase  The purchase, locked.
      * @return ?Refusal The refusal the price quote answers, `priceUnavailable` or `currencyRefused`; null
-     *                  where the purchase now keeps only a code that holds, or none.
+     *                  where the purchase now keeps only discounts that hold, or none.
      *
      * @throws \LogicException Outside a transaction.
      */
     public function dropDeadCode(Purchase $purchase): ?Refusal
     {
-        $without = $this->purchases->withoutDeadCode($this->purchases->facts($purchase), true);
-        if ($without === null || $without instanceof Refusal) {
-            return $without;
+        $again = $this->purchases->withoutDeadCode($this->purchases->facts($purchase), true);
+        if ($again === null || $again instanceof Refusal) {
+            return $again;
         }
-        $this->purchases->keepPrice($purchase, $without, null);
-        $this->redemptions->releaseOthers(self::orderOf($purchase), null);
+        $this->purchases->keepPrice($purchase, $again['lines'], $again['codeId']);
+        $this->redemptions->releaseOthers(self::orderOf($purchase), $again['codeId']);
 
         return null;
     }
@@ -234,9 +236,11 @@ final readonly class PurchasePrices
      * Claim the use of the code kept with a purchase, inside the transaction that begins a checkout of it,
      * that orders its charge, that tries a declined one again or that completes it with nothing to pay, after
      * every other check of paying it: a claim the purchase made of another code is released first. A
-     * purchase with no code claims nothing, and releases any claim it made. The same purchase claiming
-     * again is answered the claim it made while it counts; one that stopped counting, or was released, is
-     * judged afresh and counts again where a use is left.
+     * purchase with no code claims nothing, and releases any claim it made; so does one whose kept lines
+     * carry no discount of its code, since a discount that applied by itself took more off (PAY-17): the
+     * code is claimed only where it applied. The same purchase claiming again is answered the claim it made
+     * while it counts; one that stopped counting, or was released, is judged afresh and counts again where a
+     * use is left.
      *
      * @param  Purchase  $purchase  The purchase, locked.
      * @return ?Refusal A refusal with code `codeRefused` where the code can no longer be used: its last use
@@ -251,7 +255,11 @@ final readonly class PurchasePrices
             throw new \LogicException('A purchase claims its code in the transaction that orders its charge.');
         }
         $order = self::orderOf($purchase);
-        $this->redemptions->releaseOthers($order, $purchase->discount_code_id);
+        $applied = Purchases::codeApplied($this->purchases->linesOf($purchase));
+        $this->redemptions->releaseOthers($order, $applied ? $purchase->discount_code_id : null);
+        if (! $applied) {
+            return null;
+        }
         $code = $this->codeOf($purchase);
         if ($code === null) {
             return $purchase->discount_code_id === null ? null : DiscountRedemptions::refused();
@@ -298,7 +306,8 @@ final readonly class PurchasePrices
     private function holdingCode(PurchaseFacts $facts): ?DiscountCode
     {
         $purchase = $facts->purchase;
-        if ($purchase->discount_code_id === null || ! $this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $this->days->today(), self::orderOf($purchase), true)) {
+        $holders = $this->redemptions->holderKeys(array_map(static fn (PricedLine $line): ?string => $line->item->personId ?? $facts->buyer?->public_id, $facts->lines));
+        if ($purchase->discount_code_id === null || ! $this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $this->days->today(), self::orderOf($purchase), true, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
             return null;
         }
 

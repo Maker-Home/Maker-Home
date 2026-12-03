@@ -6,12 +6,13 @@ namespace App\Services\Purchases;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\Purchases\Purchase;
+use App\Models\Purchases\PurchaseLine;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
  * The purchases' references to people, moved when two records are merged (docs/design.md MEM-14): the
- * buyer and the person who started each purchase.
+ * buyer and the person who started each purchase, and the person a line of one is for.
  */
 final readonly class PurchasesReferenceHolder implements PersonReferenceHolder
 {
@@ -43,6 +44,10 @@ final readonly class PurchasesReferenceHolder implements PersonReferenceHolder
                 $purchase->started_by_person_id = $to;
             }
             $purchase->save();
+        }
+        foreach (PurchaseLine::query()->where('person_id', $from)->orderBy('id')->get() as $line) {
+            $line->person_id = $to;
+            $line->save();
         }
     }
 }

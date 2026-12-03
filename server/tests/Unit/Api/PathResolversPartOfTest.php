@@ -31,10 +31,10 @@ final class PathResolversPartOfTest extends TestCase
      */
     private const array PARTS = [
         'accessCardId' => 'personId', 'authenticatorId' => 'personId', 'badgeEnrollmentId' => 'personId', 'givenRoleId' => 'personId',
-        'passkeyId' => 'personId', 'paymentMethodId' => 'personId', 'personalTokenId' => 'personId', 'signInSessionId' => 'personId',
+        'passkeyId' => 'personId', 'paymentMethodId' => 'personId', 'personalTokenId' => 'personId', 'proofId' => 'personId', 'signInSessionId' => 'personId',
         'documentFileId' => 'documentId', 'documentVersionNumber' => 'documentId',
         'coursePictureId' => 'courseId', 'eventPictureId' => 'eventId', 'itemPictureId' => 'itemId', 'planChangeId' => 'membershipId', 'queueItemId' => 'queueKey',
-        'agreementSignatureId' => null, 'announcementId' => null, 'areaId' => null, 'blockedAddressId' => null, 'broadcastId' => null,
+        'agreementSignatureId' => null, 'proofTypeId' => null, 'announcementId' => null, 'areaId' => null, 'blockedAddressId' => null, 'broadcastId' => null,
         'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'classRequestId' => null,
         'clientId' => null, 'closureId' => null, 'courseId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
         'discountCodeClaimId' => null, 'discountCodeId' => null, 'disputeId' => null, 'documentFileName' => null, 'documentId' => null,
@@ -81,7 +81,7 @@ final class PathResolversPartOfTest extends TestCase
         }
 
         $this->assertSame([], $wrong);
-        $this->assertCount(15, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
+        $this->assertCount(16, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
     }
 
     public function test_a_part_reads_its_parent_before_it_and_answers_none_without_it(): void

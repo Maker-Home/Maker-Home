@@ -53,7 +53,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Roles');
         $page->assertSeeInOrder(['Employee', 'Members', '2 of ', 'Events', '1 of ', 'System admin', 'data-testid="roleAll"'], false);
-        $page->assertSee('data-testid="roleCount-system" data-label="System">All<', false)->assertSee('data-label="Members">2 of 64<', false);
+        $page->assertSee('data-testid="roleCount-system" data-label="System">All<', false)->assertSee('data-label="Members">2 of 71<', false);
         $page->assertSee('href="http://localhost/admin/roles?cursor=theNextPage"', false);
         $this->assertSame('thisPage', $this->api->callsTo('GET', '/api/v1/roles')[0]['query']['cursor']);
     }

@@ -166,6 +166,7 @@ final readonly class ShowDiscountCode
         // The organization is read with the code and its claims, since the bar's days are in its time zone.
         $this->organization->ask();
         $codeAsked = $this->pool->readDiscountCode($discountCodeId);
+        $typesAsked = HoldersInput::ask($this->pool, $this->access);
         $claimsAsked = $this->claims->ask($discountCodeId, $query);
         $this->pool->send();
         $bar = $this->bars->bar($list, $query, $view);
@@ -186,6 +187,7 @@ final readonly class ShowDiscountCode
         return new Response($this->views->make('admin.money.discountCodes.show', [
             'code' => $read,
             'today' => $this->days->today(),
+            'proofTypes' => HoldersInput::choices($typesAsked),
             'claims' => $claims instanceof Refusal ? $this->refusals->forPerson($claims, 'listDiscountCodeClaims') : $claims,
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),

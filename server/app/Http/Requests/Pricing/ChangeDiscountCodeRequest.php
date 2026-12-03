@@ -7,6 +7,7 @@ namespace App\Http\Requests\Pricing;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Models\People\Person;
+use App\Models\People\ProofType;
 use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
@@ -15,7 +16,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of changing a discount code (docs/design.md PAY-17): its words, its limits and its end, or its
- * end at once, never what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
+ * end at once, the type of proof it is limited to and whether it applies by itself, never what it takes off. Only the fields sent are changed, null lifting a limit, and a change that sends none
  * is refused.
  */
 #[MinimumFields(1)]
@@ -27,6 +28,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The first day it may be used, in the organization\'s time zone.', field: 'startsOn')]
 #[Describes('The last day it may be used, in the organization\'s time zone, on or after the first; null for no end. Today ends it after today; to stop it at once, send endNow.', field: 'endsOn', checkedBeyondRules: true)]
 #[Describes('Sent as true, ends the code at once and for good: no quote or claim takes it from then on, whatever its days say, and the uses claimed stand. False is refused, since an ended code is never begun again.', field: 'endNow', checkedBeyondRules: true)]
+#[Describes('The id of the type of proof whose holders alone it applies to; null for anyone. A retired type is refused as unknownReference, but a code that names one already keeps it.', field: 'proofTypeId')]
+#[Describes('Whether it applies to those holders with no code typed. Only with a proof type, and never with a number of uses.', field: 'appliesByItself')]
 final class ChangeDiscountCodeRequest extends ApiRequest
 {
     /**
@@ -45,6 +48,8 @@ final class ChangeDiscountCodeRequest extends ApiRequest
             'startsOn' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'endsOn' => ['sometimes', 'nullable', 'string', PlanFields::DAY_FORMAT],
             'endNow' => ['sometimes', 'boolean:strict'],
+            'proofTypeId' => ['sometimes', 'nullable', 'string', PlanFields::ID_PATTERN],
+            'appliesByItself' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -93,6 +98,8 @@ final class ChangeDiscountCodeRequest extends ApiRequest
             startsOn: is_string($startsOn) ? $startsOn : null,
             endsOn: is_string($endsOn) ? $endsOn : null,
             endsNow: $this->validated('endNow') === true,
+            proofType: InputRecords::of($this)->one('proofTypeId', ProofType::class),
+            appliesByItself: is_bool($this->validated('appliesByItself')) ? $this->validated('appliesByItself') : null,
         );
     }
 }

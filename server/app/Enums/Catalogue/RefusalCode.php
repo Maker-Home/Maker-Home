@@ -187,6 +187,15 @@ enum RefusalCode: string
     /** The person is suspended already, and the suspension that holds stays as it is (MEM-10, R77). */
     case AlreadySuspended = 'alreadySuspended';
 
+    /** The proof was ended already, or has run out, and stays as it is (MEM-23). */
+    case AlreadyEnded = 'alreadyEnded';
+
+    /** The proof type was retired already, and stays as it is (MEM-23). */
+    case AlreadyRetired = 'alreadyRetired';
+
+    /** There is a proof type of that name already, in any case (MEM-23). */
+    case NameTaken = 'nameTaken';
+
     /** The chat account is tied to another person already (SLK-2, R78). */
     case ChatAccountTaken = 'chatAccountTaken';
 
@@ -1113,6 +1122,9 @@ enum RefusalCode: string
             self::HouseholdConflict,
             self::DateOfBirthConflict,
             self::AlreadySuspended,
+            self::AlreadyEnded,
+            self::AlreadyRetired,
+            self::NameTaken,
             self::ChatAccountTaken,
             self::NoSecondFactor,
             self::UndoPending => RefusalType::Conflict,

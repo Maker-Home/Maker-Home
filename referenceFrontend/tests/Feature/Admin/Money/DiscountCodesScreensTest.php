@@ -58,6 +58,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_view_is_drawn_every_change_disabled(): void
     {
         $this->signInHolding(['money.discountCode.view', 'money.discountCodeClaim.view']);
+        $this->api->answer('GET', '/api/v1/proofTypes', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
@@ -72,6 +73,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/discountCodes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
+            $this->api->answer('GET', '/api/v1/proofTypes', 200, A::list([]));
             $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
             $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
         }, ['discard', 'discardItem']);

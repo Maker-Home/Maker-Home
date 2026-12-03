@@ -59,6 +59,9 @@ enum RefusalCode: string
     case DateOfBirthConflict = 'dateOfBirthConflict';
     case DateOfBirthOnRecord = 'dateOfBirthOnRecord';
     case AlreadySuspended = 'alreadySuspended';
+    case AlreadyEnded = 'alreadyEnded';
+    case AlreadyRetired = 'alreadyRetired';
+    case NameTaken = 'nameTaken';
     case ChatAccountTaken = 'chatAccountTaken';
     case NoSecondFactor = 'noSecondFactor';
     case EndOnlyEarlier = 'endOnlyEarlier';

@@ -266,6 +266,14 @@ enum PermissionKey: string
     case MembersProfileFieldCreate = 'members.profileField.create';
     case MembersProfileFieldDelete = 'members.profileField.delete';
     case MembersProfileFieldEdit = 'members.profileField.edit';
+    case MembersProofCreate = 'members.proof.create';
+    case MembersProofEnd = 'members.proof.end';
+    case MembersProofMineView = 'members.proof.mine.view';
+    case MembersProofView = 'members.proof.view';
+    case MembersProofTypeCreate = 'members.proofType.create';
+    case MembersProofTypeDelete = 'members.proofType.delete';
+    case MembersProofTypeEdit = 'members.proofType.edit';
+    case MembersProofTypeView = 'members.proofType.view';
     case MembersRecurringItemCreate = 'members.recurringItem.create';
     case MembersRecurringItemMineEnd = 'members.recurringItem.mine.end';
     case MembersRecurringItemMinePreviewTake = 'members.recurringItem.mine.previewTake';

@@ -17,25 +17,38 @@ use App\Support\Money\Allocation;
 use App\Support\Pricing\Millionths;
 
 /**
- * The price rule of a discount code (docs/design.md PAY-17, INT-10): where the request carries a code, it
- * takes off what the code gives from each line the code applies to, before tax (the plan's decision 15).
+ * The price rule of discounts (docs/design.md PAY-17, MEM-23, INT-10): it takes off, before tax (the plan's
+ * decision 15), what one discount gives from each line it applies to: the code the request carries, or a
+ * discount that applies by itself to the holders of a proof, whichever takes more off across the request,
+ * never both, a tie going to the typed code. It is the one place "never both" is decided.
  *
- * A code applies to a charged line of its type, or of any type where it names none, and never to a type
- * of {@see self::NEVER_DISCOUNTED}: a donation, or a line that gives money back. A share comes off each
- * such line, rounded half up. An amount comes off once in all, shared across those lines in proportion to
- * their prices by their positions in the request ({@see Allocation}), the units left over going to the
- * largest line first, and between lines of equal price by each line's type, what it is for and its own
- * class, so neither the order of the lines nor one item standing at two positions changes what comes off,
- * and no line passes below nothing. It
- * never applies to a line a free month covers. A code that cannot be used, or that applies to no line of
- * the request, denies every line with
- * `codeRefused`: the payer is told the code does not work, and never charged without the discount they
- * asked for. Which limit failed is never said.
+ * The candidates are gathered once for a request: the typed code, if any, and each discount that applies
+ * by itself whose days and person allow. A discount applies to a charged line that may be discounted, of
+ * its type, or of any type where it names none, and never to a type of {@see self::NEVER_DISCOUNTED}: a
+ * donation, or a line that gives money back. A discount limited to the holders of a proof applies only to
+ * a line whose person, the one it is for or else the payer, holds a proof of that type on the day
+ * ({@see DiscountRedemptions::holding()}). A share comes off each such line, rounded half up. An amount
+ * comes off once in all, shared across those lines in proportion to their prices by their positions in the
+ * request ({@see Allocation}), the units left over going to the largest line first, and between lines of
+ * equal price by each line's type, what it is for and its own class, so neither the order of the lines nor
+ * one item standing at two positions changes what comes off, and no line passes below nothing. It never
+ * applies to a line a free month covers.
+ *
+ * A typed code that cannot be used, or that applies to no line of the request, no line's person holding
+ * its proof among the causes, denies every line with `codeRefused`: the payer is told the code does not
+ * work, and never charged without the discount they asked for. Which limit failed is never said. A typed
+ * code that takes less off than a discount that applies by itself is no refusal: the better price is
+ * charged, and the code is not claimed. A discount that applies by itself and applies to nothing, or whose
+ * amount is in another currency, is simply not a candidate. Its adjustments are named `discountCode` for a
+ * typed code and `proofDiscount` for one that applied by itself, each with the discount's words.
  */
 final readonly class DiscountCodeRule implements PriceRule
 {
-    /** The rule's name. */
+    /** The rule's name, and the name of a typed code's adjustments. */
     public const string NAME = 'discountCode';
+
+    /** The name of the adjustments of a discount that applied by itself. */
+    public const string BY_ITSELF = 'proofDiscount';
 
     /**
      * The types of line no code ever applies to: a donation, and a line that gives money back. A code is
@@ -48,10 +61,16 @@ final readonly class DiscountCodeRule implements PriceRule
     /** What the log and the developer are told of a refused code: the same whatever made it so. */
     private const string REFUSED = 'The code is unknown, outside its days, not for this payer, used up, or for nothing in the request.';
 
+    /** @var \WeakMap<PriceRequest, PriceVerdict|array{rule: string, words: string, offs: array<int, int>}|null> The discount chosen for each request priced, so it is chosen once. */
+    private \WeakMap $chosen;
+
     /**
-     * @param  DiscountRedemptions  $redemptions  The judge of a code's limits.
+     * @param  DiscountRedemptions  $redemptions  The judge of a code's limits, and who holds a proof.
      */
-    public function __construct(private DiscountRedemptions $redemptions) {}
+    public function __construct(private DiscountRedemptions $redemptions)
+    {
+        $this->chosen = new \WeakMap;
+    }
 
     /**
      * The rule's name.
@@ -63,7 +82,7 @@ final readonly class DiscountCodeRule implements PriceRule
     }
 
     /**
-     * What the request's code takes off the line at one position.
+     * What the discount chosen for the request takes off the line at one position.
      *
      * @param  DueItem  $item  The line, at its list price.
      * @param  int  $position  The line's position among the request's items.
@@ -72,26 +91,99 @@ final readonly class DiscountCodeRule implements PriceRule
     #[\Override]
     public function adjust(DueItem $item, int $position, PriceRequest $request): PriceVerdict
     {
-        if ($request->code === null) {
-            return PriceVerdict::priced();
+        if (! $this->chosen->offsetExists($request)) {
+            $this->chosen[$request] = $this->choose($request);
         }
-        $code = $this->redemptions->findByCode($request->code);
-        if (! $this->redemptions->usable($code, $this->redemptions->payer($request->payerPersonId), $request->onDay, $request->order) || $code === null) {
-            return PriceVerdict::denied(PriceDenialReason::CodeRefused, self::REFUSED);
+        $chosen = $this->chosen[$request];
+        if ($chosen === null || $chosen instanceof PriceVerdict) {
+            return $chosen ?? PriceVerdict::priced();
         }
-        $applies = array_filter($request->items, static fn (DueItem $each): bool => self::appliesTo($code, $each));
-        if ($applies === []) {
-            return PriceVerdict::denied(PriceDenialReason::CodeRefused, self::REFUSED);
+        $off = $chosen['offs'][$position] ?? 0;
+
+        return PriceVerdict::priced($off === 0 ? [] : [new PriceAdjustment(new Money($off, $item->amount->currency)->negated(), $chosen['words'], $chosen['rule'])]);
+    }
+
+    /**
+     * Whether an adjustment is one this rule made: a typed code's, or a discount's that applied by itself.
+     *
+     * @param  PriceAdjustment  $adjustment  The adjustment.
+     */
+    public static function made(PriceAdjustment $adjustment): bool
+    {
+        return in_array($adjustment->rule, [self::NAME, self::BY_ITSELF], true);
+    }
+
+    /**
+     * The discount the request is priced with: the typed code or the discount that applies by itself that
+     * takes more off, a tie to the typed code; the denial of a typed code that cannot be used; null for none.
+     *
+     * @param  PriceRequest  $request  The request.
+     * @return PriceVerdict|array{rule: string, words: string, offs: array<int, int>}|null
+     */
+    private function choose(PriceRequest $request): PriceVerdict|array|null
+    {
+        $payer = $this->redemptions->payer($request->payerPersonId);
+        $holders = $this->redemptions->holderKeys(array_map(static fn (DueItem $item): ?string => $item->personId ?? $request->payerPersonId, $request->items));
+        $typed = null;
+        if ($request->code !== null) {
+            $code = $this->redemptions->findByCode($request->code);
+            if ($code === null || ! $this->redemptions->usable($code, $payer, $request->onDay, $request->order, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
+                return PriceVerdict::denied(PriceDenialReason::CodeRefused, self::REFUSED);
+            }
+            $offs = $this->offs($code, $request, $holders);
+            if ($offs === []) {
+                return PriceVerdict::denied(PriceDenialReason::CodeRefused, self::REFUSED);
+            }
+            if ($offs === null) {
+                return PriceVerdict::denied(PriceDenialReason::CurrencyRefused, 'The code takes off an amount in another currency from the line\'s.');
+            }
+            $typed = ['rule' => self::NAME, 'words' => $code->words, 'offs' => $offs];
         }
-        if (! isset($applies[$position])) {
-            return PriceVerdict::priced();
+        $best = null;
+        foreach ($this->redemptions->applyingByThemselves($request->onDay) as $discount) {
+            if ($discount->for_person_id !== null && $discount->for_person_id !== $payer?->id) {
+                continue;
+            }
+            $offs = $this->offs($discount, $request, $holders);
+            if ($offs !== null && $offs !== [] && ($best === null || array_sum($offs) > array_sum($best['offs']))) {
+                $best = ['rule' => self::BY_ITSELF, 'words' => $discount->words, 'offs' => $offs];
+            }
         }
-        $off = $this->amountOff($code, $item, $position, $applies);
-        if ($off === null) {
-            return PriceVerdict::denied(PriceDenialReason::CurrencyRefused, 'The code takes off an amount in another currency from the line\'s.');
+        if ($typed !== null && ($best === null || array_sum($typed['offs']) >= array_sum($best['offs']))) {
+            return $typed;
         }
 
-        return PriceVerdict::priced($off === 0 ? [] : [new PriceAdjustment(new Money($off, $item->amount->currency)->negated(), $code->words, self::NAME)]);
+        return $best;
+    }
+
+    /**
+     * What a discount takes off each line it applies to, by position, in minor units.
+     *
+     * @param  DiscountCode  $code  The discount.
+     * @param  PriceRequest  $request  The request.
+     * @param  array<int, ?int>  $holders  Each line's person's row key, by position.
+     * @return ?array<int, int> By position, only the lines it applies to; empty where it applies to none; null
+     *                          where its amount is in another currency from a line's.
+     */
+    private function offs(DiscountCode $code, PriceRequest $request, array $holders): ?array
+    {
+        $holding = $this->redemptions->holding($code, $holders, $request->onDay);
+        $applies = [];
+        foreach ($request->items as $position => $item) {
+            if (($holding[$position] ?? false) && self::appliesTo($code, $item)) {
+                $applies[$position] = $item;
+            }
+        }
+        $offs = [];
+        foreach ($applies as $position => $item) {
+            $off = $this->amountOff($code, $item, $position, $applies);
+            if ($off === null) {
+                return null;
+            }
+            $offs[$position] = $off;
+        }
+
+        return $offs;
     }
 
     /**
@@ -105,8 +197,9 @@ final readonly class DiscountCodeRule implements PriceRule
     }
 
     /**
-     * Whether a code applies to a line: a charged line of a type a code can apply to, of the code's type
-     * where it names one, and not one a free month covers, which the free month takes off whole.
+     * Whether a code applies to a line: a charged line that may be discounted, of a type a code can apply
+     * to, of the code's type where it names one, and not one a free month covers, which the free month
+     * takes off whole.
      *
      * @param  DiscountCode  $code  The code.
      * @param  DueItem  $item  The line.
@@ -114,6 +207,7 @@ final readonly class DiscountCodeRule implements PriceRule
     private static function appliesTo(DiscountCode $code, DueItem $item): bool
     {
         return $item->amount->amount > 0
+            && $item->discountable
             && $item->freeMonthReason === null
             && self::canApplyTo($item->type)
             && ($code->line_type === null || $code->line_type === $item->type);

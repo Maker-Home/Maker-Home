@@ -6,11 +6,13 @@ namespace App\Support\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\People\Person;
+use App\Models\People\ProofType;
 use App\Support\Memberships\Money;
 
 /**
  * A discount code to make (docs/design.md PAY-17): the code, its words, what it takes off and its limits.
- * Exactly one of the amount and the share is given.
+ * Exactly one of the amount and the share is given. It may be limited to the holders of a type of proof
+ * (MEM-23), and then may apply by itself, with no code typed.
  */
 final readonly class NewDiscountCode
 {
@@ -25,6 +27,8 @@ final readonly class NewDiscountCode
      * @param  ?int  $usesPerPerson  How many uses one person has; null for no limit.
      * @param  ?string  $startsOn  The first day it may be used, `Y-m-d`; null from today.
      * @param  ?string  $endsOn  The last day it may be used, `Y-m-d`; null for no end.
+     * @param  ?ProofType  $proofType  The type of proof whose holders alone it applies to, as the step that resolves input ids found it; null for anyone.
+     * @param  bool  $appliesByItself  Whether it applies to those holders with no code typed.
      */
     public function __construct(
         public string $code,
@@ -37,5 +41,7 @@ final readonly class NewDiscountCode
         public ?int $usesPerPerson = null,
         public ?string $startsOn = null,
         public ?string $endsOn = null,
+        public ?ProofType $proofType = null,
+        public bool $appliesByItself = false,
     ) {}
 }

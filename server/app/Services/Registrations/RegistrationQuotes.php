@@ -41,7 +41,7 @@ final readonly class RegistrationQuotes
         $event = $this->offered($ask);
         $charge = $event === null ? null : $this->charge($event, $ask);
 
-        return $event === null || $charge?->seat === null ? null : $charge->seatItem($event->public_id, $this->title($event), $charge->seat);
+        return $event === null || $charge?->seat === null ? null : $charge->seatItem($event->public_id, $this->title($event), $charge->seat, $ask->for?->public_id);
     }
 
     /**
@@ -54,7 +54,7 @@ final readonly class RegistrationQuotes
         $event = $this->offered($ask);
 
         // The rule bills no fee of nothing.
-        return $event === null ? null : $this->charge($event, $ask)?->materialsItem($event->public_id, $this->title($event));
+        return $event === null ? null : $this->charge($event, $ask)?->materialsItem($event->public_id, $this->title($event), $ask->for?->public_id);
     }
 
     /**

@@ -28,6 +28,8 @@ final readonly class DiscountCodeWithClaims
      * @param  string  $startsOn  The first day it may be used, in the organization's time zone.
      * @param  string|null  $endsOn  The last day it may be used; null for no end.
      * @param  \DateTimeImmutable|null  $endedAt  When it was ended at once, after which it is never usable; null for a code not ended.
+     * @param  Reference|null  $proofType  The type of proof whose holders alone it applies to, by id and name; null for anyone.
+     * @param  bool  $appliesByItself  Whether it applies to those holders with no code typed.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  list<DiscountCodeClaim>  $claims  Its claims not released, the newest first, at most 200.
@@ -47,6 +49,8 @@ final readonly class DiscountCodeWithClaims
         public string $startsOn,
         public ?string $endsOn,
         public ?\DateTimeImmutable $endedAt,
+        public ?Reference $proofType,
+        public bool $appliesByItself,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
         public array $claims,
@@ -76,6 +80,8 @@ final readonly class DiscountCodeWithClaims
             startsOn: Decode::asString(Decode::field($data, 'startsOn')),
             endsOn: (Decode::field($data, 'endsOn')) === null ? null : Decode::asString(Decode::field($data, 'endsOn')),
             endedAt: (Decode::field($data, 'endedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endedAt')),
+            proofType: (Decode::field($data, 'proofType')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'proofType'))),
+            appliesByItself: Decode::asBool(Decode::field($data, 'appliesByItself')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             claims: array_map(static fn (mixed $item): DiscountCodeClaim => DiscountCodeClaim::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'claims'))),
@@ -104,6 +110,8 @@ final readonly class DiscountCodeWithClaims
         $fields['startsOn'] = $this->startsOn;
         $fields['endsOn'] = $this->endsOn;
         $fields['endedAt'] = $this->endedAt === null ? null : Decode::moment($this->endedAt);
+        $fields['proofType'] = $this->proofType === null ? null : $this->proofType->toArray();
+        $fields['appliesByItself'] = $this->appliesByItself;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['claims'] = array_map(static fn (DiscountCodeClaim $item): array => $item->toArray(), $this->claims);

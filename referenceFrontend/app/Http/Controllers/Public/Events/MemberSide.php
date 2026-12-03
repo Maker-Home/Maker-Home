@@ -245,6 +245,8 @@ final readonly class MemberSide
      * @param  ?string  $waitlistLevelId  The pricing level of their place, where it waits in a level's list: a
      *                                    seat offered is taken at that level, so "Take the seat" sends it for
      *                                    each person and offers no choice; null otherwise.
+     * @param  ?string  $priceNote  The words of a discount that applied by itself, as the holder of a proof is given
+     *                              ("Student price"), drawn under the price in place of "member price"; null for none.
      */
     public function __construct(
         public string $state,
@@ -287,6 +289,7 @@ final readonly class MemberSide
         public bool $askDateOfBirth = false,
         public ?string $joinKey = null,
         public ?string $waitlistLevelId = null,
+        public ?string $priceNote = null,
     ) {}
 
     /**

@@ -33,6 +33,7 @@ use App\Services\Ledger\AccountInvoicesInclude;
 use App\Services\Ledger\AccountPaymentsInclude;
 use App\Services\NoShows\PersonNoShowsInclude;
 use App\Services\Payments\AccountPaymentMethodsInclude;
+use App\Services\People\PersonProofsInclude;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Services\Registrations\EventRegistrationsInclude;
@@ -65,12 +66,13 @@ final class IncludesContractTest extends TestCase
         $schemas = $contract['components']['schemas'] ?? [];
         $this->assertIsArray($schemas);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], array_keys($includable), 'In the order of the enum.');
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'proofs', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], array_keys($includable), 'In the order of the enum.');
         $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 5, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],
             'identityChecks' => ['$ref' => '#/components/schemas/identityCheckList'],
+            'proofs' => ['$ref' => '#/components/schemas/proofList'],
             'accessCards' => ['$ref' => '#/components/schemas/accessCardList'],
             'certificationHoldings' => ['$ref' => '#/components/schemas/certificationHoldingList'],
             'signatureRequests' => ['$ref' => '#/components/schemas/signatureRequestList'],
@@ -149,6 +151,7 @@ final class IncludesContractTest extends TestCase
         $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesMessageView, static fn (): object => new SampleIncludedObject('A note.'), continuedBy: null, size: null, resource: SampleIncludedObject::class));
         $includes->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
         $includes->add(PersonInclude::IdentityChecks, fn (): RecordInclude => $this->app->make(PersonIdentityChecksInclude::class));
+        $includes->add(PersonInclude::Proofs, fn (): RecordInclude => $this->app->make(PersonProofsInclude::class));
         $includes->add(PersonInclude::AccessCards, fn (): RecordInclude => $this->app->make(AccessCardsInclude::class));
         $includes->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));
         $includes->add(PersonInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(PersonSignatureRequestsInclude::class));
@@ -177,6 +180,7 @@ final class IncludesContractTest extends TestCase
         $this->assertSame([
             'readPerson: the include agreements of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include identityChecks of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include proofs of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include accessCards of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include certificationHoldings of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include signatureRequests of App\Enums\People\PersonInclude is added by no part',

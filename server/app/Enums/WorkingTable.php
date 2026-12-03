@@ -110,6 +110,7 @@ enum WorkingTable: string
 
     // The people part.
     case AgeBandAnnouncements = 'age_band_announcements';
+    case ProofExpiryAnnouncements = 'proof_expiry_announcements';
 
     // The access cards part.
     case AccessCardDigestKeys = 'access_card_digest_keys';
@@ -220,6 +221,7 @@ enum WorkingTable: string
             self::BadgeEnrollmentUses => 'When each enrolled phone\'s badge was last accepted, and the moment its code said it was made, stamped at every accepted scan so a code is used once (ACC-5).',
             // The people part.
             self::AgeBandAnnouncements => 'Which birthday that moves a person into another age band was told ahead, so each is told once (AGE-7).',
+            self::ProofExpiryAnnouncements => 'Which proof for a lower price was told as running out, so each is told once (MEM-23).',
             // The access cards part.
             self::AccessCardDigestKeys => 'The secret access cards\' numbers are digested under, kept encrypted so it outlives a master key (ACC-6, SEC-64).',
             // The certifications part.

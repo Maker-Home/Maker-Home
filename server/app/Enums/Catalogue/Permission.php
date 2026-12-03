@@ -782,6 +782,30 @@ enum Permission: string
     /** Edit profile fields. */
     case MembersProfileFieldEdit = 'members.profileField.edit';
 
+    /** Record a proof. */
+    case MembersProofCreate = 'members.proof.create';
+
+    /** End a proof early. */
+    case MembersProofEnd = 'members.proof.end';
+
+    /** View proofs. */
+    case MembersProofMineView = 'members.proof.mine.view';
+
+    /** View proofs. */
+    case MembersProofView = 'members.proof.view';
+
+    /** Create proof types. */
+    case MembersProofTypeCreate = 'members.proofType.create';
+
+    /** Retire proof types. */
+    case MembersProofTypeDelete = 'members.proofType.delete';
+
+    /** Edit proof types. */
+    case MembersProofTypeEdit = 'members.proofType.edit';
+
+    /** View proof types. */
+    case MembersProofTypeView = 'members.proofType.view';
+
     /** Assign an item to a person. */
     case MembersRecurringItemCreate = 'members.recurringItem.create';
 
@@ -1726,6 +1750,7 @@ enum Permission: string
             self::MembersPersonalTokenMineCreate => ['own'],
             self::MembersPersonalTokenMineDelete => ['own'],
             self::MembersPersonalTokenMineView => ['own'],
+            self::MembersProofMineView => ['own'],
             self::MembersRecurringItemMineEnd => ['own', 'payer'],
             self::MembersRecurringItemMinePreviewTake => ['own', 'payer', 'scopeSubject'],
             self::MembersRecurringItemMineRenew => ['own', 'payer'],

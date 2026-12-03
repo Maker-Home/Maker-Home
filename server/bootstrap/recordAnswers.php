@@ -157,6 +157,8 @@ return [
     'App\\Http\\Resources\\People\\Person' => null,
     'App\\Http\\Resources\\People\\ProfileField' => null,
     'App\\Http\\Resources\\People\\ProfileFieldList' => null,
+    'App\\Http\\Resources\\People\\Proof' => null,
+    'App\\Http\\Resources\\People\\ProofType' => null,
     'App\\Http\\Resources\\Plugins\\Plugin' => null,
     'App\\Http\\Resources\\Plugins\\PluginFault' => null,
     'App\\Http\\Resources\\Plugins\\PluginFaultList' => null,

@@ -87,6 +87,7 @@
                 <x-record-section id="codeDetailsSection" title="Details" testid="sectionDetails">
                     <x-card title="Details" id="codeFieldsTitle" testid="codeFields" :level="3">
                         <x-field :form="$form" :faults="$faults" field="words" label="Description" :value="$code->words" :required="! $off" hint="As the invoice line it takes something off shows it." autocomplete="off" :no-permission="$off" />
+                        @include('admin.money.discountCodes.holders', ['proofTypeId' => $code->proofType?->id ?? '', 'proofTypeName' => $code->proofType?->name, 'byItself' => $code->appliesByItself, 'off' => $off])
                         @include('admin.money.discountCodes.limits', ['usesAllowed' => (string) ($code->usesAllowed ?? ''), 'usesPerPerson' => (string) ($code->usesPerPerson ?? ''), 'startsOn' => $code->startsOn, 'endsOn' => $code->endsOn ?? '', 'off' => $off])
                     </x-card>
                     <x-slot:side>
@@ -94,7 +95,8 @@
                             <dl class="mb-0">
                                 <dt>Discount</dt><dd data-testid="takesOff">{{ BillingWords::takesOff($code) }}{{ $code->amountOff !== null ? ', once across the lines it applies to' : ' off each line it applies to' }}</dd>
                                 <dt>Applies to</dt><dd>{{ $code->lineType !== null ? MoneyWords::lineType($code->lineType) : 'Any type but a donation' }}</dd>
-                                <dt>Who may use it</dt><dd>@if ($code->forPersonId !== null)<a href="{{ route('admin.people.show', ['personId' => $code->forPersonId]) }}" data-testid="forPerson">One person</a>@else Anyone @endif</dd>
+                                <dt>Who may use it</dt><dd>@if ($code->forPersonId !== null)<a href="{{ route('admin.people.show', ['personId' => $code->forPersonId]) }}" data-testid="forPerson">One person</a>@elseif ($code->proofType !== null)<span data-testid="holdersOf">Holders of {{ $code->proofType->name }}</span>@else Anyone @endif</dd>
+                                <dt>Applies by itself</dt><dd data-testid="byItself">{{ $code->appliesByItself ? 'Yes, holders get it with no code typed' : 'No, the code is typed' }}</dd>
                                 @if ($code->endedAt !== null)
                                     <dt>Ended</dt><dd data-testid="endedAt"><x-moment :at="$code->endedAt" /></dd>
                                 @endif

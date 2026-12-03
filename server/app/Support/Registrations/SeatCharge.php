@@ -74,12 +74,14 @@ final readonly class SeatCharge
      * @param  string  $forId  The public id the lines are for.
      * @param  string  $title  The event's title, as a line's words give it.
      * @param  Money  $nothing  Nothing, in the currency the seat is billed in, for a seat with no price.
+     * @param  ?string  $personId  The public id of the person the seat is for, whoever pays, by whom a
+     *                             discount for the holders of a proof is judged; null for the payer.
      * @return list<DueItem>
      */
-    public function items(string $forId, string $title, Money $nothing): array
+    public function items(string $forId, string $title, Money $nothing, ?string $personId): array
     {
-        $items = [$this->seatItem($forId, $title, $this->seat ?? $nothing)];
-        $fee = $this->materialsItem($forId, $title);
+        $items = [$this->seatItem($forId, $title, $this->seat ?? $nothing, $personId)];
+        $fee = $this->materialsItem($forId, $title, $personId);
         if ($fee !== null) {
             $items[] = $fee;
         }
@@ -93,10 +95,11 @@ final readonly class SeatCharge
      * @param  string  $forId  The public id the line is for.
      * @param  string  $title  The event's title, as the line's words give it.
      * @param  Money  $price  What the seat is billed at.
+     * @param  ?string  $personId  The public id of the person the seat is for; null for the payer.
      */
-    public function seatItem(string $forId, string $title, Money $price): DueItem
+    public function seatItem(string $forId, string $title, Money $price, ?string $personId): DueItem
     {
-        return new DueItem(InvoiceLineType::ClassSeat, $forId, "Seat at {$title}".$this->ofLevel(), $price, taxClassKey: $this->seatTaxClassKey);
+        return new DueItem(InvoiceLineType::ClassSeat, $forId, "Seat at {$title}".$this->ofLevel(), $price, taxClassKey: $this->seatTaxClassKey, personId: $personId);
     }
 
     /**
@@ -104,10 +107,11 @@ final readonly class SeatCharge
      *
      * @param  string  $forId  The public id the line is for.
      * @param  string  $title  The event's title, as the line's words give it.
+     * @param  ?string  $personId  The public id of the person the seat is for; null for the payer.
      */
-    public function materialsItem(string $forId, string $title): ?DueItem
+    public function materialsItem(string $forId, string $title, ?string $personId): ?DueItem
     {
-        return $this->materialsFee === null ? null : new DueItem(InvoiceLineType::MaterialsFee, $forId, "Materials for {$title}".$this->ofLevel(), $this->materialsFee, taxClassKey: $this->materialsFeeTaxClassKey);
+        return $this->materialsFee === null ? null : new DueItem(InvoiceLineType::MaterialsFee, $forId, "Materials for {$title}".$this->ofLevel(), $this->materialsFee, taxClassKey: $this->materialsFeeTaxClassKey, personId: $personId);
     }
 
     /**

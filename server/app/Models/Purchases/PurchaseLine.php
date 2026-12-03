@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -35,11 +36,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $tax_class_key The tax class it was priced in; null for none.
  * @property list<array{amount: int, reason: string, rule: string}> $adjustments What the price rules changed, in order.
  * @property list<array{name: string, rateMillionths: int, amount: int}> $taxes Its taxes, by name.
+ * @property ?int $person_id The person the line is for, where that is not the buyer; null for the buyer.
+ * @property bool $discountable Whether a discount may come off it when it is priced again.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('purchase_lines')]
-#[Fillable(['purchase_id', 'position', 'type', 'for_reference', 'words', 'list_amount', 'starts_on', 'ends_on', 'tax_class_key', 'adjustments', 'taxes'])]
+#[Fillable(['purchase_id', 'position', 'type', 'for_reference', 'words', 'list_amount', 'starts_on', 'ends_on', 'tax_class_key', 'adjustments', 'taxes', 'person_id', 'discountable'])]
 final class PurchaseLine extends Model implements AuditedRecord
 {
     use Audited;
@@ -67,6 +70,8 @@ final class PurchaseLine extends Model implements AuditedRecord
             'tax_class_key' => AuditClass::Ordinary,
             'adjustments' => AuditClass::Ordinary,
             'taxes' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'discountable' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -82,6 +87,7 @@ final class PurchaseLine extends Model implements AuditedRecord
     {
         return [
             'purchase_id' => AuditReference::toRecord(Purchase::class),
+            'person_id' => AuditReference::toRecord(Person::class),
         ];
     }
 
@@ -100,6 +106,8 @@ final class PurchaseLine extends Model implements AuditedRecord
             'list_amount' => 'integer',
             'adjustments' => 'array',
             'taxes' => 'array',
+            'person_id' => 'integer',
+            'discountable' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

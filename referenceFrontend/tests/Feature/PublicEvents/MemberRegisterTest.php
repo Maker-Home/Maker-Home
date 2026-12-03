@@ -81,6 +81,25 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('next page', $side, 'Nothing under the button about another card.');
     }
 
+    public function test_a_discount_that_applied_by_itself_names_the_price_in_place_of_member_price_with_the_line_under_it(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
+            'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null]]);
+        $this->scriptCard();
+        $list = C::money(16000);
+        $off = C::money(12800);
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($off, [
+            'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $list, 'adjustments' => [['amount' => C::money(-3200), 'reason' => 'Student price']], 'beforeTax' => $off, 'taxes' => [], 'total' => $off]],
+            'beforeTax' => $off, 'tax' => C::money(0), 'total' => $off,
+        ]));
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['Register', '$128.00', 'Student price', 'Student price', 'Register and pay $128.00']);
+        $this->assertStringNotContainsString('member price', $side);
+    }
+
     public function test_a_materials_fee_is_quoted_too_and_the_button_carries_both_totals(): void
     {
         $this->signInAsMember();

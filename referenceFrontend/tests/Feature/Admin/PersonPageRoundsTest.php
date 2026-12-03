@@ -37,7 +37,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const string RUN = 'RunRunRunRunRunRunRun01';
 
     /** The includes the person is read with, in the order the page names them. */
-    private const string INCLUDES = 'agreements,identityChecks,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
+    private const string INCLUDES = 'agreements,identityChecks,proofs,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
 
     /** The rounds of the Overview's reads of a person whose record says there is something on every card. */
     private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh'];

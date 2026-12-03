@@ -8,6 +8,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Models\People\Person;
+use App\Models\People\ProofType;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Support\Api\InputRecords;
@@ -22,7 +23,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of making a discount code (docs/design.md PAY-17): the code, its words, what it takes off,
- * exactly one of an amount and a share, and its limits, each left out for none. Numbers are taken only as
+ * exactly one of an amount and a share, and its limits, each left out for none, the type of proof whose
+ * holders alone it applies to among them, and whether it applies by itself. Numbers are taken only as
  * JSON numbers.
  */
 #[NamedInput('amountOff', 'moneyInput')]
@@ -37,6 +39,8 @@ use Illuminate\Validation\Validator;
 #[Describes('How many uses one person has; left out or null for no limit.', field: 'usesPerPerson')]
 #[Describes('The first day it may be used, in the organization\'s time zone; left out for today.', field: 'startsOn')]
 #[Describes('The last day it may be used, in the organization\'s time zone, on or after the first; left out or null for no end.', field: 'endsOn', checkedBeyondRules: true)]
+#[Describes('The id of the type of proof whose holders alone it applies to, such as a student ID: a line is discounted only where the person it is for holds a proof of that type on the day it is priced. Left out or null for anyone. A retired type is refused as unknownReference.', field: 'proofTypeId')]
+#[Describes('Whether it applies to those holders with no code typed, beside any code typed: where both could apply, the one that takes more off applies, never both. Only with proofTypeId, and never with usesAllowed or usesPerPerson. Left out for false.', field: 'appliesByItself')]
 #[Example(['code' => 'SPRING-25', 'words' => 'A quarter off the first month', 'lineType' => 'membershipTerm', 'shareOffMillionths' => 250000, 'usesAllowed' => 100, 'usesPerPerson' => 1])]
 final class CreateDiscountCodeRequest extends ApiRequest
 {
@@ -64,6 +68,8 @@ final class CreateDiscountCodeRequest extends ApiRequest
             'usesPerPerson' => ['sometimes', 'nullable', 'integer:strict', 'min:1'],
             'startsOn' => ['sometimes', 'string', PlanFields::DAY_FORMAT],
             'endsOn' => ['sometimes', 'nullable', 'string', PlanFields::DAY_FORMAT],
+            'proofTypeId' => ['sometimes', 'nullable', 'string', PlanFields::ID_PATTERN],
+            'appliesByItself' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -115,6 +121,8 @@ final class CreateDiscountCodeRequest extends ApiRequest
             usesPerPerson: is_int($usesPerPerson) ? $usesPerPerson : null,
             startsOn: is_string($startsOn) ? $startsOn : null,
             endsOn: is_string($endsOn) ? $endsOn : null,
+            proofType: InputRecords::of($this)->one('proofTypeId', ProofType::class),
+            appliesByItself: $this->validated('appliesByItself') === true,
         );
     }
 }

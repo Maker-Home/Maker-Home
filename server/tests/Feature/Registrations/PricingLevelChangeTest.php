@@ -18,6 +18,7 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\Pricing\DiscountRedemption;
 use App\Models\Registrations\PricingLevelChangeCharge;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
@@ -172,6 +173,43 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $this->assertSame(1250, $this->standingOf($registration), 'Half of the seat and of its fee.');
 
         $this->change($registration, $ids['Kit'], $as)->assertStatus(200)->assertJsonPath('purchase.purchase.price.total.amount', 1000);
+    }
+
+    public function test_a_holders_price_is_worked_on_the_new_level_by_the_person_registered_and_comes_off_once(): void
+    {
+        $event = $this->levels();
+        $ids = $this->levelIds($event);
+        $member = $this->member();
+        $pricing = $this->app->make(PricingFixture::class);
+        $type = $pricing->proofType();
+        $pricing->proofDiscount($type, 500000);
+        $pricing->recordProof($member, $type, $this->people->withSignIn());
+        $this->registerWith($member, $event, null, ['pricingLevelIds' => [$ids['Regular']]])->assertStatus(201);
+        $this->work();
+        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
+        $this->assertSame(1250, $this->standingOf($registration), 'Half of the seat and of its fee, for a holder.');
+
+        // The difference is of the holder's price, and the discount does not come off it again.
+        $this->change($registration, $ids['Kit'], $this->signedIn(person: $member)[1])->assertStatus(200)->assertJsonPath('purchase.purchase.price.total.amount', 1000);
+    }
+
+    public function test_a_smaller_typed_code_leaves_the_holders_price_and_is_not_claimed_and_the_change_keeps_it(): void
+    {
+        $event = $this->levels();
+        $ids = $this->levelIds($event);
+        $member = $this->member();
+        $pricing = $this->app->make(PricingFixture::class);
+        $type = $pricing->proofType();
+        $pricing->proofDiscount($type, 500000);
+        $pricing->recordProof($member, $type, $this->people->withSignIn());
+        $code = $pricing->shareCode(250000);
+        $this->registerWith($member, $event, null, ['pricingLevelIds' => [$ids['Regular']], 'code' => $code->code])->assertStatus(201);
+        $this->work();
+        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
+
+        $this->assertSame(1250, $this->standingOf($registration));
+        $this->assertSame(0, $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->count(), 'The code took less off, so it is not claimed.');
+        $this->change($registration, $ids['Kit'], $this->signedIn(person: $member)[1])->assertStatus(200)->assertJsonPath('purchase.purchase.price.total.amount', 1000);
     }
 
     public function test_a_person_changes_until_the_time_the_event_sets_and_not_where_it_sets_none(): void

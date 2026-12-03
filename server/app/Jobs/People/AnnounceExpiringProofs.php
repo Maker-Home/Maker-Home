@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs\People;
+
+use App\Contracts\Scheduling\SchedulableJob;
+use App\Services\People\ProofNotices;
+use App\Support\Scheduling\JobArguments;
+use App\Support\Scheduling\JobParameter;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Every day, tells each proof for a lower price that holds and runs out within the setting's days to the
+ * person who showed it, once for each proof (docs/design.md MEM-23). It decides nothing derived: a proof
+ * holds or not by its day whenever it is asked, whether or not this has run. Safe to run twice. The people
+ * part's proofs schedule it daily; it takes no parameters, so a person may also schedule it.
+ */
+final readonly class AnnounceExpiringProofs implements SchedulableJob
+{
+    /**
+     * The job's key.
+     */
+    #[\Override]
+    public static function key(): string
+    {
+        return 'people.announceExpiringProofs';
+    }
+
+    /**
+     * What it does.
+     */
+    #[\Override]
+    public static function description(): string
+    {
+        return 'Tells each person whose proof for a lower price runs out soon, once for each proof.';
+    }
+
+    /**
+     * It takes none.
+     *
+     * @return list<JobParameter>
+     */
+    #[\Override]
+    public static function parameters(): array
+    {
+        return [];
+    }
+
+    /**
+     * The job.
+     *
+     * @param  JobArguments  $arguments  None.
+     */
+    #[\Override]
+    public static function fromArguments(JobArguments $arguments): self
+    {
+        return new self;
+    }
+
+    /**
+     * Announce.
+     *
+     * @param  ProofNotices  $notices  Finds and claims what is coming.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function handle(ProofNotices $notices, LoggerInterface $log): void
+    {
+        $claimed = $notices->announce();
+        if ($claimed > 0) {
+            $log->info('Proofs running out announced', ['notices' => $claimed]);
+        }
+    }
+}

@@ -408,13 +408,35 @@ final readonly class MemberSides
             // Neither the code nor the donation is drawn, so neither is kept: a press never sends a choice the person was not shown.
             $this->choices->forget($event->id);
         }
-        $lines = $choices !== null && ($choices['code'] !== null || $choices['donation'] !== null) ? $quoted['quote'] : null;
+        // A discount that applies by itself, as for the holder of a proof, is named where no code is kept, and the
+        // lines under the price say what it took off (PAY-17, MEM-23).
+        $byItself = is_array($quoted) && ($choices === null || $choices['code'] === null) ? self::byItself($quoted['quote']) : null;
+        $lines = ($choices !== null && ($choices['code'] !== null || $choices['donation'] !== null)) || $byItself !== null ? ($quoted['quote'] ?? null) : null;
 
         return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $who, toSign: $toSign, paid: $paid,
             waitlistWords: $waitlistEntryId === null ? null : ($waitlistPlace?->pricingLevel !== null ? WaitlistWords::place($waitlistPlace, $this->organization->zone(), \DateTimeImmutable::createFromInterface($this->clock->now())) : WaitlistWords::OPEN), waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount),
             walkInCredit: $walkInCredit ?? ($quoted['credit'] ?? null), shown: $quotedDue === null ? null : AmountShown::field($quotedDue), shownFor: implode(',', $party),
             code: $code, donation: $donation, quote: $lines, party: $party, payChoice: $paid ? $this->payChoice($event, true) : PaymentChoice::none(),
-            adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey);
+            adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey, priceNote: $byItself);
+    }
+
+    /**
+     * The words of the discount that applied by itself to a quote with no code typed, as a holder of a proof
+     * is given: its first line's first discount; null where nothing came off.
+     *
+     * @param  ?PricingQuoteWithCredit  $quote  The quote; null for none.
+     */
+    private static function byItself(?PricingQuoteWithCredit $quote): ?string
+    {
+        foreach ($quote === null ? [] : $quote->lines as $line) {
+            foreach ($line->adjustments as $adjustment) {
+                if ($adjustment->amount->amount < 0) {
+                    return $adjustment->reason;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -562,13 +584,14 @@ final readonly class MemberSides
      * @param  bool  $adultsSign  Whether the side says that each adult signs their own agreements.
      * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth.
      * @param  ?string  $joinKey  The idempotency key of joining a sold-out pricing level's waiting list; null where none is offered.
+     * @param  ?string  $priceNote  The words of a discount that applied by itself, drawn under the price in place of "member price"; null for none.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null, bool $adultsSign = false, bool $askDateOfBirth = false, ?string $joinKey = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null, bool $adultsSign = false, bool $askDateOfBirth = false, ?string $joinKey = null, ?string $priceNote = null): MemberSide
     {
         return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, registrationTag: $registrationTag, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
             code: $code, donation: $donation, quote: $quote, party: $party, payChoice: $payChoice,
             noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow),
-            adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey);
+            adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey, priceNote: $priceNote);
     }
 
     /**

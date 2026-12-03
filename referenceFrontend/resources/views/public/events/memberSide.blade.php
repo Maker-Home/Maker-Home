@@ -2,7 +2,8 @@
     The member's side of an event's panel, for the person signed in (public/events/panel.blade.php), built
     from the same parts in the same order as the kit's sample of it (kit/registerMember.blade.php): the
     head, "Register", "As" and their name, and the price the server says they pay with "member price"
-    under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
+    under it, or, where a discount applied by itself, as for the holder of a proof ($side->priceNote), the
+    quote's total with the discount's words under it and the quote's lines below; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
     - to register: one form, sent once, with who is attending wherever the server names other people the person may register,
       and where the event offers several pricing levels the option each of them registers as (public.events.levelChoice)
@@ -67,7 +68,7 @@
 @use('App\Support\Portal\OnItsWayWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
-<x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
+<x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$side->priceNote !== null && $side->quote !== null ? MoneyAmount::shown($side->quote->total->amount, $side->quote->total->currency) : $panel->yourPrice" :price-note="$side->priceNote ?? ($panel->yourPriceIsMembers ? 'member price' : null)" level="2" :good="$panel->yourFree">
     @if ($side->registered() && $side->toSign !== [])
         @if ($side->done !== null)
             @include('public.events.toSign', ['reminder' => true])
