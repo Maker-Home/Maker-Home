@@ -56,14 +56,14 @@ Each system admin has a login of their own on the host, with their own key, and 
 
 ```
 sudo useradd --create-home --shell /bin/bash makerhome
-sudo usermod --append --groups docker makerhome
+sudo usermod --append --groups docker,systemd-journal makerhome
 sudo install -d -o makerhome -g makerhome /srv/makerhome
 sudo -iu makerhome git clone <the repository's address> /srv/makerhome
 sudo -u makerhome -H sh -c 'cd && for f in .bash_profile .bash_login .profile; do [ -e "$f" ] && break; done; echo "export COMPOSE_FILE=compose.yml:production/compose.yml" >> "$f"'
 sudo -iu makerhome printenv COMPOSE_FILE
 ```
 
-The fifth line puts `COMPOSE_FILE` in the profile the account's login shell reads first, so a bare `docker compose` names both files. The last line must print `compose.yml:production/compose.yml`. A shell opened without `-i` does not read the profile, so the commands here still name both files.
+The `systemd-journal` group lets the account read the services' logs in the host's journal. The fifth line puts `COMPOSE_FILE` in the profile the account's login shell reads first, so a bare `docker compose` names both files. The last line must print `compose.yml:production/compose.yml`. A shell opened without `-i` does not read the profile, so the commands here still name both files.
 
 The service account gets no password and no key. The `docker` group is as good as root, so it is reached only through sudo.
 
@@ -148,7 +148,7 @@ postgres=# \q
 ./mh db status
 ```
 
-`mh db create` makes the database `MH_DB` names and installs every migration and the token signing pair. The disk probe needs the superuser, so `mh db disk-probe` prints its statements for `psql` to run (OPS-11). `mh db status` then ends with the database host's free disk. Until the probe is in, deferred steps and the restore test refuse.
+`mh db create` makes the database `MH_DB` names and installs every migration and the token signing pair. If it stops at a migration, mend the cause and finish with `./mh db upgrade` and then `./mh signIn make-signing-key`, since the pair is made only at the end of a create that ran whole; without it every sign-in page answers an error. The disk probe needs the superuser, so `mh db disk-probe` prints its statements for `psql` to run (OPS-11). `mh db status` then ends with the database host's free disk. Until the probe is in, deferred steps and the restore test refuse.
 
 ### 7. Every service
 
