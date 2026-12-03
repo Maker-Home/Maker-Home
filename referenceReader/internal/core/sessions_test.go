@@ -24,7 +24,7 @@ func (o overLimitFor) RetryAfter() time.Duration { return time.Duration(o) }
 func opened(t *testing.T) *bench {
 	t.Helper()
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", SessionID: "s1", Seconds: 3600}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", SessionID: "s1", Seconds: 3600}
 	b.start()
 	b.scan("mb.v1.one")
 	if !b.latch.on {
@@ -250,7 +250,7 @@ func TestAScanOffWithNoSessionHeldAfterARestartLeavesTheLatchOff(t *testing.T) {
 func TestAnAllowedAnswerWithNoSecondsOpensForTheReadersOwnTime(t *testing.T) {
 	b := newBench(t)
 	b.start()
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", SessionID: "s7", Seconds: 0}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", SessionID: "s7", Seconds: 0}
 	b.scan("mb.v1.one")
 	if !b.latch.on || !b.last().Until.Equal(b.now.Add(5*time.Second)) {
 		t.Fatalf("latch on %v, shown %+v", b.latch.on, b.last())

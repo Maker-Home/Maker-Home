@@ -162,7 +162,7 @@ func (b *bench) lines() (string, string) { return b.last().Line1, b.last().Line2
 
 func TestAnAllowedAnswerSwitchesTheLatchOnForItsSeconds(t *testing.T) {
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Front door", Seconds: 4}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Front door", Seconds: 4}
 	b.start()
 	b.scan("mb.v1.one")
 	if !b.latch.on || b.state() != plugins.Allowed {
@@ -281,7 +281,7 @@ func TestTheSameBadgeIsNeverSentTwiceInItsLifeWhateverItWasAnswered(t *testing.T
 		answer Answer
 		err    error
 	}{
-		"allowed":   {Answer{Allowed: true, Line1: "Sam R.", Seconds: 3}, nil},
+		"allowed":   {Answer{Allowed: true, Line1: "Sam Rivera", Seconds: 3}, nil},
 		"refused":   {Answer{Reason: "membershipLapsed"}, nil},
 		"no answer": {Answer{}, context.DeadlineExceeded},
 	} {
@@ -505,7 +505,7 @@ func TestTheReaderNeverShowsTheScannedCredential(t *testing.T) {
 
 func TestASessionShowsWhenItEnds(t *testing.T) {
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser 1 ready", SessionID: "s1", Seconds: 3600}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Laser 1 ready", SessionID: "s1", Seconds: 3600}
 	b.start()
 	b.scan("mb.v1.one")
 	if !b.last().Session || !b.last().Until.Equal(b.now.Add(time.Hour)) {
@@ -521,7 +521,7 @@ func TestASessionShowsWhenItEnds(t *testing.T) {
 
 func TestADoorsAllowedAnswerIsNoSession(t *testing.T) {
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Seconds: 5}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Seconds: 5}
 	b.start()
 	b.scan("mb.v1.one")
 	if b.last().Session || !b.last().Until.IsZero() {
@@ -531,7 +531,7 @@ func TestADoorsAllowedAnswerIsNoSession(t *testing.T) {
 
 func TestOnOnlyAScanDuringTheSessionExtendsIt(t *testing.T) {
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", SessionID: "s1", Seconds: 60}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", SessionID: "s1", Seconds: 60}
 	b.start()
 	b.scan("mb.v1.one")
 	b.after(50 * time.Second)
@@ -548,7 +548,7 @@ func TestOnOnlyAScanDuringTheSessionExtendsIt(t *testing.T) {
 
 func TestOnAndOffAScanTheServerEndsTheSessionWithSwitchesOffAndTellsItNothing(t *testing.T) {
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", SessionID: "s1", Seconds: 3600}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", SessionID: "s1", Seconds: 3600}
 	b.start()
 	b.scan("mb.v1.one")
 	b.checker.answer = Answer{Reason: "sessionEnded", Line1: "Session ended", Line2: "1 h 12 min", SessionID: "s1"}
@@ -577,7 +577,7 @@ func TestTheSameCredentialAtOnceDuringASessionIsIgnored(t *testing.T) {
 
 func TestAnotherPersonRefusedDuringASessionLeavesItRunning(t *testing.T) {
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", SessionID: "s1", Seconds: 3600}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", SessionID: "s1", Seconds: 3600}
 	b.start()
 	b.scan("mb.v1.one")
 	session := b.last()
@@ -758,10 +758,10 @@ func TestABadgesRefusalsHaveTheReadersOwnWordsAndANewPhoneIsShownAsSent(t *testi
 		}
 	}
 	b := newBench(t)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "New phone enrolled", Seconds: 3}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "New phone enrolled", Seconds: 3}
 	b.start()
 	b.scan("mb.v1.one")
-	if line1, line2 := b.lines(); line1 != "Sam R." || line2 != "New phone enrolled" || !b.latch.on {
+	if line1, line2 := b.lines(); line1 != "Sam Rivera" || line2 != "New phone enrolled" || !b.latch.on {
 		t.Fatalf("a new phone's first badge showed %q, %q", line1, line2)
 	}
 }

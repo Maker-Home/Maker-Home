@@ -15,7 +15,7 @@ func TestTheLogWritesTheStateAndReasonAndNeverWordsForAPerson(t *testing.T) {
 	output := Output{Log: slog.New(slog.NewTextHandler(&logged, nil))}
 	screen := plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Text: "Laser Basics with Sam"}})
 	_ = output.Show(plugins.Status{State: plugins.Ready, Screen: screen})
-	_ = output.Show(plugins.Status{State: plugins.Allowed, Reason: "", Line1: "Sam R.", Line2: "Laser 1 ready", Session: true, Until: time.Now()})
+	_ = output.Show(plugins.Status{State: plugins.Allowed, Reason: "", Line1: "Sam Rivera", Line2: "Laser 1 ready", Session: true, Until: time.Now()})
 	_ = output.Show(plugins.Status{State: plugins.Refused, Reason: "certificationMissing", Line1: "Not certified", Line2: "Take Laser Basics"})
 	_ = output.Show(plugins.Status{State: plugins.Unlocked, Reason: "unlocked", Line1: "Unlocked", Line2: "No scan needed"})
 	text := logged.String()

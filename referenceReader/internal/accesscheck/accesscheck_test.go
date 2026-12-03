@@ -43,7 +43,7 @@ func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 		key, bearer, path, contentType = r.Header.Get("MH-Integration-Key"), r.Header.Get("Authorization"), r.URL.Path, r.Header.Get("Content-Type")
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &body)
-		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"Laser 1 ready","sessionId":"c9","seconds":14400}`))
+		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam Rivera","line2":"Laser 1 ready","sessionId":"c9","seconds":14400}`))
 	})
 	answer, err := client.Start(context.Background(), "mb.v1.aE-s3_bV.x9==")
 	if err != nil {
@@ -52,7 +52,7 @@ func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 	if key != "mhk_test" || bearer != "" || path != "/api/v1/access/check" || body["credential"] != "mb.v1.aE-s3_bV.x9==" || body["action"] != "start" || len(body) != 2 || contentType != "application/json" {
 		t.Fatalf("key %q, path %q, body %v, type %q", key, path, body, contentType)
 	}
-	want := core.Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser 1 ready", SessionID: "c9", Seconds: 14400}
+	want := core.Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Laser 1 ready", SessionID: "c9", Seconds: 14400}
 	if answer != want {
 		t.Fatalf("answer %+v", answer)
 	}
@@ -71,7 +71,7 @@ func TestABadgeAtItsFullLengthIsSentByteForByte(t *testing.T) {
 	var sent []byte
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
 		sent, _ = io.ReadAll(r.Body)
-		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"New phone enrolled","sessionId":"","seconds":0}`))
+		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam Rivera","line2":"New phone enrolled","sessionId":"","seconds":0}`))
 	})
 	answer, err := client.Start(context.Background(), badge)
 	if err != nil || !answer.Allowed || answer.Line2 != "New phone enrolled" {
@@ -289,10 +289,10 @@ func TestAnAnswerCarriesItsLayoutAndItsWordsAreMadePlain(t *testing.T) {
 
 func TestAnAnswerAsTheServersFirstSliceGivesItIsRead(t *testing.T) {
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"Payment overdue","sessionId":"","seconds":0}`))
+		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam Rivera","line2":"Payment overdue","sessionId":"","seconds":0}`))
 	})
 	answer, err := client.Start(context.Background(), "x")
-	if err != nil || answer != (core.Answer{Allowed: true, Line1: "Sam R.", Line2: "Payment overdue"}) {
+	if err != nil || answer != (core.Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Payment overdue"}) {
 		t.Fatalf("answer %+v, err %v", answer, err)
 	}
 }

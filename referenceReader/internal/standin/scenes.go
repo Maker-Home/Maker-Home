@@ -96,7 +96,7 @@ var list = []Scene{
 	{
 		Name: "frontDoor", Title: "Front door",
 		Shows:  "A door. The waiting screen shows a link to the classes as a QR code, and anyone scanned is let in.",
-		Member: "Sam R.", Opened: "Welcome in",
+		Member: "Sam Rivera", Opened: "Welcome in",
 		Screen: &Screen{Layout: "welcome", Values: []Value{
 			{Name: "heading", Text: SceneHeading},
 			{Name: "place", Text: "Front door"},
@@ -110,21 +110,21 @@ var list = []Scene{
 		Name: "laserFree", Title: "Laser cutter",
 		Shows:  "A machine that is free. A scan opens a session until a set time, and scanning again or pressing Done ends it.",
 		Device: true, OnAndOff: true, Seconds: 1800,
-		Member: "Sam R.", Opened: "Laser cutter ready",
+		Member: "Sam Rivera", Opened: "Laser cutter ready",
 		Screen: laserScreen(),
 	},
 	{
 		Name: "laserNeedsClass", Title: "Laser, class needed",
 		Shows:  "The same machine for a person without its class: every scan is refused as not certified, except the card of a member who has it.",
 		Device: true, OnAndOff: true, Seconds: 1800, Refuses: "certificationMissing",
-		Member: "Sam R.", Opened: "Laser cutter ready",
+		Member: "Sam Rivera", Opened: "Laser cutter ready",
 		Screen: laserScreen(),
 	},
 	{
 		Name: "printer", Title: "3D printer",
 		Shows:  "A machine whose session runs on: scanning again gives more time, and only the time running out ends it.",
 		Device: true, Seconds: 3600,
-		Member: "Sam R.", Opened: "3D printer ready",
+		Member: "Sam Rivera", Opened: "3D printer ready",
 		Screen: &Screen{Layout: "device", Values: []Value{
 			{Name: "heading", Text: SceneHeading},
 			{Name: "name", Text: "3D printer"},
@@ -148,14 +148,14 @@ var list = []Scene{
 		Name: "laserOutOfService", Title: "Laser out of service",
 		Shows:  "The machine out of service: the reader shows why, on its own screen, and refuses every scan.",
 		Device: true, OnAndOff: true, Seconds: 1800, OutOfService: "The lens is being cleaned",
-		Member: "Sam R.", Opened: "Laser cutter ready",
+		Member: "Sam Rivera", Opened: "Laser cutter ready",
 		Screen: laserScreen(),
 	},
 	{
 		Name: "laserShort", Title: "Laser, one minute",
 		Shows:  "The laser cutter with a session of one minute, to see a session end by itself when its time runs out.",
 		Device: true, OnAndOff: true, Seconds: 60,
-		Member: "Sam R.", Opened: "Laser cutter ready",
+		Member: "Sam Rivera", Opened: "Laser cutter ready",
 		Screen: &Screen{Layout: "device", Values: []Value{
 			{Name: "heading", Text: SceneHeading},
 			{Name: "name", Text: "Laser cutter"},
@@ -168,13 +168,13 @@ var list = []Scene{
 	{
 		Name: "serverSilent", Title: "Server not answering",
 		Shows:  "A server that does not answer: the reader says it cannot reach the server, and lets nobody in. A scene card still works.",
-		Member: "Sam R.", Opened: "Welcome in",
+		Member: "Sam Rivera", Opened: "Welcome in",
 		Silent: true,
 	},
 	{
 		Name: "doorUnlocked", Title: "Door unlocked",
 		Shows:  "A door the server keeps unlocked for a class: the reader holds its latch on and says no scan is needed, until the server says otherwise or stops answering. A scan is still checked.",
-		Member: "Sam R.", Opened: "Welcome in",
+		Member: "Sam Rivera", Opened: "Welcome in",
 		Screen: &Screen{Layout: "welcome", Values: []Value{
 			{Name: "heading", Text: SceneHeading},
 			{Name: "place", Text: "Classroom door"},
@@ -185,7 +185,7 @@ var list = []Scene{
 	{
 		Name: "ownWords", Title: "Reader's own words",
 		Shows:  "A server that sends no waiting screen: the reader shows the words in its own settings.",
-		Member: "Sam R.", Opened: "Welcome in",
+		Member: "Sam Rivera", Opened: "Welcome in",
 	},
 }
 

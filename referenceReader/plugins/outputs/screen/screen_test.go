@@ -120,7 +120,7 @@ func everyScreen() []plugins.Status {
 		{State: plugins.NotSetUp, Line1: "Key not good", Line2: "Ask for the key to be shown again on the Hardware page"},
 		{State: plugins.Ready},
 		{State: plugins.Allowed, Line1: "Access granted", Line2: "abcdefghijklmnopqrstuvwxyz0123456"},
-		{State: plugins.Allowed, Line1: "Sam R.", Line2: "Laser 1 ready", Session: true, Until: time.Date(2000, 1, 1, 14, 30, 0, 0, time.Local)},
+		{State: plugins.Allowed, Line1: "Sam Rivera", Line2: "Laser 1 ready", Session: true, Until: time.Date(2000, 1, 1, 14, 30, 0, 0, time.Local)},
 		{State: plugins.Refused, Line1: "Not certified", Line2: "Take Laser Basics"},
 		{State: plugins.Unreachable, Line1: "Out of order", Line2: "Cannot reach the server"},
 		{State: plugins.OutOfService, Line1: "Out of service", Line2: "The lens is cracked"},
@@ -376,8 +376,8 @@ func TestARefusalFramesWhatToDo(t *testing.T) {
 
 func TestASessionShowsTheClockTimeItEnds(t *testing.T) {
 	until := time.Date(2000, 1, 1, 14, 30, 0, 0, time.Local)
-	got := texts(plugins.Status{State: plugins.Allowed, Line1: "Sam R.", Line2: "Laser 1 ready", Session: true, Until: until})
-	if got != "Sam R. | Laser 1 ready | Until 14:30" {
+	got := texts(plugins.Status{State: plugins.Allowed, Line1: "Sam Rivera", Line2: "Laser 1 ready", Session: true, Until: until})
+	if got != "Sam Rivera | Laser 1 ready | Until 14:30" {
 		t.Fatalf("drew %q", got)
 	}
 }
@@ -414,7 +414,7 @@ func TestASessionIsDrawnEvenWhereAnswersAreNot(t *testing.T) {
 	panel := &countingPanel{}
 	output := &Output{Panel: panel, Words: words}
 	_ = output.Show(plugins.Status{State: plugins.Ready})
-	_ = output.Show(plugins.Status{State: plugins.Allowed, Line1: "Sam R.", Session: true, Until: time.Now()})
+	_ = output.Show(plugins.Status{State: plugins.Allowed, Line1: "Sam Rivera", Session: true, Until: time.Now()})
 	if panel.draws != 2 {
 		t.Fatalf("the panel was drawn %d times", panel.draws)
 	}
@@ -424,7 +424,7 @@ func TestASlowPanelIsNotDrawnForEachAnswerOrForTheSamePictureTwice(t *testing.T)
 	panel := &countingPanel{}
 	output := &Output{Panel: panel, Words: words}
 	_ = output.Show(plugins.Status{State: plugins.Ready})
-	_ = output.Show(plugins.Status{State: plugins.Allowed, Line1: "Sam R."})
+	_ = output.Show(plugins.Status{State: plugins.Allowed, Line1: "Sam Rivera"})
 	_ = output.Show(plugins.Status{State: plugins.Ready})
 	if panel.draws != 1 {
 		t.Fatalf("the panel was drawn %d times", panel.draws)

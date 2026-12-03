@@ -59,8 +59,8 @@ func TestALayoutNameThatIsNotAPlainWordBecomesThePlainLayout(t *testing.T) {
 }
 
 func TestAScreenIsComparableAndNeverPrintsItsValues(t *testing.T) {
-	a := NewScreen("welcome", []Value{{Name: "title", Text: "Sam R."}})
-	b := NewScreen("welcome", []Value{{Name: "title", Text: "Sam R."}})
+	a := NewScreen("welcome", []Value{{Name: "title", Text: "Sam Rivera"}})
+	b := NewScreen("welcome", []Value{{Name: "title", Text: "Sam Rivera"}})
 	if a != b || (Status{Screen: a}) != (Status{Screen: b}) {
 		t.Fatal("two screens with the same values differ")
 	}

@@ -47,7 +47,7 @@ func TestAScanWhileUnlockedIsCheckedAndShownAndTheDoorStaysUnlocked(t *testing.T
 	}
 	r.unlockedNow()
 	r.scan("member")
-	if allowed := r.waitForState(plugins.Allowed); allowed.Line1 != "Sam R." {
+	if allowed := r.waitForState(plugins.Allowed); allowed.Line1 != "Sam Rivera" {
 		t.Fatalf("shown %+v", allowed)
 	}
 	r.unlockedNow()

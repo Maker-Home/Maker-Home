@@ -194,7 +194,7 @@ func TestARestartIsLockedUntilARead(t *testing.T) {
 
 func TestTheLatchStaysOnThroughACheckAndASessionWhileUnlocked(t *testing.T) {
 	b, _ := unlockedBench(t, time.Hour)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Welcome in", Seconds: 4}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Welcome in", Seconds: 4}
 	b.scan("mb.v1.one")
 	if b.state() != plugins.Allowed || !b.latch.on {
 		t.Fatalf("shown %+v", b.last())
@@ -203,7 +203,7 @@ func TestTheLatchStaysOnThroughACheckAndASessionWhileUnlocked(t *testing.T) {
 	if !b.latch.on || b.state() != plugins.Unlocked {
 		t.Fatalf("after the check's time: latch on %v, shown %+v", b.latch.on, b.last())
 	}
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser ready", SessionID: "session1", Seconds: 600}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Laser ready", SessionID: "session1", Seconds: 600}
 	b.scan("mb.v1.two")
 	b.done()
 	if !b.latch.on || b.state() != plugins.Unlocked || len(b.checker.ends) != 1 || b.checker.ends[0].reason != EndDone {
@@ -225,7 +225,7 @@ func TestTheLatchStaysOnThroughACheckAndASessionWhileUnlocked(t *testing.T) {
 func TestTheUnlocksEndDoesNotCutACheck(t *testing.T) {
 	b, _ := unlockedBench(t, 10*time.Second)
 	b.after(8 * time.Second)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Welcome in", Seconds: 5}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Welcome in", Seconds: 5}
 	b.scan("mb.v1.one")
 	b.after(2 * time.Second)
 	if !b.latch.on || b.state() != plugins.Allowed {
@@ -288,11 +288,11 @@ func TestALatchThatDoesNotSwitchOnLeavesTheDoorLockedAndIsAFault(t *testing.T) {
 
 func TestTheUnlocksLogLinesHoldNoCredential(t *testing.T) {
 	b, logged := unlockedBench(t, time.Hour)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Welcome in"}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Welcome in"}
 	b.scan("mb.v1.secretBadgeText")
 	b.checker.unlockedUntil = time.Time{}
 	b.after(15 * time.Second)
-	if strings.Contains(logged.String(), "secretBadgeText") || strings.Contains(logged.String(), "Sam R.") {
+	if strings.Contains(logged.String(), "secretBadgeText") || strings.Contains(logged.String(), "Sam Rivera") {
 		t.Fatal("the log holds a credential or a person")
 	}
 }
@@ -312,7 +312,7 @@ func toolBench(t *testing.T, lasts time.Duration) *bench {
 
 func TestAToolKeptUnlockedOpensASessionForAScanAndTheUnlocksEndLeavesIt(t *testing.T) {
 	b := toolBench(t, 20*time.Second)
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser ready", SessionID: "s1", Seconds: 600}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Laser ready", SessionID: "s1", Seconds: 600}
 	b.scan("mb.v1.one")
 	if b.machine.sessionID != "s1" || !b.latch.on {
 		t.Fatalf("a scan inside the unlock opened no session: %+v", b.last())

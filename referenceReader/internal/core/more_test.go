@@ -135,7 +135,7 @@ func TestAScanTooLongIsRefusedByTheReaderAndNeverSent(t *testing.T) {
 func TestNoSecondsHoldsTheLatchForTheSettingsTimeAndNoSessionIsEnded(t *testing.T) {
 	b := newBench(t)
 	b.start()
-	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Go ahead", Seconds: 0, SessionID: ""}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam Rivera", Line2: "Go ahead", Seconds: 0, SessionID: ""}
 	b.scan("member-one")
 	b.after(4 * time.Second)
 	if !b.latch.on {

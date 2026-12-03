@@ -20,7 +20,7 @@ The door, device and layout sections below use the stand-in's scenes, where it a
 Scan `scene:frontDoor`, and set `"device": ""` in the settings.
 
 6. Look at the waiting screen. It shows "Welcome to Makerspace" in the red bar, "Front door" as the place, a QR code and three lines about classes.
-7. Scan `member`. The buzzer beeps once, the light comes on, the relay clicks on, and with `showAnswers` set the screen says "Sam R., Welcome in". After the settings' `openFor` seconds the relay clicks off, the light goes out and the waiting screen comes back. Scan `overdue`: the same, with "Payment overdue".
+7. Scan `member`. The buzzer beeps once, the light comes on, the relay clicks on, and with `showAnswers` set the screen says "Sam Rivera, Welcome in". After the settings' `openFor` seconds the relay clicks off, the light goes out and the waiting screen comes back. Scan `overdue`: the same, with "Payment overdue".
 8. Scan the same code twice quickly. Only the first counts.
 9. Scan a code reading `refuse`. The buzzer gives a long beep, the relay stays off, and the screen says "Not certified" with "Take Laser Basics" in a box under it.
 10. Scan `refuse-membershipLapsed`, then `bare-guardianRequired`. The first shows the server's words ("Dues not paid, Pay to use this"), the second the reader's own ("Guardian needed, Come with your guardian"). Neither shows the code you scanned or a word like `guardianRequired`.
@@ -37,7 +37,7 @@ Scan `scene:frontDoor`, and set `"device": ""` in the settings.
 Scan `scene:laserFree`. Fit a `doneButton` input if you have a button wired.
 
 11. The waiting screen shows a QR code at the left, and beside it "Laser cutter", "Free" in a box, and "Needs Laser Basics", with "Scan QR for next class" under them and "Scan your badge to use" at the foot. A phone opens the made-up class page from the code.
-12. Scan `member`. The relay clicks on and stays on. The screen shows "Sam R., Laser cutter ready" and "Until" with the time it will end.
+12. Scan `member`. The relay clicks on and stays on. The screen shows "Sam Rivera, Laser cutter ready" and "Until" with the time it will end.
 13. Scan `member2`. The screen says "In use" for a few seconds, the relay stays on, and the session screen comes back.
 14. Press Done. The relay clicks off and the screen goes back to the device with "Free". Scanning `member` again instead does the same, with "Session ended" and how long it lasted for a few seconds first.
 15. Scan `scene:laserShort`, then `member`, and wait a minute without pressing Done. The relay clicks off by itself and the device shows "Free".
