@@ -61,8 +61,8 @@ final class AssignMembershipRequest extends ApiRequest
                 $endsOn = $this->input('endsOn');
                 if ($this->input('withoutCharge') === false && $this->has('endsOn')) {
                     $validator->errors()->add('endsOn', 'Only a sponsored membership takes an end date. One to be paid renews until it is ended.');
-                } elseif ($validator->errors()->isEmpty() && is_string($endsOn) && $endsOn < $days->today()) {
-                    $validator->errors()->add('endsOn', 'A membership ends today or later.');
+                } elseif ($validator->errors()->isEmpty() && is_string($endsOn) && ! $days->mayEndOn($endsOn)) {
+                    $validator->errors()->add('endsOn', MembershipDays::ENDS_TOO_EARLY);
                 }
             },
         ];

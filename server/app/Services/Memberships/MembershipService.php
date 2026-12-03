@@ -187,8 +187,8 @@ final readonly class MembershipService implements Memberships
     public function assign(Person $holder, Plan $plan, string $reason, ?string $endsOn, ActedBy $by): Membership|Refusal
     {
         $today = $this->days->today();
-        if ($endsOn !== null && $endsOn < $today) {
-            return StandardRefusals::malformed(['endsOn' => 'A membership ends today or later.']);
+        if ($endsOn !== null && ! $this->days->mayEndOn($endsOn)) {
+            return StandardRefusals::malformed(['endsOn' => MembershipDays::ENDS_TOO_EARLY]);
         }
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
 

@@ -16,6 +16,9 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class MembershipDays
 {
+    /** What a membership's last day is refused with when it is before today. */
+    public const string ENDS_TOO_EARLY = 'A membership ends today or later.';
+
     /**
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  The organization's time zone.
@@ -39,6 +42,17 @@ final readonly class MembershipDays
     public function today(): string
     {
         return $this->dayOf($this->clock->now());
+    }
+
+    /**
+     * Whether a membership may end on a day: today or later (docs/design.md MEM-11). The one rule, which
+     * the request that assigns a membership and the service run alike.
+     *
+     * @param  string  $endsOn  The last day asked, `Y-m-d`.
+     */
+    public function mayEndOn(string $endsOn): bool
+    {
+        return $endsOn >= $this->today();
     }
 
     /**
