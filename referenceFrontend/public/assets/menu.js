@@ -4,7 +4,8 @@
 // top of a wide screen are each a <details> element, which opens and closes with script off; this only
 // closes one when it is left: on Escape, which gives the focus back to its button, on a press anywhere
 // outside it, and when another opens, and it keeps a dropdown button's list on the screen. A group down the side, or in the phone's sheet, opens in place and
-// is left as it is. Below the kit's small breakpoint a dropdown button's list is a sheet from the foot of
+// stays open until the person closes it or opens another group of the same menu: one group is open at a
+// time, wherever the menu stands. Below the kit's small breakpoint a dropdown button's list is a sheet from the foot of
 // the screen, which the stylesheet draws: this adds Cancel at its foot while it is open, and closes it on a
 // press on its backdrop, which is the <details> element itself, on a press on one of its lines, and when
 // the screen turns past the breakpoint. It loads nothing and keeps nothing.
@@ -145,6 +146,14 @@
 
     document.addEventListener('toggle', (event) => {
         const toggled = event.target;
+        if (toggled instanceof HTMLDetailsElement && toggled.open && toggled.classList.contains('mh-menu__group')) {
+            const menu = toggled.closest('.mh-menu');
+            for (const group of (menu ?? document).querySelectorAll('details.mh-menu__group[open]')) {
+                if (group !== toggled && group instanceof HTMLDetailsElement) {
+                    group.open = false;
+                }
+            }
+        }
         if (!(toggled instanceof HTMLDetailsElement) || !toggled.matches(DROPPING)) {
             return;
         }
