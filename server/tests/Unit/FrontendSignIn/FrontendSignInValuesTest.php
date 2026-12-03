@@ -24,7 +24,7 @@ final class FrontendSignInValuesTest extends TestCase
         FrontendSignInState::class => ['signedIn', 'secondFactorNeeded', 'newPasswordNeeded'],
         SecondFactorAgainState::class => ['ask', 'setUpDue'],
         AuthenticationWay::class => ['password', 'emailedLink', 'authenticatorCode', 'recoveryCode', 'passkeyOrSecurityKey'],
-        FrontendLinkType::class => ['signIn', 'passwordReset'],
+        FrontendLinkType::class => ['signIn', 'passwordReset', 'setUp', 'signInAddress', 'undoSignInAddress', 'messageAddress'],
         SecondFactorStepType::class => ['signIn', 'link'],
     ];
 

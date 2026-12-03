@@ -16,9 +16,11 @@ use App\Models\SignInPages\SignInLink;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\RefusalResponse;
+use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepRefused;
+use App\Support\SignInPages\LinkActOutcome;
 use App\Support\SignInPages\LinkFacts;
 use App\Support\SignInPages\LinkOpened;
 use App\Support\SignInPages\LinkPresses;
@@ -28,14 +30,16 @@ use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The flows of signing in with a password and of a sign-in or reset link (docs/design.md API-13, SEC-2,
- * SEC-16, SEC-20, SEC-32, SEC-63, R96, R99, R141, R270): each rule written once, for the server's pages
- * and for the operations by which a first-party frontend passes on what a person typed. A page redirects
+ * The flows of signing in with a password and of the links of the sign-in pages (docs/design.md API-13,
+ * SEC-2, SEC-14, SEC-16, SEC-20, SEC-32, SEC-63, MEM-21, R96, R99, R141, R270): each rule written once,
+ * for the server's pages and for the operations by which a first-party frontend passes on what a person
+ * typed or pressed. A page redirects
  * to the address an outcome carries; an operation answers its state. No controller holds a rule.
  *
  * A password is counted, slowed and checked by {@see PasswordChecks}, with the same work whether or not
@@ -50,6 +54,12 @@ use Psr\Clock\ClockInterface;
  * A second press from the same browser moments later, after the first or crossing it, is signed in to
  * the session the first started and goes where the first went (R96); the flow, and never a controller,
  * notes the session and the address for it.
+ *
+ * A link that acts and signs nobody in, one that confirms a new sign-in address, undoes a change of it,
+ * or confirms an address for messages, is pressed the same way: the opening checked, its service run,
+ * the link forgotten, and the press answered with the page that says it is done, as is a second press
+ * moments later. The undo and the address for messages name nobody, so what they say before the press is
+ * read from the opened link alone, and their person is checked at the press (R242).
  *
  * Where a call came through a first-party frontend's key and the browser is not known to the address
  * typed, it is held to the key's own numbers as well ({@see KeyAttemptLimits}), which refuse only a call
@@ -91,6 +101,9 @@ final readonly class SignInFlows
      * @param  ClockInterface  $clock  When a link was proven.
      * @param  PublicIdGenerator  $ids  The id of each opening of a link.
      * @param  SecondFactorService  $factors  Whether a person has a second factor, read again under their lock.
+     * @param  SignInAddressRequests  $addressRequests  Confirms a new sign-in address.
+     * @param  SignInAddressUndos  $undos  Undoes a change of it.
+     * @param  MessageAddressConfirmations  $messageAddresses  Confirms an address for messages.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -112,6 +125,9 @@ final readonly class SignInFlows
         private ClockInterface $clock,
         private PublicIdGenerator $ids,
         private SecondFactorService $factors,
+        private SignInAddressRequests $addressRequests,
+        private SignInAddressUndos $undos,
+        private MessageAddressConfirmations $messageAddresses,
     ) {}
 
     /**
@@ -241,26 +257,94 @@ final readonly class SignInFlows
      * @param  Request  $request  The request, with the browser's session.
      * @param  LinkType  ...$types  The types the caller takes.
      * @return LinkFacts|Refusal A refusal with code `linkNotWorking` when no such link is open in the
-     *                           browser, or its person may no longer sign in.
+     *                           browser, or, for a link that names its person, that person may no longer
+     *                           sign in.
      */
     public function openedFacts(Request $request, LinkType ...$types): LinkFacts|Refusal
     {
         $link = $this->links->openedIn($request->session(), ...$types);
-        $person = $link === null ? null : $this->accounts->byKey($link->person_id);
-        if ($link === null || $person === null) {
+        if ($link === null) {
+            return self::linkNotWorking();
+        }
+        if (in_array($link->type, [LinkType::UndoSignInAddress, LinkType::MessageAddress], true)) {
+            return new LinkFacts($link->type, null, null, null, null, null, null, $link->type === LinkType::MessageAddress ? $link->new_address : null);
+        }
+        $person = $this->accounts->byKey($link->person_id);
+        if ($person === null) {
             return self::linkNotWorking();
         }
         $current = $this->signIns->current();
+        // A confirming link goes to an address that may have been mistyped: its holder is told the person's
+        // name and the new address, and never the address the person signs in with now.
+        $confirmsAddress = $link->type === LinkType::SignInAddress;
 
         return new LinkFacts(
             $link->type,
             $person->display_name,
-            $this->signInAddresses->of($person)?->value,
-            $current !== null && $current->person_id !== $person->id ? $current->signedInPerson()->display_name : null,
+            $confirmsAddress ? null : $this->signInAddresses->of($person)?->value,
+            ! $confirmsAddress && $current !== null && $current->person_id !== $person->id ? $current->signedInPerson()->display_name : null,
             $this->passwords->minPasswordLength($person),
             $this->passwords->suggestedPasswordLength($person),
             self::setsPassword($link) ? $this->secondFactor->forLink($link) : null,
+            $confirmsAddress ? $link->new_address : null,
+            $confirmsAddress && $this->signInAddresses->movesMessages($person),
         );
+    }
+
+    /**
+     * Confirm the new sign-in address of the link the browser opened, from that address: the change is
+     * made, and the undo's link sent to the old address once it is (MEM-21). It signs nobody in. A change
+     * to an address another person signs in with is answered as one that was made. Run outside any
+     * transaction.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  ?string  $openingId  The opening the press is for; null for a press of the server's pages.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call confirms it, where
+     *                                 the undo's link lands ({@see FirstPartyLanding}); null
+     *                                 for the server's pages.
+     * @return LinkActOutcome|Refusal Done, or the same press again moments later; a refusal with code
+     *                                `anotherLinkOpened`, with nothing changed, as {@see pressLink()} says;
+     *                                `linkNotWorking` when no such link works in this browser, or the change
+     *                                cannot be made any more.
+     */
+    public function confirmSignInAddress(Request $request, ?string $openingId, ?string $statedOrigin): LinkActOutcome|Refusal
+    {
+        return $this->act($request, $openingId, LinkType::SignInAddress, SignInPagesAddresses::ADDRESS_CONFIRMED,
+            fn (SignInLink $link, Session $session): bool => $this->addressRequests->confirm($link, $session, $statedOrigin));
+    }
+
+    /**
+     * Undo the change of sign-in address the undo's link the browser opened names: the old address back,
+     * every sign-in session of the person ended (MEM-21). It signs nobody in. Run outside any transaction.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  ?string  $openingId  The opening the press is for; null for a press of the server's pages.
+     * @return LinkActOutcome|Refusal Done, or the same press again moments later; a refusal with code
+     *                                `anotherLinkOpened`, with nothing changed; `linkNotWorking` when no such
+     *                                link works in this browser, its person may no longer sign in, or the
+     *                                change can no longer be undone.
+     */
+    public function undoSignInAddress(Request $request, ?string $openingId): LinkActOutcome|Refusal
+    {
+        return $this->act($request, $openingId, LinkType::UndoSignInAddress, SignInPagesAddresses::ADDRESS_UNDONE,
+            fn (SignInLink $link, Session $session): bool => $this->undos->undo($link, $session));
+    }
+
+    /**
+     * Confirm the address for messages the link the browser opened names (SEC-14). It signs nobody in.
+     * Run outside any transaction.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  ?string  $openingId  The opening the press is for; null for a press of the server's pages.
+     * @return LinkActOutcome|Refusal Done, or the same press again moments later; a refusal with code
+     *                                `anotherLinkOpened`, with nothing changed; `linkNotWorking` when no such
+     *                                link works in this browser, its person may no longer sign in, or the
+     *                                address changed since it was sent.
+     */
+    public function confirmMessageAddress(Request $request, ?string $openingId): LinkActOutcome|Refusal
+    {
+        return $this->act($request, $openingId, LinkType::MessageAddress, SignInPagesAddresses::MESSAGE_ADDRESS_CONFIRMED,
+            fn (SignInLink $link, Session $session): bool => $this->messageAddresses->confirm($link, $session));
     }
 
     /**
@@ -384,6 +468,34 @@ final readonly class SignInFlows
         OpenedLink::forget($session);
 
         return $outcome ?? $this->pressedAgain($request, $password, LinkType::SetUp, LinkType::Reset) ?? self::linkNotWorking();
+    }
+
+    /**
+     * Press a link that acts and signs nobody in: the opening checked, the press made by its service and
+     * the link forgotten. A press that finds no link it can use, or whose service did nothing, is the same
+     * press again where this browser pressed such a link moments ago, after this press or crossing it (R96).
+     *
+     * @param  Request  $request  The press, with the browser's session.
+     * @param  ?string  $openingId  The opening the press names; null for none.
+     * @param  LinkType  $type  The type of link it presses.
+     * @param  string  $done  The page that says it is done.
+     * @param  \Closure(SignInLink, Session): bool  $press  The service's press, true once it acted.
+     */
+    private function act(Request $request, ?string $openingId, LinkType $type, string $done, \Closure $press): LinkActOutcome|Refusal
+    {
+        LinkPresses::takeStated($request);
+        $session = $request->session();
+        $replaced = $this->replacedOpening($request, $openingId);
+        if ($replaced !== null) {
+            return $replaced;
+        }
+        $link = $this->links->openedIn($session, $type);
+        $acted = $link !== null && $press($link, $session);
+        if ($link !== null) {
+            OpenedLink::forget($session);
+        }
+
+        return $acted || $this->links->recentPress($session, $type) !== null ? new LinkActOutcome($done) : self::linkNotWorking();
     }
 
     /**

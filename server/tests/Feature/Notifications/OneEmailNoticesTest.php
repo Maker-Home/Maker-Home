@@ -49,7 +49,7 @@ final class OneEmailNoticesTest extends NotificationsTestCase
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
         $change = $this->app->make(SignInAddresses::class)->latestChange($person);
         $this->asJob(function () use ($change): void {
-            $this->app->make(SignInAddressRequests::class)->sendUndo((string) $change?->public_id);
+            $this->app->make(SignInAddressRequests::class)->sendUndo((string) $change?->public_id, null);
         });
 
         $this->assertSame([], (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('value', $old)->pluck('id')->all(), 'The old point is gone.');
@@ -84,7 +84,7 @@ final class OneEmailNoticesTest extends NotificationsTestCase
 
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id], ['email']));
         $this->asJob(function () use ($person): void {
-            $this->app->make(LinkMessages::class)->sendMessageAddressWhileUnconfirmed($person, 'ask-'.bin2hex(random_bytes(4)));
+            $this->app->make(LinkMessages::class)->sendMessageAddressWhileUnconfirmed($person, 'ask-'.bin2hex(random_bytes(4)), null);
         });
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $this->sendOrdinary($person);

@@ -166,15 +166,21 @@ This starts everything but the tunnel's connector, which waits for step 10.
 ./mh client add --for=<the new admin's person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key --own-sign-in-pages
 ```
 
-The first prints the person's id and a one-time link (OPS-31). The second prints the client's id, its secret and the frontend's key, once (API-13, API-17). Keep the key as you keep the server's secrets: it can try passwords. Put the three in `frontend.env` as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then:
+The first prints the person's id and a one-time link (OPS-31). Printed before any frontend is registered, that link opens the server's own sign-in pages. The second prints the client's id, its secret and the frontend's key, once (API-13, API-17). Keep the key as you keep the server's secrets: it can try passwords. Put the three in `frontend.env` as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then:
 
 ```
 docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-frontend
 ```
 
+Now that the frontend is registered and up, run the first command again for the same admin. It prints a new link that opens on the website. Nothing is reset while they have no second factor, and the first link goes on working:
+
+```
+./mh admin add <their email address> --for=<the new admin's person id>
+```
+
 ### 9. Signing in and the first settings
 
-From the building's network, where both host names lead to this host, the new admin opens the one-time link and sets a password and an authenticator app on the server's sign-in pages (W-113). A passkey is made later, on the frontend. Done on the recovery codes sends them to the frontend's home, `https://<the frontend's host name>/`, where they sign in (W-107, W-109) and switch to the admin pages, whose home lists what is still to be set (OPS-9). Set:
+From the building's network, where both host names lead to this host, the new admin opens the second link, chooses a password on the website and is signed in; the home asks them to set up an authenticator app or a passkey there (W-113, W-107, W-109). Opened from the first link instead, it is the server's sign-in pages, where they set a password and an authenticator app, and Done on the recovery codes sends them to the frontend's home, `https://<the frontend's host name>/`, where they sign in. So the server's pages are reached only where no frontend is registered: a later admin's link, and a restored admin's, open on the website. Signed in, they switch to the admin pages, whose home lists what is still to be set (OPS-9). Set:
 
 - the front's address header, the header the tunnel puts a person's address in (SEC-54);
 - `frontSchemeHeader`, where the tunnel states the scheme in a header other than `X-Forwarded-Proto`; the frontend reads its own, `MH_FRONT_SCHEME_HEADER` in `frontend.env` (SEC-18);

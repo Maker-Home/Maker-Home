@@ -23,12 +23,13 @@ use Illuminate\Http\Response;
 
 /**
  * What the pages of an emailed link keep between them, and where each sends the browser once the API
- * has answered (docs/design.md SEC-20, SEC-32, D199).
+ * has answered (docs/design.md API-13, SEC-20, SEC-32, D199).
  *
  * What the server said of the link opened in this browser is kept in the session under one key
- * ({@see OpenedLink}), from its landing until a press signs the browser in or the server says the link
- * does not work. No secret is ever kept: a link's secret, a password and an address's answer pass in the
- * body of one call and nowhere else. Every answer is a 303, so a reload sends nothing twice. A refusal
+ * ({@see OpenedLink}), from its landing until a press signs the browser in or does what the link is
+ * for, or the server says the link does not work. No secret is ever kept: a link's secret, a password
+ * and an address's answer pass in the body of one call and nowhere else. Every answer is a 303, so a
+ * reload sends nothing twice. A refusal
  * that the link does not work leads to the one page that says so; one of this site's own key
  * (`permissionMissing`) is the sign-in form's own page for it, the one page every sign-in page answers it
  * with; any other is shown, in the API's words, on the page the form came from, through the one place a
@@ -38,7 +39,7 @@ use Illuminate\Http\Response;
  * secret: a refusal or a failure is kept for the page that says the link does not work, which draws it,
  * a key that may not sign people in included (S-14). A form drawn for another opening than the link open
  * now ({@see OpenedLink::isOpening()}) is sent nowhere: the browser goes to the page of the link that is
- * open, which names it, with a sentence that says nothing was done.
+ * open, the page of its type, which names it, with a sentence that says nothing was done.
  */
 final readonly class LinkPages
 {
@@ -107,9 +108,13 @@ final readonly class LinkPages
         if ($open === null) {
             return $this->outcome->showKept(LinkPaths::LINK_NOT_WORKING);
         }
+        $page = LinkPaths::pageOf($open->type);
+        if ($page === null) {
+            return $this->outcome->showKept(LinkPaths::LINK_NOT_WORKING);
+        }
         $this->session->flash(self::OTHER_OPENING, true);
 
-        return $this->outcome->showKept($open->signsIn() ? LinkPaths::EMAILED_LINK : LinkPaths::NEW_PASSWORD);
+        return $this->outcome->showKept($page);
     }
 
     /**
@@ -160,6 +165,19 @@ final readonly class LinkPages
         }
 
         return $this->outcome->showKept(LinkPaths::after($answer));
+    }
+
+    /**
+     * The page a press of a link that signs nobody in leads to, once the server did what it is for: the
+     * page that says it is done. The link is forgotten, as it is used.
+     *
+     * @param  string  $done  The page that says it is done, one of {@see LinkPaths}.
+     */
+    public function done(string $done): RedirectResponse
+    {
+        $this->forget();
+
+        return $this->outcome->showKept($done);
     }
 
     /**

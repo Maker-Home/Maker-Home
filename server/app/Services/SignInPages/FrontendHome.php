@@ -10,8 +10,9 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\FirstParty\FrontendOrigin;
 
 /**
- * The first-party frontend's home page (docs/design.md section 5, OPS-31): where Done on the recovery codes
- * of a first set-up leads when nothing kept leads on. The first-party frontend is the registered client a
+ * The first-party frontend on file, and its home page (docs/design.md section 5, API-13, OPS-31): where
+ * Done on the recovery codes of a first set-up leads when nothing kept leads on, and where a link that no
+ * frontend's call caused lands. The first-party frontend is the registered client a
  * live key holding the mark names (API-17); where more than one is so named, the earliest registered. Its
  * home is the origin of the first of its return addresses that has one ({@see FrontendOrigin}), with the
  * path `/`. Read each time, never stored.
@@ -30,25 +31,67 @@ final readonly class FrontendHome
      */
     public function address(): ?string
     {
+        $origin = $this->origin();
+
+        return $origin === null ? null : $origin.'/';
+    }
+
+    /**
+     * The first-party frontend's origin, or null where none is registered yet: what a link that no
+     * frontend's call caused lands on ({@see LinkLandings}).
+     *
+     * @return ?string As `https://host[:port]`, with no path.
+     */
+    public function origin(): ?string
+    {
+        foreach ($this->clients() as $client) {
+            foreach ($client->redirect_uris as $address) {
+                $origin = FrontendOrigin::ofAddress($address);
+                if ($origin !== null) {
+                    return $origin->text();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether an origin is still that of a first-party frontend: of a return address of a registered client
+     * that a live key holding the mark names. An origin a call stated, kept until a worker sends a link, is
+     * asked again here, since the key or the client may be gone by then.
+     *
+     * @param  string  $origin  The origin as text.
+     */
+    public function isFirstParty(string $origin): bool
+    {
+        $stated = FrontendOrigin::ofStated($origin);
+        if ($stated === null) {
+            return false;
+        }
+        foreach ($this->clients() as $client) {
+            if ($stated->isOriginOfOneOf($client->redirect_uris)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The registered clients a live key holding the mark names, earliest registered first.
+     *
+     * @return iterable<Client>
+     */
+    private function clients(): iterable
+    {
         $named = [];
         foreach ($this->keys->liveFrontendKeys() as $key) {
             if ($key->client_id !== null && IntegrationKeyType::marked($key->givenPermissions())) {
                 $named[] = $key->client_id;
             }
         }
-        if ($named === []) {
-            return null;
-        }
-        $clients = Client::query()->where('revoked', false)->whereIn('public_id', array_unique($named))->orderBy('created_at')->orderBy('public_id')->get();
-        foreach ($clients as $client) {
-            foreach ($client->redirect_uris as $address) {
-                $origin = FrontendOrigin::ofAddress($address);
-                if ($origin !== null) {
-                    return $origin->text().'/';
-                }
-            }
-        }
 
-        return null;
+        return $named === [] ? [] : Client::query()->where('revoked', false)->whereIn('public_id', array_unique($named))->orderBy('created_at')->orderBy('public_id')->get();
     }
 }

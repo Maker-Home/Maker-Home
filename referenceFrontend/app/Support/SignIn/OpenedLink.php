@@ -9,8 +9,11 @@ use App\ApiClient\OpenedSignInLink;
 
 /**
  * What the server said of an emailed link this browser opened, kept for the pages that follow its
- * landing (docs/design.md SEC-20, SEC-32, D199): what a press of it does, whose it is, whose sign-in a
- * press replaces, and for a link that sets a password the least and the suggested length.
+ * landing (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199): what a press of it does, whose
+ * it is, whose sign-in a press replaces, the address a confirming link names and whether confirming a
+ * new sign-in address moves the messages too, and for a link that sets a password the least and the
+ * suggested length. The undo of a changed sign-in address and the confirming of an address for messages
+ * name nobody.
  *
  * It holds nothing secret: the link's secret was passed on once, in the body of the call that opened it,
  * and the server's session for this browser remembers which link is open. These are only the words the
@@ -33,10 +36,11 @@ final readonly class OpenedLink
     private const string ID_SHAPE = '/^[0-9A-Za-z]{22}\z/';
 
     /**
-     * @param  string  $type  What a press does, as the API names it: `signIn`, `passwordReset`, or a
+     * @param  string  $type  What a press does, as the API names it: a case of `FrontendLinkType`, or a
      *                        value a newer server may send.
-     * @param  string  $name  The name of the person the link is for.
-     * @param  ?string  $signInAddress  Their sign-in address; null where they have none now.
+     * @param  ?string  $name  The name of the person the link is for; null where the link names nobody.
+     * @param  ?string  $signInAddress  Their sign-in address; null where they have none now, or the link
+     *                                  names nobody.
      * @param  ?string  $replaces  The name of the person this browser is signed in as now, whose
      *                             sign-in a press replaces; null for none.
      * @param  ?int  $minPasswordLength  For a link that sets a password, its least length in characters;
@@ -44,15 +48,20 @@ final readonly class OpenedLink
      * @param  ?int  $suggestedPasswordLength  For a link that sets a password, the length suggested beside the
      *                                         least; null for none.
      * @param  string  $openingId  The id the server gave this opening, which a press names.
+     * @param  ?string  $address  The address a confirming link names; null for any other link.
+     * @param  bool  $messagesMove  For a link that confirms a new sign-in address, whether confirming it
+     *                              moves the person's messages there too.
      */
     public function __construct(
         public string $type,
-        public string $name,
+        public ?string $name,
         public ?string $signInAddress,
         public ?string $replaces,
         public ?int $minPasswordLength,
         public ?int $suggestedPasswordLength,
         public string $openingId,
+        public ?string $address = null,
+        public bool $messagesMove = false,
     ) {}
 
     /**
@@ -70,6 +79,8 @@ final readonly class OpenedLink
             $opened->minPasswordLength,
             $opened->suggestedPasswordLength,
             $opened->openingId,
+            $opened->address,
+            $opened->messagesMove,
         );
     }
 
@@ -84,11 +95,29 @@ final readonly class OpenedLink
     }
 
     /**
-     * Whether a press of it signs the browser in, as against setting a password.
+     * Whether it is a sign-in link, whose press signs the browser in.
      */
     public function signsIn(): bool
     {
         return $this->type === FrontendLinkType::SignIn->value;
+    }
+
+    /**
+     * Whether it is a link that sets a password, a set-up link or a reset link.
+     */
+    public function setsPassword(): bool
+    {
+        return in_array($this->type, [FrontendLinkType::PasswordReset->value, FrontendLinkType::SetUp->value], true);
+    }
+
+    /**
+     * Whether it is a link of a type, as the API names it.
+     *
+     * @param  FrontendLinkType  $type  The type.
+     */
+    public function is(FrontendLinkType $type): bool
+    {
+        return $this->type === $type->value;
     }
 
     /**
@@ -100,26 +129,28 @@ final readonly class OpenedLink
      */
     public static function fromStored(array $stored): ?self
     {
-        if (! is_string($stored['type'] ?? null) || ! is_string($stored['name'] ?? null)
+        if (! is_string($stored['type'] ?? null)
             || ! is_string($stored['openingId'] ?? null) || preg_match(self::ID_SHAPE, $stored['openingId']) !== 1) {
             return null;
         }
 
         return new self(
             $stored['type'],
-            $stored['name'],
+            is_string($stored['name'] ?? null) ? $stored['name'] : null,
             is_string($stored['signInAddress'] ?? null) ? $stored['signInAddress'] : null,
             is_string($stored['replaces'] ?? null) ? $stored['replaces'] : null,
             is_int($stored['minPasswordLength'] ?? null) ? $stored['minPasswordLength'] : null,
             is_int($stored['suggestedPasswordLength'] ?? null) ? $stored['suggestedPasswordLength'] : null,
             $stored['openingId'],
+            is_string($stored['address'] ?? null) ? $stored['address'] : null,
+            ($stored['messagesMove'] ?? false) === true,
         );
     }
 
     /**
      * The fields as the session keeps them.
      *
-     * @return array{type: string, name: string, signInAddress: ?string, replaces: ?string, minPasswordLength: ?int, suggestedPasswordLength: ?int, openingId: string}
+     * @return array{type: string, name: ?string, signInAddress: ?string, replaces: ?string, minPasswordLength: ?int, suggestedPasswordLength: ?int, openingId: string, address: ?string, messagesMove: bool}
      */
     public function toArray(): array
     {
@@ -131,6 +162,8 @@ final readonly class OpenedLink
             'minPasswordLength' => $this->minPasswordLength,
             'suggestedPasswordLength' => $this->suggestedPasswordLength,
             'openingId' => $this->openingId,
+            'address' => $this->address,
+            'messagesMove' => $this->messagesMove,
         ];
     }
 }

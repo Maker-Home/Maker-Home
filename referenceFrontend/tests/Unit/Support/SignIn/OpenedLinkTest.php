@@ -17,11 +17,25 @@ final class OpenedLinkTest extends TestCase
         $opened = OpenedLink::of(OpenedSignInLink::fromArray([
             'type' => 'passwordReset', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org',
             'replaces' => 'Another Person', 'minPasswordLength' => 15, 'suggestedPasswordLength' => 20, 'secondFactorFirst' => true,
-            'openingId' => '0SampleOpening00000000',
+            'address' => null, 'messagesMove' => false, 'openingId' => '0SampleOpening00000000',
         ]));
 
         $this->assertEquals(new OpenedLink('passwordReset', 'Sample Member', 'member@example.org', 'Another Person', 15, 20, '0SampleOpening00000000'), $opened);
         $this->assertFalse($opened->signsIn());
+        $this->assertTrue($opened->setsPassword());
+        $this->assertEquals($opened, OpenedLink::fromStored($opened->toArray()));
+    }
+
+    public function test_a_link_that_signs_nobody_in_keeps_its_address_names_nobody_and_reads_back_as_it_was_kept(): void
+    {
+        $opened = OpenedLink::of(OpenedSignInLink::fromArray([
+            'type' => 'signInAddress', 'name' => null, 'signInAddress' => null, 'replaces' => null, 'minPasswordLength' => null,
+            'suggestedPasswordLength' => null, 'secondFactorFirst' => false, 'address' => 'new@example.org', 'messagesMove' => true, 'openingId' => self::OPENING,
+        ]));
+
+        $this->assertEquals(new OpenedLink('signInAddress', null, null, null, null, null, self::OPENING, 'new@example.org', true), $opened);
+        $this->assertFalse($opened->signsIn());
+        $this->assertFalse($opened->setsPassword());
         $this->assertEquals($opened, OpenedLink::fromStored($opened->toArray()));
     }
 
@@ -31,7 +45,7 @@ final class OpenedLinkTest extends TestCase
         $newer = OpenedLink::of(OpenedSignInLink::fromArray([
             'type' => 'aTypeAddedLater', 'name' => 'Sample Member', 'signInAddress' => null,
             'replaces' => null, 'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false,
-            'openingId' => '0SampleOpening00000000',
+            'address' => null, 'messagesMove' => false, 'openingId' => '0SampleOpening00000000',
         ]));
 
         $this->assertSame('aTypeAddedLater', $newer->type);

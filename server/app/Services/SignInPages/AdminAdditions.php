@@ -19,6 +19,7 @@ use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SignInPages\IssuedLink;
+use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -28,7 +29,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * It makes the person, with the address as their sign-in address, or names one on file; gives them a
  * role that carries the global admin permission through the permissions part; and makes a one-time
- * set-up link, with which they choose their password on the sign-in pages. All of it is one
+ * set-up link, with which they choose their password. The link lands on the first-party frontend on
+ * file, and on the server's own page only while none is registered, as on a fresh install
+ * ({@see LinkLandings}). All of it is one
  * transaction, written as the command line for a named person, so the audit trail records each entry
  * as the command line's, on its host and as its account, for that person.
  *
@@ -56,6 +59,7 @@ final readonly class AdminAdditions
      * @param  PublicIdGenerator  $ids  Draws the id a first admin made here is given.
      * @param  Dispatcher  $events  Gives that id to the person as they are first saved.
      * @param  SecondFactorService  $secondFactors  Resets the second factor of a person on file.
+     * @param  LinkLandings  $landings  Where the set-up link lands.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -69,6 +73,7 @@ final readonly class AdminAdditions
         private PublicIdGenerator $ids,
         private Dispatcher $events,
         private SecondFactorService $secondFactors,
+        private LinkLandings $landings,
     ) {}
 
     /**
@@ -124,7 +129,7 @@ final readonly class AdminAdditions
             }
             $this->systemAdmins->make($person);
 
-            return ['person' => $person, 'link' => $this->links->issue($person, LinkType::SetUp), 'reset' => false];
+            return ['person' => $person, 'link' => $this->setUpLink($person), 'reset' => false];
         }));
     }
 
@@ -154,8 +159,22 @@ final readonly class AdminAdditions
             $this->systemAdmins->make($person);
             $reset = $this->secondFactors->resetFromCommandLine($person);
 
-            return ['person' => $person, 'link' => $this->links->issue($person, LinkType::SetUp), 'reset' => $reset];
+            return ['person' => $person, 'link' => $this->setUpLink($person), 'reset' => $reset];
         }));
+    }
+
+    /**
+     * The person's one-time set-up link, its address on the landing {@see LinkLandings} gives: the
+     * secret alone, in the same query field, on the frontend on file, or the server's own address while
+     * none is registered.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function setUpLink(Person $person): IssuedLink
+    {
+        $issued = $this->links->issue($person, LinkType::SetUp);
+
+        return new IssuedLink($issued->link, SignInPagesAddresses::landedAt($issued->address, $this->landings->landing(null)));
     }
 
     /**

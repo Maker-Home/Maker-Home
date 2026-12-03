@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignInLinks;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
-use App\Support\ActedBy;
-use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 
@@ -54,15 +51,5 @@ final class NobodyTest extends FrontendSignInLinksTestCase
         $this->assertFalse($this->app->make(Passwords::class)->matches($person, 'set after the merge'), 'No password was set.');
         $this->assertSame([], $this->openSessionsOf($kept));
         $this->assertSame([], $this->openSessionsOf($person));
-    }
-
-    /**
-     * Suspend a person, as an admin would.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function suspend(Person $person): void
-    {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
     }
 }

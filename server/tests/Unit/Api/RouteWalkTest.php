@@ -490,6 +490,8 @@ final class RouteWalkTest extends TestCase
                 $uri === 'oauth/token' => $method === 'POST',
                 $uri === 'specification' => $method === 'GET',
                 $uri === '.well-known/security.txt' => $method === 'GET',
+                // The server's root, which sends a browser to the first-party frontend's home (routes/signIn/root.php).
+                $uri === '/' => $method === 'GET',
                 // The browser stage's fixture address and its client return page, which
                 // are registered in the testing environment only.
                 $uri === 'stage/fixtures/{fixture}/{method}' => $method === 'POST',

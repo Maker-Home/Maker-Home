@@ -7,13 +7,17 @@ namespace Tests\Feature\SignInPages;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\SignInPages\LinkType;
+use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
  * The set-up link confirms its address (docs/design.md MEM-4): choosing a first password from a set-up
@@ -25,7 +29,7 @@ final class SetUpLinkAddressTest extends SignInPagesTestCase
     public function test_a_first_password_from_an_emailed_set_up_link_confirms_the_address_it_was_sent_to(): void
     {
         $person = $this->joined();
-        $this->app->make(LinkMessages::class)->sendSetUp($person);
+        $this->app->make(LinkMessages::class)->sendSetUp($person, null);
         $link = $this->linkSentTo(SignInPagesNotices::SET_UP_LINK, $this->addressOf($person));
         $this->assertSame($this->addressOf($person), (new SignInLink)->newQuery()->where('person_id', $person->id)->sole()->new_address);
         $this->browse('GET', $link);
@@ -52,6 +56,25 @@ final class SetUpLinkAddressTest extends SignInPagesTestCase
             $this->browse('GET', self::linkPath($link->address));
             $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD])));
             $this->assertNull($this->confirmedAt($person));
+        }
+    }
+
+    public function test_a_set_up_link_lands_on_the_frontend_on_file_and_on_the_servers_page_while_none_is(): void
+    {
+        foreach ([true, false] as $registered) {
+            $person = $this->joined();
+            $origin = null;
+
+            $link = $this->app->make(OnlyFrontends::class)->among(function () use ($registered, &$origin): void {
+                $origin = $registered ? $this->app->make(MarkedFrontends::class)->make()->origin : null;
+            }, function () use ($person): string {
+                $this->app->make(Dispatcher::class)->dispatch((new SendSetUpLink($person->public_id))->onQueue($this->queue->name));
+                $this->workQueue();
+
+                return $this->sentLink(SignInPagesNotices::SET_UP_LINK, $this->addressOf($person));
+            });
+
+            $this->assertLandsOn($origin, $link);
         }
     }
 

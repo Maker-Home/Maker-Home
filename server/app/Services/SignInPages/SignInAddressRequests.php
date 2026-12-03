@@ -21,6 +21,7 @@ use App\Models\SignInPages\SignInLink;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\RefusalResponse;
 use App\Support\Audit\RecordGone;
+use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignInPages\NothingDone;
@@ -53,6 +54,10 @@ use Psr\Log\LoggerInterface;
  * answered as a change, so the answer never tells who else is on file. A person's own asks are held to a
  * number a day, a setting, so one signed-in person cannot have the system mail address after address
  * (SEC-14): past it nothing is sent, the page answers the same, and the log says so.
+ *
+ * The confirming link and the undo's link land where {@see LinkLandings} says: on the first-party
+ * frontend whose call asked the change, or confirmed it, whose origin each job carries; else on the one on
+ * file (API-13).
  */
 final readonly class SignInAddressRequests implements SignInAddressConfirmations
 {
@@ -75,6 +80,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SettingsReader  $settings  The day's number of them.
      * @param  AfterTransactions  $after  Writes the count outside any transaction.
      * @param  LoggerInterface  $log  Where an ask past the number is logged.
+     * @param  LinkLandings  $landings  Where a link lands.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -92,6 +98,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         private SettingsReader $settings,
         private AfterTransactions $after,
         private LoggerInterface $log,
+        private LinkLandings $landings,
     ) {}
 
     /**
@@ -104,7 +111,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     #[\Override]
     public function ask(Person $person, string $address, SignInAddressCheck $check): true
     {
-        $this->push($person, $address, $check->public_id, null);
+        $this->push($person, $address, $check->public_id, null, null);
 
         return true;
     }
@@ -122,12 +129,15 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  ?Request  $countedBy  The call of a first-party frontend, whose link is counted by its target
      *                               here once the change may be asked ({@see SignInLinkLimits::byTarget()});
      *                               null for the server's page, whose layer counted it.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asks it, where the
+     *                                 confirming link lands ({@see FirstPartyLanding});
+     *                                 null for the server's page.
      * @return true|Refusal|RefusalResponse True once asked, the same for any address; a refusal with code
      *                                      `undoPending` while the undo can still be pressed; the answer
      *                                      `overLimit`, with `Retry-After`, past the numbers of links to the
      *                                      new address, for a call that is counted here.
      */
-    public function askOwn(Person $person, string $address, SignInSession $session, ?Request $countedBy = null): true|Refusal|RefusalResponse
+    public function askOwn(Person $person, string $address, SignInSession $session, ?Request $countedBy = null, ?string $statedOrigin = null): true|Refusal|RefusalResponse
     {
         $pending = $this->undos->ownChangeRefusal($person);
         if ($pending !== null) {
@@ -139,7 +149,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
                 return $over;
             }
         }
-        $this->connections->connection()->transaction(function () use ($person, $address, $session): void {
+        $this->connections->connection()->transaction(function () use ($person, $address, $session, $statedOrigin): void {
             $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
             if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
                 $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkType' => LinkType::SignInAddress->value]);
@@ -149,7 +159,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
             $this->after->run(function () use ($key): void {
                 $this->limiter->hit($key, self::DAY);
             });
-            $this->push($person, $address, null, $session->public_id);
+            $this->push($person, $address, null, $session->public_id, $statedOrigin);
         });
 
         return true;
@@ -162,8 +172,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  string  $newAddress  The new address.
      * @param  ?string  $checkId  The ID check's public id.
      * @param  ?string  $signInSessionId  The sign-in session's public id.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked the change;
+     *                                 null where none did.
      */
-    public function send(string $personId, string $newAddress, ?string $checkId, ?string $signInSessionId): void
+    public function send(string $personId, string $newAddress, ?string $checkId, ?string $signInSessionId, ?string $statedOrigin): void
     {
         $person = $this->people->find($personId);
         if ($person === null) {
@@ -180,7 +192,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         if ($signInSessionId !== null && $session === null) {
             return;
         }
-        $this->messages->sendSignInAddress($person, $newAddress, $check, $session);
+        $this->messages->sendSignInAddress($person, $newAddress, $check, $session, $this->landings->landing($statedOrigin));
     }
 
     /**
@@ -188,11 +200,13 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      *
      * @param  SignInLink  $link  A link of the type {@see LinkType::SignInAddress}, still usable.
      * @param  ?Session  $pressedIn  The browser's session of the press.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call confirms it, where
+     *                                 the undo's link lands; null for the server's page.
      * @return bool True once confirmed, which a change to an address someone else has is too; false when
      *              the link no longer works, was not of that type, or the change cannot be made any more
      *              (the person gone, the check used, the session ended), so nothing changed.
      */
-    public function confirm(SignInLink $link, ?Session $pressedIn = null): bool
+    public function confirm(SignInLink $link, ?Session $pressedIn = null, ?string $statedOrigin = null): bool
     {
         if ($link->type !== LinkType::SignInAddress || $link->new_address === null) {
             return false;
@@ -200,7 +214,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         $address = $link->new_address;
 
         try {
-            return $this->confirmed($link, $address, $pressedIn);
+            return $this->confirmed($link, $address, $pressedIn, $statedOrigin);
         } catch (NothingDone|RecordGone) {
             return false;
         }
@@ -212,14 +226,15 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SignInLink  $link  The link.
      * @param  string  $address  The new address it confirms.
      * @param  ?Session  $pressedIn  The browser's session of the press.
+     * @param  ?string  $statedOrigin  The origin the undo's link lands on; null where none was stated.
      * @return bool True once the change is made; false when the link or its session no longer works.
      *
      * @throws NothingDone When the change is refused, so the link stays as it was.
      * @throws RecordGone When the person was merged into another.
      */
-    private function confirmed(SignInLink $link, string $address, ?Session $pressedIn): bool
+    private function confirmed(SignInLink $link, string $address, ?Session $pressedIn, ?string $statedOrigin): bool
     {
-        return $this->connections->connection()->transaction(function () use ($link, $address, $pressedIn): bool {
+        return $this->connections->connection()->transaction(function () use ($link, $address, $pressedIn, $statedOrigin): bool {
             $person = $this->accounts->byKey($link->person_id);
             $session = $link->sign_in_session_id === null ? null : $this->sessions->findByRowKey($link->sign_in_session_id);
             if ($link->sign_in_address_check_id === null && $link->sign_in_session_id !== null
@@ -250,7 +265,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
             $this->links->useUpUnusedOf($person);
             $change = $this->signInAddresses->latestChangeEndingSessions($person);
             if ($change !== null && $change->previous_address !== null) {
-                $this->jobs->dispatch((new SendUndoAddressLink($change->public_id))->onQueue($this->queue->name));
+                $this->jobs->dispatch((new SendUndoAddressLink($change->public_id, $statedOrigin))->onQueue($this->queue->name));
             }
 
             return true;
@@ -263,8 +278,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * sends nothing.
      *
      * @param  string  $changeId  The change's public id.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call confirmed the
+     *                                 change; null where none did.
      */
-    public function sendUndo(string $changeId): void
+    public function sendUndo(string $changeId, ?string $statedOrigin): void
     {
         $change = PublicId::fromText($changeId) instanceof Refusal ? null : SignInAddressChange::query()->where('public_id', $changeId)->first();
         $person = $change === null ? null : $this->accounts->byKey($change->person_id);
@@ -272,7 +289,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
             return;
         }
         $issued = $this->links->issue($person, LinkType::UndoSignInAddress, change: $change);
-        $this->messages->sendUndoSignInAddress($person, $change->previous_address, $issued);
+        $this->messages->sendUndoSignInAddress($person, $change->previous_address, $issued, $this->landings->landing($statedOrigin));
     }
 
     /**
@@ -282,9 +299,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  string  $address  The new address.
      * @param  ?string  $checkId  The ID check's public id.
      * @param  ?string  $signInSessionId  The session's public id.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked it.
      */
-    private function push(Person $person, string $address, ?string $checkId, ?string $signInSessionId): void
+    private function push(Person $person, string $address, ?string $checkId, ?string $signInSessionId, ?string $statedOrigin): void
     {
-        $this->jobs->dispatch((new SendSignInAddressLink($person->public_id, $address, $checkId, $signInSessionId))->onQueue($this->queue->name));
+        $this->jobs->dispatch((new SendSignInAddressLink($person->public_id, $address, $checkId, $signInSessionId, $statedOrigin))->onQueue($this->queue->name));
     }
 }

@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
+use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\DB;
@@ -283,7 +284,10 @@ abstract class SignInPagesTestCase extends SignInTestCase
     }
 
     /**
-     * The path of the last link a notice of one key carried to an address.
+     * The server's own address, path and query, for the secret of the last link a notice of one key
+     * carried to an address: the pages answer a link's secret there wherever the link landed, on a
+     * first-party frontend of the run or on the server, so these tests drive the pages. Where a link lands
+     * is LinkLandingsTest's, and each link's own test's.
      *
      * @param  string  $key  The notice's key.
      * @param  string  $address  The address.
@@ -294,8 +298,44 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $this->assertNotSame([], $sent, "A {$key} went to the address.");
         $link = $sent[count($sent) - 1]->secrets['link'] ?? null;
         $this->assertIsString($link);
+        $secret = self::secretOf($link);
+        $this->assertNotSame('', $secret, 'The link carries its secret in its query.');
 
-        return self::linkPath($link);
+        return SignInPagesAddresses::LINK.'?'.http_build_query([SignInPagesAddresses::LINK_SECRET => $secret]);
+    }
+
+    /**
+     * The full address of the last link a notice of one key carried to an address, as it was sent.
+     *
+     * @param  string  $key  The notice's key.
+     * @param  string  $address  The address.
+     */
+    protected function sentLink(string $key, string $address): string
+    {
+        $sent = $this->notifier->to($key, $address);
+        $this->assertNotSame([], $sent, "A {$key} went to the address.");
+        $link = $sent[count($sent) - 1]->secrets['link'] ?? null;
+        $this->assertIsString($link);
+
+        return $link;
+    }
+
+    /**
+     * That a link lands where it should: at the one path a first-party frontend has for links on its
+     * origin, or at the server's own address for links where none is given, with its secret in its query
+     * as the one field there, and nowhere else in the address.
+     *
+     * @param  ?string  $origin  The frontend's origin; null for the server's own page.
+     * @param  string  $link  The link's full address.
+     */
+    protected function assertLandsOn(?string $origin, string $link): void
+    {
+        $secret = self::secretOf($link);
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $secret, 'The link carries a secret in its query.');
+        $this->assertSame(SignInPagesAddresses::LINK_SECRET.'='.$secret, parse_url($link, PHP_URL_QUERY), 'The secret is the query\'s one field.');
+        $this->assertSame(1, substr_count($link, $secret), 'The secret is nowhere else in the address.');
+        $landing = $origin === null ? rtrim((string) config('app.url'), '/').SignInPagesAddresses::LINK : $origin.SignInPagesAddresses::FRONTEND_LINK;
+        $this->assertSame($landing, strstr($link, '?', true));
     }
 
     /**

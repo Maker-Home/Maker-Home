@@ -3133,7 +3133,29 @@ final readonly class ApiClient
     }
 
     /**
-     * Set a new password from the reset link the browser opened on a first-party frontend.
+     * Confirm an address typed for a person's messages from the link sent to it, which the browser opened on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/messageAddressConfirmations`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  ConfirmMessageAddressFromLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function confirmMessageAddressFromLink(ConfirmMessageAddressFromLinkRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/messageAddressConfirmations', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Set a new password from the reset link, or a first password from the set-up link, the browser opened on a first-party frontend.
      *
      * `POST /api/v1/frontendSignIns/newPasswords`, first-party only, with the frontend's marked key alone and no person's token.
      *
@@ -3155,7 +3177,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Open a sign-in link or a reset link that landed on a first-party frontend.
+     * Open a link of the sign-in pages that landed on a first-party frontend.
      *
      * `POST /api/v1/frontendSignIns/openedLinks`, first-party only, with the frontend's marked key alone and no person's token.
      *
@@ -3174,6 +3196,50 @@ final readonly class ApiClient
         }
 
         return OpenedSignInLink::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Confirm a new sign-in address from the link sent to it, which the browser opened on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/signInAddressConfirmations`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  ConfirmSignInAddressFromLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function confirmSignInAddressFromLink(ConfirmSignInAddressFromLinkRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/signInAddressConfirmations', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Undo a person's own change of sign-in address from the link sent to the address it replaced, which the browser opened on a first-party frontend.
+     *
+     * `POST /api/v1/frontendSignIns/signInAddressUndos`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  UndoSignInAddressFromLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function undoSignInAddressFromLink(UndoSignInAddressFromLinkRequest $body): true|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/signInAddressUndos', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**

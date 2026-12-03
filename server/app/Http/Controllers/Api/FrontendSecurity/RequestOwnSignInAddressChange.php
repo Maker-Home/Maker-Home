@@ -9,13 +9,14 @@ use App\Models\People\Person;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\RefusalResponse;
+use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\Refusal;
 
 /**
  * Change your sign-in address (docs/design.md MEM-21, SEC-14, SEC-16, SEC-21, R95, R241). A person asks to
  * change their own, as the server's own security page asks it, and the first sentence alone is what a
  * person reads in the frontend's dialog that confirms it is them. A link is sent to the new address, and the address changes only
- * once that link is opened there, naming this browser's sign-in session, which is kept when the person's
+ * once that link is opened there, on this frontend, naming this browser's sign-in session, which is kept when the person's
  * other sessions end; the old address is then told, and given a link that undoes the change. The change
  * asks a reauthentication each time, and for a person who has a password the reauthentication is given only with the
  * password in use beside it.
@@ -56,7 +57,7 @@ final readonly class RequestOwnSignInAddressChange
     public function __invoke(RequestOwnSignInAddressChangeRequest $request, Person $personId): RefusalResponse|Refusal|null
     {
         $session = $this->signIns->current() ?? throw new \LogicException('The first-party step passes this operation only for a browser signed in to the session the token names.');
-        $asked = $this->addressRequests->askOwn($personId, $request->address(), $session, $request);
+        $asked = $this->addressRequests->askOwn($personId, $request->address(), $session, $request, FirstPartyLanding::of($request));
 
         return $asked === true ? null : $asked;
     }

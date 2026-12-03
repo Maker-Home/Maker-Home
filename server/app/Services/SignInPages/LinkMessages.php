@@ -37,10 +37,13 @@ use Psr\Log\LoggerInterface;
  * goes to the sign-in address it sets a first password for (MEM-4, W-4). It lives for days, so its
  * message says days.
  *
- * A sign-in, reset or reauthentication link asked through a first-party frontend lands on that frontend, at the
- * address it is given ({@see SignInPagesAddresses::landedAt()}): a reauthentication's at the frontend's path for a
- * reauthentication's link, so it is never answered by the page that signs a browser in. One asked on the server's
- * pages, given none, lands on those pages (SEC-20, R271).
+ * Every link lands where it is given ({@see SignInPagesAddresses::landedAt()}), the same secret in the same
+ * query field: a link of the four that confirm, undo or set up at the landing {@see LinkLandings} decides,
+ * on the first-party frontend whose call caused it or else the one on file; a sign-in, reset or
+ * reauthentication link asked through a first-party frontend on that frontend, a reauthentication's at
+ * the frontend's path for a reauthentication's link, so it is never answered by the page that signs a
+ * browser in. A link given no landing lands on the server's own pages: one asked there, and any while no
+ * first-party frontend is registered (API-13, SEC-20, R271).
  */
 final readonly class LinkMessages
 {
@@ -128,14 +131,16 @@ final readonly class LinkMessages
      * @param  Person  $person  The person whose address changed.
      * @param  string  $oldAddress  The address the change replaced.
      * @param  IssuedLink  $issued  The undo's link, made in the change's transaction.
+     * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
+     *                            the server's page.
      */
-    public function sendUndoSignInAddress(Person $person, string $oldAddress, IssuedLink $issued): void
+    public function sendUndoSignInAddress(Person $person, string $oldAddress, IssuedLink $issued, ?string $landsAt): void
     {
         $days = (string) max(1, intdiv($this->settings->integer(LinkType::UndoSignInAddress->lifetimeSetting()), 86_400));
         $this->notifier->send(SignInPagesNotices::UNDO_LINK, new NotificationTarget(
             Recipient::personAt($person, $oldAddress),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => $issued->address],
+            ['link' => SignInPagesAddresses::landedAt($issued->address, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
     }
@@ -147,11 +152,13 @@ final readonly class LinkMessages
      * @param  string  $newAddress  The new address.
      * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them.
      * @param  ?SignInSession  $session  The session they asked in, for their own change.
+     * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
+     *                            the server's page.
      */
-    public function sendSignInAddress(Person $person, string $newAddress, ?SignInAddressCheck $check, ?SignInSession $session): void
+    public function sendSignInAddress(Person $person, string $newAddress, ?SignInAddressCheck $check, ?SignInSession $session, ?string $landsAt): void
     {
         $issued = $this->links->issue($person, LinkType::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
-        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, $issued->address, $issued->link->public_id);
+        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
     }
 
     /**
@@ -161,14 +168,16 @@ final readonly class LinkMessages
      *
      * @param  Person  $person  The person.
      * @param  string  $ask  The id of the ask, the same on every try of it.
+     * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
+     *                            the server's page.
      */
-    public function sendMessageAddressWhileUnconfirmed(Person $person, string $ask): void
+    public function sendMessageAddressWhileUnconfirmed(Person $person, string $ask, ?string $landsAt): void
     {
         $point = $this->people->messageEmail($person);
         if ($point === null || $point->for_sign_in || $point->confirmed_at !== null) {
             return;
         }
-        $this->sendMessageAddress($person, $point->value, $ask);
+        $this->sendMessageAddress($person, $point->value, $ask, $landsAt);
     }
 
     /**
@@ -182,8 +191,10 @@ final readonly class LinkMessages
      * @param  Person  $person  The person.
      * @param  string  $address  The address their messages go to, not yet confirmed.
      * @param  string  $ask  The id of the ask, the same on every try of it.
+     * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
+     *                            the server's page.
      */
-    public function sendMessageAddress(Person $person, string $address, string $ask): void
+    public function sendMessageAddress(Person $person, string $address, string $ask, ?string $landsAt): void
     {
         if (! $this->messageAddressAsks->within($person, $ask)) {
             $this->log->warning('No link sent: the person asked the day\'s number of links that confirm an address for messages', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value]);
@@ -200,7 +211,7 @@ final readonly class LinkMessages
         $this->notifier->send(SignInPagesNotices::MESSAGE_ADDRESS_LINK, new NotificationTarget(
             Recipient::personAt($person, $address),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => $issued->address],
+            ['link' => SignInPagesAddresses::landedAt($issued->address, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value, 'linkId' => $issued->link->public_id]);
     }
@@ -212,8 +223,10 @@ final readonly class LinkMessages
      * address is sent nothing, and that is logged.
      *
      * @param  Person  $person  The person, who may sign in.
+     * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
+     *                            the server's page.
      */
-    public function sendSetUp(Person $person): void
+    public function sendSetUp(Person $person, ?string $landsAt): void
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
@@ -222,7 +235,7 @@ final readonly class LinkMessages
             return;
         }
         $issued = $this->links->issue($person, LinkType::SetUp, newAddress: $address);
-        $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkType::SetUp, $issued);
+        $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkType::SetUp, $issued, $landsAt);
     }
 
     /**
@@ -254,14 +267,15 @@ final readonly class LinkMessages
      * @param  Person  $person  Whom it is about.
      * @param  LinkType  $type  The link's type.
      * @param  IssuedLink  $issued  The link, whose public id makes a repeat a repeat.
+     * @param  ?string  $landsAt  Where the link lands; null for the server's page.
      */
-    private function deliverForDays(string $key, Recipient $recipient, Person $person, LinkType $type, IssuedLink $issued): void
+    private function deliverForDays(string $key, Recipient $recipient, Person $person, LinkType $type, IssuedLink $issued, ?string $landsAt): void
     {
         $days = (string) max(1, intdiv($this->settings->integer($type->lifetimeSetting()), 86_400));
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
             ['name' => $person->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => $issued->address],
+            ['link' => SignInPagesAddresses::landedAt($issued->address, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $issued->link->public_id]);
     }

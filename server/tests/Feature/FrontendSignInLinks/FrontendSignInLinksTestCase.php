@@ -4,14 +4,31 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\Suspensions;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\SignIn\SignInFactor;
+use App\Enums\SignInPages\LinkType;
+use App\Models\People\Person;
+use App\Models\People\SignInAddressCheck;
 use App\Models\SignInPages\SignInLink;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\ActedBy;
+use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\FirstParty\FirstPartyCall;
+use App\Support\People\DetailsChange;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Refusal;
+use App\Support\SignInPages\SignInPagesNotices;
+use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\FirstParty\FirstPartyTestCase;
@@ -42,6 +59,9 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
 
     /** The opening a press names where the test knows of none: of the right shape, and held by no browser. */
     protected const string NO_OPENING = '0000000000000000000000';
+
+    /** The operations that press a link the browser opened, each naming the opening its page showed. */
+    protected const array PRESSES = ['linkPresses', 'newPasswords', 'signInAddressConfirmations', 'signInAddressUndos', 'messageAddressConfirmations'];
 
     /** @var array<string, string> The opening each handle's browser last opened, as the frontend's page would carry it to the press. */
     protected array $openings = [];
@@ -95,7 +115,7 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
     protected function pass(string $operation, ?array $body = null, ?string $handle = null, array $more = []): TestResponse
     {
         $opening = $handle === null ? null : ($this->openings[$handle] ?? null);
-        if (in_array($operation, ['linkPresses', 'newPasswords'], true) && ! array_key_exists('openingId', $body ?? [])) {
+        if (in_array($operation, self::PRESSES, true) && ! array_key_exists('openingId', $body ?? [])) {
             $body = [...$body ?? [], 'openingId' => $opening ?? self::NO_OPENING];
         }
         $response = $this->callOperation('POST', self::BASE.$operation, $body, $this->frontend->headers($handle, [TrustedCallerAddress::STATED_ADDRESS_HEADER => $this->statedAddress, ...$more]));
@@ -206,5 +226,84 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
         $store->start();
 
         return $store->all();
+    }
+
+    /**
+     * The secret of a link that confirms a new sign-in address: the person's own change, naming a live
+     * sign-in session of theirs, or a change made for them, naming an ID check.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $new  The new address.
+     * @param  bool  $own  Whether it is the person's own change.
+     */
+    protected function confirmingLink(Person $person, string $new, bool $own): string
+    {
+        $links = $this->app->make(SignInLinks::class);
+        if ($own) {
+            $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+
+            return self::secretOf($links->issue($person, LinkType::SignInAddress, newAddress: $new, session: $session)->address);
+        }
+        $check = DB::transaction(fn (): SignInAddressCheck|Refusal => $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $new, false));
+        $this->assertInstanceOf(SignInAddressCheck::class, $check);
+
+        return self::secretOf($links->issue($person, LinkType::SignInAddress, newAddress: $new, check: $check)->address);
+    }
+
+    /**
+     * A person's own change of sign-in address, confirmed through this frontend, and the secret of the
+     * link that undoes it, sent to the old address.
+     *
+     * @param  Person  $person  The person.
+     * @return array{0: string, 1: string, 2: string} The old address, the new one and the undo's secret.
+     */
+    protected function ownChange(Person $person): array
+    {
+        $old = $this->addressOf($person);
+        $new = 'moved-'.Str::lower(Str::random(10)).'@example.org';
+        $this->pass('signInAddressConfirmations', null, $this->opened($this->confirmingLink($person, $new, true)))->assertStatus(204);
+        $this->workQueue();
+        $sent = $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old);
+        $this->assertNotSame([], $sent, 'The undo went to the old address.');
+        $link = $sent[count($sent) - 1]->secrets['link'] ?? null;
+        $this->assertIsString($link);
+
+        return [$old, $new, self::secretOf($link)];
+    }
+
+    /**
+     * An address typed for a person's messages, unconfirmed, and the secret of a link that confirms it.
+     *
+     * @param  Person  $person  The person.
+     * @return array{0: string, 1: string} The address and the secret.
+     */
+    protected function typedAddress(Person $person): array
+    {
+        $typed = 'typed-'.Str::lower(Str::random(10)).'@example.org';
+        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed)));
+
+        return [$typed, self::secretOf($this->app->make(SignInLinks::class)->issue($person, LinkType::MessageAddress, newAddress: $typed)->address)];
+    }
+
+    /**
+     * The headers that make a call with a frontend's key that does not hold the mark.
+     *
+     * @return array<string, string>
+     */
+    protected function unmarkedKey(): array
+    {
+        $unmarked = $this->app->make(IntegrationKeyService::class)->make('Unmarked', [Permission::SystemCallerAddressState], null, null, $this->people->person()->publicId());
+
+        return [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()];
+    }
+
+    /**
+     * Suspend a person, as an admin would.
+     *
+     * @param  Person  $person  The person.
+     */
+    protected function suspend(Person $person): void
+    {
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
     }
 }

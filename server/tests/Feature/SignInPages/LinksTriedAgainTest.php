@@ -58,7 +58,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         foreach (range(1, 2) as $try) {
             try {
                 $this->asJob(function () use ($change): void {
-                    $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id);
+                    $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
                 });
             } catch (MessageNotYetSent) {
                 $tried++;
@@ -68,7 +68,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $this->assertSame(1, $tried, 'The first try is left for the job to try again.');
         $carried = $this->outbox->to($old);
         $this->assertCount(1, $carried, 'The second try brings a link.');
-        $this->assertStringContainsString('/signIn/links?secret=', $carried[0]->text);
+        $this->assertMatchesRegularExpression('#/signIn/links?\?secret=[A-Za-z0-9_-]{43}#', $carried[0]->text, 'The link is carried, wherever it lands.');
         $this->assertSame([['email', 'failed'], ['email', 'sent']], $this->channelStates($person), 'The first message, whose link nobody will have, is not left waiting.');
     }
 
@@ -81,7 +81,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $thrown = false;
         try {
             $this->asJob(function () use ($change): void {
-                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id);
+                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
             });
         } catch (MessageNotYetSent) {
             $thrown = true;
@@ -91,7 +91,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $this->assertSame([], array_filter($this->log->entries(), static fn (array $entry): bool => str_starts_with($entry['message'], 'Sign-in pages link')), 'Nothing says the link was passed on.');
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $transport->id->value);
         $this->asJob(function () use ($change): void {
-            $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id);
+            $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
         });
         $this->assertCount(1, $this->outbox->to($old), 'Once a transport is on, the next try brings a link.');
         $this->assertSame([['email', 'failed'], ['email', 'sent']], $this->channelStates($person));
@@ -107,7 +107,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
 
         try {
             $this->asJob(function () use ($change): void {
-                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id);
+                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
             });
         } finally {
             $tries->ended();
@@ -129,7 +129,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         foreach (range(1, 2) as $try) {
             try {
                 $this->asJob(function () use ($person, $address): void {
-                    $this->app->make(LinkMessages::class)->sendMessageAddress($person, $address, 'one ask');
+                    $this->app->make(LinkMessages::class)->sendMessageAddress($person, $address, 'one ask', null);
                 });
             } catch (MessageNotYetSent) {
                 $tried++;
@@ -148,7 +148,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $messages = $this->app->make(LinkMessages::class);
         foreach (range(1, 3) as $ask) {
             $this->asJob(function () use ($messages, $person, $ask): void {
-                $messages->sendMessageAddress($person, 'earlier-'.$ask.'-'.Str::lower(Str::random(8)).'@example.org', 'earlier ask '.$ask);
+                $messages->sendMessageAddress($person, 'earlier-'.$ask.'-'.Str::lower(Str::random(8)).'@example.org', 'earlier ask '.$ask, null);
             });
         }
         $address = 'tried-'.Str::lower(Str::random(10)).'@example.org';
@@ -158,7 +158,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         foreach (range(1, 3) as $try) {
             try {
                 $this->asJob(function () use ($messages, $person, $address): void {
-                    $messages->sendMessageAddress($person, $address, 'the fourth ask');
+                    $messages->sendMessageAddress($person, $address, 'the fourth ask', null);
                 });
             } catch (MessageNotYetSent) {
                 $refused++;
@@ -177,13 +177,13 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $taken = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
         $messages = $this->app->make(LinkMessages::class);
         $this->asJob(function () use ($messages, $person, $taken): void {
-            $messages->sendMessageAddress($person, $taken, 'the taken ask');
+            $messages->sendMessageAddress($person, $taken, 'the taken ask', null);
         });
         $sent = [];
         foreach (range(1, 5) as $ask) {
             $address = 'own-'.$ask.'-'.Str::lower(Str::random(8)).'@example.org';
             $this->asJob(function () use ($messages, $person, $address, $ask): void {
-                $messages->sendMessageAddress($person, $address, 'ask '.$ask);
+                $messages->sendMessageAddress($person, $address, 'ask '.$ask, null);
             });
             $sent[] = count($this->outbox->to($address));
         }

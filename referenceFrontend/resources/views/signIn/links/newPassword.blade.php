@@ -1,5 +1,6 @@
 {{--
-    The new password a reset link sets (App\Http\Controllers\SignIn\Links\ShowNewPassword): the least and
+    The password a set-up link or a reset link sets (App\Http\Controllers\SignIn\Links\ShowNewPassword),
+    headed for a first password where $setUp: the least and
     the suggested length where this browser kept them from the link's opening, and one field, always drawn
     empty, and the id of the opening it was drawn for. Whether a password is one the account takes is the
     server's to say.
@@ -7,9 +8,12 @@
 @php
     $fault = $refusal?->fields['password'] ?? null;
 @endphp
-<x-layouts.public title="Choose a new password" width="reading">
+@php
+    $heading = $setUp ? 'Choose your password' : 'Choose a new password';
+@endphp
+<x-layouts.public :title="$heading" width="reading">
     <div class="page-header d-print-none">
-        <h1 class="page-title">Choose a new password</h1>
+        <h1 class="page-title">{{ $heading }}</h1>
     </div>
     @if ($refusal !== null)
         @include('signIn.links.refusal', ['refusal' => $refusal])

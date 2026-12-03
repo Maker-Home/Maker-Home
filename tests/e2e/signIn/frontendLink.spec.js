@@ -3,8 +3,9 @@
 // landing on the frontend, is opened, says whose sign-in it is and what a press would replace, and signs
 // the browser in once; the address the browser is left at carries no secret, the landing sends no
 // referrer, and a used link does not work; a press on a page drawn for one link, after another link landed
-// in the same browser, signs nobody in and names the link open now; and a reset link sets a new password,
-// which then signs in where the old one no longer does.
+// in the same browser, signs nobody in and names the link open now; a reset link sets a new password,
+// which then signs in where the old one no longer does; and a set-up link asks for a first password on the
+// frontend and signs in.
 //
 // A link a message would carry is taken from the sign-in pages' fixture, which makes one as the pages do,
 // at the path where it lands on a frontend: a new link leaves an older one working, so the one the page
@@ -143,4 +144,19 @@ test('a reset link sets a new password, which then signs in where the old one no
     await expect(page.getByTestId('signInError')).toBeVisible();
     await givePassword(page, made.address, newPassword);
     await expect(page).toHaveURL(frontendAddress('/portal'));
+});
+
+test('a set-up link opens on the frontend, which asks for a first password and signs in', async ({ page, request }) => {
+    const made = await runFixture(request, 'signInPages', 'withoutPassword');
+    const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'setUp', onFrontend: true });
+
+    await openLink(page, link, '/signIn/newPassword');
+    await openPage(page, '/signIn/newPassword');
+    await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
+    await page.getByLabel('New password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Set password' }).click();
+
+    await expect(page).toHaveURL(startsWith(frontendAddress('/')));
+    await page.goto(link);
+    await expect(page).toHaveURL(frontendAddress('/signIn/linkNotWorking'));
 });

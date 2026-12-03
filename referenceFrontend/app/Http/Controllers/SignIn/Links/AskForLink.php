@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\Links;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\FrontendLinkType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RequestSignInLinkRequest;
+use App\ApiClient\RequestSignInLinkRequestType;
 use App\Enums\PageReason;
 use App\Services\SignIn\LinkPages;
 use App\Support\Admin\AnswersWith;
@@ -48,13 +48,13 @@ final readonly class AskForLink
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
-        $type = FrontendLinkType::from((string) $request->route('type'));
+        $type = RequestSignInLinkRequestType::from((string) $request->route('type'));
         $backTo = (string) $request->route('backTo');
         $address = $request->request->get('address');
         $address = is_string($address) ? $address : '';
         $asked = $this->api->requestSignInLink(new RequestSignInLinkRequest($address, $type));
         if ($asked instanceof Refusal) {
-            return $this->pages->refused($asked, 'requestSignInLink', $backTo, $type === FrontendLinkType::SignIn ? self::SIGN_IN_FORM : null, $request->only(['address']));
+            return $this->pages->refused($asked, 'requestSignInLink', $backTo, $type === RequestSignInLinkRequestType::SignIn ? self::SIGN_IN_FORM : null, $request->only(['address']));
         }
 
         return new RedirectResponse(LinkPaths::LINK_SENT, 303);

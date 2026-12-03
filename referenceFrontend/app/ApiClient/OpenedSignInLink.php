@@ -15,22 +15,26 @@ final readonly class OpenedSignInLink
      * The fields, as the contract names them.
      *
      * @param  FrontendLinkType|string  $type  What a press of it does.
-     * @param  string  $name  The name of the person the link is for.
-     * @param  string|null  $signInAddress  Their sign-in address; null where they have none now.
-     * @param  string|null  $replaces  The name of the person this browser is signed in as now, whose sign-in a press replaces; null where it is signed in as nobody, or as the link's person.
-     * @param  int|null  $minPasswordLength  For a link that sets a password, the least length of the password, in characters; null for a sign-in link.
-     * @param  int|null  $suggestedPasswordLength  For a link that sets a password, the length suggested beside the least; null for a sign-in link, and where the least already asks as much.
-     * @param  bool  $secondFactorFirst  For a link that sets a password, whether the person's second factor is given first, in this browser, for this link (`beginSecondFactorStep` with the step `link`), before a password is taken; false for a sign-in link, whose second factor follows the press.
-     * @param  string  $openingId  The id of this opening, a public id, which `pressSignInLink` or `setPasswordFromLink` names: another link opened in the browser after replaces it, and a press naming this one is then refused `anotherLinkOpened`.
+     * @param  string|null  $name  The name of the person the link is for; null for the undo of a changed sign-in address and the confirming of an address for messages, whose pages name nobody.
+     * @param  string|null  $signInAddress  Their sign-in address; null where they have none now, where the page names nobody, and for a link that confirms a new sign-in address, which may have reached a stranger by a mistyped address.
+     * @param  string|null  $replaces  The name of the person this browser is signed in as now, whose sign-in a press replaces; null where it is signed in as nobody, or as the link's person, and for a link whose press signs nobody in.
+     * @param  int|null  $minPasswordLength  For a link that sets a password, the least length of the password, in characters; null for any other link.
+     * @param  int|null  $suggestedPasswordLength  For a link that sets a password, the length suggested beside the least; null for any other link, and where the least already asks as much.
+     * @param  bool  $secondFactorFirst  For a link that sets a password, whether the person's second factor is given first, in this browser, for this link (`beginSecondFactorStep` with the step `link`), before a password is taken; false for any other link, whose second factor, where it asks one, follows the press.
+     * @param  string|null  $address  The address a confirming link names: the new sign-in address, or the address for messages; null for any other link.
+     * @param  bool  $messagesMove  For a link that confirms a new sign-in address, whether confirming it moves the person's messages there too; false for any other link.
+     * @param  string  $openingId  The id of this opening, a public id, which the press names: another link opened in the browser after replaces it, and a press naming this one is then refused `anotherLinkOpened`.
      */
     public function __construct(
         public FrontendLinkType|string $type,
-        public string $name,
+        public ?string $name,
         public ?string $signInAddress,
         public ?string $replaces,
         public ?int $minPasswordLength,
         public ?int $suggestedPasswordLength,
         public bool $secondFactorFirst,
+        public ?string $address,
+        public bool $messagesMove,
         public string $openingId,
     ) {}
 
@@ -45,12 +49,14 @@ final readonly class OpenedSignInLink
     {
         return new self(
             type: Decode::caseOrValue(FrontendLinkType::class, Decode::asString(Decode::field($data, 'type'))),
-            name: Decode::asString(Decode::field($data, 'name')),
+            name: (Decode::field($data, 'name')) === null ? null : Decode::asString(Decode::field($data, 'name')),
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
             replaces: (Decode::field($data, 'replaces')) === null ? null : Decode::asString(Decode::field($data, 'replaces')),
             minPasswordLength: (Decode::field($data, 'minPasswordLength')) === null ? null : Decode::asInt(Decode::field($data, 'minPasswordLength')),
             suggestedPasswordLength: (Decode::field($data, 'suggestedPasswordLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedPasswordLength')),
             secondFactorFirst: Decode::asBool(Decode::field($data, 'secondFactorFirst')),
+            address: (Decode::field($data, 'address')) === null ? null : Decode::asString(Decode::field($data, 'address')),
+            messagesMove: Decode::asBool(Decode::field($data, 'messagesMove')),
             openingId: Decode::asString(Decode::field($data, 'openingId')),
         );
     }
@@ -70,6 +76,8 @@ final readonly class OpenedSignInLink
         $fields['minPasswordLength'] = $this->minPasswordLength;
         $fields['suggestedPasswordLength'] = $this->suggestedPasswordLength;
         $fields['secondFactorFirst'] = $this->secondFactorFirst;
+        $fields['address'] = $this->address;
+        $fields['messagesMove'] = $this->messagesMove;
         $fields['openingId'] = $this->openingId;
 
         return $fields;

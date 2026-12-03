@@ -46,7 +46,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
         $this->assertSame($old->id->value, $reader->text(NotificationSettings::EMAIL_TRANSPORT), 'The worker has read its settings, naming the old transport.');
         [, $previous, $changeId] = $this->ownAddressChanged();
         $queue = 'settingsEachJob'.Str::random(12);
-        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new SendUndoAddressLink($changeId))->onQueue($queue)));
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new SendUndoAddressLink($changeId, null))->onQueue($queue)));
 
         $this->store($new->id->value);
         $switchedOff = $this->actors->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($old->name()), PluginState::Off)));
@@ -60,7 +60,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
         $carried = array_values(array_filter($this->outbox->carried, static fn (array $one): bool => $one['message']->to->address === $previous));
         $this->assertCount(1, $carried, 'The link reached the address the change replaced.');
         $this->assertSame($new->name(), $carried[0]['plugin'], 'By the transport the setting names now.');
-        $this->assertStringContainsString('/signIn/links?secret=', $carried[0]['message']->text);
+        $this->assertMatchesRegularExpression('#/signIn/links?\?secret=[A-Za-z0-9_-]{43}#', $carried[0]['message']->text, 'The link is carried, wherever it lands.');
     }
 
     public function test_a_switch_off_is_refused_while_the_stored_setting_names_the_transport_though_the_process_read_it_before(): void

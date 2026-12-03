@@ -18,6 +18,8 @@ use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
  * A sign-in address changed for a person by an admin, confirmed from the new address (docs/design.md
@@ -107,6 +109,26 @@ final class AddressConfirmationTest extends SignInPagesTestCase
         }
 
         $this->assertSame(0, $this->waitingJobs());
+    }
+
+    public function test_the_link_of_a_change_made_for_a_person_lands_on_the_frontend_on_file_and_on_the_servers_page_while_none_is(): void
+    {
+        foreach ([true, false] as $registered) {
+            $person = $this->people->withSignIn();
+            $new = 'landing-'.Str::lower(Str::random(10)).'@example.org';
+            $origin = null;
+
+            $link = $this->app->make(OnlyFrontends::class)->among(function () use ($registered, &$origin): void {
+                $origin = $registered ? $this->app->make(MarkedFrontends::class)->make()->origin : null;
+            }, function () use ($person, $new): string {
+                $this->askFor($person, $new);
+                $this->workQueue();
+
+                return $this->sentLink(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new);
+            });
+
+            $this->assertLandsOn($origin, $link);
+        }
     }
 
     /**

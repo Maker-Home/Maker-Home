@@ -28,12 +28,15 @@ use Database\Fixtures\SecondFactorPagesFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\OnlyFrontends;
 use Tests\Support\FixedOperatorFacts;
 
 /**
  * The two commands of `mh admin` (docs/design.md OPS-31, D144, SEC-29, SEC-61, D160, D177): adding a
  * system admin makes the person or names one on file, gives the global admin permission through the
- * permissions part, prints a one-time set-up link that opens the page to choose a password, and writes
+ * permissions part, prints a one-time set-up link that opens the page to choose a password, on the
+ * frontend on file or, on a fresh install, on the server's own page, and writes
  * for the person `--for` names, or, for the first admin only, for that admin; signing everyone out ends
  * every sign-in session and personal token, revokes every phone of a badge, and leaves every integration
  * key working.
@@ -67,7 +70,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample First Admin']);
 
         $this->assertSame(0, $exitCode, $output);
-        $this->assertSame(1, preg_match('#https://\S+/signIn/links\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $this->assertSame(1, preg_match('#https://\S+/signIn/links?\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
         $person = $this->app->make(SignInAccounts::class)->byAddress($address);
         $this->assertNotNull($person);
         $this->assertStringContainsString($person->public_id, $output);
@@ -86,6 +89,27 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $opened = $this->browse('GET', '/signIn/links?secret='.($printed[1] ?? ''));
         $this->assertSame('/signIn/newPassword', $this->pathOf($opened));
         $this->follow($opened)->assertStatus(200)->assertSee('Set your password');
+    }
+
+    public function test_the_printed_link_lands_on_the_frontend_on_file_and_on_the_servers_page_on_a_fresh_install(): void
+    {
+        $for = $this->people->person();
+        foreach ([true, false] as $registered) {
+            $origin = null;
+
+            $printed = $this->app->make(OnlyFrontends::class)->among(function () use ($registered, &$origin): void {
+                $origin = $registered ? $this->app->make(MarkedFrontends::class)->make()->origin : null;
+            }, function () use ($for): string {
+                $address = 'landing-admin-'.Str::lower(Str::random(10)).'@example.org';
+                [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample Admin', '--for' => $for->public_id]);
+                $this->assertSame(0, $exitCode, $output);
+                $this->assertSame(1, preg_match('#(https://\S+\?secret=[A-Za-z0-9_-]{43})#', $output, $printed), $output);
+
+                return $printed[1] ?? '';
+            });
+
+            $this->assertLandsOn($origin, $printed);
+        }
     }
 
     public function test_once_there_is_a_system_admin_an_admin_is_added_only_for_a_person_named(): void
@@ -177,10 +201,10 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertStringContainsString('Their second factor will be reset', $output);
         $this->assertFalse($this->app->make(SecondFactorService::class)->isSetUp($admin));
         $this->assertContains([HookName::SecondFactorReset, ['personId' => $admin->public_id], []], $this->hooks->announced);
-        $this->assertSame(1, preg_match('#https://\S+(/signIn/links\?secret=[A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $this->assertSame(1, preg_match('#https://\S+/signIn/links?\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
 
         $this->cookie = null;
-        $this->browse('GET', $printed[1] ?? '');
+        $this->browse('GET', '/signIn/links?secret='.($printed[1] ?? ''));
         $chosen = 'a password to come back with';
         $setPassword = $this->browse('POST', '/signIn/newPassword', ['password' => $chosen, 'passwordAgain' => $chosen]);
         $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($setPassword), 'With no second factor left, the restored admin is signed in and led to set up a new one.');

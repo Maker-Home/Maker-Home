@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\SignInPages;
 
+use App\Services\SignInPages\LinkLandings;
 use App\Support\SignIn\SignInPageAddresses;
 
 /**
@@ -14,10 +15,13 @@ use App\Support\SignIn\SignInPageAddresses;
  * nothing that records a path records a secret. The pages answer that address by keeping the link in the
  * browser's session and sending the browser on to a page whose address carries no secret.
  *
- * A sign-in or reset link asked through a first-party frontend lands on that frontend instead, at
- * {@see FRONTEND_LINK} on the origin of the frontend's own that its key's client registered (SEC-20,
- * R271): the same secret, in the same query field, at another address ({@see landedAt()}). Which origin
- * that is, is decided where the call is passed; here it is only joined to the path.
+ * A link lands on a first-party frontend wherever one is registered, at {@see FRONTEND_LINK} on its
+ * origin, or at {@see FRONTEND_REAUTHENTICATION_LINK} for a reauthentication's link (API-13, SEC-20,
+ * R271): the same secret, in the same query field, at another address ({@see landedAt()}). Which
+ * frontend that is, is decided by {@see LinkLandings} or, for a link asked
+ * through a frontend's call, where the call is passed; here the origin is only joined to the path. The
+ * server's own address for a link is the landing of last resort: for a link asked on the server's pages,
+ * and for any while no first-party frontend is registered.
  */
 final readonly class SignInPagesAddresses
 {
@@ -78,7 +82,7 @@ final readonly class SignInPagesAddresses
     /** The page an emailed link for a reauthentication opens. */
     public const string REAUTHENTICATION_LINK = '/signIn/reauthenticationLink';
 
-    /** Where a sign-in or reset link asked through a first-party frontend lands, on that frontend's origin. */
+    /** Where a link of the sign-in pages lands on a first-party frontend, on that frontend's origin, but a reauthentication's. */
     public const string FRONTEND_LINK = '/signIn/link';
 
     /** Where a reauthentication's link asked through a first-party frontend lands, on that frontend's origin. */

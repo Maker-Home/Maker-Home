@@ -7,6 +7,7 @@ namespace App\Listeners\SignInPages;
 use App\Contracts\Hooks\HookListener;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
+use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\LinkMessages;
 use App\Support\Hooks\HookAnnouncement;
 
@@ -32,10 +33,13 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
     /**
      * @param  PersonRecords  $people  Finds the person.
      * @param  LinkMessages  $messages  Makes and sends the link.
+     * @param  LinkLandings  $landings  Where it lands: the first-party frontend on file, since a hook
+     *                                  carries no frontend's call.
      */
     public function __construct(
         private PersonRecords $people,
         private LinkMessages $messages,
+        private LinkLandings $landings,
     ) {}
 
     /**
@@ -52,7 +56,7 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
         }
         $person = $this->people->find($personId);
         if ($person !== null) {
-            $this->messages->sendMessageAddressWhileUnconfirmed($person, $hook->hookId->value);
+            $this->messages->sendMessageAddressWhileUnconfirmed($person, $hook->hookId->value, $this->landings->landing(null));
         }
     }
 }

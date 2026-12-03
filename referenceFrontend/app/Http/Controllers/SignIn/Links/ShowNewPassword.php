@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn\Links;
 
+use App\ApiClient\FrontendLinkType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\LinkPages;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /signIn/newPassword`: the new password a reset link sets (docs/design.md SEC-20, R141), reached
- * from the link's landing, or from the second factor's step for the link once the server answers that a
+ * `GET /signIn/newPassword`: the password a set-up link or a reset link sets (docs/design.md SEC-20,
+ * MEM-4, OPS-31, R141), headed "Choose your password" for a set-up link and "Choose a new password" for a
+ * reset link, and reached from the link's landing, or from the second factor's step for the link once the server answers that a
  * new password is needed. It says the least and the suggested length the server answered when the link
  * was opened, where this browser kept them, and asks for the password once; whether it is one the
  * account takes is the server's to say. The form carries the opening's id. Drawn after a password sent
@@ -37,9 +39,11 @@ final readonly class ShowNewPassword
     public function __invoke(): Response
     {
         $opened = $this->pages->opened();
+        $opened = $opened !== null && $opened->setsPassword() ? $opened : null;
 
         return new Response($this->views->make('signIn.links.newPassword', [
-            'opened' => $opened !== null && ! $opened->signsIn() ? $opened : null,
+            'opened' => $opened,
+            'setUp' => $opened !== null && $opened->is(FrontendLinkType::SetUp),
             'refusal' => $this->feedback->refusal(),
             'anotherOpening' => $this->pages->anotherOpeningWasSent(),
         ])->render(), 200, ['Cache-Control' => 'no-store']);

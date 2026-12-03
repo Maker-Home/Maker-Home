@@ -21,9 +21,11 @@ use Tests\TestCase;
 
 /**
  * The pages of an emailed link, through the frontend's whole layer with the API scripted as the contract
- * answers (docs/design.md SEC-16, SEC-20, SEC-32, D199): the landing that opens a link and goes on at
- * once, the press, the new password, the request for a reset link or a sign-in link, and the two pages of
- * one sentence. Each page sends what was typed and shows what the server answered, and decides nothing,
+ * answers (docs/design.md API-13, SEC-14, SEC-16, SEC-20, SEC-32, MEM-21, D199): the landing that opens
+ * every type of link and goes on at once to its page, the press, the password a set-up or reset link
+ * sets, the press of a link that confirms a new sign-in address, undoes a change of it or confirms an
+ * address for messages with the page that says each is done, the request for a reset link or a sign-in
+ * link, and the two pages of one sentence. Each page sends what was typed and shows what the server answered, and decides nothing,
  * but that a form drawn for another link than the one open now is sent nowhere, and that the landing
  * draws no page and opens nothing for what a browser does not navigate to.
  */
@@ -46,6 +48,12 @@ final class LinkPagesTest extends TestCase
     private const string NEW_PASSWORD = '/api/v1/frontendSignIns/newPasswords';
 
     private const string LINK_REQUEST = '/api/v1/frontendSignIns/linkRequests';
+
+    private const string CONFIRM_ADDRESS = '/api/v1/frontendSignIns/signInAddressConfirmations';
+
+    private const string UNDO_ADDRESS = '/api/v1/frontendSignIns/signInAddressUndos';
+
+    private const string CONFIRM_MESSAGE_ADDRESS = '/api/v1/frontendSignIns/messageAddressConfirmations';
 
     /** The API, scripted. */
     private ScriptedApi $api;
@@ -317,6 +325,112 @@ final class LinkPagesTest extends TestCase
         $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => $opening])->assertRedirect('/signIn/linkNotWorking');
     }
 
+    public function test_a_set_up_link_goes_on_to_choose_a_password_headed_for_a_first_one(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('setUp'));
+        $this->get('/signIn/link?secret='.self::SECRET)->assertRedirect('/signIn/newPassword');
+
+        $page = $this->get('/signIn/newPassword');
+
+        $page->assertOk()->assertSee('<h1 class="page-title">Choose your password</h1>', false)->assertSee('Use at least 15 characters.');
+        $page->assertSee('name="openingId" value="'.$this->openingId().'"', false);
+        $this->api->answer('POST', self::OPEN, 200, self::opened('setUp', ['secondFactorFirst' => true]));
+        $this->get('/signIn/link?secret='.self::SECRET)->assertRedirect('/signIn/secondFactor?step=link');
+    }
+
+    /**
+     * Each link that signs nobody in: its type, its page, the words its page says, its press's call and
+     * the page that says it is done.
+     *
+     * @return array<string, array{0: string, 1: string, 2: list<string>, 3: string, 4: string, 5: string}>
+     */
+    public static function actingLinks(): array
+    {
+        return [
+            'a new sign-in address' => ['signInAddress', '/signIn/confirmAddress', ['Press the button to sign in with <strong>new@example.org</strong> from now on.', '>Confirm this address</button>'], self::CONFIRM_ADDRESS, '/signIn/addressConfirmed', 'The address is confirmed. A notification is sent to the address it replaces.'],
+            'the undo' => ['undoSignInAddress', '/signIn/undoAddress', ['Press the button to make this address your sign-in address again. Every device signed in to the account is signed out, and the address that replaced it no longer signs in.', '>Put this address back</button>'], self::UNDO_ADDRESS, '/signIn/addressUndone', 'This address is your sign-in address again, and every device that was signed in is signed out.'],
+            'an address for messages' => ['messageAddress', '/signIn/confirmMessageAddress', ['Someone gave <strong>typed@example.org</strong> as the address for notifications about a member\'s record.', 'If you press the button, those notifications will be sent to this address. If you do not know why you were asked, close this page: nothing is sent here until it is confirmed.', '>Send notifications to this address</button>'], self::CONFIRM_MESSAGE_ADDRESS, '/signIn/messageAddressConfirmed', 'Thank you. The address is confirmed, and notifications go to it as they should.'],
+        ];
+    }
+
+    /**
+     * @param  string  $type  The link's type.
+     * @param  string  $page  Its page.
+     * @param  list<string>  $words  What its page says.
+     * @param  string  $operation  Its press's call.
+     * @param  string  $done  The page that says it is done.
+     * @param  string  $doneWords  What that page says.
+     */
+    #[DataProvider('actingLinks')]
+    public function test_a_link_that_signs_nobody_in_goes_on_to_its_page_whose_press_sends_the_opening_and_leads_to_the_done_page(string $type, string $page, array $words, string $operation, string $done, string $doneWords): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened($type));
+        $this->get('/signIn/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect($page);
+        $opening = $this->openingId();
+
+        $drawn = $this->get($page);
+
+        $drawn->assertOk()->assertSee('action="'.$page.'"', false)->assertSee('name="openingId" value="'.$opening.'"', false)->assertDontSee('Sample Member');
+        $this->assertStringContainsString('no-store', (string) $drawn->headers->get('Cache-Control'));
+        foreach ($words as $said) {
+            $drawn->assertSee($said, false);
+        }
+        $this->assertCount(0, $this->api->callsTo('POST', $operation), 'Drawing the page presses nothing.');
+        $this->api->answer('POST', $operation, 204);
+
+        $pressed = $this->post($page, [OpenedLink::FIELD => $opening]);
+
+        $pressed->assertStatus(303)->assertRedirect($done);
+        $this->assertSame(['openingId' => $opening], $this->api->callsTo('POST', $operation)[0]['body'], 'The press names the opening alone.');
+        $this->assertNull($this->app['session.store']->get(LinkPages::OPENED), 'The link is forgotten once used.');
+        $this->assertNull($pressed->getCookie(BrowserHandle::COOKIE), 'Nothing signs the browser in.');
+        $this->get($done)->assertOk()->assertSee($doneWords);
+    }
+
+    public function test_the_page_of_a_new_sign_in_address_says_messages_move_only_where_the_server_said_so(): void
+    {
+        $this->open('signInAddress', ['messagesMove' => true]);
+        $this->get('/signIn/confirmAddress')->assertSee('from now on. We will send your messages there too.', false);
+
+        $this->open('signInAddress');
+        $this->get('/signIn/confirmAddress')->assertDontSee('We will send your messages there too.');
+    }
+
+    public function test_the_page_that_says_the_address_is_back_offers_a_new_password(): void
+    {
+        $this->get('/signIn/addressUndone')->assertOk()->assertSee('href="/signIn/reset"', false)->assertSee('Choose a new password now.');
+    }
+
+    public function test_a_press_of_an_undo_drawn_after_another_link_landed_sends_nothing_and_draws_the_link_open_now(): void
+    {
+        $undo = $this->open('undoSignInAddress');
+        $this->open('messageAddress');
+
+        $pressed = $this->post('/signIn/undoAddress', [OpenedLink::FIELD => $undo]);
+
+        $pressed->assertStatus(303)->assertHeader('Location', '/signIn/confirmMessageAddress');
+        $this->assertSame([], $this->api->callsTo('POST', self::UNDO_ADDRESS), 'The undo the page showed is not pressed.');
+        $this->get('/signIn/confirmMessageAddress')->assertSee('data-testid="anotherOpening"', false)->assertSee('typed@example.org');
+    }
+
+    public function test_a_press_of_a_link_that_signs_nobody_in_that_does_not_work_leads_to_the_page_that_says_so(): void
+    {
+        $opening = $this->open('messageAddress');
+        $this->api->answer('POST', self::CONFIRM_MESSAGE_ADDRESS, 422, A::refusal('linkNotWorking', 'This link does not work.'));
+
+        $this->post('/signIn/confirmMessageAddress', [OpenedLink::FIELD => $opening])->assertRedirect('/signIn/linkNotWorking');
+        $this->assertNull($this->app['session.store']->get(LinkPages::OPENED));
+    }
+
+    public function test_the_page_of_a_link_that_signs_nobody_in_with_none_of_its_type_open_says_the_link_does_not_work(): void
+    {
+        $this->open('signIn');
+
+        foreach (['/signIn/confirmAddress', '/signIn/undoAddress', '/signIn/confirmMessageAddress'] as $page) {
+            $this->get($page)->assertStatus(303)->assertRedirect('/signIn/linkNotWorking');
+        }
+    }
+
     public function test_the_reset_page_asks_for_the_address_and_a_request_is_answered_with_the_one_sentence(): void
     {
         $page = $this->get('/signIn/reset');
@@ -386,6 +500,9 @@ final class LinkPagesTest extends TestCase
             'the press' => ['POST', '/signIn/emailedLink', [], self::PRESS],
             'the new password' => ['POST', '/signIn/newPassword', ['password' => self::PASSWORD], self::NEW_PASSWORD],
             'the sign-in form\'s link' => ['POST', '/signIn/linkRequest', ['address' => 'member@example.org'], self::LINK_REQUEST],
+            'the new address' => ['POST', '/signIn/confirmAddress', [], self::CONFIRM_ADDRESS],
+            'the undo' => ['POST', '/signIn/undoAddress', [], self::UNDO_ADDRESS],
+            'the address for messages' => ['POST', '/signIn/confirmMessageAddress', [], self::CONFIRM_MESSAGE_ADDRESS],
         ];
     }
 
@@ -401,6 +518,9 @@ final class LinkPagesTest extends TestCase
         $opening = match ($operation) {
             self::PRESS => [OpenedLink::FIELD => $this->open('signIn')],
             self::NEW_PASSWORD => [OpenedLink::FIELD => $this->open('passwordReset')],
+            self::CONFIRM_ADDRESS => [OpenedLink::FIELD => $this->open('signInAddress')],
+            self::UNDO_ADDRESS => [OpenedLink::FIELD => $this->open('undoSignInAddress')],
+            self::CONFIRM_MESSAGE_ADDRESS => [OpenedLink::FIELD => $this->open('messageAddress')],
             default => [],
         };
         $this->api->answer('POST', $operation, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
@@ -424,6 +544,9 @@ final class LinkPagesTest extends TestCase
             'the reset' => ['/signIn/reset'],
             'link sent' => ['/signIn/linkSent'],
             'the link does not work' => ['/signIn/linkNotWorking'],
+            'address confirmed' => ['/signIn/addressConfirmed'],
+            'address back' => ['/signIn/addressUndone'],
+            'address for messages confirmed' => ['/signIn/messageAddressConfirmed'],
         ];
     }
 
@@ -491,16 +614,23 @@ final class LinkPagesTest extends TestCase
      */
     private static function opened(string $type, array $fields = []): array
     {
-        $reset = $type === 'passwordReset';
+        $setsPassword = in_array($type, ['passwordReset', 'setUp'], true);
+        $namesNobody = in_array($type, ['undoSignInAddress', 'messageAddress'], true);
 
         return [
             'type' => $type,
-            'name' => 'Sample Member',
-            'signInAddress' => 'member@example.org',
+            'name' => $namesNobody ? null : 'Sample Member',
+            'signInAddress' => $namesNobody || $type === 'signInAddress' ? null : 'member@example.org',
             'replaces' => null,
-            'minPasswordLength' => $reset ? 15 : null,
-            'suggestedPasswordLength' => $reset ? 20 : null,
+            'minPasswordLength' => $setsPassword ? 15 : null,
+            'suggestedPasswordLength' => $setsPassword ? 20 : null,
             'secondFactorFirst' => false,
+            'address' => match ($type) {
+                'signInAddress' => 'new@example.org',
+                'messageAddress' => 'typed@example.org',
+                default => null,
+            },
+            'messagesMove' => false,
             'openingId' => '0Opening'.bin2hex(random_bytes(7)),
             ...$fields,
         ];

@@ -57,6 +57,36 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
         $this->assertNowhere([$signInSecret, $resetSecret, $wrongSecret, $short, $chosen, $again], $pages);
     }
 
+    public function test_the_secrets_of_links_that_confirm_or_undo_opened_and_pressed_are_kept_nowhere(): void
+    {
+        $person = $this->people->withSignIn();
+        $old = $this->addressOf($person);
+        $confirming = $this->confirmingLink($person, 'kept-nowhere-'.bin2hex(random_bytes(4)).'@example.org', true);
+        $opened = $this->pass('openedLinks', ['secret' => $confirming]);
+        $confirmed = $this->pass('signInAddressConfirmations', null, $this->handleOf($opened));
+        $this->workQueue();
+        $undo = self::secretOf((string) ($this->notifier->to(SignInPagesNotices::UNDO_LINK, $old)[0]->secrets['link'] ?? ''));
+        $undoOpened = $this->pass('openedLinks', ['secret' => $undo]);
+        $undone = $this->pass('signInAddressUndos', null, $this->handleOf($undoOpened));
+        [, $forMessages] = $this->typedAddress($person);
+        $messagesOpened = $this->pass('openedLinks', ['secret' => $forMessages]);
+        $messagesConfirmed = $this->pass('messageAddressConfirmations', null, $this->handleOf($messagesOpened));
+        $answers = [$opened, $confirmed, $undoOpened, $undone, $messagesOpened, $messagesConfirmed];
+
+        $confirmed->assertStatus(204);
+        $undone->assertStatus(204);
+        $messagesConfirmed->assertStatus(204);
+        $pages = array_map(static fn (TestResponse $answer): string => (string) $answer->getContent().json_encode($answer->headers->all()), $answers);
+        foreach ($answers as $answer) {
+            $handle = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
+            if (is_string($handle)) {
+                $pages[] = (string) json_encode($this->handleValues($handle));
+            }
+        }
+        $pages[] = (string) json_encode(DB::table('sessions')->get());
+        $this->assertNowhere([$confirming, $undo, $forMessages], $pages);
+    }
+
     public function test_a_password_passed_on_when_a_collaborator_fails_with_debug_on_is_in_no_answer_and_no_report(): void
     {
         $person = $this->people->withSignIn();

@@ -9,7 +9,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
-use App\Support\FirstParty\FirstPartyCall;
+use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +33,7 @@ final class RequestSignInLinkRequest extends ApiRequest
     {
         return [
             'address' => ['required', 'string', 'email', 'max:320'],
-            'type' => ['required', Rule::enum(FrontendLinkType::class)],
+            'type' => ['required', Rule::enum(FrontendLinkType::class)->only(FrontendLinkType::asked())],
         ];
     }
 
@@ -47,12 +47,15 @@ final class RequestSignInLinkRequest extends ApiRequest
 
     /**
      * The type of link asked for, as the sign-in pages know it.
+     *
+     * @throws \LogicException For a type the rules do not take.
      */
     public function linkType(): LinkType
     {
         return match (FrontendLinkType::from((string) $this->validated('type'))) {
             FrontendLinkType::SignIn => LinkType::SignIn,
             FrontendLinkType::PasswordReset => LinkType::Reset,
+            default => throw new \LogicException('A frontend asks for a sign-in link or a reset link, as the rules hold it.'),
         };
     }
 
@@ -65,10 +68,7 @@ final class RequestSignInLinkRequest extends ApiRequest
      */
     public function landsAt(): string
     {
-        $origin = $this->attributes->get(FirstPartyCall::ORIGIN_ATTRIBUTE);
-        if (! is_string($origin)) {
-            throw new \LogicException('A link asked through a frontend is asked behind the first-party step, which keeps the frontend\'s origin.');
-        }
+        $origin = FirstPartyLanding::of($this) ?? throw new \LogicException('A link asked through a frontend is asked behind the first-party step, which keeps the frontend\'s origin.');
 
         return SignInPagesAddresses::frontendLanding($origin, SignInPagesAddresses::FRONTEND_LINK);
     }

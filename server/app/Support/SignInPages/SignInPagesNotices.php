@@ -59,7 +59,7 @@ final readonly class SignInPagesNotices
         'organization' => 'Organization name',
         'minutes' => '15',
         'days' => '7',
-        'link' => 'https://server.example.org/signIn/links?secret=sample',
+        'link' => 'https://frontend.example.org/signIn/link?secret=sample',
     ];
 
     /**

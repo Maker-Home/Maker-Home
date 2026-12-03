@@ -33,6 +33,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
  * The undo of a person's own change of sign-in address (docs/design.md MEM-21, SEC-21, R95): the change
@@ -346,6 +348,27 @@ final class UndoAddressTest extends SignInPagesTestCase
 
         $this->travelTo($undoLink->expires_at->addSecond());
         $this->assertNull($undos->ownChangeRefusal($person), 'Once the link has run out it may be changed again.');
+    }
+
+    public function test_the_undos_link_of_a_change_confirmed_on_the_servers_page_lands_on_the_frontend_on_file_and_on_the_servers_page_while_none_is(): void
+    {
+        foreach ([true, false] as $registered) {
+            $this->cookie = null;
+            [$person, $old] = $this->movedByThemselves();
+            $change = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
+            $origin = null;
+
+            // The undo's job as the server's page pushed it, carrying no origin, sent among the frontends on file.
+            $link = $this->app->make(OnlyFrontends::class)->among(function () use ($registered, &$origin): void {
+                $origin = $registered ? $this->app->make(MarkedFrontends::class)->make()->origin : null;
+            }, function () use ($change, $old): string {
+                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
+
+                return $this->sentLink(SignInPagesNotices::UNDO_LINK, $old);
+            });
+
+            $this->assertLandsOn($origin, $link);
+        }
     }
 
     /**

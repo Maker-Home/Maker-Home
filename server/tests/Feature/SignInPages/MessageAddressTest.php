@@ -17,6 +17,8 @@ use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
  * An address a person's messages go to, confirmed by a link sent to it (docs/design.md SEC-14, NTF-7,
@@ -119,6 +121,25 @@ final class MessageAddressTest extends SignInPagesTestCase
 
         $this->assertNotNull($people->messageEmail($person)?->confirmed_at, 'The source vouches for the address it gives.');
         $this->assertSame($announced, count($this->hooks->announced), 'An address that did not change announces nothing.');
+    }
+
+    public function test_the_link_lands_on_the_frontend_on_file_and_on_the_servers_page_while_none_is(): void
+    {
+        foreach ([true, false] as $registered) {
+            $person = $this->people->withSignIn();
+            $origin = null;
+
+            $link = $this->app->make(OnlyFrontends::class)->among(function () use ($registered, &$origin): void {
+                $origin = $registered ? $this->app->make(MarkedFrontends::class)->make()->origin : null;
+            }, function () use ($person): string {
+                $typed = $this->typedFor($person);
+                $this->announceEmailChanged($person);
+
+                return $this->sentLink(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed);
+            });
+
+            $this->assertLandsOn($origin, $link);
+        }
     }
 
     /**

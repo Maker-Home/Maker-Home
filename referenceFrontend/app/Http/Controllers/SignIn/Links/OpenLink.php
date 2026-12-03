@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\Links;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\FrontendLinkType;
 use App\ApiClient\OpenSignInLinkRequest;
 use App\ApiClient\Refusal;
 use App\Services\SignIn\LinkPages;
@@ -16,12 +15,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `GET /signIn/link?secret=…`: where an emailed sign-in link or reset link lands (docs/design.md SEC-20,
- * SEC-32, D199). It draws no page, whatever happens. The secret is passed on once, in the body of
- * `openSignInLink`, and the browser is sent on at once to a page whose address holds none: the press page
- * for a sign-in link, and for a reset link the second factor's step where the server asks it first, else
- * the new password; a type of link a newer server may send and this frontend does not know is said not to
- * work here. A refusal, and a call that fails, are kept for the page that says the link does not work,
+ * `GET /signIn/link?secret=…`: where every emailed link of the server's sign-in pages lands
+ * (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, D199). It draws no page, whatever happens. The
+ * secret is passed on once, in the body of `openSignInLink`, and the browser is sent on at once to a page
+ * whose address holds none, the page of the link's type ({@see LinkPaths::pageOf()}): the press page for a
+ * sign-in link; for a set-up or reset link the second factor's step where the server asks it first, else
+ * the new password; and the page that confirms a new sign-in address, undoes a change of it or confirms
+ * an address for messages. A type of link a newer server may send and this frontend does not know is said
+ * not to work here. A refusal, and a call that fails, are kept for the page that says the link does not work,
  * which draws them; a failure is reported as any other is. Opening a link never acts (S-13), and each
  * opening has the id of its own the server answered, which the next page's form carries back
  * ({@see OpenedLink}).
@@ -78,12 +79,9 @@ final readonly class OpenLink
         if ($opened instanceof Refusal) {
             return self::unstored($this->pages->landingRefused($opened));
         }
-        $this->pages->keep(OpenedLink::of($opened));
-        $next = match ($opened->type) {
-            FrontendLinkType::SignIn => LinkPaths::EMAILED_LINK,
-            FrontendLinkType::PasswordReset => $opened->secondFactorFirst ? LinkPaths::SECOND_FACTOR_FOR_LINK : LinkPaths::NEW_PASSWORD,
-            default => LinkPaths::LINK_NOT_WORKING,
-        };
+        $link = OpenedLink::of($opened);
+        $this->pages->keep($link);
+        $next = $link->setsPassword() && $opened->secondFactorFirst ? LinkPaths::SECOND_FACTOR_FOR_LINK : LinkPaths::pageOf($link->type) ?? LinkPaths::LINK_NOT_WORKING;
 
         return self::unstored(new RedirectResponse($next, 303));
     }

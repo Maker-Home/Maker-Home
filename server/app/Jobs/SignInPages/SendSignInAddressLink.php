@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Jobs\SignInPages;
 
 use App\Jobs\JobQueue\QueuedJob;
+use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\SignInAddressRequests;
 
 /**
  * Sends the link that confirms a new sign-in address, to that address (docs/design.md MEM-21): pushed in
  * the transaction that asks for the change, so the link goes exactly when the request is kept, and sent
  * from the worker, where no transaction holds the message back. The link is made here, so its secret
- * is never in the queue.
+ * is never in the queue. The origin of the first-party frontend whose call asked the change is kept in
+ * the job's data, and in no record, so the link lands there ({@see LinkLandings}).
  */
 final class SendSignInAddressLink extends QueuedJob
 {
@@ -20,12 +22,15 @@ final class SendSignInAddressLink extends QueuedJob
      * @param  string  $newAddress  The new address.
      * @param  ?string  $checkId  The public id of the ID check, for a change made for them.
      * @param  ?string  $signInSessionId  The public id of the sign-in session, for their own change.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked the change;
+     *                                 null where none did, for an admin's change or the server's page.
      */
     public function __construct(
         public readonly string $personId,
         public readonly string $newAddress,
         public readonly ?string $checkId,
         public readonly ?string $signInSessionId,
+        public readonly ?string $statedOrigin,
     ) {}
 
     /**
@@ -35,6 +40,6 @@ final class SendSignInAddressLink extends QueuedJob
      */
     public function handle(SignInAddressRequests $requests): void
     {
-        $requests->send($this->personId, $this->newAddress, $this->checkId, $this->signInSessionId);
+        $requests->send($this->personId, $this->newAddress, $this->checkId, $this->signInSessionId, $this->statedOrigin);
     }
 }

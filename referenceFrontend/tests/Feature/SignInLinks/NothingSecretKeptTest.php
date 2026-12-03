@@ -47,7 +47,7 @@ final class NothingSecretKeptTest extends TestCase
     {
         $api = $this->scripted()->answer('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
             'type' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org', 'replaces' => null,
-            'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false, 'openingId' => '0SampleOpening00000000',
+            'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false, 'address' => null, 'messagesMove' => false, 'openingId' => '0SampleOpening00000000',
         ]);
 
         $landing = $this->get('/signIn/link?secret='.self::SECRET);
@@ -56,6 +56,34 @@ final class NothingSecretKeptTest extends TestCase
         $this->assertSame(['secret' => self::SECRET], $api->calls[0]['body'], 'The secret was passed on.');
         $this->assertStringContainsString('Sample Member', $this->storedEntry(), 'The stored entry is the one read.');
         $this->assertKeptNowhere(self::SECRET, $landing, $page);
+    }
+
+    public function test_a_link_that_signs_nobody_in_opened_and_pressed_leaves_its_secret_nowhere(): void
+    {
+        $links = ['signInAddress' => ['/signIn/confirmAddress', 'signInAddressConfirmations'], 'undoSignInAddress' => ['/signIn/undoAddress', 'signInAddressUndos'], 'messageAddress' => ['/signIn/confirmMessageAddress', 'messageAddressConfirmations']];
+        $api = $this->scripted();
+        foreach ($links as $type => [, $operation]) {
+            $api->answer('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
+                'type' => $type, 'name' => null, 'signInAddress' => null, 'replaces' => null, 'minPasswordLength' => null, 'suggestedPasswordLength' => null,
+                'secondFactorFirst' => false, 'address' => 'sample@example.org', 'messagesMove' => false, 'openingId' => self::OPENING,
+            ])->answer('POST', '/api/v1/frontendSignIns/'.$operation, 204);
+        }
+
+        $drawn = [];
+        foreach ($links as [$path]) {
+            $drawn[] = $this->get('/signIn/link?secret='.self::SECRET);
+            $drawn[] = $this->get($path)->assertOk()->assertSee('name="openingId" value="'.self::OPENING.'"', false);
+            $drawn[] = $this->post($path, [OpenedLink::FIELD => self::OPENING])->assertStatus(303);
+        }
+
+        $this->assertCount(3, $api->callsTo('POST', '/api/v1/frontendSignIns/openedLinks'));
+        foreach ($api->callsTo('POST', '/api/v1/frontendSignIns/openedLinks') as $call) {
+            $this->assertSame(['secret' => self::SECRET], $call['body'], 'The secret was passed on.');
+        }
+        foreach ($links as [, $operation]) {
+            $this->assertSame(['openingId' => self::OPENING], $api->callsTo('POST', '/api/v1/frontendSignIns/'.$operation)[0]['body'] ?? null, 'The press was passed on, naming the opening alone.');
+        }
+        $this->assertKeptNowhere(self::SECRET, ...$drawn);
     }
 
     public function test_a_link_refused_leaves_its_secret_nowhere(): void

@@ -4,20 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkType;
+use App\Enums\SignInPages\SecurityChange;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInPagesNotices;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Str;
 use Tests\ApiTestCase;
 
 /**
- * The operation openSignInLink (docs/design.md SEC-20, SEC-32, R96, R191): a sign-in link or a reset
- * link that landed on the frontend is opened and kept for the browser, and the answer says whose it is,
- * whose sign-in a press replaces, and for a reset link how long the password must be, as the server's
- * page says it, with nothing used; a secret that opens nothing, a link of a type the frontend does not
- * open and a field the operation does not declare are each refused.
+ * The operation openSignInLink (docs/design.md API-13, SEC-14, SEC-20, SEC-32, MEM-21, R96, R191, R242):
+ * every link of the sign-in pages that landed on the frontend is opened and kept for the browser, and the
+ * answer says what its page says, as the server's page says it, with nothing used: whose it is, whose
+ * sign-in a press replaces, for a set-up or reset link how long the password must be, and for a
+ * confirming link the address it names; the undo's link and the link for messages name nobody. A secret
+ * that opens nothing, a reauthentication's link and a field the operation does not declare are each
+ * refused.
  */
 final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
 {
@@ -41,6 +49,8 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
             'minPasswordLength' => null,
             'suggestedPasswordLength' => null,
             'secondFactorFirst' => false,
+            'address' => null,
+            'messagesMove' => false,
             'openingId' => $openingId,
         ], ApiTestCase::withoutTags($response->json()));
         $this->assertNull($this->linkOf($secret)->used_at, 'Opening never acts.');
@@ -79,24 +89,84 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
             ->assertStatus(200)->assertJsonPath('name', $person->display_name)->assertJsonPath('replaces', $signedIn->display_name);
     }
 
-    public function test_a_secret_that_opens_nothing_and_a_link_of_another_type_are_refused_alike(): void
+    public function test_a_secret_that_opens_nothing_and_a_reauthentications_link_are_refused_alike(): void
     {
         $person = $this->people->withSignIn();
         $used = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $this->press($this->opened(self::secretOf($used->address)))->assertStatus(200);
-        $setUp = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
+        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $reauthentication = $this->app->make(SignInLinks::class)->issue($person, LinkType::SecurityReauthentication, session: $session, securityChange: SecurityChange::Password);
 
         $answers = [
             $this->pass('openedLinks', ['secret' => str_repeat('A', 43)]),
             $this->pass('openedLinks', ['secret' => 'not even the form of one']),
             $this->pass('openedLinks', ['secret' => self::secretOf($used->address)]),
-            $this->pass('openedLinks', ['secret' => self::secretOf($setUp->address)]),
+            $this->pass('openedLinks', ['secret' => self::secretOf($reauthentication->address)]),
         ];
 
         foreach ($answers as $answer) {
             $answer->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking')->assertJsonPath('error.message', SignInFlows::LINK_NOT_WORKING);
         }
-        $this->assertNull($this->linkOf(self::secretOf($setUp->address))->used_at, 'A set-up link stays for the server\'s pages.');
+        $this->assertNull($this->linkOf(self::secretOf($reauthentication->address))->used_at, 'A reauthentication\'s link stays for the server\'s pages.');
+    }
+
+    public function test_a_set_up_link_is_opened_with_how_long_the_password_must_be_and_whether_the_second_factor_comes_first(): void
+    {
+        $person = $this->people->withSignIn();
+        $passwords = $this->app->make(Passwords::class);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp, newAddress: $this->addressOf($person));
+
+        $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)])
+            ->assertStatus(200)
+            ->assertJsonPath('type', 'setUp')
+            ->assertJsonPath('name', $person->display_name)
+            ->assertJsonPath('minPasswordLength', $passwords->minPasswordLength($person))
+            ->assertJsonPath('suggestedPasswordLength', $passwords->suggestedPasswordLength($person))
+            ->assertJsonPath('secondFactorFirst', false)
+            ->assertJsonPath('address', null);
+        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+    }
+
+    public function test_a_link_that_confirms_a_new_sign_in_address_names_its_person_and_the_new_address_and_never_the_current_one(): void
+    {
+        $person = $this->people->withSignIn();
+        $new = 'new-'.Str::lower(Str::random(10)).'@example.org';
+        $secret = $this->confirmingLink($person, $new, false);
+
+        $response = $this->pass('openedLinks', ['secret' => $secret]);
+
+        $response->assertStatus(200);
+        $this->assertSame([
+            'type' => 'signInAddress',
+            'name' => $person->display_name,
+            'signInAddress' => null,
+            'replaces' => null,
+            'minPasswordLength' => null,
+            'suggestedPasswordLength' => null,
+            'secondFactorFirst' => false,
+            'address' => $new,
+            'messagesMove' => $this->app->make(SignInAddresses::class)->movesMessages($person),
+            'openingId' => $response->json('openingId'),
+        ], ApiTestCase::withoutTags($response->json()));
+        $this->assertStringNotContainsString($this->addressOf($person), (string) $response->getContent(), 'A mistyped address is never told the address the person signs in with.');
+        $this->assertNull($this->linkOf($secret)->used_at);
+    }
+
+    public function test_the_undos_link_and_the_link_for_messages_name_nobody(): void
+    {
+        $person = $this->people->withSignIn();
+        [, , $undo] = $this->ownChange($person);
+        [$typed, $forMessages] = $this->typedAddress($person);
+
+        $messages = $this->pass('openedLinks', ['secret' => $forMessages]);
+        $undone = $this->pass('openedLinks', ['secret' => $undo]);
+
+        $messages->assertStatus(200)->assertJsonPath('type', 'messageAddress')->assertJsonPath('address', $typed);
+        $undone->assertStatus(200)->assertJsonPath('type', 'undoSignInAddress')->assertJsonPath('address', null);
+        foreach ([$messages, $undone] as $answer) {
+            $answer->assertJsonPath('name', null)->assertJsonPath('signInAddress', null)->assertJsonPath('replaces', null)->assertJsonPath('minPasswordLength', null);
+            $this->assertStringNotContainsString($person->display_name, (string) $answer->getContent(), 'The page names nobody.');
+        }
     }
 
     public function test_an_undeclared_input_field_is_refused_and_nothing_is_opened(): void

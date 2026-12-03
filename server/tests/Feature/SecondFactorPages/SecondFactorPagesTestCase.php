@@ -152,7 +152,7 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
     {
         $now = (int) $this->codes->getTimestamp();
         $right = [$this->codes->oathTotp($secret, $now - 1), $this->codes->oathTotp($secret, $now), $this->codes->oathTotp($secret, $now + 1)];
-        for ($candidate = 0; ; $candidate++) {
+        for ($candidate = 100000; ; $candidate++) {
             $code = str_pad((string) $candidate, 6, '0', STR_PAD_LEFT);
             if (! in_array($code, $right, true)) {
                 return $code;
