@@ -43,7 +43,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $first->assertSeeInOrder(['data-testid="listTotal">1,204 total</span>', 'data-testid="cursorPages"'], false);
         $last->assertSee('data-testid="listTotal">1,204 total</span>', false);
         $this->assertSame(['true', 'true'], array_column(array_column($this->api->callsTo('GET', '/api/v1/notifications'), 'query'), 'returnTotalSize'), 'Every page asks for the total, so the number shown is one the server just counted.');
-        $this->assertStringNotContainsString('1204', (string) $first->getContent(), 'No total travels in an address.');
+        $this->assertDoesNotMatchRegularExpression('/href="(?!\/assets\/)[^"]*1204/', (string) $first->getContent(), 'No total travels in an address (an asset\'s version stamp is not one).');
     }
 
     public function test_a_notification_and_its_trigger_are_named_in_words_and_never_by_their_keys(): void
