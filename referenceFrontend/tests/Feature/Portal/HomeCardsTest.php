@@ -73,7 +73,6 @@ final class HomeCardsTest extends PortalTestCase
             'emailConfirmed' => false,
             'guardianOf' => [A::personSummary('child', 'Sample Child')],
             'memberships' => [self::membershipAnswer('good')],
-            'balance' => self::balanceAnswer(2500),
         ]));
         View::addNamespace('portalTest', __DIR__.'/views');
         $this->app->afterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
@@ -82,7 +81,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="firstCard"#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="children".*data-testid="firstCard"#s', $html);
         $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
     }
 
@@ -317,30 +316,12 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
     }
 
-    public function test_a_balance_with_nothing_in_it_draws_no_card(): void
+    public function test_the_home_never_tells_what_the_person_owes_which_billing_does(): void
     {
-        $this->signInAsMember();
+        $this->signInAsMember(['balance' => self::balanceAnswer(4500, 2000, 1250)]);
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="balance"', false)->assertDontSee('What you owe');
-        $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')), 'The balance comes with the person\'s own record.');
-        $this->assertSame([], $this->api->callsTo('GET', $this->path('memberships')), 'So do the memberships not ended.');
-    }
-
-    public function test_what_the_person_owes_is_told_with_what_is_overdue_and_in_credit(): void
-    {
-        $this->signInAsMember(['balance' => self::balanceAnswer(4500, 2000, 0)]);
-
-        $response = $this->get('/portal');
-
-        self::assertPortalPage($response);
-        $response->assertSeeInOrder(['What you owe', 'You owe', '$45.00', 'Of that, overdue', '$20.00', 'In credit', '$0.00']);
-    }
-
-    public function test_credit_alone_draws_the_card(): void
-    {
-        $this->signInAsMember(['balance' => self::balanceAnswer(0, 0, 1250)]);
-
-        $this->get('/portal')->assertOk()->assertSee('data-testid="balance"', false)->assertSee('$12.50');
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')), 'Nothing of the balance is asked for the home.');
     }
 
     public function test_a_guardian_sees_each_child_leading_to_the_childs_page(): void
@@ -375,7 +356,7 @@ final class HomeCardsTest extends PortalTestCase
     /**
      * An operation's path under the signed-in person.
      *
-     * @param  string  $under  What of the person: `balance`, `agreements`.
+     * @param  string  $under  What of the person: `balance`, `agreements`, `memberships`.
      */
     private function path(string $under): string
     {

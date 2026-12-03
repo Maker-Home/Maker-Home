@@ -28,8 +28,7 @@
     membership's card is, for one that has not ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
-    back to the home. $balance is null where there is nothing owed,
-    overdue or in credit. $blockedUntil is the day a block from registering for missed classes ends, in words,
+    back to the home. What a person owes is on Billing, never here. $blockedUntil is the day a block from registering for missed classes ends, in words,
     while one holds; the warning at the top of the page says it on a phone and wide alike. $noShowWarning is the
     warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
     ended, in words; beside Acknowledge, Appeal where $noShowAppealOffered, which opens the appeal's form in
@@ -180,19 +179,6 @@
                 @include($card)
             @endforeach
         </x-slot:first>
-
-        @if ($balance !== null)
-            <x-card title="What you owe" id="balanceTitle" testid="balance" :href="route('portal.payments')" more="Billing">
-                <dl class="row mb-0">
-                    <dt class="col-7">You owe</dt>
-                    <dd class="col-5 text-end" data-testid="owed">{{ MoneyAmount::shown($balance->owed->amount, $balance->owed->currency) }}</dd>
-                    <dt class="col-7">Of that, overdue</dt>
-                    <dd class="col-5 text-end" data-testid="overdue">{{ MoneyAmount::shown($balance->overdue->amount, $balance->overdue->currency) }}</dd>
-                    <dt class="col-7">In credit</dt>
-                    <dd class="col-5 text-end mb-0" data-testid="inCredit">{{ MoneyAmount::shown($balance->inCredit->amount, $balance->inCredit->currency) }}</dd>
-                </dl>
-            </x-card>
-        @endif
 
         @if ($children !== [])
             <x-card title="Your children" id="childrenTitle" testid="children" flush>

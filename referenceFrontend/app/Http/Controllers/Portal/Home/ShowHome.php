@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Home;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\LedgerBalance;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
@@ -106,7 +105,7 @@ final readonly class ShowHome
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together: the queues and the registration of a missed class among them.
-     * @param  PortalPerson  $person  Who is signed in: their record, memberships, balance and agreements.
+     * @param  PortalPerson  $person  Who is signed in: their record, memberships and agreements.
      * @param  CurrentPerson  $access  Whether the API says the person holds a permission a role gives.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
      * @param  IdempotencyKeys  $keys  The idempotency key of the form that sends the link again.
@@ -173,7 +172,6 @@ final readonly class ShowHome
         // The record carries the memberships not ended; its standing says whether one has ended or none ever covered them.
         $ended = $told === null && $person?->standing === Standing::Ended;
         $agreements = $person !== null ? $this->person->agreements() : null;
-        $balance = $person !== null ? $this->person->balance() : null;
 
         return new Response($this->views->make('portal.home', [
             'person' => $person,
@@ -195,7 +193,6 @@ final readonly class ShowHome
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
             'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => $agreement->asked && ! $agreement->current)) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
-            'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
             'children' => $this->person->children(),
             'faults' => FormFaults::fromSession($this->session),
             'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
@@ -221,16 +218,6 @@ final readonly class ShowHome
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
         return ['noShowAppealOffered' => NoShowAppealWords::offered($registration->noShow, $now), 'noShowAppealStatus' => NoShowAppealWords::status($registration->noShow), 'noShowTag' => $registration->etag];
-    }
-
-    /**
-     * Whether a balance has anything in it to tell: something owed, overdue or in credit.
-     *
-     * @param  LedgerBalance  $balance  The balance.
-     */
-    private static function owesOrHolds(LedgerBalance $balance): bool
-    {
-        return $balance->owed->amount !== 0 || $balance->overdue->amount !== 0 || $balance->inCredit->amount !== 0;
     }
 
     /**
