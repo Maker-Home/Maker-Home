@@ -381,3 +381,194 @@ For the project lead. Each gap is something this plan needed and the documents d
 | 37 | Section 18, MIG-6; steps 3.3, 3.7 to 3.9 and 3.11 | Stage 3 depends on phase 1 alone, and phase 1 builds people, households, plans and memberships. The stage also brings in invoices and payments, opt-outs and text consent, storage, waivers signed on paper and the monthly reports, whose records are built in phases 2 and 3. Stage 4 waits for stage 3 to be accepted, and billing moves in phase 2, so a stage 3 that had to finish every one of those steps could never be accepted before stage 4. | Closed: the mirror grows with the phases (MIG-6). Each of those steps waits for the phase that builds its records, stage 3 is accepted on what phase 1 mirrors, the steps that waited for phase 2 are accepted before step 4.8, and the rest with stage 5's result. |
 | 38 | PRM-3; step 3.2 | Step 3.2 had the membership role enter the plans. Creating and changing a plan, its price included, are `members.plan.create` and `members.plan.edit`, which the starting table of roles gives to the treasurer alone, beside the System admin, who always has all (PRM-3). | Closed: of the starting roles, only the treasurer's creates or changes a plan (PRM-3), so step 3.2 is the treasurer's. |
 | 39 | MIG-2, MIG-21, CERT-12, ACC-2; steps 5.2 and 7.2 | Certifications and door access are recorded in Wild Apricot as member groups, and the import brings the groups once certifications and access are built. CERT-12 brings certifications with their original dates, and nothing says whether a group carries the day a sign-off was given. Nothing says what a door's group becomes in the member system, where the access decision works a door out from a person's standing, plan and certifications and keeps no list for a door. | Open: whether a group carries a day is to confirm on the account. What a door's group becomes has no question in `design.md` section 20. |
+
+## 9. A worked example: the settings Tampa Hackerspace used
+
+The import is configured by settings alone, per import source, and nothing of an organization is in the code (OPS-9). This section is the one place the documents show a real account's settings: the ones Tampa Hackerspace used for its first bring on its first real host, kept as a worked example for the next organization that moves off Wild Apricot. The ids of levels and groups are the account's own, as its API gives them; the names are the account's words. No key or secret appears here.
+
+### 9.1 The Wild Apricot plugin's field map
+
+The plugin's setting `fieldMap`. The last line of `people`, `groups`, is the one that brings a contact's member groups; a map without it brings no certification, silently, which is why it stands first in the mind of whoever draws the next one.
+
+```json
+{
+  "people": {
+    "name": [
+      "FirstName",
+      "LastName"
+    ],
+    "email": "Email",
+    "phone": "Phone",
+    "householdRef": "Bundle ID",
+    "householdPayer": {
+      "from": "Member role",
+      "equals": "Bundle Administrator"
+    },
+    "chatAccount": {
+      "from": "slackid",
+      "matches": "^U[A-Z0-9]{8,10}$"
+    },
+    "accessCard": "primary_hidcardno",
+    "secondAccessCard": "secondary_hidcardno",
+    "groups": "Group participation"
+  },
+  "memberships": {
+    "planRef": "MembershipLevel.Id",
+    "paidThrough": "Renewal due",
+    "inForce": "MembershipEnabled",
+    "memberSince": "Member since",
+    "renewsAutomatically": {
+      "from": "MemberRenewalType",
+      "equals": "Automatic"
+    },
+    "standing": {
+      "from": "Status",
+      "values": {
+        "Active": "good",
+        "PendingRenewal": "grace",
+        "Lapsed": "lapsed",
+        "PendingNew": "pending",
+        "PendingUpgrade": "good"
+      }
+    }
+  },
+  "invoices": {
+    "personRef": "Contact.Id",
+    "raisedOn": "DocumentDate",
+    "paidAmount": "PaidAmount",
+    "total": "Value",
+    "invoiceType": {
+      "from": "OrderType",
+      "values": {
+        "MembershipRenewal": "renewal",
+        "MembershipApplication": "joining",
+        "MembershipLevelChange": "planChange",
+        "EventRegistration": "checkout",
+        "Undefined": "byHand"
+      }
+    }
+  },
+  "invoiceLines": {
+    "words": "Notes",
+    "amount": "Value",
+    "type": {
+      "from": "OrderDetailType",
+      "values": {
+        "MemberLevel": "membershipTerm",
+        "EventRegistration": "classSeat",
+        "Unspecified": "fee"
+      }
+    }
+  },
+  "payments": {
+    "personRef": "Contact.Id",
+    "amount": "Value",
+    "receivedOn": "DocumentDate",
+    "paymentMethod": {
+      "from": "Tender.Name",
+      "values": {
+        "8am Affinipay Recurring Payment": "plugin",
+        "8am Affinipay Payment": "plugin",
+        "PayPal": "plugin",
+        "PayPal Express Checkout": "plugin",
+        "Cash": "cash",
+        "Check": "check",
+        "Wire transfer": "transfer"
+      }
+    },
+    "cardLastDigits": "PaymentMethodID",
+    "note": "PublicComment",
+    "refundedAmount": "RefundedAmount",
+    "paymentType": {
+      "from": "Type",
+      "values": {
+        "DonationPayment": "donation"
+      }
+    }
+  }
+}
+```
+
+### 9.2 Membership levels to plans
+
+The setting `importPlanMap`, keyed by the source's name, each level's id to the plan's id here. The six plans were made first, with their price, term and people covered, and the map drawn after.
+
+| Level id | Level, as the account names it | Plan here | Price | Term | People |
+|---|---|---|---|---|---|
+| 1041540 | Regular Monthly | Regular Monthly | 50.00 USD | monthly | 1 |
+| 1041547 | Regular Annual | Regular Annual | 500.00 USD | yearly | 1 |
+| 1050446 | Family Monthly | Family Monthly | 75.00 USD | monthly | 3 |
+| 1050447 | Family Annual | Family Annual | 750.00 USD | yearly | 3 |
+| 1041546 | Supporting Monthly | Supporting Monthly | 100.00 USD | monthly | 1 |
+| 1041548 | Supporting Annual | Supporting Annual | 1000.00 USD | yearly | 1 |
+
+### 9.3 Member groups to certifications
+
+The setting `importCertificationMap`, keyed by the source's name, each group's id to the list of certifications it stands for. The account keeps three things as member groups: its one orientation, held by the two door-access groups; its tool sign-offs, one group each; and its roles, which are no certification here. The orientation certification is attached to the top area as required, so building access is a membership in force and the orientation (ACC-2).
+
+| Group id | Group | Stands for |
+|---|---|---|
+| 487827 | Access - 4931 | New Member Orientation |
+| 487828 | Access - 4935 | New Member Orientation |
+| 487829 | Access - MachineShop | nothing yet (to decide) |
+| 696593 | Access - Magic Key | nothing yet (to decide) |
+| 487830 | Access - ServerCloset | nothing yet (to decide) |
+| 487761 | Orientation - 3D Printer | a certification of the same name |
+| 502635 | Orientation - CNC Shop Bot | a certification of the same name |
+| 487758 | Orientation - Laser Cutter | a certification of the same name |
+| 766227 | Orientation - MIG Welding | a certification of the same name |
+| 487759 | Orientation - Machine Shop | a certification of the same name |
+| 904809 | Orientation - Metal Shop | a certification of the same name |
+| 519318 | Orientation - Plasma CNC | a certification of the same name |
+| 519317 | Orientation - TIG Welding | a certification of the same name |
+| 519333 | Orientation - VCarve | a certification of the same name |
+| 860646 | Orientation - Vacuum Former | a certification of the same name |
+| 759749 | Orientation - Vinyl Cutter | a certification of the same name |
+| 487760 | Orientation - Wood Shop | a certification of the same name |
+| 519337 | Electronics - Bench Tools | a certification of the same name |
+| 519334 | Electronics - Microscope | a certification of the same name |
+| 519336 | Electronics - Oscilloscope | a certification of the same name |
+| 519338 | Electronics - Reflow Oven | a certification of the same name |
+| 519335 | Electronics - Rework Station | a certification of the same name |
+| 693181 | Laser Cutter - Advanced | a certification of the same name |
+| 845884 | Laser Cutter - Blue | a certification of the same name |
+| 845885 | Laser Cutter - Fiber Laser | a certification of the same name |
+| 841125 | Metal Shop - Ironworker | a certification of the same name |
+| 519314 | Metal Shop - Knee Mill | a certification of the same name |
+| 519315 | Metal Shop - Lathe | a certification of the same name |
+| 907633 | Metal Shop - Sand Blaster | a certification of the same name |
+| 519316 | Metal Shop - Tormach 770 | a certification of the same name |
+| 689787 | Sewing - Babylock Embroiderer | a certification of the same name |
+| 882404 | Sewing - Rug Tufting | a certification of the same name |
+| 519322 | Wood Shop - Band Saw, Jointer, Planer | a certification of the same name |
+| 519327 | Wood Shop - Drill Press | a certification of the same name |
+| 519328 | Wood Shop - Drills | a certification of the same name |
+| 904820 | Wood Shop - Grizzly Drill Press | a certification of the same name |
+| 758370 | Wood Shop - Lathe | a certification of the same name |
+| 519330 | Wood Shop - Mini Lathe | a certification of the same name |
+| 519320 | Wood Shop - Miter Saw | a certification of the same name |
+| 519324 | Wood Shop - Router | a certification of the same name |
+| 519325 | Wood Shop - Router Table | a certification of the same name |
+| 519329 | Wood Shop - Sander | a certification of the same name |
+| 519319 | Wood Shop - Saw Stop | a certification of the same name |
+| 519326 | Wood Shop - Scroll Saw | a certification of the same name |
+| 519332 | Wood Shop - Shapeoko 4 | a certification of the same name |
+| 487756 | Board Member | nothing: a role |
+| 705906 | Instructor | nothing: a role |
+| 705905 | Shop Steward | nothing: a role |
+| 904811 | Steward - 3D Printing | nothing: a role |
+| 886486 | Steward - Laser | nothing: a role |
+| 904812 | Steward - Metal Shop | nothing: a role |
+| 904810 | Steward - Sewing | nothing: a role |
+| 886485 | Steward - Woodshop | nothing: a role |
+| 886487 | Employee - Site Operations Manager | nothing: a role |
+| 884829 | No Show | nothing: a flag |
+
+The tool certifications were made as granted by hand, never expiring, each attached to the area its group's prefix names: the Wood Shop groups to the wood shop, Electronics to the electronics lab, Laser Cutter to the laser shop, Metal Shop and the machine shop orientation to the machine shop, Sewing to textiles, the welding and plasma orientations to the welding shop.
+
+### 9.4 The rest
+
+- `importChatTransport`: the Slack plugin, keyed by the source's name, so the account's `slackid` field ties each person to their chat account.
+- The areas: one building at the top with its postal address, the shops under it, the rooms under the shops; the plans carry no area or hour limits.
+- The pace and the schedule: the plugin's `requestsPerMinute` and the settings `importScheduleEnabled`, `importIncrementalRunMinutes` and `importFullRunDays` at their defaults (MIG-6).
+- The first bring of this account, about 1,300 contacts, 350 events and 10,000 each of invoices and payments, took several full runs of about eighteen minutes each, as MIG-3 says; each run read about two thousand documents in full.
