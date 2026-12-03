@@ -174,7 +174,7 @@ docker compose -f compose.yml -f production/compose.yml up -d --force-recreate m
 
 ### 9. Signing in and the first settings
 
-From the building's network, where both host names lead to this host, the new admin opens the one-time link and sets a password and an authenticator app on the server's sign-in pages (W-113). A passkey is made later, on the frontend. They then sign in at `https://<the frontend's host name>/` (W-107, W-109) and switch to the admin pages, whose home lists what is still to be set (OPS-9). Set:
+From the building's network, where both host names lead to this host, the new admin opens the one-time link and sets a password and an authenticator app on the server's sign-in pages (W-113). A passkey is made later, on the frontend. Done on the recovery codes sends them to the frontend's home, `https://<the frontend's host name>/`, where they sign in (W-107, W-109) and switch to the admin pages, whose home lists what is still to be set (OPS-9). Set:
 
 - the front's address header, the header the tunnel puts a person's address in (SEC-54);
 - `frontSchemeHeader`, where the tunnel states the scheme in a header other than `X-Forwarded-Proto`; the frontend reads its own, `MH_FRONT_SCHEME_HEADER` in `frontend.env` (SEC-18);

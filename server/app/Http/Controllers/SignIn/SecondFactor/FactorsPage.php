@@ -15,6 +15,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactorPages\AuthenticatorSetUpFlows;
 use App\Services\SecondFactorPages\PasskeySetUpFlows;
+use App\Services\SignInPages\FrontendHome;
 use App\Services\SignInPages\SecurityReauthentications;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
@@ -66,6 +67,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
      * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
      * @param  RoleHoldings  $holdings  Whether a person led to set one up holds a role, or only teaches a class.
+     * @param  FrontendHome  $frontendHome  Where Done on a first set-up's recovery codes leads when nothing kept leads on.
      */
     public function __construct(
         Factory $views,
@@ -79,6 +81,7 @@ final readonly class FactorsPage extends SignInPageController
         private PasskeySetUpFlows $passkeys,
         private AuthenticatorSetUpFlows $authenticators,
         private RoleHoldings $holdings,
+        private FrontendHome $frontendHome,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -187,8 +190,12 @@ final readonly class FactorsPage extends SignInPageController
      * The person's new recovery codes, shown this once. Where a client sent the person to give their
      * second factor again and they set one up instead, Done leads back to the client; where a sign-in led
      * them here to set up their first one on the way to a client or another sign-in page, and these codes
-     * come with that first one, Done leads on there ({@see SetUpReturn}); where the way back to a client
-     * ran out meanwhile, Done leads to the factors page, which says to go back to where they came from.
+     * come with that first one, Done leads on there ({@see SetUpReturn}); where these codes come with a
+     * first set-up and nothing kept leads on, as after the one-time link of `mh admin add` or an emailed
+     * set-up link, Done leads to the first-party frontend's home, where they sign in ({@see FrontendHome}),
+     * or to the factors page where no frontend is registered yet; where the way back to a client ran out
+     * meanwhile, Done leads to the factors page, which says to go back to where they came from. Any other
+     * Done leads to the factors page.
      * A set-up's confirm pressed again within seconds draws the same codes and the same Done once more
      * ({@see KeptInBrowser::recoveryCodesPressedAgain()}).
      *
@@ -214,7 +221,7 @@ final readonly class FactorsPage extends SignInPageController
             if ($done === null && $ranOut) {
                 $status = AgainReturn::LAPSED;
             } elseif ($done === null && $shown['firstSetUp']) {
-                $done = $toSetUp;
+                $done = $toSetUp ?? $this->frontendHome->address();
             }
             $done ??= SecondFactorPagesAddresses::FACTORS;
             KeptInBrowser::shownRecoveryCodes($browser, $done, $status, $this->now());
