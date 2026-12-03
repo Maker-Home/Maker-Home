@@ -10,6 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Enums\Scheduling\JobParameterType;
 use App\Jobs\Imports\MirrorImport;
 use App\Models\Imports\ImportLink;
@@ -59,6 +60,7 @@ final class MirrorImportTest extends ImportsTestCase
         $this->assertSame([2, 0], [$runs[0]->madeCount, $runs[1]->madeCount]);
         $this->assertSame(2, $runs[1]->unchangedCount);
         $this->assertNull($runs[0]->startedByPerson, 'A run on a schedule has nobody as its starter.');
+        $this->assertSame([ImportRunType::Full, ImportRunType::Full], [$runs[0]->type, $runs[1]->type], 'The mirror\'s run is a full run.');
         $this->assertSame(2, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count());
     }
 

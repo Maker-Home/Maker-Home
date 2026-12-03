@@ -9,6 +9,7 @@ use App\ApiClient\Capability;
 use App\ApiClient\Channel;
 use App\ApiClient\HookName;
 use App\ApiClient\ImportRunState;
+use App\ApiClient\ImportRunType;
 use App\ApiClient\IncomingWebhookState;
 use App\ApiClient\PluginFaultType;
 use App\ApiClient\PluginSetting;
@@ -408,6 +409,20 @@ final readonly class IntegrationWords
             'memberships' => 'Membership',
             'invoices' => 'Invoice',
             'payments' => 'Payment',
+            default => Words::of($type),
+        };
+    }
+
+    /**
+     * An import run's type: one that reads the whole source, or what changed since a moment.
+     *
+     * @param  ImportRunType|string  $type  The type.
+     */
+    public static function importRunType(ImportRunType|string $type): string
+    {
+        return match ($type) {
+            ImportRunType::Full => 'Full',
+            ImportRunType::Incremental => 'Incremental',
             default => Words::of($type),
         };
     }

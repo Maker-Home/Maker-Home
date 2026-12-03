@@ -30,7 +30,10 @@ enum ImportSourceAbility: string implements PluginAbility
     /** It reads mailing lists. */
     case ReadsLists = 'readsLists';
 
-    /** It reads only the records changed since a moment it is given. */
+    /**
+     * It reads what changed since a moment it is given: at least every record of a type changed since it, and
+     * more where it cannot narrow a type by a moment, up to the whole list (MIG-6).
+     */
     case ReadsChangesSince = 'readsChangesSince';
 
     /** It reads invoices, with their lines and the taxes on each. */
@@ -39,8 +42,7 @@ enum ImportSourceAbility: string implements PluginAbility
     /**
      * It gives its invoices and payments as its lists show them, at no request for each: an outline,
      * which carries no line and nothing of what a payment pays. Where it reads events, it gives them as
-     * outlines too: each event as its list shows it, without its description and its meetings. A source
-     * that gives outlines is never asked for only what changed since a moment.
+     * outlines too: each event as its list shows it, without its description and its meetings.
      */
     case ReadsOutlines = 'readsOutlines';
 

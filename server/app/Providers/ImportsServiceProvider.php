@@ -14,6 +14,7 @@ use App\Enums\Integrations\Capability;
 use App\Jobs\Imports\AskImportedMembers;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
+use App\Jobs\Imports\StartDueImportRuns;
 use App\Services\Certifications\Certifications;
 use App\Services\Imports\ImportedAccessPeople;
 use App\Services\Imports\ImportedDetailsCharge;
@@ -39,7 +40,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The imports part (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29): runs of an import from any
- * import source, their links, their comparison, and the mirror as a job a person schedules.
+ * import source, their links, their comparison, the built-in job that starts the run that is due for each
+ * source, and the mirror as a job a person schedules.
  *
  * It binds the people part's answer to whether an import source is in charge of a person's details, in
  * place of its stand-in, and answers the access decision whether a person came from the import (MIG-24).
@@ -49,8 +51,15 @@ use Illuminate\Support\ServiceProvider;
  * import source's page shows of its runs, and
  * schedules the daily purge of old runs (R88). It declares the notices that ask each member brought by
  * the import for the agreements not on file and for their ID check, with the checks of their two settings, and
- * registers and schedules daily the job that sends them (MIG-24). It schedules no mirror itself: which source is mirrored,
- * and how often, is a person's choice (OPS-12).
+ * registers and schedules daily the job that sends them (MIG-24).
+ *
+ * Jobs are scheduled by people or by the system, and both stand (OPS-12, MIG-6). It registers and schedules
+ * every minute the built-in job that starts, for each import source in use, the run that is due under the
+ * three settings of the schedule, which it declares with their checks: an incremental run every few
+ * minutes and a full run every few days, while the schedule is on. And it registers the mirror, a full run
+ * of one source that a person may schedule, as and how often they choose. The two never run at once: the
+ * built-in job starts nothing while a run of the source waits or runs, which sees a mirror's run under the
+ * run lock, and a mirror's start is refused while the job's run waits or runs.
  */
 final class ImportsServiceProvider extends ServiceProvider
 {
@@ -68,7 +77,7 @@ final class ImportsServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings and the notices, resolve `importRunId`, register the holder and the jobs, and
-     * schedule the purge and the asking.
+     * schedule the purge, the asking and the start of the due runs.
      */
     public function boot(): void
     {
@@ -83,6 +92,8 @@ final class ImportsServiceProvider extends ServiceProvider
         $checks->add(ImportSettings::KEEP_DAYS, SettingChecks::atLeast(1));
         $checks->add(ImportSettings::REMINDER_DAYS, SettingChecks::between(ImportSettings::LEAST_REMINDER_DAYS, ImportSettings::MOST_REMINDER_DAYS));
         $checks->add(ImportSettings::REMINDER_COUNT, SettingChecks::between(ImportSettings::LEAST_REMINDER_COUNT, ImportSettings::MOST_REMINDER_COUNT));
+        $checks->add(ImportSettings::INCREMENTAL_RUN_MINUTES, SettingChecks::between(ImportSettings::LEAST_INCREMENTAL_RUN_MINUTES, ImportSettings::MOST_INCREMENTAL_RUN_MINUTES));
+        $checks->add(ImportSettings::FULL_RUN_DAYS, SettingChecks::between(ImportSettings::LEAST_FULL_RUN_DAYS, ImportSettings::MOST_FULL_RUN_DAYS));
         $checks->add(ImportSettings::PLAN_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::planMapProblem($value, fn (string $planId): bool => $this->app->make(PlanService::class)->find($planId) !== null));
         $checks->add(ImportSettings::CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::certificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
 
@@ -94,6 +105,7 @@ final class ImportsServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
         $this->app->make(SchedulableJobs::class)->register(AskImportedMembers::class);
+        $this->app->make(SchedulableJobs::class)->register(StartDueImportRuns::class);
         // A source with a run under way is still at work (INT-15).
         $this->app->make(PluginDependents::class)->add(fn (InstalledPlugin $plugin): ?string => $plugin->recordId !== null && $this->app->make(ImportRuns::class)->underWay($plugin->recordId)
             ? 'It has import runs waiting or running; disable it once they are settled.'
@@ -103,6 +115,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeImportRuns::class)->daily();
             $schedule->job(AskImportedMembers::class)->name(AskImportedMembers::key())->daily();
+            $schedule->job(StartDueImportRuns::class)->name(StartDueImportRuns::key())->everyMinute();
         });
     }
 }

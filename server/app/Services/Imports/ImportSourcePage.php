@@ -7,8 +7,10 @@ namespace App\Services\Imports;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Integrations\PluginPageSource;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\FactTone;
 use App\Enums\Scheduling\Schedule;
@@ -18,6 +20,7 @@ use App\Jobs\Imports\MirrorImport;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\Api\Caller;
+use App\Support\Imports\ImportSettings;
 use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
 use Cron\CronExpression;
@@ -25,10 +28,11 @@ use Psr\Clock\ClockInterface;
 
 /**
  * What the imports part adds to the page of each import source (docs/design.md MIG-3, MIG-6, R575): lines
- * that say how its last run ended and when, whether a run waits or runs now, how many records that run
- * left waiting for a person, and when the mirror is next due; and the section of its runs, which says
- * which of the import's acts the caller may take and how many records wait for a person. Shown to a
- * caller who may view imports. It reads the runs and the schedule and writes nothing.
+ * that say how its last run ended, of which type, and when, whether a run waits or runs now, how many
+ * records that run left waiting for a person, and which run is due next and when; and the section of its
+ * runs, which says which of the import's acts the caller may take and how many records wait for a person.
+ * Shown to a caller who may view imports. It reads the runs, the settings and the schedule and writes
+ * nothing: the next run is worked out each time it is read (P6).
  */
 final readonly class ImportSourcePage implements PluginPageSource
 {
@@ -38,6 +42,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      * @param  ScheduledJobEvents  $events  The organization's time zone, which a daily job runs in.
      * @param  PermissionAnswer  $permissions  Which acts the caller may take.
      * @param  ClockInterface  $clock  The time now.
+     * @param  SettingsReader  $settings  Whether the import's own schedule is on, and its two intervals.
      */
     public function __construct(
         private ImportRuns $runs,
@@ -45,6 +50,7 @@ final readonly class ImportSourcePage implements PluginPageSource
         private ScheduledJobEvents $events,
         private PermissionAnswer $permissions,
         private ClockInterface $clock,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -84,7 +90,7 @@ final readonly class ImportSourcePage implements PluginPageSource
         $facts = [match (true) {
             $last === null => new PluginFact('Last run', 'None yet'),
             $last->state === ImportRunState::Failed => new PluginFact('Last run', 'Failed', $last->finishedAt, FactTone::Fault),
-            default => new PluginFact('Last run', $last->dryRun ? 'Finished, as a trial that changed nothing' : 'Finished', $last->finishedAt, FactTone::Good),
+            default => new PluginFact('Last run', ($last->incremental() ? 'Finished, an incremental run' : 'Finished, a full run').($last->dryRun ? ', as a trial that changed nothing' : ''), $last->finishedAt, FactTone::Good),
         }];
         $facts[] = $current !== null && $current->state !== ImportRunState::Failed
             ? new PluginFact('Now', 'A run is waiting or running')
@@ -123,7 +129,8 @@ final readonly class ImportSourcePage implements PluginPageSource
     }
 
     /**
-     * When the mirror of the source is next due: the soonest of the jobs a person scheduled for it.
+     * Which run of the source is due next and when: the sooner of the run the import's own schedule starts
+     * next, where it is on, and the soonest mirror a person scheduled for the source (MIG-6).
      *
      * @param  InstalledPlugin  $plugin  The import source.
      */
@@ -131,7 +138,7 @@ final readonly class ImportSourcePage implements PluginPageSource
     {
         $now = CarbonImmutable::instance($this->clock->now());
         $soonest = null;
-        $dryRun = true;
+        $words = 'Not on a schedule';
         foreach ($this->scheduled->all() as $row) {
             if ($row->job !== MirrorImport::key() || ($row->parameters['pluginId'] ?? null) !== $plugin->id->value) {
                 continue;
@@ -139,13 +146,42 @@ final readonly class ImportSourcePage implements PluginPageSource
             $due = $this->dueAfter($row->schedule, $row->run_at, $now);
             if ($due !== null && ($soonest === null || $due < $soonest)) {
                 $soonest = $due;
-                $dryRun = ($row->parameters['dryRun'] ?? true) !== false;
+                $words = ($row->parameters['dryRun'] ?? true) !== false ? 'A full dry run a person scheduled is due' : 'A full run a person scheduled is due';
             }
         }
+        $own = $plugin->recordId === null ? null : $this->dueOnSchedule($plugin->recordId, $now);
+        if ($own !== null && ($soonest === null || $own[0] < $soonest)) {
+            [$soonest, $type] = $own;
+            $words = $type === ImportRunType::Full ? 'A full run is due' : 'An incremental run is due';
+        }
 
-        return $soonest === null
-            ? new PluginFact('Next run', 'Not on a schedule')
-            : new PluginFact('Next run', $dryRun ? 'A trial run is due' : 'A run is due', $soonest);
+        return new PluginFact('Next run', $words, $soonest);
+    }
+
+    /**
+     * When the import's own schedule starts the next run of a source, and of which type, where the schedule
+     * is on; null where it is off. With the newest run that wrote what it read beginning the wait of the
+     * minutes, and the newest finished full run the wait of the days, the next run is due once the minutes
+     * have passed, and is a full run where the days have passed by then, an incremental run otherwise; a
+     * full run whose comparison counts invoices or payments still to bring is due as soon as the minutes allow. A
+     * moment passed reads as now.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  CarbonImmutable  $now  The time now.
+     * @return ?array{0: \DateTimeImmutable, 1: ImportRunType}
+     */
+    private function dueOnSchedule(int $pluginId, CarbonImmutable $now): ?array
+    {
+        if (! $this->settings->boolean(ImportSettings::SCHEDULE_ENABLED)) {
+            return null;
+        }
+        $newest = $this->runs->newestRealRun($pluginId);
+        $full = $this->runs->newestFinishedFullRun($pluginId);
+        $next = $newest === null ? $now : CarbonImmutable::instance($newest->startedAt ?? $newest->createdAt)->addMinutes($this->settings->integer(ImportSettings::INCREMENTAL_RUN_MINUTES));
+        $fullAt = $full === null || $this->runs->leftToBring($full) ? $now : CarbonImmutable::instance($full->startedAt ?? $full->createdAt)->addDays($this->settings->integer(ImportSettings::FULL_RUN_DAYS));
+        $at = $next < $now ? $now : $next;
+
+        return [$at->toDateTimeImmutable(), $fullAt <= $at ? ImportRunType::Full : ImportRunType::Incremental];
     }
 
     /**

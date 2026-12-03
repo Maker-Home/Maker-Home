@@ -9,9 +9,11 @@ use App\Support\Refusal;
 
 /**
  * The `importSourceInterface` capability (docs/design.md section 6.2, MIG-2): reads another system's records, a
- * page at a time, for an import. Which types it reads, and whether it reads only what changed since a
- * moment, are its declared abilities ({@see ImportSourceAbility}). It only reads: what a record becomes
- * here is the import's decision.
+ * page at a time, for an import. Which types it reads, whether it gives outlines, and whether it reads what
+ * changed since a moment, are its declared abilities ({@see ImportSourceAbility}). A full run asks for every
+ * record; an incremental run gives a moment, and a source answers at least what changed since it, whole
+ * where it cannot narrow a type ({@see ImportRequest}). It only reads: what a record becomes here is the
+ * import's decision.
  */
 interface ImportSourceInterface extends PluginInterface
 {

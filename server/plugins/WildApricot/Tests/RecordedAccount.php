@@ -27,15 +27,17 @@ use Plugins\WildApricot\AccountApi;
  *   confirm against the account).
  * - The list of contacts answers synchronously only with `$async=false`, and otherwise later (the
  *   account's answers): with `idsOnly` every contact's id, archived ones included, in no order; with
- *   `$count` the count; with a filter `Id in [...]` the contacts of those ids, at most `$top`, under
- *   `Contacts`. Any other read of the list, which the plugin does not make, is refused.
+ *   `$count` the count; both of the contacts whose `ProfileLastUpdated` falls on or after a day with the
+ *   filter `'Profile last updated' ge <day>`; with a filter `Id in [...]` the contacts of those ids, at most
+ *   `$top`, under `Contacts`. Any other read of the list, which the plugin does not make, is refused.
  * - A contact that never had a level carries none of the fields of a member ({@see MEMBER_FIELDS}) and
  *   none of the properties `MembershipLevel`, `Status`, `MembershipEnabled` and `MemberRenewalType`; a
  *   contact whose membership is switched off keeps its level and its status; `Member role` is plain text;
  *   `Bundle ID` is a number; `ProfileLastUpdated` and `Member since` carry an offset and no fraction of a
  *   second, and `Renewal due` carries no offset (the account's answers).
  * - The lists of invoices and of payments are paged by `$skip` and `$top`, at most 100 a call, newest
- *   first by their date, under `Invoices` and `Payments`, of one contact with `contactId`; they carry no
+ *   first by their date, under `Invoices` and `Payments`, of one contact with `contactId`, and of those
+ *   dated on or after a day with `StartDate`, counted the same way; they carry no
  *   invoice's lines; a voided invoice is listed only with `includeVoided`; `$count` counts every
  *   document, voided invoices included whether asked for or not (the account's answers).
  * - With `idsOnly` the invoices' list gives the id of every invoice that is not voided, whatever
@@ -583,11 +585,14 @@ final class RecordedAccount
         if (($query['$async'] ?? null) !== 'false') {
             return Factory::response(['ResultId' => 'recorded-result', 'ResultUrl' => 'https://api.wildapricot.org/v2.3'.$account.'/contacts?resultId=recorded-result', 'State' => 'Waiting']);
         }
+        // A count and a list of ids take the filter on the day a contact's profile last changed.
+        $changed = is_string($query['$filter'] ?? null) && preg_match("/^'Profile last updated' ge (\d{4}-\d{2}-\d{2})$/", $query['$filter'], $day) === 1 ? $day[1] : null;
+        $pool = $changed === null ? $this->contacts : array_values(array_filter($this->contacts, static fn (array $contact): bool => substr((string) $contact['ProfileLastUpdated'], 0, 10) >= $changed));
         if (($query['$count'] ?? null) === 'true') {
-            return Factory::response(['Count' => count($this->contacts)]);
+            return Factory::response(['Count' => count($pool)]);
         }
         if (($query['idsOnly'] ?? null) === 'true') {
-            $ids = array_map(static fn (array $contact): int => $contact['Id'], $this->contacts);
+            $ids = array_map(static fn (array $contact): int => $contact['Id'], $pool);
             // The account gives the ids in no order.
             usort($ids, static fn (int $one, int $other): int => crc32((string) $one) <=> crc32((string) $other));
 
@@ -979,7 +984,8 @@ final class RecordedAccount
             return $document === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($document);
         }
         $contact = isset($query['contactId']) ? (int) $query['contactId'] : null;
-        $ofContact = array_values(array_filter($documents, static fn (array $document): bool => $contact === null || $document['Contact']['Id'] === $contact));
+        $since = is_string($query['StartDate'] ?? null) ? $query['StartDate'] : null;
+        $ofContact = array_values(array_filter($documents, static fn (array $document): bool => ($contact === null || $document['Contact']['Id'] === $contact) && ($since === null || substr((string) $document['DocumentDate'], 0, 10) >= $since)));
         // Newest first, by the document's date.
         usort($ofContact, static fn (array $one, array $other): int => [$other['DocumentDate'], $other['Id']] <=> [$one['DocumentDate'], $one['Id']]);
         if (($query['$count'] ?? null) === 'true') {

@@ -14,8 +14,10 @@ use App\Support\Contract\Filter;
  */
 #[Describes('Only runs from this import source.', field: 'pluginId')]
 #[Describes('Only runs in this state.', field: 'state')]
+#[Describes('Only runs of this type.', field: 'type')]
 #[Filter('pluginId')]
 #[Filter('state')]
+#[Filter('type')]
 final class ReadImportRunNeighborsRequest extends ApiRequest
 {
     use ImportRunListFields;

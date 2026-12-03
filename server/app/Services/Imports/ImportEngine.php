@@ -15,6 +15,7 @@ use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
 use App\Enums\Imports\ImportLinkType;
+use App\Enums\Imports\ImportRunType;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\ImportType;
 use App\Enums\LogContextKey;
@@ -57,13 +58,21 @@ use Psr\Log\LoggerInterface;
  * acted on by nobody; code that acts on a derived state checks its own starting point (MIG-23). A dry run
  * places everything inside one transaction that it then rolls back, so it writes nothing but the run's
  * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
- * the reading. A whole run of a source that reads only what changed since a moment reads the payments
- * changed since shortly before the newest whole run that wrote what it read began, where that run left no
- * payment to be placed; everything else, and every payment otherwise, is read whole.
+ * the reading.
  *
- * A whole run of a source that gives outlines ({@see ImportSourceAbility::ReadsOutlines}) reads its people
- * and memberships whole and its invoices and payments as outlines, whole, and is never asked for what
- * changed since a moment. Then it reads in full, by the people who pay, only the payers placed here who
+ * A run is of one of two types (MIG-6). A full run reads every record the source gives of each type, lists
+ * what is here that the source no longer gives, and ends with the comparison; it is never given a moment,
+ * whatever the source declares. An incremental run reads what changed at the source since the moment its
+ * start worked out, the start of the newest finished run that wrote what it read less
+ * {@see CHANGED_SINCE_MARGIN}: the people and memberships changed since, the invoices and payments made
+ * since, then each payer named among those documents, as a person, as memberships and, where placed here,
+ * by every document whole, and the groups and the events as a full run reads them. It places what it read
+ * as a full run does but for what needs the whole source: it changes no payer of a household it knows,
+ * rebuilds the past terms only of a payer whose documents it read whole, reads no payment company's record,
+ * lists nothing as gone and makes no comparison.
+ *
+ * A full run of a source that gives outlines ({@see ImportSourceAbility::ReadsOutlines}) reads its people
+ * and memberships whole and its invoices and payments as outlines, whole. Then it reads in full, by the people who pay, only the payers placed here who
  * have a document that is new here or changed at the source ({@see ImportedDocuments}), those whose
  * membership is in force first, a few payers at a time and each payer's documents whole, for
  * {@see FULL_READ_SHARE} of the run's time limit; it always reads one group, so every run brings some.
@@ -104,8 +113,9 @@ final readonly class ImportEngine
     public const int PAGE = 100;
 
     /**
-     * How long before the newest whole run began a run reads the payments changed since, so a payment the
-     * source changed while that run read, or that the source dates by a clock of its own, is read again.
+     * How long before the newest finished run that wrote what it read began an incremental run reads the
+     * changes since, so a record the source changed while that run read, or that the source dates by a clock
+     * of its own, is read again.
      */
     public const string CHANGED_SINCE_MARGIN = '-1 day';
 
@@ -215,11 +225,13 @@ final readonly class ImportEngine
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  ?Person  $person  The one person it brings up to date; null for a whole run.
      * @param  ?PublicId  $startedBy  Who started it; null for a run on a schedule.
+     * @param  ImportRunType  $type  A full run, unless told otherwise.
      * @return ImportRunRecord|Refusal The run as it ended; a refusal with code `runInProgress` while
-     *                                 another run of the source is in progress, or `unknownReference` for a
-     *                                 plugin that is not an import source in use.
+     *                                 another run of the source is in progress, `fullRunNeeded` for an
+     *                                 incremental run before any full run of the source finished for real,
+     *                                 or `unknownReference` for a plugin that is not an import source in use.
      */
-    public function runNow(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy): ImportRunRecord|Refusal
+    public function runNow(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, ImportRunType $type = ImportRunType::Full): ImportRunRecord|Refusal
     {
         if ($plugin->recordId === null) {
             return ImportRuns::notASource();
@@ -230,7 +242,7 @@ final readonly class ImportEngine
             return ImportRuns::inProgress($plugin);
         }
         try {
-            $run = $this->runs->start($plugin, $dryRun, $person, $startedBy, false);
+            $run = $this->runs->start($plugin, $dryRun, $person, $startedBy, false, type: $type);
 
             return $run instanceof Refusal ? $run : $this->actors->actingAs($this->actorFor($run), fn (): ImportRunRecord => $this->work($run, $began));
         } finally {
@@ -254,21 +266,23 @@ final readonly class ImportEngine
 
             return $this->runs->finish($run, $tally, [], $why);
         }
-        $this->log->info('Import run started', ['importRunId' => $run->publicId->value, 'dryRun' => $run->dryRun]);
+        $this->log->info('Import run started', ['importRunId' => $run->publicId->value, 'dryRun' => $run->dryRun, 'type' => $run->type->value]);
         $comparison = [];
         $failure = null;
         try {
             $time = new ImportTimeLimit($this->clock, $began, $this->runs->runSeconds(), $this->runs->callSeconds());
-            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $companyPayments] = $this->read($run, $plugin, $plugin->recordId, $source, $time);
+            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $companyPayments, $termsOutlines] = $run->incremental() && $run->personId === null
+                ? $this->readChanges($run, $plugin, $plugin->recordId, $source, $time)
+                : $this->read($run, $plugin, $plugin->recordId, $source, $time);
             if ($run->dryRun) {
                 $this->connections->connection()->beginTransaction();
                 try {
-                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $companyPayments, $tally);
+                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $companyPayments, $termsOutlines, $tally);
                 } finally {
                     $this->connections->connection()->rollBack();
                 }
             } else {
-                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $companyPayments, $tally);
+                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $companyPayments, $termsOutlines, $tally);
             }
         } catch (RunOutOfTime $late) {
             $failure = $late->getMessage();
@@ -281,27 +295,28 @@ final readonly class ImportEngine
             $this->log->error('An import run failed', ['importRunId' => $run->publicId->value, 'error' => $thrown::class, 'detail' => DatabaseFailure::describe($thrown)]);
         }
         $ended = $this->runs->finish($run, $tally, $comparison, $failure);
-        $this->log->info('Import run ended', ['importRunId' => $run->publicId->value, 'state' => $ended->state->value, 'made' => $ended->madeCount, 'changed' => $ended->changedCount, 'unchanged' => $ended->unchangedCount, 'unplaced' => $ended->unplacedCount, 'refused' => $ended->refusedCount]);
+        $this->log->info('Import run ended', ['importRunId' => $run->publicId->value, 'type' => $run->type->value, 'state' => $ended->state->value, 'made' => $ended->madeCount, 'changed' => $ended->changedCount, 'unchanged' => $ended->unchangedCount, 'unplaced' => $ended->unplacedCount, 'refused' => $ended->refusedCount]);
 
         return $ended;
     }
 
     /**
-     * Read every record of the types the mirror holds that the source reads, kept to one person for a
-     * refresh: the source's ids of the one person's records, or null for a whole run; the people; the
-     * memberships; the invoices and the payments read in full, each null where the source reads none;
-     * whether every payment was read, not only those changed since a moment; for a whole run of a
-     * source that gives outlines, the outlines, or null; for a whole run of a source that reads
-     * groups, its groups, or none; for a whole run of a source that reads events, what was read of
-     * them, or null; and, for a whole run of a source that reads memberships, the payment company's record
-     * of the legacy subscriptions' payments ({@see ImportedTerms::readCompanyPayments()}), or null.
+     * Read every record of the types the mirror holds that the source reads, for a full run, kept to one
+     * person for a refresh: the source's ids of the one person's records, or null for a whole run; the
+     * people; the memberships; the invoices and the payments read in full, each null where the source reads
+     * none; whether every payment was read, which a full run always does; for a whole run of a source that
+     * gives outlines, the outlines, or null; for a whole run of a source that reads groups, its groups, or
+     * none; for a whole run of a source that reads events, what was read of them, or null; for a whole run
+     * of a source that reads memberships, the payment company's record of the legacy subscriptions'
+     * payments ({@see ImportedTerms::readCompanyPayments()}), or null; and the outlines again, which say
+     * whose past terms wait.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  InstalledPlugin  $plugin  Its source, as installed.
      * @param  int  $pluginId  Its source's plugin record.
      * @param  ImportSourceInterface  $source  Its source, guarded.
      * @param  ImportTimeLimit  $time  The run's time limit.
-     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportEventsRead, 9: ?array<int, array<string, array<string, string>>|string>}
+     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportEventsRead, 9: ?array<int, array<string, array<string, string>>|string>, 10: ?ImportOutlines}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      * @throws RunOutOfTime When the run comes near its time limit.
@@ -335,20 +350,158 @@ final readonly class ImportEngine
         if ($only === null && $plugin->can(ImportSourceAbility::ReadsOutlines) && $this->documents->ready()) {
             [$invoices, $payments, $outlines] = $this->readByOutlines($plugin, $pluginId, $source, $memberships, $started, $time);
 
-            return [null, $people, $memberships, $invoices, $payments, true, $outlines, $groups, $this->readEvents($plugin, $pluginId, $source, $started, $time), $this->companyPayments($plugin, $time)];
+            return [null, $people, $memberships, $invoices, $payments, true, $outlines, $groups, $this->readEvents($plugin, $pluginId, $source, $started, $time), $this->companyPayments($plugin, $time), $outlines];
         }
 
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
         $payers = $only === null ? null : array_fill_keys($only, true);
         $ofPayers = static fn (ImportedRecord $record): bool => $payers === null || isset($payers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
         $invoices = $plugin->can(ImportType::Invoices->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Invoices, $only), $ofPayers)) : null;
-        $since = $only === null && $plugin->can(ImportSourceAbility::ReadsChangesSince) ? $this->runs->paymentsPlacedSince($pluginId) : null;
-        $since = $since?->modify(self::CHANGED_SINCE_MARGIN);
-        $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Payments, $only, $since), $ofPayers)) : null;
+        $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Payments, $only), $ofPayers)) : null;
 
         $events = $only === null ? $this->readEvents($plugin, $pluginId, $source, $started, $time) : null;
 
-        return [$only, $people, $memberships, $invoices, $payments, $since === null, null, $groups, $events, $only === null ? $this->companyPayments($plugin, $time) : null];
+        return [$only, $people, $memberships, $invoices, $payments, true, null, $groups, $events, $only === null ? $this->companyPayments($plugin, $time) : null, null];
+    }
+
+    /**
+     * Read what changed at the source since an incremental run's moment (MIG-6), in the shape
+     * {@see read()} answers, with nothing kept to one person: the groups, whole where the source reads them;
+     * the invoices and payments made since, as outlines where the source gives them; the people and the
+     * memberships changed since, and those of each payer named among the documents; the documents of each
+     * of those payers placed here, whole, a group at a time, with no share of the time limit set aside, so
+     * a run that cannot read them all runs out of time and fails and the next reads them again from the
+     * same moment; and the events as {@see readEvents()} reads them, from the outlines changed since. No
+     * payment company's record is read. Where what is read in full is not kept ({@see ImportedDocuments}),
+     * the documents made since are read in full and no payer is read whole, so no past terms are rebuilt.
+     * The moment is sent only to a source that reads what changed since one; another is read whole, so an
+     * incremental run of such a source reads the whole source and then every payer's documents whole, with
+     * no share of the time limit set aside: the schedule is not for such a source.
+     *
+     * @param  ImportRunRecord  $run  The run, incremental.
+     * @param  InstalledPlugin  $plugin  Its source, as installed.
+     * @param  int  $pluginId  Its source's plugin record.
+     * @param  ImportSourceInterface  $source  Its source, guarded.
+     * @param  ImportTimeLimit  $time  The run's time limit.
+     * @return array{0: null, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: false, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportEventsRead, 9: null, 10: ImportOutlines}
+     *
+     * @throws SourceRefused When the source refuses a read.
+     * @throws RunOutOfTime When the run comes near its time limit.
+     */
+    private function readChanges(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, ImportTimeLimit $time): array
+    {
+        $started = $this->clock->now();
+        $since = $plugin->can(ImportSourceAbility::ReadsChangesSince) ? $run->changedSince : null;
+        $groups = $plugin->can(ImportType::Groups->ability()) ? $this->every($time, $source, ImportType::Groups, null, $since) : [];
+        $readsInvoices = $plugin->can(ImportType::Invoices->ability());
+        $readsPayments = $plugin->can(ImportType::Payments->ability());
+        $kept = $this->documents->ready();
+        $outlined = $kept && $plugin->can(ImportSourceAbility::ReadsOutlines);
+        $made = [
+            ImportType::Invoices->value => $readsInvoices ? $this->every($time, $source, ImportType::Invoices, null, $since, $outlined) : [],
+            ImportType::Payments->value => $readsPayments ? $this->every($time, $source, ImportType::Payments, null, $since, $outlined) : [],
+        ];
+        $named = [];
+        foreach ([...$made[ImportType::Invoices->value], ...$made[ImportType::Payments->value]] as $record) {
+            $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+            if ($payer !== null) {
+                $named[$payer] = true;
+            }
+        }
+        $payers = array_map(strval(...), array_keys($named));
+
+        $people = $plugin->can(ImportType::People->ability()) ? $this->changedAndPayers($time, $source, ImportType::People, $since, $payers) : [];
+        $memberships = $plugin->can(ImportType::Memberships->ability()) ? $this->changedAndPayers($time, $source, ImportType::Memberships, $since, $payers) : [];
+
+        $invoices = $readsInvoices && ! $outlined ? self::byId($made[ImportType::Invoices->value]) : [];
+        $payments = $readsPayments && ! $outlined ? self::byId($made[ImportType::Payments->value]) : [];
+        $read = [];
+        if ($kept) {
+            $placed = $this->documents->placedPeople($pluginId, $payers);
+            $read = array_values(array_filter($payers, static fn (string $payer): bool => isset($placed[$payer])));
+            foreach (array_chunk($read, self::FULL_READ_PAYERS) as $chunk) {
+                $mine = array_fill_keys($chunk, true);
+                $ofGroup = static fn (ImportedRecord $record): bool => isset($mine[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
+                foreach ($readsInvoices ? array_filter($this->every($time, $source, ImportType::Invoices, $chunk), $ofGroup) : [] as $record) {
+                    $invoices[$record->outsideId] = $record;
+                }
+                foreach ($readsPayments ? array_filter($this->every($time, $source, ImportType::Payments, $chunk), $ofGroup) : [] as $record) {
+                    $payments[$record->outsideId] = $record;
+                }
+            }
+        }
+        $readPayers = array_fill_keys($read, true);
+        $waiting = [];
+        foreach ($made as $typeValue => $records) {
+            foreach ($records as $record) {
+                if (! isset($readPayers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])) {
+                    $waiting[ImportedDocuments::key(ImportType::from($typeValue), $record->outsideId)] = true;
+                }
+            }
+        }
+        $outlines = new ImportOutlines($made[ImportType::Invoices->value], $made[ImportType::Payments->value], $waiting, false, $readPayers);
+        $this->log->info('An incremental import run read what changed', ['pluginId' => $pluginId, 'people' => count($people), 'memberships' => count($memberships), 'payers' => count($read)]);
+
+        return [
+            null,
+            $people,
+            $memberships,
+            $readsInvoices ? array_values($invoices) : null,
+            $readsPayments ? array_values($payments) : null,
+            false,
+            $outlined ? $outlines : null,
+            $groups,
+            $this->readEvents($plugin, $pluginId, $source, $started, $time, $since),
+            null,
+            $outlines,
+        ];
+    }
+
+    /**
+     * Read the records of a type changed since a moment, and those of some payers by their ids, as one
+     * list that keeps the first record of each source id.
+     *
+     * @param  ImportTimeLimit  $time  The run's time limit.
+     * @param  ImportSourceInterface  $source  The source, guarded.
+     * @param  ImportType  $type  People or memberships.
+     * @param  ?\DateTimeImmutable  $since  The moment; null for a source that reads only whole.
+     * @param  list<string>  $payers  The source's ids of the payers to read as well.
+     * @return list<ImportedRecord>
+     *
+     * @throws SourceRefused When the source refuses a read.
+     * @throws RunOutOfTime When the run comes near its time limit.
+     */
+    private function changedAndPayers(ImportTimeLimit $time, ImportSourceInterface $source, ImportType $type, ?\DateTimeImmutable $since, array $payers): array
+    {
+        $records = self::byId($this->every($time, $source, $type, null, $since));
+        if ($payers === []) {
+            return array_values($records);
+        }
+        $mine = array_fill_keys($payers, true);
+        foreach ($this->every($time, $source, $type, $payers) as $record) {
+            $holder = $type === ImportType::People ? $record->outsideId : (ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '');
+            if (isset($mine[$holder])) {
+                $records[$record->outsideId] ??= $record;
+            }
+        }
+
+        return array_values($records);
+    }
+
+    /**
+     * Records by their source id, the first of each kept.
+     *
+     * @param  list<ImportedRecord>  $records  The records.
+     * @return array<string, ImportedRecord>
+     */
+    private static function byId(array $records): array
+    {
+        $byId = [];
+        foreach ($records as $record) {
+            $byId[$record->outsideId] ??= $record;
+        }
+
+        return $byId;
     }
 
     /**
@@ -378,11 +531,13 @@ final readonly class ImportEngine
      * @param  ImportSourceInterface  $source  The source, guarded.
      * @param  \DateTimeImmutable  $started  When the run began to read.
      * @param  ImportTimeLimit  $time  The run's time limit.
+     * @param  ?\DateTimeImmutable  $since  For an incremental run, the moment the outlines are asked for changes since,
+     *                                      which a source may answer whole; null for every event.
      *
      * @throws SourceRefused When the source refuses a read.
      * @throws RunOutOfTime When the run comes near its time limit.
      */
-    private function readEvents(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, \DateTimeImmutable $started, ImportTimeLimit $time): ?ImportEventsRead
+    private function readEvents(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, \DateTimeImmutable $started, ImportTimeLimit $time, ?\DateTimeImmutable $since = null): ?ImportEventsRead
     {
         if (! $plugin->can(ImportType::Events->ability()) || ! $this->events->ready()) {
             return null;
@@ -396,7 +551,7 @@ final readonly class ImportEngine
 
             return new ImportEventsRead($whole, $full, [], false, $started);
         }
-        $listed = $this->every($time, $source, ImportType::Events, null, null, true);
+        $listed = $this->every($time, $source, ImportType::Events, null, $since, true);
         $wanted = $this->events->toReadInFull($pluginId, $listed, $started);
         $share = $this->runs->runSeconds() * self::FULL_READ_SHARE;
         $full = [];
@@ -581,17 +736,20 @@ final readonly class ImportEngine
      * @param  list<ImportedRecord>  $groups  The source's groups, for a whole run of a source that reads them; empty otherwise.
      * @param  ?ImportEventsRead  $events  What was read of the source's events, for a whole run of a source that reads them; null otherwise.
      * @param  ?array<int, array<string, array<string, string>>|string>  $companyPayments  The payment company's record of the legacy subscriptions' payments, for a whole run; null otherwise.
+     * @param  ?ImportOutlines  $termsOutlines  The outlines that say whose past terms wait; null where every invoice of the payers read was.
      * @param  ImportTally  $tally  What the run does.
-     * @return list<array{measure: string, source: int, here: int}> The comparison.
+     * @return list<array{measure: string, source: int, here: int}> The comparison; none for an incremental run.
      */
-    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, array $groups, ?ImportEventsRead $events, ?array $companyPayments, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, array $groups, ?ImportEventsRead $events, ?array $companyPayments, ?ImportOutlines $termsOutlines, ImportTally $tally): array
     {
+        // What needs the whole source read: an incremental run, like a refresh, reads only part of it (MIG-6).
+        $wholeSource = $only === null && ! $run->incremental();
         if ($plugin->can(ImportType::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($plugin->name());
             foreach ($people as $record) {
                 $this->people->place($pluginId, $record, $tally, $chatTransport, $run->dryRun);
             }
-            $this->people->placeHouseholds($pluginId, $tally, $only === null, $run->unattended(), self::firstDays($memberships));
+            $this->people->placeHouseholds($pluginId, $tally, $wholeSource, $run->unattended(), self::firstDays($memberships));
         }
         if ($plugin->can(ImportType::Memberships->ability())) {
             $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);
@@ -599,14 +757,17 @@ final readonly class ImportEngine
         if ($plugin->can(ImportType::People->ability())) {
             // After the memberships, since a subscription pays for the membership in force that covers its person.
             $this->legacySubscriptions->placeAll($pluginId, $people, $tally);
-            $this->certifications->placeAll($pluginId, $plugin->name(), $people, $groups, $tally, $only === null);
+            $this->certifications->placeAll($pluginId, $plugin->name(), $people, $groups, $tally, $wholeSource);
         }
         if ($events !== null) {
             $this->events->placeAll($pluginId, $events, $tally);
         }
 
-        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $only === null, $paymentsWhole, $run->dryRun, $outlines);
-        $terms = $plugin->can(ImportType::Memberships->ability()) ? $this->terms->placeAll($pluginId, $memberships, $money, $outlines, $companyPayments, $only === null, $tally) : [];
+        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);
+        $terms = $plugin->can(ImportType::Memberships->ability()) ? $this->terms->placeAll($pluginId, $memberships, $money, $termsOutlines, $companyPayments, $wholeSource, $tally) : [];
+        if ($run->incremental()) {
+            return [];
+        }
 
         return [...$this->comparison->rows($pluginId, $tally, $only === null), ...$this->money->comparisonRows($money, $only === null), ...$terms];
     }

@@ -8,7 +8,8 @@ namespace Plugins\WildApricot;
  * Where a read of invoices, of payments or of the list of events stands between two pages
  * ({@see WildApricotImportSource}): whether it gives outlines, the account's offset from universal time,
  * the lists still to read (each of every contact, or of one contact; the list of events is the one list
- * of every event), and of the list being read the count the account gave before it was read, how many
+ * of every event), the day the documents were made since where a moment narrows them, and of the list
+ * being read the count the account gave before it was read, how many
  * times it has been read, where in it the next page starts, whether it has been read to its end, and the
  * ids it gave so far. A cursor carries all of it, packed, so the read keeps nothing between pages but the
  * cursor.
@@ -25,6 +26,7 @@ final readonly class DocumentRead
      * @param  int  $position  How many of it the next page passes over.
      * @param  bool  $listed  Whether it has been read to its end.
      * @param  array<int, true>  $seen  The ids it gave so far, as keys.
+     * @param  ?string  $since  The day, `Y-m-d`, every list of the read keeps to the documents made on or after; null for every day.
      */
     private function __construct(
         public bool $outline,
@@ -36,6 +38,7 @@ final readonly class DocumentRead
         public int $position,
         public bool $listed,
         public array $seen,
+        public ?string $since = null,
     ) {}
 
     /**
@@ -44,10 +47,11 @@ final readonly class DocumentRead
      * @param  bool  $outline  Whether each document is given as its list shows it.
      * @param  int  $utcOffsetMinutes  The account's offset from universal time, in minutes.
      * @param  non-empty-list<?int>  $scopes  The lists: each a contact's id, or null for every contact's.
+     * @param  ?string  $since  The day, `Y-m-d`, the lists keep to the documents made on or after; null for every day.
      */
-    public static function begin(bool $outline, int $utcOffsetMinutes, array $scopes): self
+    public static function begin(bool $outline, int $utcOffsetMinutes, array $scopes, ?string $since = null): self
     {
-        return new self($outline, $utcOffsetMinutes, $scopes, false, null, 1, 0, false, []);
+        return new self($outline, $utcOffsetMinutes, $scopes, false, null, 1, 0, false, [], $since);
     }
 
     /**
@@ -61,7 +65,7 @@ final readonly class DocumentRead
             throw new \LogicException('No list is left to read.');
         }
 
-        return new self($this->outline, $this->utcOffsetMinutes, array_slice($this->scopes, 1), $this->scopes[0], null, 1, 0, false, []);
+        return new self($this->outline, $this->utcOffsetMinutes, array_slice($this->scopes, 1), $this->scopes[0], null, 1, 0, false, [], $this->since);
     }
 
     /**
@@ -71,7 +75,7 @@ final readonly class DocumentRead
      */
     public function counted(int $count): self
     {
-        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, $this->current, $count, $this->reads, 0, false, []);
+        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, $this->current, $count, $this->reads, 0, false, [], $this->since);
     }
 
     /**
@@ -81,7 +85,7 @@ final readonly class DocumentRead
      */
     public function again(int $count): self
     {
-        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, $this->current, $count, $this->reads + 1, 0, false, []);
+        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, $this->current, $count, $this->reads + 1, 0, false, [], $this->since);
     }
 
     /**
@@ -89,7 +93,7 @@ final readonly class DocumentRead
      */
     public function done(): self
     {
-        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, false, null, 1, 0, false, []);
+        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, false, null, 1, 0, false, [], $this->since);
     }
 
     /**
@@ -106,7 +110,7 @@ final readonly class DocumentRead
             $seen[$id] = true;
         }
 
-        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, $this->current, $this->count, $this->reads, $this->position + $passed, $toItsEnd, $seen);
+        return new self($this->outline, $this->utcOffsetMinutes, $this->scopes, $this->current, $this->count, $this->reads, $this->position + $passed, $toItsEnd, $seen, $this->since);
     }
 
     /**
@@ -126,6 +130,7 @@ final readonly class DocumentRead
             'p' => $this->position,
             'l' => $this->listed,
             'v' => array_keys($this->seen),
+            'd' => $this->since,
         ], JSON_THROW_ON_ERROR), 9);
 
         return $front.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
@@ -153,7 +158,7 @@ final readonly class DocumentRead
         } catch (\JsonException) {
             return null;
         }
-        if (! is_array($data) || array_keys($data) !== ['o', 'z', 's', 'c', 'n', 'r', 'p', 'l', 'v']) {
+        if (! is_array($data) || array_keys($data) !== ['o', 'z', 's', 'c', 'n', 'r', 'p', 'l', 'v', 'd']) {
             return null;
         }
         $isId = static fn (mixed $value): bool => is_int($value) && $value > 0;
@@ -161,7 +166,8 @@ final readonly class DocumentRead
             || ! ($data['c'] === false || $data['c'] === null || $isId($data['c']))
             || ! ($data['n'] === null || (is_int($data['n']) && $data['n'] >= 0))
             || ! is_int($data['r']) || $data['r'] < 1 || ! is_int($data['p']) || $data['p'] < 0 || ! is_bool($data['l'])
-            || ! is_array($data['v']) || ! array_is_list($data['v'])) {
+            || ! is_array($data['v']) || ! array_is_list($data['v'])
+            || ! ($data['d'] === null || (is_string($data['d']) && self::isDay($data['d'])))) {
             return null;
         }
         $scopes = [];
@@ -179,6 +185,18 @@ final readonly class DocumentRead
             $seen[$id] = true;
         }
 
-        return new self($data['o'], $data['z'], $scopes, $data['c'], $data['n'], $data['r'], $data['p'], $data['l'], $seen);
+        return new self($data['o'], $data['z'], $scopes, $data['c'], $data['n'], $data['r'], $data['p'], $data['l'], $seen, $data['d']);
+    }
+
+    /**
+     * Whether a text is a day, `Y-m-d`.
+     *
+     * @param  string  $text  The text.
+     */
+    public static function isDay(string $text): bool
+    {
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $text);
+
+        return $day !== false && $day->format('Y-m-d') === $text;
     }
 }

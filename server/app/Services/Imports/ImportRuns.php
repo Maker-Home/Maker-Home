@@ -12,6 +12,7 @@ use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
@@ -48,8 +49,10 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The import runs (docs/design.md MIG-3, MIG-29, R86, R88): the one place a run is started, moved
- * through its states, given its results, found, listed and purged. A run, what it could not place and
+ * The import runs (docs/design.md MIG-3, MIG-6, MIG-29, R86, R88): the one place a run is started, moved
+ * through its states, given its results, found, listed and purged. A run is a full run or an incremental
+ * one; an incremental run reads changes since a moment its start works out and writes, and is refused
+ * while no full run of the source that wrote what it read has finished. A run, what it could not place and
  * its comparison are working state, in the working tables `import_runs`, `import_unplaced_records` and
  * `import_comparison_rows`, written here through the working store and nowhere else.
  *
@@ -140,26 +143,44 @@ final readonly class ImportRuns
      * @param  ?IntegrationKey  $startedByKey  The integration key that started it, where a key called alone;
      *                                         null otherwise. A caller asks first that the table keeps it
      *                                         ({@see keepsKey()}).
+     * @param  ImportRunType  $type  A full run unless told otherwise; a refresh of one person is always a full
+     *                               run. An incremental run reads changes since the start of the newest
+     *                               finished run of the source that wrote what it read, of either type, less
+     *                               {@see ImportEngine::CHANGED_SINCE_MARGIN}.
      * @return ImportRunRecord|Refusal A refusal with code `runInProgress` while another run or start of the
-     *                                 source is in progress, or `unknownReference` for a plugin that is
-     *                                 not an import source in use.
+     *                                 source is in progress, `fullRunNeeded` for an incremental run while no
+     *                                 full run of the source that wrote what it read has finished, or
+     *                                 `unknownReference` for a plugin that is not an import source in use.
      *
      * @throws \LogicException When a key starts it before the table keeps the key.
      */
-    public function start(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true, ?IntegrationKey $startedByKey = null): ImportRunRecord|Refusal
+    public function start(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true, ?IntegrationKey $startedByKey = null, ImportRunType $type = ImportRunType::Full): ImportRunRecord|Refusal
     {
+        $type = $person === null ? $type : ImportRunType::Full;
         $pluginId = $plugin->recordId;
         if ($pluginId === null || $plugin->manifest->capability !== Capability::ImportSourceInterface || $plugin->state !== PluginState::InUse || $plugin->unfit !== null) {
             return self::notASource();
         }
 
-        return $this->connections->connection()->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued, $startedByKey): ImportRunRecord|Refusal {
+        return $this->connections->connection()->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued, $startedByKey, $type): ImportRunRecord|Refusal {
             if (! $this->locks->takeForTransaction(self::START_LOCK.$pluginId, self::START_LOCK_WAIT_SECONDS)) {
                 return self::inProgress($plugin);
             }
             $this->failStale($pluginId);
             if ($this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists()) {
                 return self::inProgress($plugin);
+            }
+            $changedSince = null;
+            if ($type === ImportRunType::Incremental) {
+                if ($this->newestFinishedFullRun($pluginId) === null) {
+                    return self::fullRunNeeded($plugin);
+                }
+                $newest = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->where('dry_run', false)->orderByDesc('id')->first(['started_at']);
+                /** @var ?object{started_at: ?string} $newest */
+                $changedSince = $newest === null || $newest->started_at === null ? null : CarbonImmutable::parse($newest->started_at)->utc()->modify(ImportEngine::CHANGED_SINCE_MARGIN)->format(self::MOMENT_FORMAT);
+                if ($changedSince === null) {
+                    return self::fullRunNeeded($plugin);
+                }
             }
             $publicId = $this->ids->next();
             $now = $this->moment();
@@ -169,6 +190,8 @@ final readonly class ImportRuns
                 'person_id' => $person?->id,
                 'started_by_person' => $startedBy?->value,
                 'dry_run' => $dryRun,
+                'type' => $type->value,
+                'changed_since' => $changedSince,
                 'state' => ($queued ? ImportRunState::Waiting : ImportRunState::Running)->value,
                 'made_count' => 0,
                 'changed_count' => 0,
@@ -280,6 +303,8 @@ final readonly class ImportRuns
             $run->startedAt,
             $run->finishedAt,
             $run->startedByIntegrationKey,
+            $run->type,
+            $run->changedSince,
         );
     }
 
@@ -531,6 +556,9 @@ final readonly class ImportRuns
         if ($filter->state !== null) {
             $query->where('state', $filter->state->value);
         }
+        if ($filter->type !== null) {
+            $query->where('type', $filter->type->value);
+        }
 
         return $query;
     }
@@ -647,9 +675,12 @@ final readonly class ImportRuns
     }
 
     /**
-     * Whether the newest finished run of the whole source lists a record of a type as not placed, so an
-     * admin may settle it by hand (R252). A refresh of one person is a run of its own that lists only that
-     * person's records, so it changes nothing of which records can be linked.
+     * Whether the newest finished full run of the whole source, or an incremental run that finished since
+     * it, lists a record of a type as not placed, so an admin may settle it by hand (R252, MIG-6). A
+     * refresh of one person is a run of its own that lists only that person's records, so it changes
+     * nothing of which records can be linked. A listing can outlive the record's placing by a later
+     * incremental run until the next full run; that is harmless, since a hand link refuses a record that
+     * is linked already ({@see HandLinks::linkPerson()}).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportType  $type  The type.
@@ -658,42 +689,70 @@ final readonly class ImportRuns
     public function latestListsAsNotPlaced(int $pluginId, ImportType $type, string $reference): bool
     {
         $latest = $this->latestWholeRun($pluginId);
+        if ($latest === null) {
+            return false;
+        }
+        $runs = $this->rows()->select('id')->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')
+            ->where(static fn (Builder $either): Builder => $either->where('id', $latest)->orWhere(static fn (Builder $later): Builder => $later->where('id', '>', $latest)->where('type', ImportRunType::Incremental->value)));
 
-        return $latest !== null && $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest)
+        return $this->store->table(WorkingTable::ImportUnplacedRecords)->whereIn('import_run_id', $runs)
             ->where('type', $type->value)->where('source_reference', $reference)->where('not_placed', true)
             ->where(static fn (Builder $line): Builder => $line->whereNull('linkable')->orWhere('linkable', true))->exists();
     }
 
     /**
-     * The row key of the newest finished run of the whole source, refreshes of one person left out; null
-     * while none has finished.
+     * The row key of the newest finished full run of the whole source, refreshes of one person left out;
+     * null while none has finished.
      *
      * @param  int  $pluginId  The source's plugin record.
      */
     public function latestWholeRun(int $pluginId): ?int
     {
-        $latest = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->max('id');
+        $latest = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->where('type', ImportRunType::Full->value)->max('id');
 
         return $latest === null ? null : (int) $latest;
     }
 
     /**
-     * When the newest finished run of the whole source that wrote what it read (not a dry run) began, so a
-     * later run may read only the payments changed since; null while there is none, or where that run
-     * listed a payment as not placed, which only a read of every payment brings once it can be.
+     * The newest run of the whole source that wrote what it read, finished or failed, of either type: the
+     * one the schedule spaces the next run from (MIG-6). Null while there is none.
      *
      * @param  int  $pluginId  The source's plugin record.
      */
-    public function paymentsPlacedSince(int $pluginId): ?\DateTimeImmutable
+    public function newestRealRun(int $pluginId): ?ImportRunRecord
     {
-        $latest = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)->whereNull('person_id')->where('dry_run', false)->orderByDesc('id')->first(['id', 'started_at']);
-        if ($latest === null || ! is_string($latest->started_at)) {
-            return null;
-        }
-        $waiting = $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest->id)
-            ->where('type', ImportType::Payments->value)->where('not_placed', true)->exists();
+        $row = $this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Finished->value, ImportRunState::Failed->value])
+            ->whereNull('person_id')->where('dry_run', false)->orderByDesc('id')->first();
 
-        return $waiting ? null : self::day($latest->started_at);
+        return $row === null ? null : self::record($row);
+    }
+
+    /**
+     * The newest full run of the whole source that wrote what it read and finished (MIG-6): an incremental
+     * run follows it, and the schedule starts the next full run from it. Null while there is none.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     */
+    public function newestFinishedFullRun(int $pluginId): ?ImportRunRecord
+    {
+        $row = $this->rows()->where('plugin_id', $pluginId)->where('state', ImportRunState::Finished->value)
+            ->whereNull('person_id')->where('dry_run', false)->where('type', ImportRunType::Full->value)->orderByDesc('id')->first();
+
+        return $row === null ? null : self::record($row);
+    }
+
+    /**
+     * Whether a run's comparison counts invoices or payments still to bring, which a later full run reads
+     * (MIG-3, MIG-6). Read from its comparison's lines, never stored. Events are not counted: an event the
+     * source never answers whole waits on every run, and must not keep the schedule on full runs.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     */
+    public function leftToBring(ImportRunRecord $run): bool
+    {
+        return $this->store->table(WorkingTable::ImportComparisonRows)->where('import_run_id', $run->id)
+            ->whereIn('measure', [MoneyImport::INVOICES_TO_BRING, MoneyImport::PAYMENTS_TO_BRING])
+            ->where('source_figure', '>', 0)->exists();
     }
 
     /**
@@ -778,7 +837,7 @@ final readonly class ImportRuns
      */
     private static function record(object $row): ImportRunRecord
     {
-        /** @var object{id: int|string, public_id: string, plugin_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string, started_by_integration_key_id?: int|string|null} $row */
+        /** @var object{id: int|string, public_id: string, plugin_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string, started_by_integration_key_id?: int|string|null, type?: string, changed_since?: ?string} $row */
         $publicId = PublicId::fromText($row->public_id);
         if (! $publicId instanceof PublicId) {
             throw new \LogicException('A run is named by a public id.');
@@ -804,6 +863,9 @@ final readonly class ImportRuns
             finishedAt: $row->finished_at === null ? null : self::day($row->finished_at),
             // Not there before the migration that keeps the key has run.
             startedByIntegrationKey: isset($row->started_by_integration_key_id) ? (int) $row->started_by_integration_key_id : null,
+            // Not there before the migration that types each run has run, when every run was a full run.
+            type: isset($row->type) ? ImportRunType::from($row->type) : ImportRunType::Full,
+            changedSince: isset($row->changed_since) ? self::day($row->changed_since) : null,
         );
     }
 
@@ -860,6 +922,21 @@ final readonly class ImportRuns
             RefusalCode::RunInProgress,
             "A run of {$plugin->name()} is already waiting or running. Try again when it has ended.",
             'One run of an import source at a time; listImportRuns shows the one in progress.',
+        );
+    }
+
+    /**
+     * The refusal of an incremental run while no full run of the source that wrote what it read has finished,
+     * since there is nothing for it to follow (MIG-6).
+     *
+     * @param  InstalledPlugin  $plugin  The source.
+     */
+    public static function fullRunNeeded(InstalledPlugin $plugin): Refusal
+    {
+        return new Refusal(
+            RefusalCode::FullRunNeeded,
+            "An incremental run of {$plugin->name()} needs a full run that finished first. Start a full run.",
+            'An incremental run follows the newest finished full run of the source that was not a dry run, and there is none; start one with type full.',
         );
     }
 

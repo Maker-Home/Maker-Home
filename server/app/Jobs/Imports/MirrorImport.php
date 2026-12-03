@@ -7,6 +7,7 @@ namespace App\Jobs\Imports;
 use App\Contracts\Scheduling\SchedulableJob;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Enums\Scheduling\JobParameterType;
 use App\Services\Imports\ImportEngine;
 use App\Services\Integrations\PluginRegistry;
@@ -16,9 +17,12 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * The mirror (docs/design.md MIG-6, MIG-29, OPS-12): one whole import run of a source, on the schedule a
- * person gives it, so the import runs at a known rate and how fresh the mirror is can be stated. It is a
- * dry run unless the row says otherwise (MIG-3). It starts the run as a run on a schedule, with nobody as
+ * The mirror (docs/design.md MIG-6, MIG-29, OPS-12): one full import run of a source, on the schedule a
+ * person gives it, so the import runs at a known rate and how fresh the mirror is can be stated. It reads
+ * the whole source and ends with the comparison, and is a dry run unless the row says otherwise (MIG-3).
+ * It stands beside the built-in job that starts the due run ({@see StartDueImportRuns}): that job starts
+ * nothing while the mirror's run is under way, and the mirror's start is refused while the job's run waits
+ * or runs. It starts the run as a run on a schedule, with nobody as
  * its starter, and works it in the tick, holding the run lock from before the run is written. Safe to
  * run twice: while a run of the source waits or runs, the start is refused and this tick does nothing
  * but log it. Any other end that is not a finished run, a source gone, a start refused for another
@@ -50,7 +54,7 @@ final readonly class MirrorImport implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Runs an import of one source, a dry run unless told otherwise, so the member system mirrors it.';
+        return 'Runs a full import of one source, a dry run unless told otherwise, so the member system mirrors it.';
     }
 
     /**
@@ -94,7 +98,7 @@ final readonly class MirrorImport implements SchedulableJob
         if ($plugin === null) {
             throw new \RuntimeException('The mirror names no installed plugin.');
         }
-        $run = $engine->runNow($plugin, $this->dryRun, null, null);
+        $run = $engine->runNow($plugin, $this->dryRun, null, null, ImportRunType::Full);
         if ($run instanceof Refusal) {
             if ($run->code === RefusalCode::RunInProgress) {
                 $log->info('The mirror did not start a run: another is in progress', ['pluginId' => $this->pluginId]);

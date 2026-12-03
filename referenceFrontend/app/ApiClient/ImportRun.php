@@ -33,6 +33,8 @@ final readonly class ImportRun
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand. Derived.
      * @param  Reference|null  $startedByIntegrationKey  The integration key that started it, where a key did; null where a person did, and for a run on a schedule.
+     * @param  ImportRunType|string  $type  Whether the run read the whole source, `full`, or what changed since a moment, `incremental`. A run for one person is a full run of that person.
+     * @param  \DateTimeImmutable|null  $changedSince  The moment an incremental run read changes since. Null for a full run.
      */
     public function __construct(
         public string $id,
@@ -54,6 +56,8 @@ final readonly class ImportRun
         public int $refusedCount,
         public int $settledCount,
         public ?Reference $startedByIntegrationKey,
+        public ImportRunType|string $type,
+        public ?\DateTimeImmutable $changedSince,
     ) {}
 
     /**
@@ -85,6 +89,8 @@ final readonly class ImportRun
             refusedCount: Decode::asInt(Decode::field($data, 'refusedCount')),
             settledCount: Decode::asInt(Decode::field($data, 'settledCount')),
             startedByIntegrationKey: ($data['startedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['startedByIntegrationKey'] ?? null)),
+            type: Decode::caseOrValue(ImportRunType::class, Decode::asString(Decode::field($data, 'type'))),
+            changedSince: (Decode::field($data, 'changedSince')) === null ? null : Decode::asMoment(Decode::field($data, 'changedSince')),
         );
     }
 
@@ -115,6 +121,8 @@ final readonly class ImportRun
         $fields['refusedCount'] = $this->refusedCount;
         $fields['settledCount'] = $this->settledCount;
         $fields['startedByIntegrationKey'] = $this->startedByIntegrationKey === null ? null : $this->startedByIntegrationKey->toArray();
+        $fields['type'] = ($this->type instanceof ImportRunType ? $this->type->value : $this->type);
+        $fields['changedSince'] = $this->changedSince === null ? null : Decode::moment($this->changedSince);
 
         return $fields;
     }

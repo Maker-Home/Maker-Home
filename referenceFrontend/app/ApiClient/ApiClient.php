@@ -16782,13 +16782,14 @@ final readonly class ApiClient
      *
      * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
+     * @param  ImportRunType|null  $type  Only runs of this type.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ImportRunList|Refusal
+    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?ImportRunType $type = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ImportRunList|Refusal
     {
         $query = [];
         if ($pluginId !== null) {
@@ -16796,6 +16797,9 @@ final readonly class ApiClient
         }
         if ($state !== null) {
             $query['state'] = $state->value;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -16884,10 +16888,11 @@ final readonly class ApiClient
      * @param  string  $importRunId  The import run's id.
      * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
+     * @param  ImportRunType|null  $type  Only runs of this type.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readImportRunNeighbors(string $importRunId, ?string $pluginId = null, ?ImportRunState $state = null): ListNeighbors|Refusal
+    public function readImportRunNeighbors(string $importRunId, ?string $pluginId = null, ?ImportRunState $state = null, ?ImportRunType $type = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($pluginId !== null) {
@@ -16895,6 +16900,9 @@ final readonly class ApiClient
         }
         if ($state !== null) {
             $query['state'] = $state->value;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/importRuns/{importRunId}/neighbors', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, null, []);
         if (! $response->successful()) {

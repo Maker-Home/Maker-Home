@@ -229,11 +229,15 @@ final readonly class PeopleImport
      * listed with it. A person who leaves a household has every live link of their membership records
      * that leads to its membership ended in the same change (R251), whether or not those records came in
      * the run, so the household's membership is not theirs to lose and a record of theirs read later is
-     * placed afresh. A refresh of one person changes no payer.
+     * placed afresh. A refresh of one person, or an incremental run (MIG-6), changes no payer of a household
+     * already here and lists none as having no payer, since it reads only some of its people: a new payer is
+     * placed by a full run, or by the incremental run's read of the payers where the change made a document.
+     * A household not here yet is still made from the records read, and a person still joins or leaves one
+     * on their own record.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
+     * @param  bool  $wholeRun  Whether the run read the whole source: false for one person, and for an incremental run.
      * @param  bool  $unattended  Whether the run is one on a schedule, which nobody started.
      * @param  array<string, string>  $firstDays  The earliest first day of each person's membership records, `Y-m-d`, by the source's id for the person.
      */

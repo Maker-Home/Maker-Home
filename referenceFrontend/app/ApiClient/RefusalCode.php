@@ -51,6 +51,7 @@ enum RefusalCode: string
     case TakenByAnother = 'takenByAnother';
     case NotFailed = 'notFailed';
     case RunInProgress = 'runInProgress';
+    case FullRunNeeded = 'fullRunNeeded';
     case NoWorkingChannel = 'noWorkingChannel';
     case NotStructured = 'notStructured';
     case OwnAddress = 'ownAddress';

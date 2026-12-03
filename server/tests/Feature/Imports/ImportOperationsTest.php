@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -16,6 +17,7 @@ use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 final class ImportOperationsTest extends ImportsTestCase
 {
     /** The fields of a run, in order. */
-    private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount', 'startedByIntegrationKey'];
+    private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount', 'startedByIntegrationKey', 'type', 'changedSince'];
 
     public function test_a_run_whose_starter_is_merged_afterwards_names_the_person_kept(): void
     {
@@ -59,7 +61,8 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(self::RUN_FIELDS, array_keys((array) $response->json()));
         $response->assertJsonPath('pluginId', $source->id->value)->assertJsonPath('dryRun', true)->assertJsonPath('state', 'waiting')
-            ->assertJsonPath('startedByPersonId', $adminId->value)->assertJsonPath('personId', null)->assertJsonPath('startedAt', null)->assertJsonPath('comparison', []);
+            ->assertJsonPath('startedByPersonId', $adminId->value)->assertJsonPath('personId', null)->assertJsonPath('startedAt', null)->assertJsonPath('comparison', [])
+            ->assertJsonPath('type', 'full')->assertJsonPath('changedSince', null);
         $this->assertSame($jobs + 1, $this->rows('jobs'), 'The run is pushed to the job queue with it.');
         $runId = (string) $response->json('id');
         $job = unserialize((string) json_decode((string) DB::table('jobs')->orderByDesc('id')->value('payload'), true)['data']['command']);
@@ -143,6 +146,23 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->callOperation('GET', '/api/v1/importRuns?state=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/importRuns?type=people', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->callOperation('GET', '/api/v1/importRuns?cursor=not-one', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_the_runs_are_filtered_by_type_in_the_list_and_in_a_runs_place(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
+        $second = $this->importFrom($source, true);
+        $full = $this->importFrom($source);
+        $incremental = $this->app->make(ImportEngine::class)->runNow($source, false, null, null, ImportRunType::Incremental);
+        $this->assertInstanceOf(ImportRunRecord::class, $incremental);
+        $byType = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value.'&type=incremental', headers: $as);
+        $byType->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $incremental->publicId->value)->assertJsonPath('items.0.type', 'incremental');
+        $this->callOperation('GET', '/api/v1/importRuns/'.$full->publicId->value.'/neighbors?pluginId='.$source->id->value.'&type=full', headers: $as)
+            ->assertStatus(200)->assertJsonPath('inList', true)->assertJsonPath('previous', null)->assertJsonPath('next.id', $second->publicId->value);
+        $this->callOperation('GET', '/api/v1/importRuns/'.$full->publicId->value.'/neighbors?pluginId='.$source->id->value.'&type=incremental', headers: $as)
+            ->assertStatus(200)->assertJsonPath('inList', false);
+
     }
 
     public function test_a_run_and_what_it_could_not_place_are_read_and_an_unknown_run_is_not_found(): void
@@ -232,5 +252,12 @@ final class ImportOperationsTest extends ImportsTestCase
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
+        [, $starter] = $this->signedIn([Permission::SystemImportRunCreate]);
+        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'type' => 'incremental'], $starter)
+            ->assertStatus(409)->assertJsonPath('error.code', 'fullRunNeeded');
+        $full = $this->importFrom($source);
+        $incremental = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'type' => 'incremental', 'dryRun' => false], $starter);
+        $incremental->assertStatus(202)->assertJsonPath('type', 'incremental')
+            ->assertJsonPath('changedSince', CarbonImmutable::instance($full->startedAt ?? $full->createdAt)->subDay()->utc()->format('Y-m-d\\TH:i:s\\Z'));
     }
 }

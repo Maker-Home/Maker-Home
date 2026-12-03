@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Imports;
 
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\References;
@@ -12,7 +13,7 @@ use App\Support\Imports\ImportRunView;
 use App\Support\PublicId;
 
 /**
- * One run of an import and its comparison with its source, as the API gives it (docs/design.md MIG-3).
+ * One run of an import and its comparison with its source, as the API gives it (docs/design.md MIG-3, MIG-6).
  * The people it names beside itself, the one it brought up to date and the one who started it, are given
  * as every mention of a person is (SEC-10): to a person signed in and an integration key, and null for a
  * caller not signed in.
@@ -38,6 +39,8 @@ final readonly class ImportRun
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand. Derived.
      * @param  ?Reference  $startedByIntegrationKey  The integration key that started it, where a key did; null where a person did, and for a run on a schedule.
+     * @param  ImportRunType  $type  Whether the run read the whole source, `full`, or what changed since a moment, `incremental`. A run for one person is a full run of that person.
+     * @param  ?\DateTimeInterface  $changedSince  The moment an incremental run read changes since. Null for a full run.
      */
     public function __construct(
         public PublicId $id,
@@ -58,6 +61,8 @@ final readonly class ImportRun
         public int $refusedCount,
         #[Derived] public int $settledCount,
         #[References('integrationKey')] public ?Reference $startedByIntegrationKey,
+        public ImportRunType $type,
+        public ?\DateTimeInterface $changedSince,
     ) {}
 
     /**
@@ -91,6 +96,8 @@ final readonly class ImportRun
             $run->refusedCount,
             $view->settledCount,
             $view->startedByIntegrationKey,
+            $run->type,
+            $run->changedSince,
         );
     }
 }

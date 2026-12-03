@@ -472,38 +472,20 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', 'like', MoneyImport::paymentKey($source->id->value, '').'%')->count());
     }
 
-    public function test_a_whole_run_after_a_finished_one_reads_only_the_payments_changed_since(): void
+    public function test_a_full_run_of_a_source_that_reads_changes_since_reads_every_payment(): void
     {
         $source = $this->moneySource(['readsChangesSince']);
         $old = new \DateTimeImmutable('-10 days');
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::changedAt(self::payment('pay-1', 'p1', 1000, $this->day(-10), []), $old));
-        $first = $this->importFrom($source);
-        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->count(), 'The first run reads every payment.');
+        $this->importFrom($source);
         $this->held->hold($source->name(), self::changedAt(self::payment('pay-old', 'p1', 500, $this->day(-10), []), $old), self::changedAt(self::payment('pay-new', 'p1', 300, $this->day(0), []), new \DateTimeImmutable));
 
         $second = $this->importFrom($source);
 
-        $this->assertNotSame($first->id, $second->id);
+        $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-old'))->count(), 'A full run is never given a moment.');
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-new'))->count());
-        $this->assertSame(0, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-old'))->count(), 'One the source has not changed since is not read.');
-        $comparison = $this->comparison($second);
-        $this->assertContains(['payments changed since the last whole run', 1, 1], $comparison);
-        $this->assertSame([], array_values(array_filter($comparison, static fn (array $line): bool => $line[0] === 'paid total' || $line[0] === 'payments here that the source no longer gives')), 'What was not read is neither totalled nor called gone.');
-    }
-
-    public function test_a_donations_payment_does_not_make_the_next_run_read_every_payment(): void
-    {
-        $source = $this->moneySource(['readsChangesSince']);
-        $old = new \DateTimeImmutable('-10 days');
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::changedAt(self::payment('pay-gift', 'p1', 2500, $this->day(-10), [], [ImportFields::PAYMENT_TYPE => ImportFields::DONATION]), $old));
-        $this->importFrom($source);
-        $this->held->hold($source->name(), self::changedAt(self::payment('pay-new', 'p1', 300, $this->day(0), [], [ImportFields::PAYMENT_METHOD => 'cash']), new \DateTimeImmutable));
-
-        $second = $this->importFrom($source);
-
-        $comparison = $this->comparison($second);
-        $this->assertContains(['payments changed since the last whole run', 1, 1], $comparison, 'Only what changed since is read.');
-        $this->assertContains([MoneyImport::DONATIONS, 0, 0], $comparison);
+        $this->assertContains(['payments', 3, 3], $this->comparison($second));
+        $this->assertSame([], array_values(array_filter($this->held->requestsOf($source->name()), static fn (array $asked): bool => $asked[0]->changedSince !== null)));
     }
 
     public function test_an_invoice_the_source_voided_and_gives_without_its_lines_is_listed_to_void_here_not_as_lacking_a_line(): void

@@ -145,6 +145,8 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
             'unchangedCount' => 120,
             'refusedCount' => 0,
             'settledCount' => 0,
+            'type' => 'full',
+            'changedSince' => null,
         ];
     }
 }

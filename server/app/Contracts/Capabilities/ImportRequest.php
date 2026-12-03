@@ -24,6 +24,12 @@ use App\Support\Imports\ImportFields;
  * The import may ask for some records alone, by the source's own ids for them: for now only events, which
  * it then reads in full a few at a time. A source gives those and no other; one that gives every record
  * is still right, since the import keeps only what it asked for.
+ *
+ * A moment, `changedSince`, is given only to a source that declares `readsChangesSince`, by an incremental
+ * run (MIG-6), in full or as outlines. A source given one answers at least every record of the type changed
+ * since it, and may answer more, whole where it cannot narrow the type by a moment; the import takes nothing
+ * from such an answer as gone. A refresh of one person is never given a moment by the import; a request may
+ * still carry both, and a source given both answers the people named.
  */
 final readonly class ImportRequest
 {
@@ -33,7 +39,7 @@ final readonly class ImportRequest
     /**
      * @param  ImportType  $type  The type of record.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
-     * @param  ?\DateTimeImmutable  $changedSince  Only records changed since then, from a source that declares it can.
+     * @param  ?\DateTimeImmutable  $changedSince  At least every record changed since then, from a source that declares it reads so; null for every record.
      * @param  int  $limit  The most records, 1 to {@see MAXIMUM_LIMIT}.
      * @param  ?list<string>  $onlyPeople  The source's ids of the only people whose records are wanted; null for every record.
      * @param  bool  $outline  Whether each record is wanted as an outline; false for the records in full.

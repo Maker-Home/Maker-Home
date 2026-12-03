@@ -425,7 +425,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         try {
             DB::transaction(fn (): bool => $this->app->make(WorkingStore::class)->write(WorkingTable::ImportRuns, fn (Builder $runs): bool => $runs->insert([
-                'public_id' => $this->ids->next()->value, 'plugin_id' => $source->recordId, 'person_id' => null, 'started_by_person' => null, 'dry_run' => true,
+                'public_id' => $this->ids->next()->value, 'plugin_id' => $source->recordId, 'person_id' => null, 'started_by_person' => null, 'dry_run' => true, 'type' => 'full',
                 'state' => ImportRunState::Running->value, 'made_count' => 0, 'changed_count' => 0, 'unchanged_count' => 0, 'unplaced_count' => 0,
                 'refused_count' => 0, 'possible_duplicate_count' => 0, 'failure' => null, 'started_at' => null, 'finished_at' => null,
                 'created_at' => now()->utc()->format('Y-m-d H:i:s.uP'), 'updated_at' => now()->utc()->format('Y-m-d H:i:s.uP'),

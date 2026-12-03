@@ -130,6 +130,28 @@ final class AccountApiTest extends TestCase
     }
 
     /**
+     * A ceiling of requests a minute lengthens the gap before every type of request and never shortens a
+     * type's own documented gap.
+     */
+    public function test_a_ceiling_of_requests_a_minute_lengthens_every_gap_and_never_shortens_a_types_own(): void
+    {
+        $this->api->paceTo(60);
+
+        $this->assertIsArray($this->api->contactIds(RecordedAccount::KEY, null));
+        foreach ([[1, 2], [3, 4]] as $ids) {
+            $this->assertIsArray($this->api->contactsById(RecordedAccount::KEY, null, $ids));
+        }
+        $this->assertIsInt($this->api->utcOffsetMinutes(RecordedAccount::KEY, null));
+
+        $this->assertSame([1_000_000, AccountApi::CONTACT_LIST_GAP_MICROSECONDS, AccountApi::CONTACT_LIST_GAP_MICROSECONDS, 1_000_000], $this->pause->waits, 'A minute shared by sixty, after the token and before the time zone; the list of contacts keeps its own longer gap.');
+        $this->api->paceTo(0);
+        $this->pause->waits = [];
+        $this->clock->advance(5_000_000);
+        $this->assertIsInt($this->api->utcOffsetMinutes(RecordedAccount::KEY, null));
+        $this->assertSame([AccountApi::OTHER_GAP_MICROSECONDS - 5_000_000], $this->pause->waits, 'Below one, the documented limits stand alone.');
+    }
+
+    /**
      * One token is kept for its life and another asked for shortly before it runs out.
      */
     public function test_one_token_is_kept_for_its_life_and_another_asked_for_shortly_before_it_runs_out(): void

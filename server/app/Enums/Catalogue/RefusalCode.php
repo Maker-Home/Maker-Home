@@ -160,6 +160,9 @@ enum RefusalCode: string
     /** An import run from that source is still going. */
     case RunInProgress = 'runInProgress';
 
+    /** An incremental run was asked for before any full run of the source finished for real. Start a full run first (MIG-6). */
+    case FullRunNeeded = 'fullRunNeeded';
+
     /** The caller has no working address on a channel that carries the version of the wording asked for. */
     case NoWorkingChannel = 'noWorkingChannel';
 
@@ -1119,6 +1122,7 @@ enum RefusalCode: string
             self::TakenByAnother,
             self::NotFailed,
             self::RunInProgress,
+            self::FullRunNeeded,
             self::HouseholdConflict,
             self::DateOfBirthConflict,
             self::AlreadySuspended,

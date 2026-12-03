@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportRunType;
 use App\Services\Imports\ImportRuns;
 use App\Support\PublicId;
 
 /**
- * One run of an import as its working row holds it (docs/design.md MIG-3, MIG-29, R88): which source it
- * read, whether it was a dry run, the one person it brought up to date where it was a refresh, who
+ * One run of an import as its working row holds it (docs/design.md MIG-3, MIG-6, MIG-29, R88): which source it
+ * read, whether it was a dry run, its type and, for an incremental run, the moment it read changes since, the one person it brought up to date where it was a refresh, who
  * started it, where it is, what it did with the records it read, why it failed where it did, and when it
  * was made, started and ended. Read and written only through {@see ImportRuns}.
  */
@@ -35,6 +36,8 @@ final readonly class ImportRunRecord
      * @param  ?\DateTimeImmutable  $startedAt  When it began running; null while it waits.
      * @param  ?\DateTimeImmutable  $finishedAt  When it ended; null until it does.
      * @param  ?int  $startedByIntegrationKey  The row key of the integration key that started it, where a key called alone; null otherwise.
+     * @param  ImportRunType  $type  Whether it reads the whole source or what changed since a moment.
+     * @param  ?\DateTimeImmutable  $changedSince  The moment an incremental run reads changes since; null for a full run.
      */
     public function __construct(
         public int $id,
@@ -55,6 +58,8 @@ final readonly class ImportRunRecord
         public ?\DateTimeImmutable $startedAt,
         public ?\DateTimeImmutable $finishedAt,
         public ?int $startedByIntegrationKey = null,
+        public ImportRunType $type = ImportRunType::Full,
+        public ?\DateTimeImmutable $changedSince = null,
     ) {}
 
     /**
@@ -63,5 +68,13 @@ final readonly class ImportRunRecord
     public function unattended(): bool
     {
         return $this->startedByPerson === null && $this->startedByIntegrationKey === null;
+    }
+
+    /**
+     * Whether it is an incremental run, which reads what changed since a moment and never the whole source.
+     */
+    public function incremental(): bool
+    {
+        return $this->type === ImportRunType::Incremental;
     }
 }

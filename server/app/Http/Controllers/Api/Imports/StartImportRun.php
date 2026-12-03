@@ -20,6 +20,11 @@ use App\Support\Refusal;
  * and handed to a worker, which reads the source and ends the run with its comparison. A dry run, the
  * default, writes nothing.
  *
+ * A run is a full run unless the caller asks for an incremental one (MIG-6): a full run reads the whole
+ * source and ends with its comparison; an incremental run brings what changed at the source since the
+ * newest finished run, and is refused with `fullRunNeeded` while no full run of the source that wrote what
+ * it read has finished.
+ *
  * A run can be started again at any time: it writes only what the source gives and differs, and nothing
  * for a record it would not change. It never writes what this system is in charge of: the details of a
  * person who signs in here, or a membership billed here. Nothing it writes is announced as a hook. A run
@@ -48,9 +53,9 @@ final readonly class StartImportRun
     /**
      * Start it.
      *
-     * @param  StartImportRunRequest  $request  The source and whether it is a dry run.
+     * @param  StartImportRunRequest  $request  The source, whether it is a dry run, and its type.
      * @return ImportRun|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run; or one with code `unknownReference` for a plugin that is not an import
-     *                           source in use, or `runInProgress` while a run of the source waits or runs.
+     *                           source in use, `runInProgress` while a run of the source waits or runs, or `fullRunNeeded` for an incremental run before a full run finished.
      */
     public function __invoke(StartImportRunRequest $request): ImportRun|Refusal
     {
@@ -66,7 +71,7 @@ final readonly class StartImportRun
         if ($plugin === null) {
             return ImportRuns::notASource();
         }
-        $run = $this->runs->start($plugin, $request->dryRun(), null, $by->person?->publicId(), startedByKey: $by->key);
+        $run = $this->runs->start($plugin, $request->dryRun(), null, $by->person?->publicId(), startedByKey: $by->key, type: $request->type());
         if ($run instanceof Refusal) {
             return $run;
         }

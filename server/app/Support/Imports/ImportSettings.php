@@ -34,6 +34,11 @@ use App\Support\SettingDeclaration;
  * whether they are asked at all, off until an admin turns it on, how many days apart the notices of each are, from {@see LEAST_REMINDER_DAYS} to
  * {@see MOST_REMINDER_DAYS}, and how many of each are sent in all, from {@see LEAST_REMINDER_COUNT} to
  * {@see MOST_REMINDER_COUNT}, the first notice among them.
+ *
+ * How the import keeps the mirror current by itself (MIG-6): whether the schedule starts runs at all, off
+ * until an admin turns it on; how many minutes apart its runs are, from {@see LEAST_INCREMENTAL_RUN_MINUTES}
+ * to {@see MOST_INCREMENTAL_RUN_MINUTES}; and how many days apart its full runs are, from
+ * {@see LEAST_FULL_RUN_DAYS} to {@see MOST_FULL_RUN_DAYS}.
  */
 final readonly class ImportSettings
 {
@@ -98,6 +103,37 @@ final readonly class ImportSettings
     public const int MOST_REMINDER_COUNT = 12;
 
     /**
+     * Whether the schedule starts import runs: an incremental run every few minutes and a full run every few
+     * days, for each import source in use. Off, the job that starts them does nothing, and a mirror a person
+     * scheduled runs as its row says.
+     */
+    public const string SCHEDULE_ENABLED = 'importScheduleEnabled';
+
+    /** How many minutes apart the runs the schedule starts are, counted from when the last one began. */
+    public const string INCREMENTAL_RUN_MINUTES = 'importIncrementalRunMinutes';
+
+    /** The minutes apart until the setting is changed. */
+    public const int DEFAULT_INCREMENTAL_RUN_MINUTES = 15;
+
+    /** The fewest minutes apart the setting takes: the schedule's tick. */
+    public const int LEAST_INCREMENTAL_RUN_MINUTES = 1;
+
+    /** The most minutes apart the setting takes: a day. */
+    public const int MOST_INCREMENTAL_RUN_MINUTES = 1440;
+
+    /** How many days apart the full runs the schedule starts are, counted from when the last one began. */
+    public const string FULL_RUN_DAYS = 'importFullRunDays';
+
+    /** The days apart until the setting is changed. */
+    public const int DEFAULT_FULL_RUN_DAYS = 7;
+
+    /** The fewest days apart the setting takes. */
+    public const int LEAST_FULL_RUN_DAYS = 1;
+
+    /** The most days apart the setting takes. */
+    public const int MOST_FULL_RUN_DAYS = 365;
+
+    /**
      * The declarations: the maps are empty until someone fills them, and each is an object by source
      * name, empty or not, so it is changed in place by a patch (OPS-16).
      *
@@ -114,6 +150,9 @@ final readonly class ImportSettings
             new SettingDeclaration(self::ASKING_ENABLED, SettingType::Boolean, false),
             new SettingDeclaration(self::REMINDER_DAYS, SettingType::Integer, self::DEFAULT_REMINDER_DAYS),
             new SettingDeclaration(self::REMINDER_COUNT, SettingType::Integer, self::DEFAULT_REMINDER_COUNT),
+            new SettingDeclaration(self::SCHEDULE_ENABLED, SettingType::Boolean, false),
+            new SettingDeclaration(self::INCREMENTAL_RUN_MINUTES, SettingType::Integer, self::DEFAULT_INCREMENTAL_RUN_MINUTES),
+            new SettingDeclaration(self::FULL_RUN_DAYS, SettingType::Integer, self::DEFAULT_FULL_RUN_DAYS),
         ];
     }
 

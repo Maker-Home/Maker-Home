@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 315 of 367. Partly built: 16. Not started: 36.
+In the whole section, built: 316 of 368. Partly built: 16. Not started: 36.
 
 ### Members and plans
 Built: 30 of 33.
@@ -494,7 +494,7 @@ Built: 16 of 16.
 | An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
-Built: 17 of 26.
+Built: 18 of 27.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -502,6 +502,7 @@ Built: 17 of 26.
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3 | ✓ |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id. A new card number there replaces the card the import brought before, and a card an admin assigned or changed by hand is never touched | Launch | Asked | MIG-2 | ✓ |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | ✓ |
+| The mirror keeps itself current: every few minutes an incremental run brings what changed at Wild Apricot since the last run, and every few days a full run reads everything again and compares, each paced to Wild Apricot's limit on requests a minute. Both intervals are settings, and the schedule is off until an admin turns it on | Launch | Asked | MIG-6, MIG-3, MIG-29 | ✓ |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Past terms are rebuilt from paid membership invoices, and from PayPal's record for a legacy subscriber, each marked so; the first day joined is kept as Wild Apricot's word | Launch | Asked | MIG-2, MEM-17 | ✓ |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 | ✓ |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 | ✓ |

@@ -7092,12 +7092,13 @@ final class ApiPool
      *
      * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
+     * @param  ImportRunType|null  $type  Only runs of this type.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ImportRunList>
      */
-    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listImportRuns(?string $pluginId = null, ?ImportRunState $state = null, ?ImportRunType $type = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($pluginId !== null) {
@@ -7105,6 +7106,9 @@ final class ApiPool
         }
         if ($state !== null) {
             $query['state'] = $state->value;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -7142,9 +7146,10 @@ final class ApiPool
      * @param  string  $importRunId  The import run's id.
      * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
+     * @param  ImportRunType|null  $type  Only runs of this type.
      * @return PendingCall<ListNeighbors>
      */
-    public function readImportRunNeighbors(string $importRunId, ?string $pluginId = null, ?ImportRunState $state = null): PendingCall
+    public function readImportRunNeighbors(string $importRunId, ?string $pluginId = null, ?ImportRunState $state = null, ?ImportRunType $type = null): PendingCall
     {
         $query = [];
         if ($pluginId !== null) {
@@ -7152,6 +7157,9 @@ final class ApiPool
         }
         if ($state !== null) {
             $query['state'] = $state->value;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
 
         return $this->waiting[] = new PendingCall('readImportRunNeighbors', strtr('/api/v1/importRuns/{importRunId}/neighbors', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, [],

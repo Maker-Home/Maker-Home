@@ -6,14 +6,23 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Imports\ImportRunType;
 use App\Enums\Scheduling\Schedule;
+use App\Enums\WorkingTable;
 use App\Models\Scheduling\ScheduledJob;
+use App\Services\Audit\WorkingStore;
+use App\Services\Imports\ImportEngine;
+use App\Services\Imports\MoneyImport;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRunRecord;
+use App\Support\Imports\ImportSettings;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,7 +49,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         $this->assertStringNotContainsString('"settings":{', (string) $page->getContent(), 'No setting, state or address of the plugin is shown.');
         $lines = (array) $page->json('sections.0.facts.lines');
         $this->assertSame([
-            ['Last run', 'Finished', 'good'],
+            ['Last run', 'Finished, a full run', 'good'],
             ['Now', 'No run is waiting or running', null],
             ['Waiting for a person', '1 record', 'warning'],
             ['Next run', 'Not on a schedule', null],
@@ -87,11 +96,70 @@ final class ImportSourcePageTest extends ImportsTestCase
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
         $page->assertJsonPath('sections.0.facts.lines.0.value', 'None yet')->assertJsonPath('sections.0.facts.lines.2.label', 'Next run')
-            ->assertJsonPath('sections.0.facts.lines.2.value', 'A run is due');
+            ->assertJsonPath('sections.0.facts.lines.2.value', 'A full run a person scheduled is due');
         $due = CarbonImmutable::parse((string) $page->json('sections.0.facts.lines.2.at'));
         $now = CarbonImmutable::now();
         $this->assertTrue($due > $now && $due <= $now->addHour(), 'An hourly mirror is due within the hour.');
         $this->assertSame(0, $due->minute);
+    }
+
+    public function test_the_next_run_is_the_one_the_import_schedule_starts_next_and_of_its_type(): void
+    {
+        $source = $this->source();
+        $other = $this->source();
+        $full = $this->importFrom($source);
+        $leftOver = $this->importFrom($other);
+        // A full run that leaves documents to bring needs a source larger than a run's share; its line is written as the run writes it.
+        $this->app->make(WorkingStore::class)->write(WorkingTable::ImportComparisonRows, static fn (Builder $rows): bool => $rows->insert(['import_run_id' => $leftOver->id, 'position' => 99, 'measure' => MoneyImport::INVOICES_TO_BRING, 'source_figure' => 3, 'here_figure' => 0, 'created_at' => now(), 'updated_at' => now()]));
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
+        $next = fn (InstalledPlugin $of): array => (array) $this->callOperation('GET', '/api/v1/plugins/'.$of->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines.3');
+
+        $off = $next($source);
+        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
+        $incremental = $next($source);
+        $leftToBring = $next($other);
+        $this->travel(8)->days();
+        $daysPassed = $next($source);
+
+        $this->assertSame(['Next run', 'Not on a schedule', null], [$off['label'], $off['value'], $off['at']]);
+        $this->assertSame('An incremental run is due', $incremental['value']);
+        $this->assertSame(CarbonImmutable::instance($full->startedAt ?? $full->createdAt)->addMinutes(15)->getTimestamp(), CarbonImmutable::parse((string) $incremental['at'])->getTimestamp());
+        $this->assertSame('A full run is due', $leftToBring['value'], 'A full run that left invoices to bring is followed by another.');
+        $this->assertSame(CarbonImmutable::instance($leftOver->startedAt ?? $leftOver->createdAt)->addMinutes(15)->getTimestamp(), CarbonImmutable::parse((string) $leftToBring['at'])->getTimestamp());
+        $this->assertSame('A full run is due', $daysPassed['value']);
+    }
+
+    public function test_where_a_person_scheduled_a_mirror_beside_the_import_schedule_the_sooner_is_shown_and_named(): void
+    {
+        $source = $this->source();
+        $this->settings->set(ImportSettings::SCHEDULE_ENABLED, true);
+        $this->settings->set(ImportSettings::INCREMENTAL_RUN_MINUTES, 1440);
+        $this->importFrom($source);
+        $scheduled = $this->app->make(ScheduledJobs::class);
+        $hourly = DB::transaction(static fn (): mixed => $scheduled->schedule('imports.mirror', Schedule::Hourly, null, ['pluginId' => $source->id->value], ActedBy::system()));
+        $this->assertInstanceOf(ScheduledJob::class, $hourly);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
+
+        $mirrorSooner = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
+        $this->settings->set(ImportSettings::INCREMENTAL_RUN_MINUTES, 1);
+        $this->travel(10)->minutes();
+        $scheduleSooner = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
+
+        $mirrorSooner->assertJsonPath('sections.0.facts.lines.3.value', 'A full dry run a person scheduled is due');
+        $scheduleSooner->assertJsonPath('sections.0.facts.lines.3.value', 'An incremental run is due');
+    }
+
+    public function test_the_last_run_says_its_type(): void
+    {
+        $source = $this->source();
+        $this->importFrom($source);
+        $incremental = $this->app->make(ImportEngine::class)->runNow($source, false, null, $this->ids->next(), ImportRunType::Incremental);
+        $this->assertInstanceOf(ImportRunRecord::class, $incremental);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
+
+        $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
+
+        $page->assertJsonPath('sections.0.facts.lines.0.value', 'Finished, an incremental run');
     }
 
     public function test_a_caller_who_may_view_plugins_alone_is_shown_the_settings_and_not_the_runs(): void

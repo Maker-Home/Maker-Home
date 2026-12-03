@@ -172,8 +172,10 @@ final readonly class ImportedTerms
      * @param  int  $pluginId  The source's plugin record.
      * @param  list<ImportedRecord>  $records  The records of memberships the run read.
      * @param  ImportedMoneyFigures  $money  What the run read of the money, with the invoices the source voided.
-     * @param  ?ImportOutlines  $outlines  The outlines of a whole run of a source that gives them, which say whose
-     *                                     invoices wait for a full read; null where every invoice of the payers read was.
+     * @param  ?ImportOutlines  $outlines  The outlines a run read, which say whose invoices wait for a full read:
+     *                                     for an incremental run, every payer whose documents it did not read
+     *                                     whole, whose terms stand as they are (MIG-6); null where every invoice
+     *                                     of the payers read was.
      * @param  ?array<int, array<string, array<string, string>>|string>  $companyPayments  The payment company's record,
      *                                                                                     as {@see readCompanyPayments()}
      *                                                                                     gives it; null where it was not
@@ -211,7 +213,7 @@ final readonly class ImportedTerms
 
                 continue;
             }
-            if ($money->readsInvoices && ! isset($waiting[$imported->personReference])) {
+            if ($money->readsInvoices && ! ($outlines?->payerWaits($imported->personReference, $waiting) ?? false)) {
                 $this->fromInvoices($source, $membership, $payer, $plan, $imported, $money, $tally, $figures);
             }
         }

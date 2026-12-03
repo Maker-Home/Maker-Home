@@ -40,7 +40,7 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::FullRunNeeded, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     // A second press with the same key is answered with the first run, and starts none.
     KeepIdempotency::class,
     AnswerStatus::using(202),

@@ -89,7 +89,7 @@ final readonly class ImportedCertifications
      * @param  list<ImportedRecord>  $people  The records of people read.
      * @param  list<ImportedRecord>  $groups  The source's groups read; empty where it gives none.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
+     * @param  bool  $wholeRun  Whether the run read the whole source, so who left a group is listed: false for one person, and for an incremental run.
      */
     public function placeAll(int $pluginId, string $sourceName, array $people, array $groups, ImportTally $tally, bool $wholeRun): void
     {

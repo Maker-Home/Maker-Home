@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Imports;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ImportRun;
 use App\ApiClient\ImportRunState;
+use App\ApiClient\ImportRunType;
 use App\ApiClient\Plugin;
 use App\ApiClient\UnplacedRecord;
 use App\ApiClient\UnplacedRecordList;
@@ -35,14 +36,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * alone leads there ({@see OpenedFrom}); opened any other way, Back alone leads to its plugin's page. It
  * shows whether it wrote anything, where it stands,
  * how many records it made, changed, left as they were and was refused writing (worded as what it would
- * do, for a dry run), why it failed, its comparison with the source, counts and totals on both sides,
+ * do, for a dry run), its type and, for an incremental run, the moment it read changes since (MIG-6), why
+ * it failed, for a full run alone its comparison with the source, counts and totals on both sides,
  * how many people it brought in look like someone already on record, and the records it could not
  * place, by `listUnplacedRecords`, a page at a time. To a person the API says may run imports, a line the
  * API says can be linked leads to finding its person ({@see FindPersonToLink}), a record linked by hand
  * offers the undo of a link made by mistake ({@see UnlinkImportedRecord}), and a record the source no
  * longer gives is settled ({@see SettleGoneImportRecord}); one settled says so.
  *
- * A finished dry run of every record offers the real run of the same source as the head's one act, to a
+ * A finished full dry run of every record offers the real run of the same source as the head's one act, to a
  * person the API says may run imports, behind a confirm that names the source and says it writes, drawn
  * disabled with the kit's words for anyone else. The page stands under
  * its source's own page (R575), and the source is named by `readPlugin`, which answers its name to anyone
@@ -140,7 +142,7 @@ final readonly class ShowImportRun
             'run' => $run,
             'sourceName' => $sourceName,
             'steps' => $steps,
-            'realRunReady' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished,
+            'realRunReady' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished && $run->type === ImportRunType::Full,
             'realRunKey' => $this->keys->forFormSentBack($request, StartImportRun::REAL_FORM),
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
@@ -154,6 +156,20 @@ final readonly class ShowImportRun
             'refusedFor' => $besideRow,
             'notice' => $this->feedback->notice(),
         ]);
+    }
+
+    /**
+     * A run's title, by its type: "A full run", "An incremental run", or "A run for one person".
+     *
+     * @param  ImportRun  $run  The run.
+     */
+    public static function title(ImportRun $run): string
+    {
+        return match (true) {
+            $run->personId !== null => 'A run for one person',
+            $run->type === ImportRunType::Incremental => 'An incremental run',
+            default => 'A full run',
+        };
     }
 
     /**

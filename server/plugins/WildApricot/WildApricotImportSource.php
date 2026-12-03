@@ -36,8 +36,11 @@ use Psr\Log\NullLogger;
  * membership no id of its own, with the contact as its person: a contact who changes level is then a new
  * record of a membership, and the one on the old level is a record the account no longer gives (R208).
  * Every contact that carries a level gives a record, whether its membership is switched on or not, and
- * the map's `inForce` says which. Contacts are read whole in every read, and none is passed over by the
- * moment its profile changed, which a renewal does not move. The first page of a whole read of contacts
+ * the map's `inForce` says which. Contacts are read whole in every read but one given a moment (MIG-6): that
+ * read keeps to the contacts whose profile last changed on or after the moment's day in the account's own
+ * time, by the account's filter on `'Profile last updated'`, the count and the list of ids alike, and every
+ * page of the read carries the one day. A renewal was seen not to move that moment on the account, so the
+ * import reads the payers of the documents made since by their ids as well. The first page of a read of contacts
  * checks the map's names once against the account's list of contact fields and counts the contacts; the
  * next reads the id of every contact and holds them to that count, and asks again where the two differ;
  * each later page reads the next of them by id, in the order of their ids, {@see PAGE_SIZE} at a time to
@@ -61,7 +64,10 @@ use Psr\Log\NullLogger;
  * for, to their end, and never from a list of ids, which the account does not give whole. Each list is
  * counted before it is read and again after, and what was read is held to both counts: where they differ
  * the list is read again from its start, and after {@see READS_OF_A_LIST} reads a list it cannot show
- * whole is refused, so nothing it did not give is ever taken as gone. Asked for an outline, a document is
+ * whole is refused, so nothing it did not give is ever taken as gone. Given a moment, every list keeps to the
+ * documents made on or after its day in the account's own time, by the lists' `StartDate`, and is counted
+ * and held to its count the same way; the account gives no filter on the moment a document last changed. A
+ * refresh's lists of named people are read whole. Asked for an outline, a document is
  * given as its list shows it: its payer, its days, its amounts, the day it was voided, and the moment it
  * last changed, with no lines and nothing of what a payment pays, at no call for each. Otherwise each is
  * read in full: an invoice that is not voided by its id, for its lines, and a payment allocated to
@@ -73,7 +79,8 @@ use Psr\Log\NullLogger;
  * read asks the account for. A map that reads none of a type reads nothing of it.
  *
  * Events are read from the account's list, synchronously, counted before and after and held to their
- * count as invoices are. An outline is each event as the list shows it ({@see EventFields::outline()}),
+ * count as invoices are. The account gives events, registrations and member groups no filter by change, so
+ * a moment given for them is passed over and their lists are read whole. An outline is each event as the list shows it ({@see EventFields::outline()}),
  * which carries neither its details nor its sessions, with no moment it last changed, since the account
  * gives an event none; the list holds past events as well as coming ones (both confirmed against the
  * account). An event in full is read by its id, for its sessions, its description and its registration
@@ -94,6 +101,9 @@ use Psr\Log\NullLogger;
  * said of what a field holds: the refusal says so. Nor is anything read without a key, nor where the map
  * names a field the account does not have, which would otherwise read as empty on every contact, nor
  * where it reads an admin's own note.
+ *
+ * Every read and the plugin's own test are paced to the account's documented limits, and, where the setting
+ * `requestsPerMinute` is set, to that ceiling over every type of request ({@see AccountApi::paceTo()}).
  */
 final readonly class WildApricotImportSource implements ImportRollWriter, ImportSourceInterface, PluginFactReporter
 {
@@ -179,7 +189,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     #[\Override]
     public function selfTest(): SelfTestOutcome
     {
-        $this->api->begin();
+        $this->begin();
         $key = $this->context->settings->text('apiKey');
         if ($key === null) {
             return new SelfTestOutcome(false, 'No API key is set.');
@@ -283,8 +293,8 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
      * Read one page of people, memberships, member groups, invoices, payments or events.
      *
      * @param  ImportRequest  $request  What to read.
-     * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read, a cursor it
-     *                            did not give, or a moment it is asked to read changes since; `unavailable`
+     * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read or a cursor it
+     *                            did not give; `unavailable`
      *                            while the field map or the key is not set, when the map names what the
      *                            account has no field for, when the account does not answer as documented,
      *                            or when a list cannot be shown whole.
@@ -292,10 +302,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     #[\Override]
     public function read(ImportRequest $request): ImportPage|Refusal
     {
-        $this->api->begin();
-        if ($request->changedSince !== null) {
-            return StandardRefusals::malformed(['changedSince' => 'This source reads its lists whole and is never asked for what changed since a moment.']);
-        }
+        $this->begin();
         if ($request->type === ImportType::Invoices || $request->type === ImportType::Payments) {
             return $this->readDocuments($request);
         }
@@ -313,6 +320,16 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     }
 
     /**
+     * Begin one call to the account: its budget, and the pace its setting `requestsPerMinute` sets over every
+     * type of request, where it is set.
+     */
+    private function begin(): void
+    {
+        $this->api->begin();
+        $this->api->paceTo($this->context->settings->integer('requestsPerMinute'));
+    }
+
+    /**
      * Read one page of people or of memberships.
      *
      * @param  ImportRequest  $request  What to read: people or memberships.
@@ -322,6 +339,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
         $remaining = null;
         $counted = null;
         $recount = null;
+        $day = null;
         $size = self::PAGE_SIZE;
         $tried = [];
         $quick = 0;
@@ -357,21 +375,29 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
                 sort($wanted);
                 $remaining = $wanted;
             } else {
-                $count = $this->api->contactCount($key, $accountId);
+                if ($request->changedSince !== null) {
+                    // The account filters its contacts by the day their profile last changed, in its own time.
+                    $offset = $this->api->utcOffsetMinutes($key, $accountId);
+                    if ($offset instanceof Refusal) {
+                        return $offset;
+                    }
+                    $day = $request->changedSince->setTimezone(self::zoneOf($offset))->format('Y-m-d');
+                }
+                $count = $this->api->contactCount($key, $accountId, $day);
                 if ($count instanceof Refusal) {
                     return $count;
                 }
 
-                return new ImportPage([], self::COUNTED_CURSOR.$count.':1');
+                return new ImportPage([], self::COUNTED_CURSOR.$count.':1'.($day === null ? '' : ':'.$day));
             }
         }
         if ($recount !== null) {
-            $count = $this->api->contactCount($key, $accountId);
+            $count = $this->api->contactCount($key, $accountId, $recount[2]);
 
-            return $count instanceof Refusal ? $count : new ImportPage([], self::COUNTED_CURSOR.$count.':'.$recount[1]);
+            return $count instanceof Refusal ? $count : new ImportPage([], self::COUNTED_CURSOR.$count.':'.$recount[1].($recount[2] === null ? '' : ':'.$recount[2]));
         }
         if ($counted !== null) {
-            return $this->contactIdsHeldTo($key, $accountId, $counted[0], $counted[1]);
+            return $this->contactIdsHeldTo($key, $accountId, $counted[0], $counted[1], $counted[2]);
         }
         if ($remaining === null || $remaining === []) {
             return new ImportPage([], null);
@@ -510,10 +536,11 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
      * @param  ?int  $accountId  The account's number.
      * @param  int  $count  How many contacts the account counted.
      * @param  int  $reads  How many times the list has been read, this one included.
+     * @param  ?string  $day  The day the contacts' profile last changed on or after, as the count was filtered; null for every contact.
      */
-    private function contactIdsHeldTo(#[\SensitiveParameter] string $key, ?int $accountId, int $count, int $reads): ImportPage|Refusal
+    private function contactIdsHeldTo(#[\SensitiveParameter] string $key, ?int $accountId, int $count, int $reads, ?string $day): ImportPage|Refusal
     {
-        $ids = $this->api->contactIds($key, $accountId);
+        $ids = $this->api->contactIds($key, $accountId, $day);
         if ($ids instanceof Refusal) {
             return $ids;
         }
@@ -523,7 +550,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
                 return self::notWhole('contacts', count($ids), $count);
             }
 
-            return new ImportPage([], self::RECOUNT_CURSOR.'0:'.($reads + 1));
+            return new ImportPage([], self::RECOUNT_CURSOR.'0:'.($reads + 1).($day === null ? '' : ':'.$day));
         }
         sort($ids);
         // A new read of the contacts: the least size its pages answered at is counted again from here.
@@ -621,7 +648,9 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
                 return $offset;
             }
             $calls++;
-            $read = DocumentRead::begin($request->outline, $offset, $scopes);
+            // A refresh names its people and reads their documents whole; otherwise a moment keeps the lists to the documents made since its day, in the account's own time.
+            $since = $request->changedSince === null || $request->onlyPeople !== null ? null : $request->changedSince->setTimezone(self::zoneOf($offset))->format('Y-m-d');
+            $read = DocumentRead::begin($request->outline, $offset, $scopes, $since);
         }
         $zone = self::zoneOf($read->utcOffsetMinutes);
         $top = min($request->limit, AccountApi::DOCUMENT_PAGE_MAXIMUM);
@@ -637,7 +666,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
             }
             $scope = $read->current;
             if ($read->count === null || $read->listed) {
-                $count = $this->api->documentCount($key, $accountId, $documents, $scope);
+                $count = $this->api->documentCount($key, $accountId, $documents, $scope, $read->since);
                 if ($count instanceof Refusal) {
                     return $count;
                 }
@@ -660,7 +689,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
 
                 continue;
             }
-            $listed = $this->api->documentPage($key, $accountId, $documents, $scope, $read->position, $top);
+            $listed = $this->api->documentPage($key, $accountId, $documents, $scope, $read->position, $top, $read->since);
             if ($listed instanceof Refusal) {
                 return $listed;
             }
@@ -1027,15 +1056,21 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
      *
      * @param  string  $front  {@see COUNTED_CURSOR} or {@see RECOUNT_CURSOR}.
      * @param  string  $cursor  The cursor.
-     * @return ?array{0: int, 1: int} The count; how many times the list has been read, this one included.
+     * @return ?array{0: int, 1: int, 2: ?string} The count; how many times the list has been read, this one
+     *                                            included; and the day the contacts' profile last changed on or
+     *                                            after, as every page of the read filters them, or null for every contact.
      */
     private static function countedIn(string $front, string $cursor): ?array
     {
-        if (preg_match('/^'.preg_quote($front, '/').'(\d{1,9}):([1-9])$/', $cursor, $match) !== 1) {
+        if (preg_match('/^'.preg_quote($front, '/').'(\d{1,9}):([1-9])(?::(\d{4}-\d{2}-\d{2}))?$/', $cursor, $match) !== 1) {
+            return null;
+        }
+        $day = isset($match[3]) ? $match[3] : null;
+        if ($day !== null && ! DocumentRead::isDay($day)) {
             return null;
         }
 
-        return [(int) $match[1], (int) $match[2]];
+        return [(int) $match[1], (int) $match[2], $day];
     }
 
     /**

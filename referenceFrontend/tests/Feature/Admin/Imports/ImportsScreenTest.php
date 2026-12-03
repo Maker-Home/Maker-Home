@@ -59,13 +59,27 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         self::assertMenuOffers($response, 'Plugins', true);
         self::assertMenuOffers($response, 'Imports', false);
         $response->assertSeeInOrder(['data-testid="sectionSettings"', 'data-testid="sectionFaults"', 'data-testid="sectionFacts"', 'Waiting for a person', '2 records', 'data-testid="sectionImportRuns"', 'Start a dry run', 'Runs'], false);
-        $response->assertSeeInOrder([self::shown('-1 hour'), 'Dry run', 'Finished', self::shown('-55 minutes'), '2']);
+        $response->assertSeeInOrder([self::shown('-1 hour'), 'Full, dry run', 'Finished', self::shown('-55 minutes'), '2']);
         $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs" data-mh-page data-testid="startForm"', false)->assertDontSee('name="pluginId"', false);
-        $response->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?runState=finished" data-mh-target="runChips faultsList runsList"  aria-current="true" >Finished</a>', false);
+        $response->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?runState=finished" data-mh-target="runChips runTypeChips faultsList runsList"  aria-current="true" >Finished</a>', false);
         $response->assertSeeInOrder(['Would add 3, change 1, leave 120 unchanged and skip 0', 'Failed', 'The source did not answer.', 'Added 0, changed 0, left 0 unchanged, skipped 0']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'?from=%2Fadmin%2Fplugins%2F'.self::SOURCE_ID.'%3FrunState%3Dfinished"', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?runState=finished&amp;runsCursor=nextRuns"', false);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
+    }
+
+    public function test_the_runs_are_filtered_by_type_and_each_says_its_type(): void
+    {
+        $this->holding(PermissionKey::SystemImportRunView);
+        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun(['type' => 'incremental', 'dryRun' => false, 'changedSince' => self::at('-1 day'), 'comparison' => []]), self::importRun(['id' => 'ImportRunId00000000002', 'personId' => self::PERSON_ID, 'dryRun' => false])], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'?type=incremental');
+
+        $response->assertOk();
+        $response->assertSeeInOrder(['data-testid="run"', 'Incremental', 'data-testid="run"', 'Full, one person'], false);
+        $response->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?type=incremental" data-mh-target="runChips runTypeChips faultsList runsList"  aria-current="true" >Incremental</a>', false);
+        $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'" data-mh-target="runChips runTypeChips faultsList runsList" >All types</a>', false);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'type' => 'incremental', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
     }
 
     public function test_a_person_who_may_see_only_the_runs_is_shown_the_runs_no_setting_or_status_and_a_dry_run_drawn_disabled(): void
@@ -156,6 +170,23 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['state' => 'running', 'finishedAt' => null]));
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
+
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['type' => 'incremental', 'changedSince' => self::at('-1 day'), 'comparison' => []]));
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
+    }
+
+    public function test_an_incremental_run_says_the_moment_it_read_changes_since_and_has_no_comparison(): void
+    {
+        $this->holding(PermissionKey::SystemImportRunView);
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['type' => 'incremental', 'dryRun' => false, 'changedSince' => self::at('-1 day'), 'comparison' => []]));
+        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk();
+
+        $response->assertSee('<title>An incremental run', false);
+        $response->assertSeeInOrder(['Type', 'Incremental', 'Changes since', self::shown('-1 day')]);
+        $response->assertDontSee('data-testid="sectionComparison"', false)->assertDontSee('data-testid="realRunForm"', false);
     }
 
     public function test_the_real_run_is_drawn_disabled_for_a_person_who_may_only_look(): void
@@ -249,7 +280,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('data-testid="dryRun"', false)->assertSee('A dry run changes nothing');
+        $response->assertSee('data-testid="dryRun"', false)->assertSee('A dry run changes nothing')->assertSee('<title>A full run', false);
+        $response->assertSeeInOrder(['Type', 'Full'])->assertDontSee('Changes since');
         $response->assertSeeInOrder(['Members on the first plan, current', '120', '118', '-2', 'Members on the second plan, lapsed', '7', '7', 'None']);
         $response->assertSeeInOrder(['source-4711', 'Person', 'Two people here hold its address.']);
         $response->assertSee('data-label="Sample source"', false)->assertSee('data-label="Difference"', false);
@@ -629,6 +661,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'unchangedCount' => 120,
             'refusedCount' => 0,
             'settledCount' => 0,
+            'type' => 'full',
+            'changedSince' => null,
         ], ...$overrides];
     }
 

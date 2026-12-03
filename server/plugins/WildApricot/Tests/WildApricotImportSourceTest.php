@@ -1129,21 +1129,80 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
-     * A type it does not read or a moment to read changes since is refused.
+     * A type it does not read is refused, and it says it reads what changed since a moment.
      */
-    public function test_a_type_it_does_not_read_or_a_moment_to_read_changes_since_is_refused(): void
+    public function test_a_type_it_does_not_read_is_refused_and_it_says_it_reads_what_changed(): void
     {
         $type = $this->source()->read(new ImportRequest(ImportType::Lists));
-        $since = $this->source()->read(new ImportRequest(ImportType::Payments, null, $this->clock->now()));
-        $contacts = $this->source()->read(new ImportRequest(ImportType::People, null, $this->clock->now()));
 
-        foreach ([$type, $since, $contacts] as $page) {
-            $this->assertInstanceOf(Refusal::class, $page);
-            $this->assertSame(RefusalCode::Malformed, $page->code);
-        }
-        $this->assertNotContains(ImportSourceAbility::ReadsChangesSince, $this->abilities(), 'It reads its lists whole and no longer says it reads what changed.');
+        $this->assertInstanceOf(Refusal::class, $type);
+        $this->assertSame(RefusalCode::Malformed, $type->code);
+        $this->assertContains(ImportSourceAbility::ReadsChangesSince, $this->abilities());
         $this->assertContains(ImportSourceAbility::ReadsOutlines, $this->abilities());
         $this->assertContains(ImportSourceAbility::ReadsEvents, $this->abilities());
+    }
+
+    /**
+     * Given a moment, the contacts are counted and their ids listed by the filter on the day their profile
+     * last changed, in the account's own time, and then read by id.
+     */
+    public function test_people_given_a_moment_are_counted_and_listed_by_the_day_their_profile_changed_and_read_by_id(): void
+    {
+        $this->account->hold(RecordedAccount::contact(190, 'Older', $this->clock->now()->modify('-10 days')));
+        // Two in the morning in universal time is the evening before in the account's own time.
+        $since = new \DateTimeImmutable($this->clock->now()->format('Y-m-d').' 02:00:00', new \DateTimeZone('UTC'));
+        $day = $since->modify(RecordedAccount::UTC_OFFSET_MINUTES.' minutes')->format('Y-m-d');
+
+        $people = $this->readAll($this->source(), ImportType::People, since: $since);
+
+        $this->assertNotContains('190', array_map(static fn (ImportedRecord $record): string => $record->outsideId, $people));
+        $this->assertCount(self::CONTACTS, $people);
+        $lists = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/contacts')));
+        $filtered = array_values(array_filter($lists, static function (Request $request) use ($day): bool {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return ($query['$filter'] ?? null) === "'Profile last updated' ge {$day}";
+        }));
+        $this->assertCount(2, $filtered, 'The count and the list of ids carry the one filter.');
+        $this->assertStringContainsString('count', urldecode($filtered[0]->url()));
+        $this->assertStringContainsString('idsOnly=true', $filtered[1]->url());
+        $this->assertNotSame([], array_filter($lists, static fn (Request $request): bool => str_contains(urldecode($request->url()), 'Id in [')), 'The contacts are then read by id.');
+    }
+
+    /**
+     * Given a moment, the invoices and payments are counted and listed from the day it falls on, and held
+     * to their count.
+     */
+    public function test_documents_given_a_moment_are_counted_and_listed_from_its_day_and_held_to_the_count(): void
+    {
+        $today = $this->clock->now()->format('Y-m-d\T00:00:00');
+        $this->account->holdInvoice(590, 102, $today, [['Value' => 9.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Fee', 'Taxes' => null]]);
+        $since = $this->clock->now()->modify('-1 day');
+        $day = $since->setTimezone(new \DateTimeZone('-05:00'))->format('Y-m-d');
+
+        $invoices = $this->readAll($this->source(), ImportType::Invoices, outline: true, since: $since);
+
+        $this->assertSame(['590'], array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices));
+        $lists = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/invoices')));
+        $this->assertNotSame([], $lists);
+        foreach ($lists as $request) {
+            $this->assertStringContainsString('StartDate='.$day, $request->url(), 'Every count and page of the list keeps to the day.');
+        }
+        $this->assertCount(2, array_filter($lists, static fn (Request $request): bool => str_contains(urldecode($request->url()), '$count=true')), 'It is counted before it is read and again after.');
+    }
+
+    /**
+     * Given a moment, events and member groups are read whole, since the account narrows neither by one.
+     */
+    public function test_events_and_groups_given_a_moment_are_read_whole(): void
+    {
+        $since = $this->clock->now()->modify('-1 day');
+
+        $events = $this->readAll($this->source(), ImportType::Events, outline: true, since: $since);
+        $groups = $this->readAll($this->source(), ImportType::Groups, since: $since);
+
+        $this->assertCount(self::EVENTS, $events);
+        $this->assertCount(self::GROUPS, $groups);
     }
 
     /**
@@ -1284,15 +1343,16 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      * @param  ImportType  $type  The type.
      * @param  bool  $outline  Whether invoices and payments are read in outline.
      * @param  ?list<string>  $onlyPeople  The only people whose records are read; null for every record.
+     * @param  ?\DateTimeImmutable  $since  The moment every page is asked for changes since; null for every record.
      * @return list<ImportedRecord>
      */
-    private function readAll(ImportSourceInterface $source, ImportType $type, bool $outline = false, ?array $onlyPeople = null): array
+    private function readAll(ImportSourceInterface $source, ImportType $type, bool $outline = false, ?array $onlyPeople = null, ?\DateTimeImmutable $since = null): array
     {
         $records = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $source->read(new ImportRequest($type, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
+            $page = $source->read(new ImportRequest($type, $cursor, $since, 100, $cursor === null ? $onlyPeople : null, $outline));
             $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message.' '.$page->devMessage : '');
             foreach ($page->records as $record) {
                 $records[] = $record;

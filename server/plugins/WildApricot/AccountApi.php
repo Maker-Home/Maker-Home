@@ -39,11 +39,14 @@ use Psr\Http\Message\ResponseInterface;
  * token is kept for each key apart. A write the account refuses as asked is told apart from one it could
  * not take now.
  * The requests a minute are limited, lowest for the list of contacts. Only these fixed addresses are
- * called, never one from a setting.
+ * called, never one from a setting, and only the fixed query keys named here: a count and a list of ids
+ * of the contacts may carry the filter on the day their profile last changed (`'Profile last updated'`),
+ * and a count and a page of invoices or payments the day they were made since (`StartDate`).
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
- * type: 40 a minute for the list of contacts, 120 for one contact by its id, 400 a minute for the rest. Every call verifies the
+ * type: 40 a minute for the list of contacts, 120 for one contact by its id, 400 a minute for the rest;
+ * and, where the plugin's setting gives a lower ceiling over every type ({@see paceTo()}), inside that too. Every call verifies the
  * certificate, follows no redirect, asks for its answer compressed (gzip), which the account gives at a
  * tenth of the size, and gives up past a size limit, held both to the bytes that come and to what they
  * unpack to, and past the time one call of the
@@ -118,6 +121,12 @@ final class AccountApi
     /** @var array<string, float> When the last request of each type was made, in seconds. */
     private array $lastRequestAt = [];
 
+    /** When the last request of any type was made, in seconds; null before the first. */
+    private ?float $lastAnyRequestAt = null;
+
+    /** The least time between two requests of any type, in microseconds, from the plugin's setting; 0 where none is set. */
+    private int $ceilingGapMicroseconds = 0;
+
     /** @var array<string, array{token: string, expiresAt: float, accountId: int}> The token in hand for each key, by the key's fingerprint, with when it runs out, in seconds, and the account it names. */
     private array $tokens = [];
 
@@ -166,6 +175,20 @@ final class AccountApi
     }
 
     /**
+     * Keep every request to at most so many a minute, over every type of request, for an account whose limit
+     * other applications share: each request then waits at least a minute shared by that many since the
+     * last of any type, and at least its own type's documented gap since the last of its type, whichever is
+     * longer. A type's own limit holds whatever is set. Null, or a value below 1, leaves the documented
+     * limits alone.
+     *
+     * @param  ?int  $requestsPerMinute  The plugin's setting `requestsPerMinute`; null where it is empty.
+     */
+    public function paceTo(?int $requestsPerMinute): void
+    {
+        $this->ceilingGapMicroseconds = $requestsPerMinute === null || $requestsPerMinute < 1 ? 0 : intdiv(60_000_000, $requestsPerMinute);
+    }
+
+    /**
      * The seconds since the call in hand was begun; 0 before one is begun.
      */
     public function secondsTaken(): float
@@ -193,11 +216,12 @@ final class AccountApi
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  ?string  $changedOnOrAfter  Only the contacts whose profile last changed on or after this day, `Y-m-d` in the account's own time; null for every contact.
      * @return list<int>|Refusal The ids, in the account's order; a refusal with code `unavailable`.
      */
-    public function contactIds(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    public function contactIds(#[\SensitiveParameter] string $apiKey, ?int $accountId, ?string $changedOnOrAfter = null): array|Refusal
     {
-        $answer = $this->contactList($apiKey, $accountId, ['$async' => 'false', 'idsOnly' => 'true'], 'the list of contact ids');
+        $answer = $this->contactList($apiKey, $accountId, [...['$async' => 'false', 'idsOnly' => 'true'], ...self::changedQuery($changedOnOrAfter)], 'the list of contact ids');
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -218,15 +242,17 @@ final class AccountApi
 
     /**
      * How many contacts the account holds, archived ones included, as the vendor documents a count of the
-     * list of contacts (`$count`), in one call.
+     * list of contacts (`$count`), in one call; of those whose profile last changed on or after a day where
+     * one is given, by the same filter as their list of ids.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  ?string  $changedOnOrAfter  Only the contacts whose profile last changed on or after this day, `Y-m-d` in the account's own time; null for every contact.
      * @return int|Refusal The count; a refusal with code `unavailable`.
      */
-    public function contactCount(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
+    public function contactCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, ?string $changedOnOrAfter = null): int|Refusal
     {
-        $answer = $this->contactList($apiKey, $accountId, ['$async' => 'false', '$count' => 'true'], 'the count of contacts');
+        $answer = $this->contactList($apiKey, $accountId, [...['$async' => 'false', '$count' => 'true'], ...self::changedQuery($changedOnOrAfter)], 'the count of contacts');
 
         return $answer instanceof Refusal ? $answer : self::countIn($answer, 'contacts');
     }
@@ -369,13 +395,14 @@ final class AccountApi
      * @param  ?int  $accountId  The account's number; the token's account when null.
      * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
      * @param  ?int  $contactId  The one contact whose documents are counted; null for every contact's.
+     * @param  ?string  $madeOnOrAfter  Only those made on or after this day, `Y-m-d`, by the list's `StartDate`; null for every day.
      * @return int|Refusal The count; a refusal with code `unavailable`.
      *
      * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
      */
-    public function documentCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId): int|Refusal
+    public function documentCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId, ?string $madeOnOrAfter = null): int|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/'.self::listOf($documents), [...self::listQuery($documents, $contactId), '$count' => 'true'], "the count of {$documents}");
+        $answer = $this->other($apiKey, $accountId, '/'.self::listOf($documents), [...self::listQuery($documents, $contactId, $madeOnOrAfter), '$count' => 'true'], "the count of {$documents}");
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -397,11 +424,12 @@ final class AccountApi
      * @param  ?int  $contactId  The one contact whose documents are listed; null for every contact's.
      * @param  int  $skip  How many to pass over, from 0.
      * @param  int  $top  How many to read, 1 to {@see DOCUMENT_PAGE_MAXIMUM}.
+     * @param  ?string  $madeOnOrAfter  Only those made on or after this day, `Y-m-d`, by the list's `StartDate`; null for every day.
      * @return list<array<array-key, mixed>>|Refusal The documents; a refusal with code `unavailable`.
      *
      * @throws \InvalidArgumentException When the documents are neither invoices nor payments, or the page is out of range.
      */
-    public function documentPage(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId, int $skip, int $top): array|Refusal
+    public function documentPage(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId, int $skip, int $top, ?string $madeOnOrAfter = null): array|Refusal
     {
         $list = match ($documents) {
             self::INVOICES => 'Invoices',
@@ -411,7 +439,7 @@ final class AccountApi
         if ($skip < 0 || $top < 1 || $top > self::DOCUMENT_PAGE_MAXIMUM) {
             throw new \InvalidArgumentException('A page of documents passes over nothing or more and reads 1 to '.self::DOCUMENT_PAGE_MAXIMUM.'.');
         }
-        $answer = $this->other($apiKey, $accountId, '/'.$documents, [...self::listQuery($documents, $contactId), '$skip' => $skip, '$top' => $top], "the list of {$documents}");
+        $answer = $this->other($apiKey, $accountId, '/'.$documents, [...self::listQuery($documents, $contactId, $madeOnOrAfter), '$skip' => $skip, '$top' => $top], "the list of {$documents}");
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -732,20 +760,54 @@ final class AccountApi
 
     /**
      * The query every read of a list of documents carries: voided invoices included, since a voided
-     * invoice is listed only when asked for, and the one contact where one is named.
+     * invoice is listed only when asked for, the one contact where one is named, and the day they were made
+     * since where one is given.
      *
      * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
      * @param  ?int  $contactId  The one contact; null for every contact's.
+     * @param  ?string  $madeOnOrAfter  The day, `Y-m-d`; null for every day.
      * @return array<string, string|int>
      */
-    private static function listQuery(string $documents, ?int $contactId): array
+    private static function listQuery(string $documents, ?int $contactId, ?string $madeOnOrAfter = null): array
     {
         $query = $documents === self::INVOICES ? ['includeVoided' => 'true'] : [];
         if ($contactId !== null) {
             $query['contactId'] = $contactId;
         }
+        if ($madeOnOrAfter !== null) {
+            $query['StartDate'] = self::day($madeOnOrAfter);
+        }
 
         return $query;
+    }
+
+    /**
+     * The filter of the list of contacts by the day their profile last changed, as the vendor's own example
+     * writes it; nothing where no day is given.
+     *
+     * @param  ?string  $changedOnOrAfter  The day, `Y-m-d`; null for every contact.
+     * @return array<string, string>
+     */
+    private static function changedQuery(?string $changedOnOrAfter): array
+    {
+        return $changedOnOrAfter === null ? [] : ['$filter' => "'Profile last updated' ge ".self::day($changedOnOrAfter)];
+    }
+
+    /**
+     * A day as a query carries it, checked to be one.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     *
+     * @throws \InvalidArgumentException When it is not a day.
+     */
+    private static function day(string $day): string
+    {
+        $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+        if ($read === false || $read->format('Y-m-d') !== $day) {
+            throw new \InvalidArgumentException('A day is written year, month and day.');
+        }
+
+        return $day;
     }
 
     /**
@@ -877,7 +939,8 @@ final class AccountApi
     }
 
     /**
-     * Wait for as long as keeps requests of a type inside their limit, then note the request.
+     * Wait for as long as keeps requests of a type inside their limit, and all requests inside the ceiling
+     * set by {@see paceTo()}, then note the request.
      *
      * @param  string  $type  The type of request.
      * @param  int  $gapMicroseconds  The least time between two of its type.
@@ -885,10 +948,15 @@ final class AccountApi
     private function paceFor(string $type, int $gapMicroseconds): void
     {
         $last = $this->lastRequestAt[$type] ?? null;
-        if ($last !== null) {
-            $this->pause->wait($gapMicroseconds - (int) round(($this->now() - $last) * 1_000_000));
+        $wait = $last === null ? null : $gapMicroseconds - (int) round(($this->now() - $last) * 1_000_000);
+        if ($this->ceilingGapMicroseconds > 0 && $this->lastAnyRequestAt !== null) {
+            $wait = max($wait ?? PHP_INT_MIN, $this->ceilingGapMicroseconds - (int) round(($this->now() - $this->lastAnyRequestAt) * 1_000_000));
+        }
+        if ($wait !== null) {
+            $this->pause->wait($wait);
         }
         $this->lastRequestAt[$type] = $this->now();
+        $this->lastAnyRequestAt = $this->now();
     }
 
     /**

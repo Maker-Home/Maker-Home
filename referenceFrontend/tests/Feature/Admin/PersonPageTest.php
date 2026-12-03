@@ -849,7 +849,7 @@ final class PersonPageTest extends AdminTestCase
             'id' => 'RunRunRunRunRunRunRun01',
             'etag' => '"r5c90314c01bfe8ba9260541e39f08097"', 'pluginId' => 'SourceSourceSourceSo01', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
             'startedByPersonId' => self::ME, 'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0,
-            'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0,
+            'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0, 'type' => 'full', 'changedSince' => null,
             ...$fields,
         ];
     }

@@ -105,7 +105,7 @@ final readonly class HandLinks
         $ended = $this->links->ended($pluginId, ImportLinkType::Person, $reference, hold: true);
         $undone = $ended?->end_type === ImportLinkEnd::Undone;
         if ($this->links->find($pluginId, ImportLinkType::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($pluginId, ImportType::People, $reference))) {
-            return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run could not place.', 'Only a person\'s record the newest finished run of the whole source listed as linkable, or one whose link was undone, and not linked since, is linked by hand.', ['sourceReference' => 'Not a record waiting to be placed.']);
+            return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run could not place.', 'Only a person\'s record the newest finished full run of the whole source, or an incremental run since it, listed as linkable, or one whose link was undone, and not linked since, is linked by hand.', ['sourceReference' => 'Not a record waiting to be placed.']);
         }
         // A person merged from two records whose links were undone takes each of them back (R253, MEM-14).
         $wasTheirs = $undone && $ended->person_id === $person->id;

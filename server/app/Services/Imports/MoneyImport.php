@@ -83,6 +83,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * source no longer gives. A voided invoice is handled from its outline. A document read in full is placed
  * as above, and what was read of it is kept ({@see ImportedDocuments}) once its payer is placed. One that
  * waits for a full read is listed where its payer is not placed, and otherwise counted as still to bring.
+ * An incremental run's outlines are not whole (MIG-6): what it read in full is placed and kept as above,
+ * a document of a payer not placed is listed, and nothing is listed as gone, a voided invoice brought
+ * before included, nor measured for a comparison.
  */
 final readonly class MoneyImport
 {
@@ -193,11 +196,11 @@ final readonly class MoneyImport
      * @param  ?list<ImportedRecord>  $invoices  The invoices read, in the source's order; null when the source reads none.
      * @param  ?list<ImportedRecord>  $payments  The payments read, in the source's order; null when the source reads none.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
-     * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
+     * @param  bool  $wholeRun  Whether the run read the whole source: false for one person, and for an incremental run.
+     * @param  bool  $paymentsWhole  Whether every payment was read: false for an incremental run alone.
      * @param  bool  $dryRun  Whether the run writes nothing: each payer's records are then rolled back as soon as they are placed.
-     * @param  ?ImportOutlines  $outlines  The outlines of a whole run of a source that gives them, whose
-     *                                     figures are the source's; null where the records read are.
+     * @param  ?ImportOutlines  $outlines  The outlines a run read of a source that gives them, whose figures
+     *                                     are the source's where they are whole; null where the records read are.
      *
      * @throws \LogicException When the source's plugin record is not on file.
      */
@@ -263,6 +266,8 @@ final readonly class MoneyImport
                 ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments ?? []), true),
             ];
             $this->placeOutlines($pluginId, $source, $outlines, $read, $tally, $figures);
+        }
+        if ($outlines !== null && $outlines->whole) {
             $this->measureIds(
                 $source,
                 array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportType::Invoices->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportType::Invoices, $id)]))),
@@ -315,6 +320,10 @@ final readonly class MoneyImport
             if (ImportedInvoice::voidedIn($record)) {
                 $tally->read(ImportType::Invoices, $reference);
                 $figures->voidedInvoices[] = $reference;
+                if (! $outlines->whole) {
+                    // An incremental run lists nothing as gone: an invoice voided after it was brought waits for the full run.
+                    continue;
+                }
                 $existing = Invoice::query()->where('origin_key', self::invoiceKey($source, $record->outsideId))->first();
                 if ($existing === null) {
                     $tally->count(ImportOutcome::Unchanged);
@@ -423,7 +432,7 @@ final readonly class MoneyImport
      * them are brought here, and for a whole run how many brought here the source no longer gives or has
      * voided, what the invoices come to, what is owed of them and what the payments come to, on both
      * sides, with how many records the source's totals leave out because no amount could be read of them
-     * (MIG-3). Payments read only where they changed are counted, and give no total nor anything gone. A
+     * (MIG-3). An incremental run makes no lines. A
      * whole run also counts the payments of donations, and, where every payment was read, how many the
      * source says it refunded and what that comes to, against the payments here that carry a refund an
      * import brought and what those refunds gave back;
@@ -453,7 +462,7 @@ final readonly class MoneyImport
             }
         }
         if ($figures->readsPayments) {
-            $rows[] = ['measure' => $figures->paymentsWhole ? 'payments' : 'payments changed since the last whole run', 'source' => count(array_unique($figures->payments)), 'here' => $figures->paymentsHere];
+            $rows[] = ['measure' => 'payments', 'source' => count(array_unique($figures->payments)), 'here' => $figures->paymentsHere];
             if ($wholeRun && $figures->fromOutlines) {
                 $rows[] = ['measure' => self::PAYMENTS_TO_BRING, 'source' => $figures->paymentsToBring, 'here' => 0];
             }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Plugins;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
+use App\ApiClient\ImportRunType;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
 use App\ApiClient\PluginSetting;
@@ -116,7 +117,7 @@ final readonly class ShowPlugin
      * The page.
      *
      * @param  Request  $request  The request, with where the page was opened from, the faults' `cursor`, and
-     *                            the runs' `runState` and `runsCursor`, in its query.
+     *                            the runs' `runState`, `type` and `runsCursor`, in its query.
      * @param  string  $pluginId  The installed plugin's id.
      */
     public function __invoke(Request $request, string $pluginId): View|Response|RedirectResponse
@@ -138,8 +139,9 @@ final readonly class ShowPlugin
         $faults = $settings === null ? null : $this->pool->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         $importRuns = PluginPage::importRuns($plugin);
         $runState = ImportRunState::tryFrom(FormInput::query($request, PluginImportRunList::STATE) ?? '');
-        $runs = $importRuns === null ? null : $this->pool->listImportRuns($pluginId, $runState, FormInput::query($request, 'runsCursor'), returnTotalSize: true)->answer();
-        $runFilter = ['pluginId' => $pluginId, ...array_filter([PluginImportRunList::STATE => $runState?->value]), ...$kept];
+        $runType = ImportRunType::tryFrom(FormInput::query($request, PluginImportRunList::TYPE) ?? '');
+        $runs = $importRuns === null ? null : $this->pool->listImportRuns($pluginId, $runState, $runType, FormInput::query($request, 'runsCursor'), returnTotalSize: true)->answer();
+        $runFilter = ['pluginId' => $pluginId, ...array_filter([PluginImportRunList::STATE => $runState?->value, PluginImportRunList::TYPE => $runType?->value]), ...$kept];
         $faultsAt = fn (?string $cursor): string => $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...array_filter(['cursor' => $cursor]), ...$kept]);
         $changeable = $settings === null ? [] : array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));
         $mayChange = $this->permissions->mayCall('changePluginSettings');
@@ -157,8 +159,9 @@ final readonly class ShowPlugin
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
             'runsRefusal' => $runs instanceof Refusal ? $this->refusals->forPerson($runs, 'listImportRuns') : null,
             'runState' => $runState,
+            'runType' => $runType,
             'runsPage' => $runs instanceof ImportRunList ? $runs : null,
-            'runsFrom' => $importRuns === null ? [] : $this->runsFrom($pluginId, $runState, $kept),
+            'runsFrom' => $importRuns === null ? [] : $this->runsFrom($pluginId, $runState, $runType, $kept),
             'firstRuns' => $this->urls->route('admin.plugins.show', $runFilter),
             'previousRuns' => $runs instanceof ImportRunList && $runs->previousCursor !== null ? $this->urls->route('admin.plugins.show', [...$runFilter, 'runsCursor' => $runs->previousCursor]) : null,
             'nextRuns' => $runs instanceof ImportRunList && $runs->nextCursor !== null ? $this->urls->route('admin.plugins.show', [...$runFilter, 'runsCursor' => $runs->nextCursor]) : null,
@@ -186,13 +189,14 @@ final readonly class ShowPlugin
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  ?ImportRunState  $runState  The status the runs are filtered by; null for every run.
+     * @param  ?ImportRunType  $runType  The type the runs are filtered by; null for every run.
      * @param  array<string, string>  $kept  Where this page was opened from.
      * @return array<string, string>
      */
-    private function runsFrom(string $pluginId, ?ImportRunState $runState, array $kept): array
+    private function runsFrom(string $pluginId, ?ImportRunState $runState, ?ImportRunType $runType, array $kept): array
     {
         $list = $this->lists->named(PluginImportRunList::ROUTE, PluginImportRunList::OPERATION);
-        $from = $this->bars->from($list, ListReader::read($list, array_filter([PluginImportRunList::STATE => $runState?->value]), [PluginImportRunList::PARAMETER => $pluginId]));
+        $from = $this->bars->from($list, ListReader::read($list, array_filter([PluginImportRunList::STATE => $runState?->value, PluginImportRunList::TYPE => $runType?->value]), [PluginImportRunList::PARAMETER => $pluginId]));
         if (! isset($from[ListAddress::FIELD]) || $kept === []) {
             return $from;
         }

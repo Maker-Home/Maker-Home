@@ -14,10 +14,12 @@ final readonly class StartImportRunRequest
      *
      * @param  string  $pluginId  The import source to read.
      * @param  bool|Omitted  $dryRun  A dry run writes nothing. It is the default (MIG-3).
+     * @param  ImportRunType|Omitted  $type  A full run reads the whole source and compares; an incremental run brings what changed since the newest finished run (MIG-6). Full unless given.
      */
     public function __construct(
         public string $pluginId,
         public bool|Omitted $dryRun = Omitted::Field,
+        public ImportRunType|Omitted $type = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class StartImportRunRequest
         return new self(
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             dryRun: array_key_exists('dryRun', $data) ? (Decode::asBool($data['dryRun'])) : Omitted::Field,
+            type: array_key_exists('type', $data) ? (Decode::case(ImportRunType::class, Decode::asString($data['type']))) : Omitted::Field,
         );
     }
 
@@ -46,6 +49,9 @@ final readonly class StartImportRunRequest
         $fields['pluginId'] = $this->pluginId;
         if ($this->dryRun !== Omitted::Field) {
             $fields['dryRun'] = $this->dryRun;
+        }
+        if ($this->type !== Omitted::Field) {
+            $fields['type'] = $this->type->value;
         }
 
         return $fields;
