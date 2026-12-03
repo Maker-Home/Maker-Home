@@ -28,6 +28,20 @@ final class ImportTally
     /** The type a subscription a payment company runs itself is listed under when it cannot be placed. */
     public const string LEGACY_SUBSCRIPTION_TYPE = 'legacySubscriptions';
 
+    /** The type a plan of the source is listed under, where a plan was made from it or it differs from the one made. */
+    public const string PLAN_TYPE = 'plans';
+
+    /** How many plans and how many certifications the run made from the source's plans and groups. */
+    private int $madePlans = 0;
+
+    private int $madeCertifications = 0;
+
+    /** Why the source gave none of its groups though it reads them, where its own settings leave them unread; null otherwise. */
+    private ?string $groupsUnread = null;
+
+    /** How many chat transports that carry chat are in use, where the setting names none for the source and that is not one; null otherwise. */
+    private ?int $chatTransportsUnnamed = null;
+
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
@@ -61,7 +75,7 @@ final class ImportTally
 
     private int $legacySubscriptionsRecorded = 0;
 
-    /** @var list<array{name: string, mapped: bool, source: int, here: int}> Each group's line of the comparison, in the order met. */
+    /** @var list<array{name: string, mapped: bool, source: int, here: int, notACertification: bool, deleted: bool}> The groups of the source, for the comparison. */
     private array $groups = [];
 
     /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}> Each membership read. */
@@ -396,6 +410,70 @@ final class ImportTally
     }
 
     /**
+     * Note a plan the run made from a plan of the source.
+     */
+    public function madePlan(): void
+    {
+        $this->madePlans++;
+    }
+
+    /**
+     * Note a certification the run made from a group of the source.
+     */
+    public function madeCertification(): void
+    {
+        $this->madeCertifications++;
+    }
+
+    /**
+     * How many plans and how many certifications the run made from the source.
+     *
+     * @return array{plans: int, certifications: int}
+     */
+    public function made(): array
+    {
+        return ['plans' => $this->madePlans, 'certifications' => $this->madeCertifications];
+    }
+
+    /**
+     * Note why the source gave none of its groups though it reads them: its own settings leave them unread.
+     *
+     * @param  string  $why  The source's words, for an admin.
+     */
+    public function groupsUnread(string $why): void
+    {
+        $this->groupsUnread = $why;
+    }
+
+    /**
+     * Why the source gave none of its groups though it reads them; null where it read them.
+     */
+    public function whyGroupsUnread(): ?string
+    {
+        return $this->groupsUnread;
+    }
+
+    /**
+     * Note how many chat transports that carry chat are in use, where the setting names none for the source
+     * and so none was taken, since that is not one.
+     *
+     * @param  int  $count  How many.
+     */
+    public function chatTransportsUnnamed(int $count): void
+    {
+        $this->chatTransportsUnnamed = $count;
+    }
+
+    /**
+     * How many chat transports that carry chat are in use where the setting names none for the source and
+     * none was taken; null where one was named or taken.
+     */
+    public function unnamedChatTransports(): ?int
+    {
+        return $this->chatTransportsUnnamed;
+    }
+
+    /**
      * Note a group of the source, for the comparison: how many people the records read put in it, and,
      * for a group the certification map names, how many of them hold here every certification it stands
      * for.
@@ -404,16 +482,18 @@ final class ImportTally
      * @param  bool  $mapped  Whether the certification map names it.
      * @param  int  $source  How many records of people read put a person in it.
      * @param  int  $here  How many of those people hold here every certification it stands for; none where it is not mapped.
+     * @param  bool  $notACertification  Whether the map marks it with an empty entry, as standing for no certification.
+     * @param  bool  $deleted  Whether every certification here its map entry or its link names is deleted, so it stands for none.
      */
-    public function group(string $name, bool $mapped, int $source, int $here): void
+    public function group(string $name, bool $mapped, int $source, int $here, bool $notACertification = false, bool $deleted = false): void
     {
-        $this->groups[] = ['name' => $name, 'mapped' => $mapped, 'source' => $source, 'here' => $here];
+        $this->groups[] = ['name' => $name, 'mapped' => $mapped, 'source' => $source, 'here' => $here, 'notACertification' => $notACertification, 'deleted' => $deleted];
     }
 
     /**
      * Every group noted, in the order met.
      *
-     * @return list<array{name: string, mapped: bool, source: int, here: int}>
+     * @return list<array{name: string, mapped: bool, source: int, here: int, notACertification: bool, deleted: bool}>
      */
     public function groups(): array
     {

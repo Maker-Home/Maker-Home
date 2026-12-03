@@ -180,7 +180,7 @@ final class ImportedRecordsTest extends TestCase
     public function test_a_run_in_progress_holds_up_another_and_each_link_type_has_its_column(): void
     {
         $this->assertSame([true, true, false, false], array_map(static fn (ImportRunState $state): bool => $state->isInProgress(), ImportRunState::cases()));
-        $this->assertSame(['person_id', 'household_id', 'membership_id', 'event_id', 'event_registration_id'], array_map(static fn (ImportLinkType $type): string => $type->column(), ImportLinkType::cases()));
+        $this->assertSame(['person_id', 'household_id', 'membership_id', 'event_id', 'event_registration_id', 'certification_id', 'plan_id'], array_map(static fn (ImportLinkType $type): string => $type->column(), ImportLinkType::cases()));
     }
 
     /**

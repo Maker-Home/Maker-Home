@@ -56,7 +56,16 @@ use App\Support\AccessCards\AccessCardNumber;
  * it gave back of this payment in minor units, and the day it did. Of a card nothing but its last four digits is
  * ever taken: a record that holds more is refused whole.
  *
- * A record of groups: the name of the group, under {@see NAME}, where the source gives one.
+ * A record of groups: the name of the group, under {@see NAME}, and its description, plain text, under
+ * {@see DESCRIPTION}, each where the source gives one.
+ *
+ * A record of plans: its name, required; its description, plain text; its price for one term in minor
+ * units and its currency; its term, {@see TERM_MONTHLY}, {@see TERM_YEARLY} or the source's own word for a
+ * period a plan here cannot hold (`never`, `quarterly`, `twiceAYear`, `everyNYears` for a count of years
+ * other than one); whether that term was read as yearly from a period of some years with no count of them;
+ * whether it renews from the day joined, as against on fixed dates; how many people one membership on it
+ * covers, not given for a bundle with no limit; and whether an admin approves an application (yes or no
+ * each).
  *
  * A record of events: its title; its description, plain text; its place, the words of where it is; who it
  * is for, as {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or {@see AUDIENCE_ADMINS}; a member's price
@@ -202,6 +211,33 @@ final readonly class ImportFields
 
     /** Every name of a record of payments that is not an invoice it pays. */
     public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::REFUNDED_AMOUNT, self::PAYMENT_TYPE];
+
+    /** A plan's price for one term, in minor units. */
+    public const string PLAN_PRICE = 'price';
+
+    /** A plan's term: {@see TERM_MONTHLY}, {@see TERM_YEARLY}, or the source's own word for a period a plan here cannot hold. */
+    public const string PLAN_TERM = 'term';
+
+    /** The term of a plan renewed each month. */
+    public const string TERM_MONTHLY = 'monthly';
+
+    /** The term of a plan renewed each year. */
+    public const string TERM_YEARLY = 'yearly';
+
+    /** Whether a plan's term was read as yearly because the source gave a period of some years with no count of them. */
+    public const string PLAN_TERM_ASSUMED = 'termAssumed';
+
+    /** Whether a plan renews from the day a person joined, as against on fixed dates of the year. */
+    public const string PLAN_RENEWS_FROM_JOIN = 'renewsFromJoin';
+
+    /** How many people one membership on a plan covers; not given for a bundle with no limit. */
+    public const string PEOPLE_COVERED = 'peopleCovered';
+
+    /** Whether an admin approves an application for a plan. */
+    public const string NEEDS_APPROVAL = 'needsApproval';
+
+    /** Every name of a record of plans. */
+    public const array PLANS = [self::NAME, self::DESCRIPTION, self::PLAN_PRICE, self::CURRENCY, self::PLAN_TERM, self::PLAN_TERM_ASSUMED, self::PLAN_RENEWS_FROM_JOIN, self::PEOPLE_COVERED, self::NEEDS_APPROVAL];
 
     /** An event's title. */
     public const string TITLE = 'title';

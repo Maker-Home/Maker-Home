@@ -20,7 +20,9 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationPermissions;
 use App\Services\Certifications\Certifications;
+use App\Services\Imports\ImportComparison;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Imports\ImportFields;
@@ -38,7 +40,9 @@ use Tests\Support\Certifications\CarriedPermissions;
  * The groups a source's people are in bring the certifications the certification map says each stands
  * for (docs/design.md CERT-12, CERT-13, MIG-21, MIG-22): a person placed here who never held one is granted
  * it by the method `import`, from the group's day or the run's, and nothing is announced. A group the map
- * does not name brings nothing, a holding on record, revoked or not, is left as it is, a second run changes
+ * does not name gets a certification made, managed from the area its name holds, linked and granted in the
+ * same run, and made once; an empty entry makes none, a hand entry wins over the link, and a made one an
+ * admin deleted grants nothing and is not made again. A holding on record, revoked or not, is left as it is, a second run changes
  * nothing, a dry run grants nothing and counts the same, and the import revokes nothing from a person who
  * left a group, and brings one that requires an ID check without it (CERT-15). It grants none that carries
  * permissions, since no person stands behind it, and lists the person for an admin to grant it by hand
@@ -53,7 +57,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $source = $this->source(['readsGroups']);
         $laser = $this->certification('Laser cutter');
         $shop = $this->certification('Wood shop');
-        $this->mapGroups($source, ['g-laser' => [$laser, $shop]]);
+        $this->mapGroups($source, ['g-laser' => [$laser, $shop], 'g-door' => []]);
         $since = $this->day(-200);
         $this->held->hold(
             $source->name(),
@@ -74,12 +78,12 @@ final class ImportCertificationsTest extends ImportsTestCase
             $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole();
             $this->assertSame([GrantMethod::Import, null, null, $since, null], [$grant->method, $grant->granted_by_person_id, $grant->note, $grant->period_starts_on, $holding->revoked_at]);
         }
-        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, 'a2')->id)->count(), 'A group the map does not name brings nothing.');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, 'a2')->id)->count(), 'A group the map marks with an empty entry brings nothing.');
         $this->assertSame([$outbox, $jobs], [$this->rows('hook_outbox'), $this->rows('jobs')], 'Nothing is announced or queued for what an import brings.');
         $this->assertSame([], $this->unplacedOf($run));
         $this->assertSame(4, $run->madeCount, 'Two people and two grants are made.');
         $this->assertContains(['people in the group Laser cutter sign-off, against those of them holding its certifications here', 1, 1], $this->comparison($run));
-        $this->assertContains(['people in the group Front door, which the certification map does not name', 2, 0], $this->comparison($run));
+        $this->assertContains(['people in the group Front door, which is not a certification', 2, 0], $this->comparison($run));
         $grants = $this->rows('certification_grants');
         $audited = DB::table('audit_entries')->count();
 
@@ -258,17 +262,19 @@ final class ImportCertificationsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, 'i1')->id)->count());
-        $this->assertContains(['people in the group Laser cutter sign-off, which the certification map does not name', 1, 0], $this->comparison($run));
+        $this->assertContains(['people in the group Laser cutter sign-off, whose certifications here are deleted', 1, 0], $this->comparison($run));
+        $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Certification->value)->count(), 'A hand entry that names a deleted certification makes none.');
     }
 
     public function test_a_refresh_of_one_person_grants_and_gives_no_line_by_group(): void
     {
         $source = $this->source(['readsGroups']);
         $laser = $this->certification('Laser cutter');
+        $this->mapGroups($source, ['g-laser' => []]);
         $this->held->hold($source->name(), self::group('g-laser', 'Laser cutter sign-off'), self::personRecord('j1', 'Juniper Sample', [ImportFields::groupField(0) => 'g-laser']));
         $this->importFrom($source);
         $person = $this->person($source, 'j1');
-        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted before the map names the group.');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted while the map marks the group as no certification.');
         $this->mapGroups($source, ['g-laser' => [$laser]]);
 
         $run = $this->importFrom($source, person: $person);
@@ -277,7 +283,171 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame([], array_values(array_filter($this->comparison($run), static fn (array $line): bool => str_starts_with($line[0], 'people in the group'))), 'A refresh says nothing of one person\'s groups.');
     }
 
-    public function test_the_map_refuses_an_entry_that_names_no_certification(): void
+    public function test_a_group_the_map_does_not_name_gets_a_certification_made_and_linked(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $this->held->hold($source->name(), self::group('g-saw', 'Table saw sign-off '.$this->tail(), 'Safe use of the table saw.'));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($run->failure);
+        $made = $this->madeFor($source, 'g-saw');
+        $this->assertStringStartsWith('Table saw sign-off ', $made->name);
+        $this->assertSame(['Safe use of the table saw.', true, null, null, null, null, false, false, false], [$made->description, $made->granted_by_hand, $made->validity_days, $made->course_id, $made->area_id, $made->retired_at, $made->renews_by_grant, $made->renews_by_course, $made->renews_by_refresher_course]);
+        $this->assertFalse($this->app->make(CertificationPermissions::class)->carries($made), 'It carries no permissions.');
+        $this->assertSame(0, DB::table('requirements')->where('certification_id', $made->id)->count(), 'It requires nothing.');
+        $this->assertSame(1, $run->madeCount);
+        $this->assertContains(['groups', 'g-saw', "A certification named {$made->name} was made for this group and linked to it, managed from no area. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.", null], $this->differencesOf($run));
+    }
+
+    public function test_a_made_certification_is_managed_from_the_area_its_groups_name_holds(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $fixture = $this->app->make(AreaFixture::class);
+        $shop = $fixture->area('Wood Shop');
+        $lasers = $fixture->area('Laser Room');
+        $this->held->hold(
+            $source->name(),
+            self::group('g-before', strtoupper($shop->name).'  -  Table saw'),
+            self::group('g-after', 'Orientation - '.$lasers->name),
+            self::group('g-none', 'Nowhere '.$this->tail().' - Bandsaw'),
+        );
+
+        $this->importFrom($source);
+
+        $areaOf = fn (string $group): ?string => $this->stored(Area::class)->whereKey($this->madeFor($source, $group)->area_id)->first()?->public_id;
+        $this->assertSame([$shop->id, $lasers->id, null], [$areaOf('g-before'), $areaOf('g-after'), $areaOf('g-none')]);
+    }
+
+    public function test_a_made_certification_is_granted_to_its_groups_people_in_the_same_run(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $since = $this->day(-90);
+        $this->held->hold(
+            $source->name(),
+            self::group('g-lathe', 'Lathe '.$this->tail()),
+            self::personRecord('k1', 'Kale Sample', [ImportFields::groupField(0) => 'g-lathe', ImportFields::groupSinceField(0) => $since]),
+            self::personRecord('k2', 'Kelp Sample', [ImportFields::groupField(0) => 'g-lathe']),
+        );
+
+        $run = $this->importFrom($source);
+
+        $made = $this->madeFor($source, 'g-lathe');
+        $days = [];
+        foreach (['k1', 'k2'] as $outsideId) {
+            $holding = $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, $outsideId)->id)->where('certification_id', $made->id)->sole();
+            $days[] = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->period_starts_on;
+        }
+        $this->assertSame([$since, $this->app->make(CertificationHoldings::class)->today()], $days);
+        $this->assertSame(5, $run->madeCount, 'Two people, one certification and two grants.');
+        $this->assertContains(["people in the group {$made->name}, against those of them holding its certifications here", 2, 2], $this->comparison($run));
+    }
+
+    public function test_a_second_run_makes_nothing_more_and_grants_from_the_link(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $this->held->hold($source->name(), self::group('g-mill', 'Mill '.$this->tail()), self::personRecord('l1', 'Lovage Sample', [ImportFields::groupField(0) => 'g-mill']));
+        $this->importFrom($source);
+        $made = $this->madeFor($source, 'g-mill');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::group('g-mill', 'Mill renamed'), self::personRecord('l1', 'Lovage Sample', [ImportFields::groupField(0) => 'g-mill']), self::personRecord('l2', 'Lupin Sample', [ImportFields::groupField(0) => 'g-mill']));
+        $certifications = $this->rows('certifications');
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($certifications, $this->rows('certifications'), 'Nothing is made again.');
+        $this->assertSame($made->name, $made->fresh()?->name, 'A made certification is changed no more.');
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, 'l2')->id)->where('certification_id', $made->id)->count(), 'A new person in the group is granted it from the link.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => str_starts_with($line[2], 'A certification named'))));
+    }
+
+    public function test_an_empty_entry_makes_none_and_a_hand_entry_wins_over_the_link(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $laser = $this->certification('Laser cutter');
+        $this->mapGroups($source, ['g-role' => []]);
+        $this->held->hold(
+            $source->name(),
+            self::group('g-role', 'Steward '.$this->tail()),
+            self::group('g-laser', 'Laser '.$this->tail()),
+            self::personRecord('m1', 'Mallow Sample', [ImportFields::groupField(0) => 'g-role', ImportFields::groupField(1) => 'g-laser']),
+        );
+        $this->importFrom($source);
+        $person = $this->person($source, 'm1');
+        $made = $this->madeFor($source, 'g-laser');
+        $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Certification->value)->where('source_reference', 'g-role')->count(), 'An empty entry makes none.');
+        $this->assertSame([$made->id], $this->stored(CertificationHolding::class)->where('person_id', $person->id)->pluck('certification_id')->all(), 'An empty entry grants none.');
+        $this->mapGroups($source, ['g-role' => [], 'g-laser' => [$laser]]);
+
+        $this->importFrom($source);
+
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $laser->id)->count(), 'The hand entry wins over the link.');
+    }
+
+    public function test_a_made_certification_an_admin_deleted_grants_nothing_and_is_not_made_again(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $this->held->hold($source->name(), self::group('g-door', 'Door '.$this->tail()), self::personRecord('n1', 'Nettle Sample'));
+        $this->importFrom($source);
+        $made = $this->madeFor($source, 'g-door');
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->delete($made));
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::group('g-door', $made->name), self::personRecord('n1', 'Nettle Sample', [ImportFields::groupField(0) => 'g-door']));
+        $certifications = $this->rows('certifications');
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($certifications, $this->rows('certifications'), 'It is not made again.');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, 'n1')->id)->count(), 'A deleted one grants nothing.');
+        $this->assertContains(["people in the group {$made->name}, whose certifications here are deleted", 1, 0], $this->comparison($run));
+    }
+
+    public function test_a_dry_run_makes_no_certification_and_counts_and_lists_what_a_real_run_would(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $this->held->hold($source->name(), self::group('g-cnc', 'CNC '.$this->tail()), self::personRecord('o1', 'Oregano Sample', [ImportFields::groupField(0) => 'g-cnc']));
+        $certifications = $this->rows('certifications');
+        $links = $this->rows('import_links');
+
+        $dry = $this->importFrom($source, dryRun: true);
+
+        $this->assertSame([$certifications, $links], [$this->rows('certifications'), $this->rows('import_links')], 'A dry run makes nothing.');
+        $made = array_values(array_filter($this->differencesOf($dry), static fn (array $line): bool => $line[1] === 'g-cnc'));
+        $this->assertCount(1, $made);
+        $this->assertStringStartsWith('A certification named CNC ', $made[0][2]);
+        $real = $this->importFrom($source);
+        $this->assertSame([$real->madeCount, $real->unchangedCount], [$dry->madeCount, $dry->unchangedCount]);
+    }
+
+    public function test_a_group_the_source_no_longer_gives_is_listed_and_nothing_is_deleted(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $this->held->hold($source->name(), self::group('g-old', 'Old tool '.$this->tail()), self::group('g-kept', 'Kept tool '.$this->tail()));
+        $this->importFrom($source);
+        $made = $this->madeFor($source, 'g-old');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::group('g-kept', 'Kept tool'));
+
+        $run = $this->importFrom($source);
+
+        $this->assertContains(['groups', 'g-old', 'The source no longer gives this group; the certification made from it stays. Delete it here if it is not wanted.', null], $this->differencesOf($run));
+        $this->assertNull($made->fresh()?->retired_at, 'Nothing is deleted.');
+    }
+
+    public function test_a_source_whose_settings_leave_its_groups_unread_says_so(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $why = 'The field map names no groups field, so no certification is brought.';
+        $this->held->hold($source->name(), self::personRecord('p1', 'Parsley Sample'));
+        $this->held->sourceOf($source->name())->leaveUnread(ImportType::Groups, $why);
+
+        $run = $this->importFrom($source);
+
+        $this->assertContains(['groups', '', $why, null], $this->differencesOf($run));
+        $this->assertContains([ImportComparison::GROUPS_UNREAD, 1, 0], $this->comparison($run));
+    }
+
+    public function test_the_map_takes_an_empty_entry_and_refuses_one_that_names_no_certification(): void
     {
         $checks = $this->app->make(SettingChecks::class);
         $laser = $this->certification('Laser cutter');
@@ -286,8 +456,8 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertNull($checks->problem(ImportSettings::CERTIFICATION_MAP, []));
         $this->assertSame('The certification map is an object of import sources by name.', $checks->problem(ImportSettings::CERTIFICATION_MAP, ['a list']));
         $this->assertSame("The certification map's entry for Source is an object of the source's group ids.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => [$laser->public_id]]));
-        $this->assertSame("The certification map's entry for Source's group g1 is a list of one or more certifications.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => []]]));
-        $this->assertSame("The certification map's entry for Source's group g1 is a list of one or more certifications.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => $laser->public_id]]));
+        $this->assertNull($checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => []]]), 'An empty entry marks a group that is not a certification.');
+        $this->assertSame("The certification map's entry for Source's group g1 is a list of certifications, empty for a group that is not a certification.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => $laser->public_id]]));
         $this->assertSame("The certification map's entry for Source's group g2 names no certification here.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => [$laser->public_id], 'g2' => [$laser->public_id, 'AAAAAAAAAAAAAAAAAAAAAA']]]));
     }
 
@@ -319,10 +489,24 @@ final class ImportCertificationsTest extends ImportsTestCase
      *
      * @param  string  $outsideId  The source's id.
      * @param  string  $name  Its name.
+     * @param  ?string  $description  Its description; null for none.
      */
-    private static function group(string $outsideId, string $name): ImportedRecord
+    private static function group(string $outsideId, string $name, ?string $description = null): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Groups, $outsideId, [ImportFields::NAME => $name]);
+        return new ImportedRecord(ImportType::Groups, $outsideId, [ImportFields::NAME => $name, ImportFields::DESCRIPTION => $description]);
+    }
+
+    /**
+     * The certification a run made for a group, by the link it made.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  string  $outsideId  The source's id for the group.
+     */
+    private function madeFor(InstalledPlugin $source, string $outsideId): Certification
+    {
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Certification->value)->where('source_reference', $outsideId)->sole();
+
+        return $this->stored(Certification::class)->whereKey($link->localId())->sole();
     }
 
     /**

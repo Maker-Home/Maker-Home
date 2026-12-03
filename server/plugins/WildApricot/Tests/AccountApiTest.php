@@ -113,6 +113,40 @@ final class AccountApiTest extends TestCase
     }
 
     /**
+     * The membership levels are counted and read a hundred at a time to their end, and held to their count:
+     * a list that gives more or fewer than it counted is refused, never taken short. The account's currency
+     * is read from the account itself.
+     */
+    public function test_the_levels_are_read_to_their_end_and_held_to_their_count(): void
+    {
+        for ($id = 1; $id <= 150; $id++) {
+            $this->account->holdLevel($id, "Level {$id}");
+        }
+
+        $levels = $this->api->membershipLevels(RecordedAccount::KEY, null);
+
+        $this->assertIsArray($levels);
+        $this->assertSame(range(1, 150), array_column($levels, 'Id'));
+        $queries = array_map(static function (Request $request): array {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query;
+        }, array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), '/membershiplevels'))));
+        $this->assertSame([['$count' => 'true'], ['$skip' => '0', '$top' => '100'], ['$skip' => '100', '$top' => '100']], $queries);
+        $this->assertSame('USD', $this->api->currencyCode(RecordedAccount::KEY, null));
+
+        $this->account->beforeAnswer = function (Request $request): void {
+            if (str_contains($request->url(), 'skip=100')) {
+                $this->account->holdLevel(151, 'Level 151');
+            }
+        };
+        $short = $this->api->membershipLevels(RecordedAccount::KEY, null);
+
+        $this->assertInstanceOf(Refusal::class, $short);
+        $this->assertSame(RefusalCode::Unavailable, $short->code);
+    }
+
+    /**
      * The list of contacts is paced to forty a minute.
      */
     public function test_the_list_of_contacts_is_paced_to_forty_a_minute(): void

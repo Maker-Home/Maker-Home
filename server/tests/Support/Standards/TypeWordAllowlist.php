@@ -11,7 +11,9 @@ namespace Tests\Support\Standards;
  * read as it was: the migration that renamed the old names and its test, the trail's fingerprints and
  * the columns the trail had, the column of the deferred steps a fresh install meets before the rename,
  * the two plugins that read what they kept under the old name, the frontend's test of the words a
- * person reads, and PostgreSQL's own `relkind`.
+ * person reads, PostgreSQL's own `relkind`, and the Wild Apricot plugin's reading of the key under which
+ * the account's answer gives the type of a level's renewal period, with the fake account and the test
+ * that hold it.
  *
  * Each pattern is tried on the text of a line, and what it matches is taken out of the line before the
  * word is looked for. A license's own text, the libraries copied in whole, the migrations, which are
@@ -39,6 +41,10 @@ final class TypeWordAllowlist
         'server/plugins/FolderBackup/Tests/FolderBackupDestinationTest.php',
         'server/plugins/PayPal/PayPalPayments.php',
         'server/plugins/PayPal/Tests/PayPalCheckoutTest.php',
+        // The account's answer names the type of a level's renewal period by the old word.
+        'server/plugins/WildApricot/WildApricotImportSource.php',
+        'server/plugins/WildApricot/Tests/RecordedAccount.php',
+        'server/plugins/WildApricot/Tests/WildApricotImportSourceTest.php',
         'referenceFrontend/tests/Feature/WordsTest.php',
         'server/tests/Support/Standards/TypeWordAllowlist.php',
         'server/tests/Unit/TypeWordRuleTest.php',

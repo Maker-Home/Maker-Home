@@ -310,6 +310,8 @@ final readonly class ImportLinks
             // An event's or a registration's column is written only for a link of its type, so a link of another type is made while its migration is pending.
             ...($type === ImportLinkType::Event ? ['event_id' => $localId] : []),
             ...($type === ImportLinkType::Registration ? ['event_registration_id' => $localId] : []),
+            ...($type === ImportLinkType::Certification ? ['certification_id' => $localId] : []),
+            ...($type === ImportLinkType::Plan ? ['plan_id' => $localId] : []),
         ]);
         $this->keepPerson($link, $personReference);
         $link->save();
@@ -393,6 +395,23 @@ final readonly class ImportLinks
         }
 
         return $gone;
+    }
+
+    /**
+     * Every live link of a type from a source, as the local record each names, by the source's id.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportLinkType  $type  The type.
+     * @return array<string, int> The local record's row key, by the source's id.
+     */
+    public function linkedOfType(int $pluginId, ImportLinkType $type): array
+    {
+        $linked = [];
+        foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->orderBy('id')->get() as $link) {
+            $linked[(string) $link->source_reference] = $link->localId();
+        }
+
+        return $linked;
     }
 
     /**

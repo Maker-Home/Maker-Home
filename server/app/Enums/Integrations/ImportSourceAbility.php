@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\PluginAbility;
 
 /**
  * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which types of record
- * it reads, the groups people are in among them, whether it reads only what changed since a moment, whether it gives outlines of its
+ * it reads, the groups people are in and the plans among them, whether it reads only what changed since a moment, whether it gives outlines of its
  * invoices, payments and events, and whether it writes the source's member roll (MIG-42).
  */
 enum ImportSourceAbility: string implements PluginAbility
@@ -53,6 +53,12 @@ enum ImportSourceAbility: string implements PluginAbility
     case ReadsGroups = 'readsGroups';
 
     /**
+     * It reads the source's plans, in a membership system its membership levels, each with its name,
+     * description, fee, period and how many people it covers (MIG-2).
+     */
+    case ReadsPlans = 'readsPlans';
+
+    /**
      * It writes the source's member roll, in production alone (MIG-42, OPS-6): it makes one person's record
      * there in force, not in force, or added, by the calls of {@see ImportRollWriter}.
      */
@@ -68,7 +74,7 @@ enum ImportSourceAbility: string implements PluginAbility
     {
         return match ($this) {
             self::WritesMemberships => ImportRollWriter::class,
-            self::ReadsPeople, self::ReadsMemberships, self::ReadsPayments, self::ReadsEvents, self::ReadsLists, self::ReadsChangesSince, self::ReadsInvoices, self::ReadsOutlines, self::ReadsGroups => null,
+            self::ReadsPeople, self::ReadsMemberships, self::ReadsPayments, self::ReadsEvents, self::ReadsLists, self::ReadsChangesSince, self::ReadsInvoices, self::ReadsOutlines, self::ReadsGroups, self::ReadsPlans => null,
         };
     }
 }

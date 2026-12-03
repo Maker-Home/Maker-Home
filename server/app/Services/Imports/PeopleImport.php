@@ -695,7 +695,7 @@ final readonly class PeopleImport
             return false;
         }
         if ($transport === null) {
-            // No transport is named for the source's accounts: nothing is tied, and the comparison shows it.
+            // No transport: the setting names none for the source and none or several that carry chat are in use, so nothing is tied, and the comparison shows it.
             $tally->chatAccount(false);
 
             return false;

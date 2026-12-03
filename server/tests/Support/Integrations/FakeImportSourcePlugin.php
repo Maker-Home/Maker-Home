@@ -25,7 +25,8 @@ use App\Support\Refusal;
 /**
  * A working import source in memory (docs/design.md INT-5): it reads the records it was given, a page at a
  * time, in the order it was given them, only those changed since a moment when asked, only those of
- * the people named when asked, and only the records named by its ids when asked. Asked for outlines, it
+ * the people named when asked, and only the records named by its ids when asked; a type a test leaves
+ * unread it gives none of, saying why. Asked for outlines, it
  * gives each invoice and payment it holds without its lines and without what it pays, and each event
  * without its description and its meetings, as a source's lists show them; it gives no outline of another
  * type.
@@ -67,6 +68,9 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
     /** What is done as each write is asked, before it is answered; null for nothing. */
     private ?\Closure $onWrite = null;
 
+    /** @var array<string, string> Why it gives none of a type, as a source whose own settings leave the type unread, by the type's value. */
+    private array $unread = [];
+
     /**
      * Hold a record.
      *
@@ -75,6 +79,17 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
     public function hold(ImportedRecord $record): void
     {
         $this->records[] = $record;
+    }
+
+    /**
+     * Give none of a type and say why, as a source whose own settings leave the type unread.
+     *
+     * @param  ImportType  $type  The type.
+     * @param  string  $why  Why, in words for an admin.
+     */
+    public function leaveUnread(ImportType $type, string $why): void
+    {
+        $this->unread[$type->value] = $why;
     }
 
     /**
@@ -253,6 +268,9 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
             $offset = (int) $match[1];
+        }
+        if (isset($this->unread[$request->type->value])) {
+            return new ImportPage([], null, $this->unread[$request->type->value]);
         }
         if ($request->outline && ! in_array($request->type, [ImportType::Invoices, ImportType::Payments, ImportType::Events], true)) {
             return StandardRefusals::malformed(['outline' => 'This source gives no outline of '.$request->type->value.'.']);

@@ -19,6 +19,9 @@ enum ImportType: string
     /** The groups people are in at the source, each an id and a name (CERT-12). */
     case Groups = 'groups';
 
+    /** The plans of the source, in a membership system its membership levels (MIG-2). */
+    case Plans = 'plans';
+
     /**
      * The ability a source declares when it reads this type.
      */
@@ -32,6 +35,7 @@ enum ImportType: string
             self::Lists => ImportSourceAbility::ReadsLists,
             self::Invoices => ImportSourceAbility::ReadsInvoices,
             self::Groups => ImportSourceAbility::ReadsGroups,
+            self::Plans => ImportSourceAbility::ReadsPlans,
         };
     }
 }

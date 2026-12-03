@@ -22,6 +22,7 @@ use App\Enums\Integrations\FactTone;
 use App\Enums\Integrations\ImportType;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
+use App\Support\Money\Currencies;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -56,9 +57,15 @@ use Psr\Log\NullLogger;
  * gives the read up, with the sizes it tried. A refresh names its people, and only those contacts are
  * read, by id.
  *
- * A member group is a group of the account's, by its id, with its name, read from the account's list of
- * member groups; each contact's record of a person gives the id of each group it is in, by the map
- * (CERT-12). The account gives no day a contact joined a group.
+ * A member group is a group of the account's, by its id, with its name and its description, read from the
+ * account's list of member groups; each contact's record of a person gives the id of each group it is in, by
+ * the map (CERT-12). The account gives no day a contact joined a group. Where the map names no groups field,
+ * no group is read, and the read says so, as the plugin's page does.
+ *
+ * A plan is a membership level of the account's, by its id, read from the account's list of levels, every
+ * level on one page, with its name, description, fee in the account's currency, renewal period, type and
+ * bundle limit, and whether an admin approves an application ({@see planOf()}); the account's currency is
+ * read from the account itself (MIG-2).
  *
  * Invoices and payments are read from the account's paged lists, newest first, voided invoices asked
  * for, to their end, and never from a list of ids, which the account does not give whole. Each list is
@@ -143,6 +150,9 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
 
     /** The front of every cursor of member groups it gives. */
     private const string GROUP_CURSOR = 'groups:';
+
+    /** Why no member group is read where the field map reads no contact's groups, for the run's list. */
+    private const string GROUPS_UNREAD = 'The field map names no groups field, so no certification is brought.';
 
     /** The front of every cursor of payments it gives. */
     private const string PAYMENT_CURSOR = 'payments:';
@@ -257,14 +267,19 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     }
 
     /**
-     * None: it meets no problem with its settings that it keeps.
+     * The one problem it meets with its settings, with no call to the account: a field map that reads and
+     * names no groups field, so no member group is read and no certification is brought.
      *
      * @return list<PluginProblem>
      */
     #[\Override]
     public function problems(): array
     {
-        return [];
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+
+        return $map instanceof FieldMap && ! $map->readsGroups()
+            ? [new PluginProblem('Certifications can\'t be brought', 'The field map names no groups field, so no member group is read and no certification is brought. Add the groups field to the field map\'s people.')]
+            : [];
     }
 
     /**
@@ -290,7 +305,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     }
 
     /**
-     * Read one page of people, memberships, member groups, invoices, payments or events.
+     * Read one page of people, memberships, member groups, membership levels, invoices, payments or events.
      *
      * @param  ImportRequest  $request  What to read.
      * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read or a cursor it
@@ -308,6 +323,9 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
         }
         if ($request->type === ImportType::Groups) {
             return $this->readGroups($request);
+        }
+        if ($request->type === ImportType::Plans) {
+            return $this->readPlans($request);
         }
         if ($request->type === ImportType::Events) {
             return $this->readEvents($request);
@@ -457,10 +475,10 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     }
 
     /**
-     * Read one page of the account's member groups, each by its id with its name: the first page reads
-     * their list in one call, and each cursor carries the groups still to give, so the list is read once in
-     * a read and a group added meanwhile shifts none. Where the map reads no contact's groups, no group is
-     * read, since none would be of use.
+     * Read one page of the account's member groups, each by its id with its name and its description: the
+     * first page reads their list in one call, and each cursor carries the groups still to give, so the list
+     * is read once in a read and a group added meanwhile shifts none. Where the map reads no contact's
+     * groups, no group is read, since none would be of use, and the page says so, so the run lists it.
      *
      * @param  ImportRequest  $request  What to read: member groups.
      */
@@ -478,7 +496,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
             return new Refusal(RefusalCode::Unavailable, $map, 'The plugin reads nothing until its fieldMap setting is set.');
         }
         if (! $map->readsGroups()) {
-            return new ImportPage([], null);
+            return new ImportPage([], null, self::GROUPS_UNREAD);
         }
         $key = $this->context->settings->text('apiKey');
         if ($key === null) {
@@ -489,21 +507,21 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
             if ($groups instanceof Refusal) {
                 return $groups;
             }
-            $rest = array_map(static fn (array $group): array => [$group['id'], $group['name']], $groups);
+            $rest = array_map(static fn (array $group): array => [$group['id'], $group['name'], $group['description']], $groups);
         }
         $page = array_slice($rest, 0, $request->limit);
         $left = array_slice($rest, $request->limit);
-        $records = array_map(static fn (array $group): ImportedRecord => new ImportedRecord(ImportType::Groups, (string) $group[0], [ImportFields::NAME => $group[1]]), $page);
+        $records = array_map(static fn (array $group): ImportedRecord => new ImportedRecord(ImportType::Groups, (string) $group[0], [ImportFields::NAME => $group[1], ImportFields::DESCRIPTION => $group[2] === '' ? null : $group[2]]), $page);
 
         return new ImportPage($records, $left === [] ? null : self::GROUP_CURSOR.base64_encode(json_encode($left, JSON_THROW_ON_ERROR)));
     }
 
     /**
-     * The groups still to give that a cursor of member groups carries, each its id and its name; null for
-     * a cursor this source did not give.
+     * The groups still to give that a cursor of member groups carries, each its id, its name and its
+     * description; null for a cursor this source did not give.
      *
      * @param  string  $cursor  The cursor.
-     * @return ?list<array{0: int, 1: string}>
+     * @return ?list<array{0: int, 1: string, 2: string}>
      */
     private static function groupsIn(string $cursor): ?array
     {
@@ -517,13 +535,102 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
         }
         $found = [];
         foreach ($groups as $group) {
-            if (! is_array($group) || count($group) !== 2 || ! is_int($group[0] ?? null) || ! is_string($group[1] ?? null)) {
+            if (! is_array($group) || count($group) !== 3 || ! is_int($group[0] ?? null) || ! is_string($group[1] ?? null) || ! is_string($group[2] ?? null)) {
                 return null;
             }
-            $found[] = [$group[0], $group[1]];
+            $found[] = [$group[0], $group[1], $group[2]];
         }
 
         return $found;
+    }
+
+    /**
+     * Read the account's membership levels, every one on one page, as the import's plans: the list of levels
+     * read whole and held to its count, and the account's currency, in which each fee is read in minor units
+     * ({@see planOf()}). Nothing is read while the field map or the key is not set, as for every type.
+     *
+     * @param  ImportRequest  $request  What to read: plans.
+     */
+    private function readPlans(ImportRequest $request): ImportPage|Refusal
+    {
+        if ($request->cursor !== null) {
+            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+        }
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        if (is_string($map)) {
+            return new Refusal(RefusalCode::Unavailable, $map, 'The plugin reads nothing until its fieldMap setting is set.');
+        }
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The plugin reads nothing until its apiKey setting is set.');
+        }
+        $accountId = $this->context->settings->integer('accountId');
+        $currency = $this->api->currencyCode($key, $accountId);
+        if ($currency instanceof Refusal) {
+            return $currency;
+        }
+        $levels = $this->api->membershipLevels($key, $accountId);
+        if ($levels instanceof Refusal) {
+            return $levels;
+        }
+        $records = [];
+        foreach ($levels as $level) {
+            $record = self::planOf($level, $currency);
+            if ($record !== null) {
+                $records[] = $record;
+            }
+        }
+
+        return new ImportPage($records, null);
+    }
+
+    /**
+     * A membership level as the import's plan, by the level's id: its name and description; its fee, which
+     * is for one renewal period, in minor units of the account's currency, not given where the level has
+     * none; its period, `monthly` for a monthly one, `yearly` for one of every N years whose count of years,
+     * read from `YearsCount` on the period or on the level as the vendor's sample of a level writes it, is
+     * one or not given, with the term then marked as assumed where none is given, `everyNYears` for another
+     * count, and the period's own word, in lowerCamelCase, for any other; whether it renews from the day
+     * joined; one person for an individual level and the bundle's limit, or none, for a bundle; and whether
+     * an admin approves an application. A level with no id or no name is passed over.
+     *
+     * @param  array<array-key, mixed>  $level  The level, as the account gives it.
+     * @param  string  $currency  The account's currency.
+     */
+    public static function planOf(array $level, string $currency): ?ImportedRecord
+    {
+        $id = $level['Id'] ?? null;
+        $name = $level['Name'] ?? null;
+        if (! is_int($id) || ! is_string($name) || trim($name) === '') {
+            return null;
+        }
+        $period = is_array($level['RenewalPeriod'] ?? null) ? $level['RenewalPeriod'] : [];
+        $periodType = is_string($period['Kind'] ?? null) ? $period['Kind'] : '';
+        $years = $period['YearsCount'] ?? $level['YearsCount'] ?? null;
+        $term = match (true) {
+            $periodType === 'Monthly' => ImportFields::TERM_MONTHLY,
+            $periodType === 'EveryNYears' && ($years === null || $years === 1) => ImportFields::TERM_YEARLY,
+            $periodType === 'EveryNYears' => 'everyNYears',
+            default => lcfirst($periodType),
+        };
+        $fee = $level['MembershipFee'] ?? null;
+        $decimals = Currencies::decimals($currency);
+        $review = is_array($period['ApplicationReview'] ?? null) ? $period['ApplicationReview'] : [];
+        $type = $level['Type'] ?? null;
+        $limit = $level['BundleMembersLimit'] ?? null;
+        $description = $level['Description'] ?? null;
+
+        return new ImportedRecord(ImportType::Plans, (string) $id, [
+            ImportFields::NAME => $name,
+            ImportFields::DESCRIPTION => is_string($description) && trim($description) !== '' ? $description : null,
+            ImportFields::PLAN_PRICE => is_int($fee) || is_float($fee) ? (int) round($fee * (10 ** $decimals)) : null,
+            ImportFields::CURRENCY => $currency,
+            ImportFields::PLAN_TERM => $term,
+            ImportFields::PLAN_TERM_ASSUMED => $periodType === 'EveryNYears' && $years === null,
+            ImportFields::PLAN_RENEWS_FROM_JOIN => ($period['StartFromJoinDate'] ?? true) !== false,
+            ImportFields::PEOPLE_COVERED => $type === 'Bundle' ? (is_int($limit) && $limit > 0 ? $limit : null) : 1,
+            ImportFields::NEEDS_APPROVAL => ($review['AdminApprovalRequired'] ?? false) === true,
+        ]);
     }
 
     /**

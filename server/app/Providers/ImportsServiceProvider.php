@@ -20,6 +20,7 @@ use App\Services\Imports\ImportedAccessPeople;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportedMembershipFreshness;
 use App\Services\Imports\ImportedMembersNotices;
+use App\Services\Imports\ImportRecordsMadeNotices;
 use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportRuns;
 use App\Services\Imports\ImportSourcePage;
@@ -51,7 +52,8 @@ use Illuminate\Support\ServiceProvider;
  * import source's page shows of its runs, and
  * schedules the daily purge of old runs (R88). It declares the notices that ask each member brought by
  * the import for the agreements not on file and for their ID check, with the checks of their two settings, and
- * registers and schedules daily the job that sends them (MIG-24).
+ * registers and schedules daily the job that sends them (MIG-24), and the notice that tells the Membership role
+ * what a run made from its source (MIG-22).
  *
  * Jobs are scheduled by people or by the system, and both stand (OPS-12, MIG-6). It registers and schedules
  * every minute the built-in job that starts, for each import source in use, the run that is due under the
@@ -101,7 +103,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));
         $this->app->make(SchedulableJobs::class)->register(MirrorImport::class);
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (ImportedMembersNotices::entries() as $entry) {
+        foreach ([...ImportedMembersNotices::entries(), ...ImportRecordsMadeNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
         $this->app->make(SchedulableJobs::class)->register(AskImportedMembers::class);

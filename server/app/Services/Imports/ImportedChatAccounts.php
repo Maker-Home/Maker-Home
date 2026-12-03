@@ -7,6 +7,8 @@ namespace App\Services\Imports;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -17,9 +19,10 @@ use App\Support\Refusal;
 
 /**
  * Ties a person the import places to the chat account their source record names (docs/design.md SLK-2,
- * MIG-2, D193), through the notifications part, as a tie made by an import. The account is tied only at
- * the chat transport the setting names for the source ({@see ImportSettings::CHAT_TRANSPORT}); for a
- * source it names none, nothing is tied, and the comparison shows the accounts left untied.
+ * MIG-2, D193), through the notifications part, as a tie made by an import. The account is tied at the
+ * chat transport the setting names for the source ({@see ImportSettings::CHAT_TRANSPORT}); where it names
+ * none, at the one chat transport in use that carries chat. Where it names none and two or more such are in
+ * use, or none is, nothing is tied, the comparison says so, and it shows the accounts left untied.
  *
  * What the tie may replace is the notifications part's to decide, under its locks, and this reads its
  * answer. A chat account belongs to one person: an account another person here holds by hand or by an
@@ -46,16 +49,23 @@ final readonly class ImportedChatAccounts
     ) {}
 
     /**
-     * The chat transport a source's people's accounts are at, where the setting names one that is
-     * installed.
+     * The chat transport a source's people's accounts are at: the one the setting names, where it is
+     * installed; where it names none, the one plugin of chat transports in use that carries chat. Beside it,
+     * where the setting names none and that is not one, how many there are, so the comparison says why none
+     * was taken; null otherwise.
      *
      * @param  string  $sourceName  The source's name, which the setting is kept under.
+     * @return array{0: ?InstalledPlugin, 1: ?int}
      */
-    public function transportFor(string $sourceName): ?InstalledPlugin
+    public function transportFor(string $sourceName): array
     {
         $named = $this->settings->structured(ImportSettings::CHAT_TRANSPORT)[$sourceName] ?? null;
+        if (is_string($named)) {
+            return [$this->registry->find($named), null];
+        }
+        $chat = array_values(array_filter($this->registry->ofCapability(Capability::MessageTransportInterface), static fn (InstalledPlugin $plugin): bool => $plugin->can(MessageTransportAbility::CarriesChat)));
 
-        return is_string($named) ? $this->registry->find($named) : null;
+        return count($chat) === 1 ? [$chat[0], null] : [null, count($chat)];
     }
 
     /**

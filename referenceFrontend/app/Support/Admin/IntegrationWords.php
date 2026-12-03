@@ -409,6 +409,8 @@ final readonly class IntegrationWords
             'memberships' => 'Membership',
             'invoices' => 'Invoice',
             'payments' => 'Payment',
+            'groups' => 'Group',
+            'plans' => 'Plan',
             default => Words::of($type),
         };
     }

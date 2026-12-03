@@ -14,6 +14,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
 use App\Services\Imports\HandLinks;
+use App\Services\Imports\ImportComparison;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -31,7 +32,9 @@ use Tests\Support\FakeActorContext;
 /**
  * The id of a person's chat account that a source keeps is tied to the person by the import, through the
  * notifications part, as a tie made by an import (docs/design.md SLK-2, MIG-2, D193), at the chat
- * transport the setting names for the source. A chat account belongs to one person: an id another person
+ * transport the setting names for the source, or, where it names none, at the one chat transport in use
+ * that carries chat; with two in use and none named, nothing is tied and the comparison says so. A chat
+ * account belongs to one person: an id another person
  * here holds, or one in place of an account tied here by hand, is listed with the record and nothing is
  * tied.
  */
@@ -249,25 +252,45 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->assertSame([$account, TiedBy::Hand], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->tied_by], 'A tie made by hand is the person\'s own.');
     }
 
-    public function test_nothing_is_tied_for_a_source_whose_accounts_no_transport_is_named_for_and_the_comparison_says_so(): void
+    public function test_with_no_transport_named_the_one_chat_transport_in_use_is_taken(): void
     {
         $source = $this->source();
-        $this->held->hold($source->name(), self::personRecord('s5', 'Sumac Sample', [ImportFields::CHAT_ACCOUNT => self::account()]));
+        $chat = $this->chatTransport($source, named: false);
+        $account = self::account();
+        $this->held->hold($source->name(), self::personRecord('s5', 'Sumac Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
         $run = $this->importFrom($source);
 
-        $this->assertNull($this->tiedTo($this->person($source, 's5')));
+        $tied = $this->tiedTo($this->person($source, 's5'));
+        $this->assertNotNull($tied);
+        $this->assertSame([$chat->recordId, $account], [$tied->plugin_id, $tied->account]);
+        $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
+        $this->assertSame([], array_values(array_filter($this->comparison($run), static fn (array $line): bool => $line[0] === ImportComparison::CHAT_TRANSPORTS_UNNAMED)));
+    }
+
+    public function test_with_no_transport_named_and_two_in_use_nothing_is_tied_and_the_comparison_says_so(): void
+    {
+        $source = $this->source();
+        $this->chatTransport($source, named: false);
+        $this->chatTransport($source, named: false);
+        $this->held->hold($source->name(), self::personRecord('s6', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => self::account()]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->tiedTo($this->person($source, 's6')));
         $this->assertContains(['chat accounts', 1, 0], $this->comparison($run));
+        $this->assertContains([ImportComparison::CHAT_TRANSPORTS_UNNAMED, 2, 0], $this->comparison($run));
         $this->assertSame([], $this->unplacedOf($run));
     }
 
     /**
      * A chat transport of the test's own, in use, named in the setting as the one the source's chat
-     * accounts are at.
+     * accounts are at unless told otherwise.
      *
      * @param  InstalledPlugin  $source  The source.
+     * @param  bool  $named  Whether the setting names it.
      */
-    private function chatTransport(InstalledPlugin $source): InstalledPlugin
+    private function chatTransport(InstalledPlugin $source, bool $named = true): InstalledPlugin
     {
         $name = $this->folders->place(['abilities' => ['carriesChat'], 'webhook' => null]);
         $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
@@ -282,6 +305,9 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $administration = $this->app->make(PluginAdministration::class);
         $chat = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($installed, PluginState::InUse)));
         $this->assertInstanceOf(InstalledPlugin::class, $chat);
+        if (! $named) {
+            return $chat;
+        }
         $map = $this->settings->structured(ImportSettings::CHAT_TRANSPORT);
         $map[$source->name()] = $chat->id->value;
         $this->settings->set(ImportSettings::CHAT_TRANSPORT, $map);

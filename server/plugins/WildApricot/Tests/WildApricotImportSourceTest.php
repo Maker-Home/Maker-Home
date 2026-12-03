@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
@@ -105,6 +106,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     /** The account's level the members of the faked account hold. */
     private const int LEVEL = 7;
 
+    /** How many membership levels the account holds. */
+    private const int LEVELS = 2;
+
     private RecordedAccount $account;
 
     private SteppingClock $clock;
@@ -131,6 +135,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         for ($id = 1; $id <= self::GROUPS; $id++) {
             $this->account->holdGroup(300 + $id, "Sample group {$id}");
         }
+        $this->account->holdLevel(self::LEVEL, 'Sample level');
+        $this->account->holdLevel(8, 'Sample annual level', ['MembershipFee' => 600.0, 'RenewalPeriod' => ['Kind' => 'EveryNYears', 'StartFromJoinDate' => true]]);
         $date = $this->clock->now()->modify('-5 days')->format('Y-m-d\T00:00:00');
         for ($id = 1; $id <= self::INVOICES; $id++) {
             $this->account->holdInvoice(500 + $id, 100 + $id, $date, [['Value' => 20.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Locker', 'Taxes' => null]]);
@@ -183,6 +189,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportType::Invoices => self::INVOICES,
             ImportType::Payments => self::PAYMENTS,
             ImportType::Groups => self::GROUPS,
+            ImportType::Plans => self::LEVELS,
             ImportType::Events => self::EVENTS,
             default => self::WITH_A_LEVEL,
         };
@@ -298,7 +305,44 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame(['302', '301'], [$fields[ImportFields::groupField(0)] ?? null, $fields[ImportFields::groupField(1)] ?? null]);
         $this->assertSame([], array_values(array_filter(array_keys($fields), static fn (string $name): bool => str_ends_with($name, '.since'))), 'The account gives no day a contact joined a group.');
         $this->assertSame([], array_values(array_filter(array_keys($this->recordOf($people, '101')->fields), static fn (string $name): bool => str_starts_with($name, ImportFields::GROUPS))), 'A contact in no group gives none.');
-        $this->assertSame([['301', [ImportFields::NAME => 'Sample group 1']], ['302', [ImportFields::NAME => 'Sample group 2']], ['303', [ImportFields::NAME => 'Sample group 3']]], array_map(static fn (ImportedRecord $record): array => [$record->outsideId, $record->fields], $groups), 'A group is its id and its name, and nothing of its description.');
+        $this->assertSame([['301', [ImportFields::NAME => 'Sample group 1', ImportFields::DESCRIPTION => null]], ['302', [ImportFields::NAME => 'Sample group 2', ImportFields::DESCRIPTION => null]], ['303', [ImportFields::NAME => 'Sample group 3', ImportFields::DESCRIPTION => null]]], array_map(static fn (ImportedRecord $record): array => [$record->outsideId, $record->fields], $groups), 'A group is its id and its name, and no description where it has none.');
+    }
+
+    /**
+     * A group carries its description where it has one.
+     */
+    public function test_a_group_carries_its_description(): void
+    {
+        $this->account->holdGroup(399, 'Laser cutter', 'Safe use of the laser cutter.');
+
+        $groups = $this->readAll($this->source(), ImportType::Groups);
+
+        $this->assertSame([ImportFields::NAME => 'Laser cutter', ImportFields::DESCRIPTION => 'Safe use of the laser cutter.'], $this->recordOf($groups, '399')->fields);
+    }
+
+    /**
+     * The levels are read as plans, each field mapped, the fee in minor units of the account's currency; a
+     * period of every N years is yearly with a count of one or none, marked as assumed with none, and its own
+     * word with another count; a bundle gives its limit, or none.
+     */
+    public function test_the_levels_are_read_as_plans_with_each_field_mapped(): void
+    {
+        $this->account->holdLevel(9, 'Family', ['Description' => 'Up to four people.', 'Type' => 'Bundle', 'BundleMembersLimit' => 4, 'MembershipFee' => 1234.5, 'RenewalPeriod' => ['Kind' => 'EveryNYears', 'YearsCount' => 1, 'StartFromJoinDate' => true, 'ApplicationReview' => ['AdminApprovalRequired' => true]]]);
+        $this->account->holdLevel(10, 'Two years', ['MembershipFee' => 90.0, 'RenewalPeriod' => ['Kind' => 'EveryNYears', 'YearsCount' => 2, 'StartFromJoinDate' => false]]);
+        $this->account->holdLevel(11, 'Open bundle', ['Type' => 'Bundle', 'RenewalPeriod' => ['Kind' => 'TwiceAYear', 'StartFromJoinDate' => true]]);
+        $this->account->holdLevel(12, 'No fee', ['MembershipFee' => null]);
+
+        $plans = $this->readAll($this->source(), ImportType::Plans);
+
+        $this->assertSame([
+            ImportFields::NAME => 'Family', ImportFields::DESCRIPTION => 'Up to four people.', ImportFields::PLAN_PRICE => 123450, ImportFields::CURRENCY => 'USD', ImportFields::PLAN_TERM => ImportFields::TERM_YEARLY,
+            ImportFields::PLAN_TERM_ASSUMED => false, ImportFields::PLAN_RENEWS_FROM_JOIN => true, ImportFields::PEOPLE_COVERED => 4, ImportFields::NEEDS_APPROVAL => true,
+        ], $this->recordOf($plans, '9')->fields);
+        $this->assertSame([5000, ImportFields::TERM_MONTHLY, 1, false], array_map(fn (string $field): mixed => $this->recordOf($plans, (string) self::LEVEL)->fields[$field], [ImportFields::PLAN_PRICE, ImportFields::PLAN_TERM, ImportFields::PEOPLE_COVERED, ImportFields::PLAN_TERM_ASSUMED]));
+        $this->assertSame([ImportFields::TERM_YEARLY, true], [$this->recordOf($plans, '8')->fields[ImportFields::PLAN_TERM], $this->recordOf($plans, '8')->fields[ImportFields::PLAN_TERM_ASSUMED]], 'Every N years with no count is read as yearly, and says so.');
+        $this->assertSame(['everyNYears', false], [$this->recordOf($plans, '10')->fields[ImportFields::PLAN_TERM], $this->recordOf($plans, '10')->fields[ImportFields::PLAN_RENEWS_FROM_JOIN]]);
+        $this->assertSame(['twiceAYear', null], [$this->recordOf($plans, '11')->fields[ImportFields::PLAN_TERM], $this->recordOf($plans, '11')->fields[ImportFields::PEOPLE_COVERED]]);
+        $this->assertNull($this->recordOf($plans, '12')->fields[ImportFields::PLAN_PRICE], 'A level with no fee gives no price.');
     }
 
     /**
@@ -314,8 +358,10 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $page = $withoutGroups->read(new ImportRequest(ImportType::Groups));
 
         $this->assertInstanceOf(ImportPage::class, $page);
-        $this->assertSame([[], null], [$page->records, $page->nextCursor]);
+        $this->assertSame([[], null, 'The field map names no groups field, so no certification is brought.'], [$page->records, $page->nextCursor, $page->unread]);
         $this->assertSame([], $this->account->requests());
+        $this->assertSame(['Certifications can\'t be brought'], array_map(static fn (PluginProblem $problem): string => $problem->title, $withoutGroups->problems()), 'Its page says so too.');
+        $this->assertSame([], $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP])->problems());
         $map['people'][ImportFields::GROUPS] = ['from' => 'Group participation', 'values' => ['301' => 'laser']];
         $this->assertSame('The field map\'s people says where groups comes from as one place alone: the list of the member groups a contact is in.', FieldMap::read(json_encode($map, JSON_THROW_ON_ERROR)));
     }

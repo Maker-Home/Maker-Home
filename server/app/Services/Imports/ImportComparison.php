@@ -55,8 +55,11 @@ use Psr\Clock\ClockInterface;
  * ({@see ImportedRegistrations::figures()}).
  *
  * For a whole run of a source whose people are in groups, one line for each group: how many people are in
- * it, against how many of them hold here the certifications the certification map says it stands for,
- * and whether the map names it (CERT-12).
+ * it, against how many of them hold here the certifications it stands for, and whether it stands for any,
+ * is marked as no certification, stands for certifications all deleted, or is not named (CERT-12). Where the source reads groups and its own
+ * settings left them unread, one line counts the people read whose groups were not, against none. Where the
+ * people carry chat accounts and the setting names no chat transport for the source, and none or two or more
+ * that carry chat are in use, one line counts them against none (SLK-2).
  *
  * The memberships counted, by type, by plan and by standing, are the records the source has in force, and
  * the source's standing is read only for those. The records it keeps switched off are one line of their
@@ -81,6 +84,12 @@ final readonly class ImportComparison
 
     /** The line that counts the linked general events a run read whose titles match no course whole but hold a course's name. */
     public const string EVENTS_HOLDING_A_COURSE_NAME = "events whose title holds a course's name";
+
+    /** The line of the chat transports in use where the setting names none for the source and none was taken, since there is not one. */
+    public const string CHAT_TRANSPORTS_UNNAMED = "chat transports in use for the source's accounts, none named";
+
+    /** The line of the people read whose groups the source does not read, by its own settings, so no certification is brought. */
+    public const string GROUPS_UNREAD = 'people whose groups the source does not read, so no certification is brought';
 
     /**
      * @param  ImportLinks  $links  The links.
@@ -150,6 +159,13 @@ final readonly class ImportComparison
         $chat = $tally->chatAccounts();
         if ($chat['read'] > 0) {
             $rows[] = ['measure' => 'chat accounts', 'source' => $chat['read'], 'here' => $chat['tied']];
+            $transports = $tally->unnamedChatTransports();
+            if ($transports !== null) {
+                $rows[] = ['measure' => self::CHAT_TRANSPORTS_UNNAMED, 'source' => $transports, 'here' => 0];
+            }
+        }
+        if ($tally->whyGroupsUnread() !== null) {
+            $rows[] = ['measure' => self::GROUPS_UNREAD, 'source' => count(array_unique($tally->readOf(ImportType::People))), 'here' => 0];
         }
         $cards = $tally->accessCards();
         if ($cards['read'] > 0) {
@@ -166,8 +182,9 @@ final readonly class ImportComparison
 
     /**
      * A line for each group of the source (CERT-12): its name, how many people the records read put in it,
-     * and whether the certification map names it; against, for a group it names, how many of them hold
-     * here every certification it stands for, and none for a group it does not, which brings nothing.
+     * and whether it stands for certifications, by the map or by the one a run made, is marked as no
+     * certification, or is not named; against, for a group that stands for some, how many of them hold here
+     * every certification it stands for, and none for any other.
      *
      * @param  ImportTally  $tally  What the run read.
      * @return list<array{measure: string, source: int, here: int}>
@@ -175,9 +192,12 @@ final readonly class ImportComparison
     private static function byGroup(ImportTally $tally): array
     {
         return array_map(static fn (array $group): array => [
-            'measure' => $group['mapped']
-                ? "people in the group {$group['name']}, against those of them holding its certifications here"
-                : "people in the group {$group['name']}, which the certification map does not name",
+            'measure' => match (true) {
+                $group['mapped'] => "people in the group {$group['name']}, against those of them holding its certifications here",
+                $group['notACertification'] => "people in the group {$group['name']}, which is not a certification",
+                $group['deleted'] => "people in the group {$group['name']}, whose certifications here are deleted",
+                default => "people in the group {$group['name']}, which the certification map does not name",
+            },
             'source' => $group['source'],
             'here' => $group['here'],
         ], $tally->groups());
@@ -390,6 +410,8 @@ final readonly class ImportComparison
             ImportLinkType::Membership => ImportType::Memberships->value,
             ImportLinkType::Event => ImportType::Events->value,
             ImportLinkType::Registration => ImportedRegistrations::LINE_TYPE,
+            ImportLinkType::Certification => ImportTally::GROUP_TYPE,
+            ImportLinkType::Plan => ImportTally::PLAN_TYPE,
         };
         $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
         $memberships = $type === ImportLinkType::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
@@ -403,7 +425,7 @@ final readonly class ImportComparison
                 ImportLinkType::Person => $link->person_id,
                 ImportLinkType::Household => $payers[$link->localId()] ?? null,
                 ImportLinkType::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
-                ImportLinkType::Event, ImportLinkType::Registration => null,
+                ImportLinkType::Event, ImportLinkType::Registration, ImportLinkType::Certification, ImportLinkType::Plan => null,
             };
             $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($type === ImportLinkType::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
         }
@@ -447,6 +469,8 @@ final readonly class ImportComparison
             ImportLinkType::Membership => 'memberships',
             ImportLinkType::Event => 'events',
             ImportLinkType::Registration => ImportedRegistrations::COMPARED,
+            ImportLinkType::Certification => 'certifications made from groups',
+            ImportLinkType::Plan => 'plans made from plans of the source',
         };
     }
 }

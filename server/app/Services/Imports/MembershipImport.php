@@ -7,7 +7,6 @@ namespace App\Services\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
-use App\Contracts\SettingsReader;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
@@ -23,9 +22,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
-use App\Services\Memberships\PlanService;
 use App\Support\Imports\ImportedMembership;
-use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\RecordRefused;
 use App\Support\Memberships\MembershipFacts;
@@ -40,9 +37,10 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A membership is found by its link first. A link to a membership that covers a household its person is
  * no longer in is a record placed afresh, by the household they are in now, and the link is moved to
- * what it is placed on. With no link, its person must be placed already and its plan must be one the plan
- * map names (plans are entered by hand, D175); otherwise it is listed as not placed, with the source's id
- * for a plan no plan here is mapped to.
+ * what it is placed on. With no link, its person must be placed already and its plan must map to a plan
+ * here, by the plan map or by the plan a run made from it ({@see PlanImport}); otherwise it is listed as not
+ * placed, with the reason its plan at the source gives no plan, or the source's id for a plan no plan here
+ * is mapped to.
  *
  * A source gives a membership for each person who holds a plan there, so on a plan here that covers a
  * household each member of the household brings a record of it (R87). The household's one membership is
@@ -84,8 +82,6 @@ final readonly class MembershipImport
      * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
      * @param  Memberships  $memberships  Opens memberships and records their spans.
      * @param  Households  $households  The household a family plan covers.
-     * @param  PlanService  $plans  The plans the map names.
-     * @param  SettingsReader  $settings  The plan map.
      * @param  ImportLinks  $links  The links.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  ImportedMembershipRecords  $records  What the source says of each record, kept.
@@ -95,36 +91,11 @@ final readonly class MembershipImport
         private ConnectionResolverInterface $connections,
         private Memberships $memberships,
         private Households $households,
-        private PlanService $plans,
-        private SettingsReader $settings,
         private ImportLinks $links,
         private MembershipDays $days,
         private ImportedMembershipRecords $records,
         private MembershipPlans $membershipPlans,
     ) {}
-
-    /**
-     * The plans here a source's plans map to, by the source's id for each: those the map names and that
-     * exist.
-     *
-     * @param  string  $sourceName  The source's name, which the map is kept under.
-     * @return array<string, Plan>
-     */
-    public function planMap(string $sourceName): array
-    {
-        $map = $this->settings->structured(ImportSettings::PLAN_MAP)[$sourceName] ?? [];
-        $plans = [];
-        if (is_array($map)) {
-            foreach ($map as $reference => $planId) {
-                $plan = is_string($planId) ? $this->plans->find($planId) : null;
-                if ($plan !== null) {
-                    $plans[(string) $reference] = $plan;
-                }
-            }
-        }
-
-        return $plans;
-    }
 
     /**
      * Place every record of memberships a run read: those of a household's members after the rest, so a
@@ -135,8 +106,9 @@ final readonly class MembershipImport
      * @param  list<ImportedRecord>  $records  The records, in the source's order.
      * @param  array<string, Plan>  $planMap  The source's plans mapped to plans here.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  array<string, string>  $noPlan  Why each of the source's plans that maps to none gives none, by the source's id for it, where that is known.
      */
-    public function placeAll(int $pluginId, array $records, array $planMap, ImportTally $tally): void
+    public function placeAll(int $pluginId, array $records, array $planMap, ImportTally $tally, array $noPlan = []): void
     {
         $inForce = [];
         foreach ($records as $record) {
@@ -153,12 +125,12 @@ final readonly class MembershipImport
         $placed = [];
         $members = [];
         foreach ($records as $record) {
-            if (! $this->place($pluginId, $record, $planMap, $tally, false, $written, $placed, $inForce)) {
+            if (! $this->place($pluginId, $record, $planMap, $tally, false, $written, $placed, $inForce, $noPlan)) {
                 $members[] = $record;
             }
         }
         foreach ($members as $record) {
-            $this->place($pluginId, $record, $planMap, $tally, true, $written, $placed, $inForce);
+            $this->place($pluginId, $record, $planMap, $tally, true, $written, $placed, $inForce, $noPlan);
         }
         $this->endMoved($pluginId, $written, $placed, $tally);
     }
@@ -174,10 +146,11 @@ final readonly class MembershipImport
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  The memberships each person's records were placed on and write, with the source's id of the person's record, by the person's row key; added to.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $placed  The memberships each person's records were placed on, writers or not, likewise; added to.
      * @param  array<string, true>  $inForce  The source's ids of the records read in the run that are in force.
+     * @param  array<string, string>  $noPlan  Why each of the source's plans that maps to none gives none, by the source's id for it, where that is known.
      * @return bool Whether it was placed or listed; false for a household member's record that waits
      *              until the payers' records are placed, of which nothing is written or counted yet.
      */
-    private function place(int $pluginId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed, array $inForce): bool
+    private function place(int $pluginId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed, array $inForce, array $noPlan): bool
     {
         $imported = ImportedMembership::from($record);
         if (is_string($imported)) {
@@ -232,7 +205,7 @@ final readonly class MembershipImport
         }
         if ($membership !== null) {
             if ($plan === null || $this->membershipPlans->now($membership)->id !== $plan->id) {
-                $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $plan === null ? self::noPlan($imported) : 'Its plan at the source is not the plan of the membership it is linked to.');
+                $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $plan === null ? self::noPlan($imported, $noPlan) : 'Its plan at the source is not the plan of the membership it is linked to.');
                 $tally->membership($imported->outsideId, $plan?->id, $membership->id, $imported->standing, $imported->personReference);
 
                 return true;
@@ -250,7 +223,7 @@ final readonly class MembershipImport
             return true;
         }
         if ($holder === null || $plan === null) {
-            $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $holder === null ? 'The person who holds it is not placed.' : self::noPlan($imported));
+            $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $holder === null ? 'The person who holds it is not placed.' : self::noPlan($imported, $noPlan));
             $tally->membership($imported->outsideId, $plan?->id, null, $imported->standing, $imported->personReference);
 
             return true;
@@ -410,14 +383,16 @@ final readonly class MembershipImport
     }
 
     /**
-     * Why a record whose plan no plan here is mapped to is not placed, naming the source's plan, so an
-     * admin can see which of its plans the map lacks.
+     * Why a record whose plan no plan here is mapped to is not placed: the reason its plan at the source
+     * gives no plan, where that is known; else naming the source's plan, so an admin can see which of its
+     * plans the map lacks.
      *
      * @param  ImportedMembership  $imported  The record.
+     * @param  array<string, string>  $noPlan  Why each of the source's plans that maps to none gives none, by the source's id for it.
      */
-    private static function noPlan(ImportedMembership $imported): string
+    private static function noPlan(ImportedMembership $imported, array $noPlan): string
     {
-        return "No plan here is mapped to its plan at the source, {$imported->planReference}.";
+        return $noPlan[$imported->planReference] ?? "No plan here is mapped to its plan at the source, {$imported->planReference}.";
     }
 
     /**

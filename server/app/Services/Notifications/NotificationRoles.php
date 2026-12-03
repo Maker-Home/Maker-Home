@@ -61,10 +61,22 @@ final readonly class NotificationRoles
      */
     public function holdersOf(NotificationEntry $entry): array
     {
-        if ($entry->startingRoleKeys === []) {
+        return $this->holdersOfRoles($entry->startingRoleKeys);
+    }
+
+    /**
+     * Everyone who holds now one of the roles in use made as some starting roles, each once, in the order
+     * they were recorded: for a part that tells a role by itself, with no hook.
+     *
+     * @param  list<string>  $startingRoleKeys  The starting roles' keys.
+     * @return list<Person>
+     */
+    public function holdersOfRoles(array $startingRoleKeys): array
+    {
+        if ($startingRoleKeys === []) {
             return [];
         }
-        $roleKeys = $this->holdings->inUse()->whereIn('starting_key', $entry->startingRoleKeys)->pluck('id')->all();
+        $roleKeys = $this->holdings->inUse()->whereIn('starting_key', $startingRoleKeys)->pluck('id')->all();
         if ($roleKeys === []) {
             return [];
         }

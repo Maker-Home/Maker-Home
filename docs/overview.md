@@ -170,7 +170,7 @@ Built: 12 of 14.
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | ✓ |
 | Revocation | Launch | Useful | CERT-9 | ✓ |
 | Who may teach a course | Launch | Hand | CERT-11 | ✓ |
-| Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | ✓ |
+| Existing sign-offs brought in, from the member groups that record them in Wild Apricot today. The import makes a certification for each group that has none here, named as the group and managed from the area its name holds, and an admin marks the groups that stand for no certification and maps by hand those that stand for one already here | Launch | Asked | CERT-12, MIG-21 | ✓ |
 | Granted by completing an online course: one that MakerHome plays itself, or one kept at an outside course site, which reports the pass | Next | Asked | CERT-14, ONL-5 | |
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
@@ -494,7 +494,7 @@ Built: 16 of 16.
 | An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
-Built: 18 of 27.
+Built: 19 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -503,6 +503,7 @@ Built: 18 of 27.
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id. A new card number there replaces the card the import brought before, and a card an admin assigned or changed by hand is never touched | Launch | Asked | MIG-2 | ✓ |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | ✓ |
 | The mirror keeps itself current: every few minutes an incremental run brings what changed at Wild Apricot since the last run, and every few days a full run reads everything again and compares, each paced to Wild Apricot's limit on requests a minute. Both intervals are settings, and the schedule is off until an admin turns it on | Launch | Asked | MIG-6, MIG-3, MIG-29 | ✓ |
+| The import sets up what it needs from Wild Apricot on a fresh install: a plan for each membership level that has none here, not offered to the public until an admin says so; a certification for each member group that has none; and the one chat transport in use for the Slack ids, where no setting names one. A hand-drawn map still wins, and each thing made is a line of the run and a notice to the Membership role | Launch | Asked | MIG-2, CERT-12, SLK-2 | ✓ |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Past terms are rebuilt from paid membership invoices, and from PayPal's record for a legacy subscriber, each marked so; the first day joined is kept as Wild Apricot's word | Launch | Asked | MIG-2, MEM-17 | ✓ |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 | ✓ |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 | ✓ |
@@ -655,7 +656,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Members-only pages and files | Replaced: section 12.1 |
 | Member directory | Replaced: section 7.3 |
 | Custom member fields | Replaced: MEM-13. The fields the hackerspace keeps there for its other systems are brought across by the import |
-| Member groups, which record today each orientation, tool sign-off, door and role | Replaced: certifications (CERT-1) and the access decision (ACC-2). The groups are the record of sign-offs that the import brings (CERT-12, MIG-21). A group that is a role gives nobody a role: a system admin gives roles (PRM-7) |
+| Member groups, which record today each orientation, tool sign-off, door and role | Replaced: certifications (CERT-1) and the access decision (ACC-2). The groups are the record of sign-offs that the import brings, and the import makes a certification for each group an admin has not marked as standing for none or mapped by hand (CERT-12, MIG-21). A group that is a role gives nobody a role: a system admin gives roles (PRM-7). A door is never read from a group (ACC-2) |
 | Saved searches and built-in reports | Replaced: ADM-1, section 13.2 |
 | Exports to spreadsheets | Dropped: no list or report is exported; the voting roll and the accounting file are the only files, each read into another system (REP-3) |
 | Sign-in for other sites | Not replaced at launch: each other service is confirmed to sign people in by itself before shutdown (MIG-41). Signing in through the member system is a future feature (section 5.6) |

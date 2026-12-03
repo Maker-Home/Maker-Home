@@ -22,7 +22,7 @@ use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportLinks;
 use App\Services\Imports\ImportRuns;
-use App\Services\Imports\MembershipImport;
+use App\Services\Imports\PlanImport;
 use App\Services\Integrations\GuardedImportSourcePlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipPlans;
@@ -76,7 +76,7 @@ final readonly class SourceRollWrites
      * @param  SourceRoll  $roll  What the source should show of each person, asked again for each item.
      * @param  ImportLinks  $links  The person's link to the source.
      * @param  ImportEngine  $engine  The refresh of a person, worked at once.
-     * @param  MembershipImport  $imports  The import's plan map.
+     * @param  PlanImport  $imports  The plan each of the source's plans maps to, by the plan map or by a link.
      * @param  MembershipPlans  $plans  The plan a membership is on now.
      * @param  PersonRecords  $people  A person's email address.
      * @param  ConnectionResolverInterface  $connections  The transaction a link is made in. Its default connection is asked at each call.
@@ -93,7 +93,7 @@ final readonly class SourceRollWrites
         private SourceRoll $roll,
         private ImportLinks $links,
         private ImportEngine $engine,
-        private MembershipImport $imports,
+        private PlanImport $imports,
         private MembershipPlans $plans,
         private PersonRecords $people,
         private ConnectionResolverInterface $connections,
@@ -336,7 +336,7 @@ final readonly class SourceRollWrites
             return 'The person has no email address and no link to the source.';
         }
         $plan = $this->plans->now($entry->membership);
-        $levels = array_keys(array_filter($this->imports->planMap($source->name()), static fn (Plan $mapped): bool => $mapped->id === $plan->id));
+        $levels = array_keys(array_filter($source->recordId === null ? [] : $this->imports->planMap($source->recordId, $source->name()), static fn (Plan $mapped): bool => $mapped->id === $plan->id));
         if (count($levels) !== 1) {
             return 'The plan map gives no single level of the source for the membership\'s plan.';
         }

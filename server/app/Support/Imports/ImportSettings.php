@@ -10,19 +10,23 @@ use App\Support\SettingDeclaration;
 /**
  * The settings of the import (docs/design.md MIG-2, MIG-3, D175, R86, R88).
  *
- * Which plan here an imported membership's plan is: plans are entered by hand by the treasurer, so the
- * import never makes one; it reads this map, kept by source, `{"<source's name>": {"<source's plan id>":
- * "<plan's public id>"}}`. A membership on a plan the map does not name is not placed, and listed with
- * the source's id for its plan; an entry that names no plan here is refused when the map is set.
+ * Which plan here an imported membership's plan is, by this map kept by source, `{"<source's name>":
+ * {"<source's plan id>": "<plan's public id>"}}`. An entry wins over the plan a run made from the source's
+ * plan; a plan of the source the map does not name, and that no run made a plan for, gets a plan made and
+ * linked by the next run that reads it (MIG-2). An entry that names no plan here is refused when the map is
+ * set.
  *
  * Which certifications here each of a source's groups stands for (CERT-12): the import grants them to the
  * people in the group, by this map kept by source, `{"<source's name>": {"<source's group id>":
- * ["<certification's public id>", ...]}}`. A group the map does not name brings nothing; an entry that
- * names no certification here is refused when the map is set.
+ * ["<certification's public id>", ...]}}`. An entry that is an empty list marks a group that stands for no
+ * certification; an entry wins over the certification a run made for the group; a group the map does not
+ * name, and that no run made a certification for, gets a certification made and linked by the next run that
+ * reads it. An entry that names something that is no certification here is refused when the map is set.
  *
- * Which chat transport the chat accounts a source's people carry are at: the import ties a person to
- * the account the source names for them only at the transport this map names for that source, `{"<source's
- * name>": "<the chat transport's plugin id>"}`, and ties nothing for a source it does not name.
+ * Which chat transport the chat accounts a source's people carry are at, `{"<source's name>": "<the chat
+ * transport's plugin id>"}`: the import ties a person to the account the source names for them at the
+ * transport this map names for that source; for a source it does not name, at the one chat transport in use
+ * that carries chat, and at none where two or more are (SLK-2).
  *
  * How long one run may take on a worker, in seconds: a run is one job, tried once, since a dry run's
  * placing is one transaction and cannot be split. A value outside {@see LEAST_RUN_SECONDS} to
@@ -185,9 +189,9 @@ final readonly class ImportSettings
 
     /**
      * What is wrong with a value of the certification map, or null when it is one: an object of sources,
-     * each an object of the source's group ids, each a list of one or more public ids of certifications
-     * here. An entry that names no certification is refused when it is set, so none is dropped without a
-     * word.
+     * each an object of the source's group ids, each a list of public ids of certifications here, or an
+     * empty list, which marks a group that stands for no certification. An entry that names something that
+     * is no certification here is refused when it is set, so none is dropped without a word.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
      * @param  \Closure(string): bool  $isCertification  Whether a public id names a certification here.
@@ -202,8 +206,8 @@ final readonly class ImportSettings
                 return "The certification map's entry for {$source} is an object of the source's group ids.";
             }
             foreach ($groups as $group => $certifications) {
-                if (! is_array($certifications) || $certifications === [] || ! array_is_list($certifications)) {
-                    return "The certification map's entry for {$source}'s group {$group} is a list of one or more certifications.";
+                if (! is_array($certifications) || ! array_is_list($certifications)) {
+                    return "The certification map's entry for {$source}'s group {$group} is a list of certifications, empty for a group that is not a certification.";
                 }
                 foreach ($certifications as $certificationId) {
                     if (! is_string($certificationId) || ! $isCertification($certificationId)) {

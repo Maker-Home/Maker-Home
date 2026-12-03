@@ -79,6 +79,9 @@ final class AccountApi
     /** The most invoices or payments one call to their list asks for. */
     public const int DOCUMENT_PAGE_MAXIMUM = 100;
 
+    /** How many membership levels a page of their list reads: the most the vendor documents a page gives. */
+    public const int LEVEL_PAGE = 100;
+
     /** The least time between two requests for the list of contacts: 40 a minute. */
     public const int CONTACT_LIST_GAP_MICROSECONDS = 1_500_000;
 
@@ -337,12 +340,12 @@ final class AccountApi
 
     /**
      * The account's member groups, as the vendor documents its list of member groups (`membergroups`), in
-     * one call: each group's id and name, in the order listed. Nothing else of a group is read: not its
-     * description, and not the contacts in it, which each contact's own record lists.
+     * one call: each group's id, name and description, in the order listed. Nothing else of a group is
+     * read: not the contacts in it, which each contact's own record lists.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
-     * @return list<array{id: int, name: string}>|Refusal The groups; a refusal with code `unavailable`.
+     * @return list<array{id: int, name: string, description: string}>|Refusal The groups; a refusal with code `unavailable`.
      */
     public function memberGroups(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
@@ -357,13 +360,56 @@ final class AccountApi
         foreach ($answer as $group) {
             $id = is_array($group) ? ($group['Id'] ?? null) : null;
             $name = is_array($group) ? ($group['Name'] ?? null) : null;
+            $description = is_array($group) ? ($group['Description'] ?? null) : null;
             if (! is_int($id) || ! is_string($name)) {
                 return self::refused('The account\'s list of member groups holds something that is not a group.');
             }
-            $groups[] = ['id' => $id, 'name' => $name];
+            $groups[] = ['id' => $id, 'name' => $name, 'description' => is_string($description) ? $description : ''];
         }
 
         return $groups;
+    }
+
+    /**
+     * The account's membership levels, as the vendor documents its list of levels (`membershiplevels`):
+     * counted (`$count`), then read by `$skip` and `$top`, {@see LEVEL_PAGE} at a time, to the end, and held
+     * to the count, so a list the account cannot show whole is refused rather than taken short. Each level is
+     * answered as the account gives it.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return list<array<array-key, mixed>>|Refusal The levels; a refusal with code `unavailable`.
+     */
+    public function membershipLevels(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    {
+        $counted = $this->other($apiKey, $accountId, '/membershiplevels', ['$count' => 'true'], 'the count of membership levels');
+        if ($counted instanceof Refusal) {
+            return $counted;
+        }
+        $count = $counted === null ? self::refused('The account\'s count of membership levels is not what its documentation gives.') : self::countIn($counted, 'membership levels');
+        if ($count instanceof Refusal) {
+            return $count;
+        }
+        $levels = [];
+        for ($skip = 0; $skip < $count; $skip += self::LEVEL_PAGE) {
+            $answer = $this->other($apiKey, $accountId, '/membershiplevels', ['$skip' => $skip, '$top' => self::LEVEL_PAGE], 'the list of membership levels');
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            if ($answer === null || ! array_is_list($answer)) {
+                return self::refused('The account\'s list of membership levels is not what its documentation gives.');
+            }
+            $page = self::listOfRecords($answer, 'membership levels');
+            if ($page instanceof Refusal) {
+                return $page;
+            }
+            if ($page === []) {
+                break;
+            }
+            array_push($levels, ...$page);
+        }
+
+        return count($levels) === $count ? $levels : self::refused("The account's list of membership levels gave ".count($levels)." levels where it counted {$count}, so it is not read short.");
     }
 
     /**
@@ -377,14 +423,34 @@ final class AccountApi
      */
     public function utcOffsetMinutes(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '', [], 'the account');
+        $answer = $this->accountRecord($apiKey, $accountId);
         if ($answer instanceof Refusal) {
             return $answer;
         }
-        $zone = $answer === null ? null : ($answer['TimeZone'] ?? null);
+        $zone = $answer['TimeZone'] ?? null;
         $offset = is_array($zone) ? ($zone['UtcOffset'] ?? null) : null;
 
         return is_int($offset) && abs($offset) <= 14 * 60 ? $offset : self::refused('The account\'s time zone is not what its documentation gives.');
+    }
+
+    /**
+     * The account's currency, as the vendor documents the account's currency (`Currency.Code`, by ISO 4217),
+     * read from the account itself beside its time zone, in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return string|Refusal The code, three capital letters; a refusal with code `unavailable`.
+     */
+    public function currencyCode(#[\SensitiveParameter] string $apiKey, ?int $accountId): string|Refusal
+    {
+        $answer = $this->accountRecord($apiKey, $accountId);
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $currency = $answer['Currency'] ?? null;
+        $code = is_array($currency) ? ($currency['Code'] ?? null) : null;
+
+        return is_string($code) && preg_match('/^[A-Z]{3}$/', $code) === 1 ? $code : self::refused('The account\'s currency is not what its documentation gives.');
     }
 
     /**
@@ -840,6 +906,20 @@ final class AccountApi
         }
 
         return $found;
+    }
+
+    /**
+     * The account itself, as the vendor documents it, in one call: its time zone and its currency among it.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return array<array-key, mixed>|Refusal The account; a refusal with code `unavailable`.
+     */
+    private function accountRecord(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '', [], 'the account');
+
+        return $answer ?? self::refused('The account is not what its documentation gives.');
     }
 
     /**

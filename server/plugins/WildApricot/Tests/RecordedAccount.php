@@ -17,8 +17,11 @@ use Plugins\WildApricot\AccountApi;
  *
  * - The token address answers a token for the key it holds, with the account's number and its view
  *   scopes (the account's answers).
- * - The account itself answers its time zone, as an offset from universal time in minutes (the vendor's
- *   description).
+ * - The account itself answers its time zone, as an offset from universal time in minutes, and its
+ *   currency, by its code (the vendor's description).
+ * - The list of membership levels answers its count with `$count`, and otherwise the levels paged by
+ *   `$skip` and `$top`, at most a hundred a page, each with its fee, its type, its bundle limit and its
+ *   renewal period (the vendor's description).
  * - The list of contact fields gives each field's name, system code and type (`FieldType`) (the vendor's
  *   description; the names and codes are the account's).
  * - The list of member groups gives each group's id, address, name and description, as one list (the
@@ -162,6 +165,12 @@ final class RecordedAccount
 
     /** @var list<array<string, mixed>> The member groups, in the order the account lists them. */
     private array $groups = [];
+
+    /** @var list<array<string, mixed>> The membership levels, in the order the account lists them. */
+    private array $levels = [];
+
+    /** The most levels a page of their list gives, as the vendor documents `$top`. */
+    public const int LEVEL_PAGE = 100;
 
     /** @var array<int, array<string, mixed>> The payments, by id. */
     private array $payments = [];
@@ -315,10 +324,35 @@ final class RecordedAccount
      *
      * @param  int  $id  Its id.
      * @param  string  $name  Its name.
+     * @param  string  $description  Its description; empty for none.
      */
-    public function holdGroup(int $id, string $name): void
+    public function holdGroup(int $id, string $name, string $description = ''): void
     {
-        $this->groups[] = ['Id' => $id, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/membergroups/'.$id, 'Name' => $name, 'Description' => ''];
+        $this->groups[] = ['Id' => $id, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/membergroups/'.$id, 'Name' => $name, 'Description' => $description];
+    }
+
+    /**
+     * Hold a membership level, as the account's list of levels gives one (the vendor's description of a
+     * level): its id, its address, its name, an empty description, open to the public, individual, a fee of
+     * 50 a month renewed from the day joined, with no approval, and whatever else is given in their place.
+     *
+     * @param  int  $id  Its id.
+     * @param  string  $name  Its name.
+     * @param  array<string, mixed>  $more  Its other properties, in place of those it would have.
+     */
+    public function holdLevel(int $id, string $name, array $more = []): void
+    {
+        $this->levels[] = [
+            'Id' => $id,
+            'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/membershiplevels/'.$id,
+            'Name' => $name,
+            'Description' => '',
+            'PublicCanApply' => true,
+            'Type' => 'Individual',
+            'MembershipFee' => 50.0,
+            'RenewalPeriod' => ['Kind' => 'Monthly', 'StartFromJoinDate' => true, 'AutomaticRecurringPayments' => false, 'ApplicationReview' => ['PrepayRequired' => false, 'AdminApprovalRequired' => false]],
+            ...$more,
+        ];
     }
 
     /**
@@ -550,10 +584,19 @@ final class RecordedAccount
         $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
         $signed = $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued);
         if ($signed && $path === $account) {
-            return Factory::response(['Id' => self::ACCOUNT_ID, 'Url' => 'https://api.wildapricot.org/v2.3'.$account, 'Name' => 'Sample account', 'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES]]);
+            return Factory::response(['Id' => self::ACCOUNT_ID, 'Url' => 'https://api.wildapricot.org/v2.3'.$account, 'Name' => 'Sample account', 'Currency' => ['Code' => 'USD', 'Name' => 'US Dollar', 'Symbol' => '$'], 'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES]]);
         }
         if ($signed && $path === $account.'/membergroups') {
             return Factory::response($this->groups);
+        }
+        if ($signed && $path === $account.'/membershiplevels') {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            if (($query['$count'] ?? null) === 'true') {
+                return Factory::response(['Count' => count($this->levels)]);
+            }
+            $top = min(self::LEVEL_PAGE, (int) ($query['$top'] ?? self::LEVEL_PAGE));
+
+            return Factory::response(array_slice($this->levels, (int) ($query['$skip'] ?? 0), $top));
         }
         if ($signed && $path === $account.'/contactfields') {
             return Factory::response(array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS)));
