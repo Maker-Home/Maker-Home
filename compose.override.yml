@@ -221,6 +221,10 @@ services:
             TYPESENSE_API_KEY: developmentSearchKeyForDevelopmentOnly
 
     mh-db:
+        # A development database's limits, raised for the test suites that run beside each other: more
+        # connections and locks than the image's defaults, and writes that do not wait for the disk, since
+        # the data is disposable. A real host keeps the image's defaults (production/compose.yml).
+        command: ["postgres", "-c", "max_connections=400", "-c", "max_locks_per_transaction=1024", "-c", "synchronous_commit=off", "-c", "max_wal_size=8GB", "-c", "checkpoint_timeout=15min", "-c", "shared_buffers=4GB"]
         environment:
             POSTGRES_USER: makerhome
             POSTGRES_PASSWORD: development
