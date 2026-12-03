@@ -51,6 +51,7 @@ use App\Support\Documents\DocumentChange;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Memberships\Money;
@@ -332,6 +333,33 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelTo($moved);
         $this->assertTrue($this->scan($text, $reader['key'])->json('allowed'), 'The same pass works at the new time.');
         $this->assertSame(1, $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->whereNull('replaced_at')->count(), 'Nothing was revoked or issued.');
+    }
+
+    public function test_a_class_in_two_areas_opens_each_and_a_tool_inside_one_for_its_part_alone(): void
+    {
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
+        $building = $this->area($admin['headers']);
+        $classroom = $this->area($admin['headers'], $building);
+        $shop = $this->area($admin['headers'], $building);
+        $toolId = $this->tool($admin['headers'], $shop);
+        $atClassroom = $this->readerAt($admin['headers'], 'area', $classroom);
+        $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [$event, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($classroom), $this->areaKey($shop)], [$this->toolKey($toolId) => false], 900, 900, false), $start);
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [
+            new MeetingAreaInput($classroom, $start->toDateTimeImmutable(), $start->addHour()->toDateTimeImmutable()),
+            new MeetingAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
+        ])], new EventPlaceInput(EventPlaceType::Area), 'Held in two areas.')));
+
+        $this->travelTo($start);
+        $this->assertTrue($this->scan($text, $atClassroom['key'])->json('allowed'), 'The classroom in its hour.');
+        $this->assertSame('passNotValidNow', $this->scan($text, $atTool['key'])->json('reason'), 'The tool in the shop waits for the shop\'s part.');
+        $this->travelTo($start->addMinutes(45));
+        $this->assertTrue($this->scan($text, $atTool['key'])->json('allowed'), 'From a quarter of an hour before the shop\'s part.');
+        $this->travelTo($start->addMinutes(80));
+        $this->assertSame('passNotValidNow', $this->scan($text, $atClassroom['key'])->json('reason'), 'The classroom is shut after its hour, while the class goes on.');
+        $this->assertTrue($this->scan($text, $atTool['key'])->json('allowed'));
     }
 
     public function test_an_outside_door_and_a_tool_wait_for_an_instructor_and_an_inner_door_does_not(): void

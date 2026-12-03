@@ -22,6 +22,7 @@ use App\Services\Events\EventRepeats;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RecurrenceRule;
@@ -204,7 +205,8 @@ final readonly class EventSamples implements SampleChapter
             $previousStart = $start;
             // An event held in an area that is no longer the row's, retired or replaced since, is no event to
             // start from: the next is made from the row, in the row's area as this load found it.
-            $anew = isset($facts['area']) && $previous->area_id !== $context->areas[(string) $facts['area']]->key;
+            $firstArea = self::firstAreaOf($facts);
+            $anew = is_string($firstArea) && ($this->book->firstAreasOf([$previous])[$previous->id] ?? null) !== $context->areas[$firstArea]->key;
             if (($facts['run'] ?? false) === true) {
                 if ($passed || $anew) {
                     // The weeks since the last load have passed, or its area is gone: the run starts again at the first event to come.
@@ -333,9 +335,10 @@ final readonly class EventSamples implements SampleChapter
     {
         $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
         $moved = $planned->movedMeetings ?? $planned->meetings;
-        $inputs = array_map(static fn (EventMeeting $meeting, array $span): MeetingInput => new MeetingInput($meeting->public_id, $span[0], $span[1]), $meetings, array_slice($moved, 0, count($meetings)));
+        $facts = SampleSetWords::EVENTS[$row];
+        $inputs = array_map(static fn (EventMeeting $meeting, array $span): MeetingInput => new MeetingInput($meeting->public_id, $span[0], $span[1], self::areasOf($context, $facts, $span[0])), $meetings, array_slice($moved, 0, count($meetings)));
 
-        return $this->book->schedule($event, new EventSchedule($inputs, $this->place($context, SampleSetWords::EVENTS[$row]), $reason));
+        return $this->book->schedule($event, new EventSchedule($inputs, $this->place($context, $facts), $reason));
     }
 
     /**
@@ -354,7 +357,7 @@ final readonly class EventSamples implements SampleChapter
     private function make(SampleContext $context, array $facts, ?Event $previous, array $meetings, bool $publish, ?array $colour = null): Event
     {
         $title = (string) $facts['title'];
-        $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $meetings);
+        $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1], self::areasOf($context, $facts, $span[0])), $meetings);
         $event = self::made($previous === null
             ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
             : $this->book->create(new EventInput([]), $previous, null, $times), $title);
@@ -479,8 +482,50 @@ final readonly class EventSamples implements SampleChapter
         return match (true) {
             isset($facts['online']) => new EventPlaceInput(EventPlaceType::Online, onlineLink: (string) $facts['online']),
             isset($facts['elsewhere']) => new EventPlaceInput(EventPlaceType::Elsewhere, words: (string) $facts['elsewhere']),
-            default => new EventPlaceInput(EventPlaceType::Area, areaId: $context->areas[(string) $facts['area']]->id),
+            default => new EventPlaceInput(EventPlaceType::Area),
         };
+    }
+
+    /**
+     * The key of the area a row's events are placed in on the calendar: its first part's, else its one
+     * area's; null for a row online or elsewhere.
+     *
+     * @param  array<string, mixed>  $facts  The row.
+     */
+    private static function firstAreaOf(array $facts): ?string
+    {
+        $parts = $facts['parts'] ?? null;
+        $first = is_array($parts) ? (array_values($parts)[0] ?? null) : null;
+        $area = is_array($first) ? ($first[0] ?? null) : ($facts['area'] ?? null);
+
+        return is_string($area) ? $area : null;
+    }
+
+    /**
+     * The areas a row's meeting is held in (EVT-25): its parts, each an area held from so many minutes after
+     * the meeting starts until so many, where the row names them, else its one area for the whole meeting;
+     * none for a row online or elsewhere.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  array<string, mixed>  $facts  The row.
+     * @param  \DateTimeImmutable  $start  The meeting's start.
+     * @return list<MeetingAreaInput>
+     */
+    private static function areasOf(SampleContext $context, array $facts, \DateTimeImmutable $start): array
+    {
+        if (isset($facts['online']) || isset($facts['elsewhere'])) {
+            return [];
+        }
+        $parts = $facts['parts'] ?? null;
+        if (! is_array($parts)) {
+            return [new MeetingAreaInput($context->areas[(string) $facts['area']]->id)];
+        }
+
+        return array_values(array_map(static fn (array $part): MeetingAreaInput => new MeetingAreaInput(
+            $context->areas[(string) $part[0]]->id,
+            $start->modify('+'.(int) $part[1].' minutes'),
+            $start->modify('+'.(int) $part[2].' minutes'),
+        ), $parts));
     }
 
     /**

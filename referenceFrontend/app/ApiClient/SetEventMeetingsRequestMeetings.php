@@ -14,11 +14,13 @@ final readonly class SetEventMeetingsRequestMeetings
      *
      * @param  \DateTimeImmutable  $startsAt  The meeting's start.
      * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it is the start and the event's length.
+     * @param  list<SetEventMeetingsRequestMeetingsAreas>|Omitted  $areas  The areas the meeting is held in, in order, one or more for an event in areas and none for another place; the first area of the first meeting is the event's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.
      * @param  string|Omitted  $id  A meeting of the event that this one moves.
      */
     public function __construct(
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable|Omitted $endsAt = Omitted::Field,
+        public array|Omitted $areas = Omitted::Field,
         public string|Omitted $id = Omitted::Field,
     ) {}
 
@@ -34,6 +36,7 @@ final readonly class SetEventMeetingsRequestMeetings
         return new self(
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: array_key_exists('endsAt', $data) ? (Decode::asMoment($data['endsAt'])) : Omitted::Field,
+            areas: array_key_exists('areas', $data) ? (array_map(static fn (mixed $item): SetEventMeetingsRequestMeetingsAreas => SetEventMeetingsRequestMeetingsAreas::fromArray(Decode::asObject($item)), Decode::asList($data['areas']))) : Omitted::Field,
             id: array_key_exists('id', $data) ? (Decode::asString($data['id'])) : Omitted::Field,
         );
     }
@@ -49,6 +52,9 @@ final readonly class SetEventMeetingsRequestMeetings
         $fields['startsAt'] = Decode::moment($this->startsAt);
         if ($this->endsAt !== Omitted::Field) {
             $fields['endsAt'] = Decode::moment($this->endsAt);
+        }
+        if ($this->areas !== Omitted::Field) {
+            $fields['areas'] = array_map(static fn (SetEventMeetingsRequestMeetingsAreas $item): array => $item->toArray(), $this->areas);
         }
         if ($this->id !== Omitted::Field) {
             $fields['id'] = $this->id;

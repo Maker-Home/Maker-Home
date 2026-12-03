@@ -22,7 +22,6 @@ use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\CheckoutOutcomes;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\System\SystemSettings;
@@ -107,7 +106,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             ageLines: $lines,
         );
         $book = $this->app->make(EventBook::class);
-        $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);
@@ -136,7 +135,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             ageLines: [],
         );
         $book = $this->app->make(EventBook::class);
-        $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

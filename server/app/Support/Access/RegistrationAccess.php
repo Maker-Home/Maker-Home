@@ -14,8 +14,9 @@ use App\Support\Events\MeetingSpan;
 /**
  * One registration as the access decision reads it at a scan (docs/design.md EVT-34, EVT-35, EVT-36, P6):
  * where it stands, whether its class is canceled, whether the address its confirmation went to is
- * proven, whether it is refunded, what its class lets its holder into, the class's meetings, who teaches
- * the class, and when one of them checked the registration in at each meeting. Every fact is read from
+ * proven, whether it is refunded, what its class lets its holder into, the class's meetings with the areas
+ * each is held in and for which part, who teaches the class, and when one of them checked the registration
+ * in at each meeting. Every fact is read from
  * the registration's and the event's own moments, its instructors, its check-ins and the ledger as they
  * stand at the scan, so a move, a cancel, a refund and a change of instructor need no step of their own.
  * Whether an instructor was let in at a place is not here: the decider asks the access record. It decides
@@ -41,6 +42,12 @@ final readonly class RegistrationAccess
      *                                                              checked the registration in, by the index into
      *                                                              `$meetings` of the meeting: a check-in made, and
      *                                                              not one that waits to sign.
+     * @param  array<int, list<array{areaKey: int, span: MeetingSpan}>>  $heldParts  Each meeting's areas by
+     *                                                                               its index into `$meetings`:
+     *                                                                               each area and the span it is
+     *                                                                               held for, its part or the whole
+     *                                                                               meeting (EVT-25); none for a
+     *                                                                               class in no area.
      */
     public function __construct(
         public int $registrationKey,
@@ -52,5 +59,6 @@ final readonly class RegistrationAccess
         public array $meetings,
         public array $instructors,
         public array $instructorCheckIns,
+        public array $heldParts = [],
     ) {}
 }

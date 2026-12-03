@@ -180,6 +180,7 @@ final readonly class PracticeClass
             self::ID, self::practiceTag('meeting'), $starts, $starts->modify(self::HOURS), $starts->setTimezone($this->organization->zone())->format('Y-m-d'),
             count($lines), count(array_filter($this->lines(), static fn (RosterLine $line): bool => $line->noShow)),
             array_sum(array_map(static fn (RosterLine $line): int => $line->guestsPresent ?? 0, $lines)),
+            null,
         );
     }
 

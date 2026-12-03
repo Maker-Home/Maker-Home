@@ -10,15 +10,19 @@ use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Memberships\Membership;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
+use App\Support\Events\MeetingAreaInput;
+use App\Support\Events\MeetingInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\EventFixture;
 
 /**
- * The times areas are taken by private uses (docs/design.md EVT-25, EVT-26): each meeting of a private
- * event in an area is answered as its area and its times alone, the same to every caller, and nothing
+ * The times areas are taken by private uses (docs/design.md EVT-25, EVT-26): each area a meeting of a
+ * private event names is answered as that area and the times of its part, or of the meeting, alone, the same to every caller, and nothing
  * else of the event reaches any of them; a canceled private event, a published event, a draft, and a
  * private event online or elsewhere give none; the span is of the organization's days and is held to
  * 92 days; the cursor walks the list once; a retired area's private use is answered; and the calendar and
@@ -71,6 +75,22 @@ final class AreaBusyTimesTest extends EventsTestCase
             $this->assertStringNotContainsString($secret, $body);
         }
         $this->assertSame([], $this->eventHooks(), 'A private event announces nothing.');
+    }
+
+    public function test_each_area_a_meeting_names_is_its_own_block_for_its_part(): void
+    {
+        $classroom = $this->ground->area('Classroom');
+        $shop = $this->ground->area('Wood shop');
+        $start = $this->at(3);
+        $made = $this->app->make(EventBook::class)->create(new EventInput(['title', 'categoryIds', 'private', 'registration'], title: 'Private use', categoryIds: [$this->ground->category()->id], private: true, registration: EventRegistration::None), null, new EventPlaceInput(EventPlaceType::Area), [
+            new MeetingInput(null, $start, $start->modify('+3 hours'), [new MeetingAreaInput($classroom->id, $start, $start->modify('+1 hour')), new MeetingAreaInput($shop->id)]),
+        ]);
+        $this->assertInstanceOf(Event::class, $made);
+
+        $items = (array) $this->callOperation('GET', $this->busySpan(2, 4).'&limit=200')->assertStatus(200)->json('items');
+
+        $this->assertSame([[$classroom->id, self::iso($start), self::iso($start->modify('+1 hour'))]], array_map(static fn (array $item): array => [$item['area']['id'], $item['startsAt'], $item['endsAt']], $this->inArea($items, $classroom->id)), 'The classroom for its part.');
+        $this->assertSame([[$shop->id, self::iso($start), self::iso($start->modify('+3 hours'))]], array_map(static fn (array $item): array => [$item['area']['id'], $item['startsAt'], $item['endsAt']], $this->inArea($items, $shop->id)), 'The shop for the whole meeting.');
     }
 
     public function test_a_canceled_private_event_a_published_event_a_draft_and_private_events_online_and_elsewhere_give_none(): void

@@ -1,12 +1,12 @@
 {{--
     An event's place, as the event's page asks it, a new event's page among them
-    (docs/design.md EVT-25, EVT-29; decision 26 of the events plan): an area, online with its link, or a
+    (docs/design.md EVT-25, EVT-29; decision 26 of the events plan): in areas, online with its link, or a
     line of words for a place that is no area of the organization's, and only the one fact the type takes.
-    An area is whatever the organization calls a place; an event in an area holds it for every meeting.
+    An event in areas names them on each meeting, under its times (admin.events.meetingAreas).
 
-    $form is the form's name; $values the value of each field as drawn (`place.type`, `place.areaId`,
-    `place.onlineLink`, `place.words`); $areas the areas the API gave, or a ShownRefusal; $keptArea the
-    area the event holds already, offered even where it was retired since; $leftLabel, where not null, is
+    $form is the form's name; $values the value of each field as drawn (`place.type`,
+    `place.onlineLink`, `place.words`); $areas the areas the API gave, or a ShownRefusal, which is said
+    here; $leftLabel, where not null, is
     a first choice that sends no place ("Not yet"), and with null a place must be chosen. $placeTyped, where
     given false, draws the place from $values even after a refusal of the form, since what was typed of it was
     not kept or was saved; it is true where not given, so a refusal draws what was typed.
@@ -17,30 +17,18 @@
     $placeFaults = ($placeTyped ?? true) ? $faults : new \App\Support\Admin\FormFaults();
     $refused = $placeFaults->form === $form;
     $type = $refused ? (is_string(old('place.type')) ? old('place.type') : '') : ($values['place.type'] ?? '');
-    $areaNow = $refused ? (is_string(old('place.areaId')) ? old('place.areaId') : '') : ($values['place.areaId'] ?? '');
-    $offeredAreas = [];
-    foreach ($areas instanceof ShownRefusal ? [] : $areas as $area) {
-        $offeredAreas[$area->id] = $area->name;
-    }
-    if ($keptArea !== null) {
-        $offeredAreas[$keptArea->id] ??= $keptArea->name;
-    }
     $types = [EventPlaceType::Area->value => 'An area', EventPlaceType::Online->value => 'Online', EventPlaceType::Elsewhere->value => 'Somewhere else'];
     if ($leftLabel !== null) {
         $types = ['' => $leftLabel, ...$types];
     }
 @endphp
 <x-choices class="mb-3" name="place[type]" :id="$form.'-placeType'" label="Location" :value="$type" :choices="$types" :error="$placeFaults->fieldFor($form, 'place.type')"
-           hint="An event in an area books it for every meeting. Online and somewhere else book no area." />
+           hint="An event in an area books the areas each meeting names, under its times. Online and somewhere else book no area." />
 <div data-mh-shown-when="place[type]:{{ EventPlaceType::Area->value }}">
-    <x-field :form="$form" :faults="$placeFaults" field="place.areaId" label="Area" type="select" :hint="$offeredAreas === [] && ! $areas instanceof ShownRefusal ? 'No area is set up yet. An admin who manages areas adds one first.' : null">
-        <option value="">Choose an area</option>
-        @foreach ($offeredAreas as $areaId => $areaName)
-            <option value="{{ $areaId }}" @selected($areaNow === $areaId)>{{ $areaName }}</option>
-        @endforeach
-    </x-field>
     @if ($areas instanceof ShownRefusal)
         <div class="mb-3"><x-refusal :refusal="$areas" /></div>
+    @elseif ($areas === [])
+        <p class="form-hint mb-3" data-testid="noAreas">No area is set up yet. An admin who manages areas adds one first.</p>
     @endif
 </div>
 <div data-mh-shown-when="place[type]:{{ EventPlaceType::Online->value }}">

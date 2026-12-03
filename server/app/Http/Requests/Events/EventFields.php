@@ -17,6 +17,7 @@ use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\GuestRule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -53,7 +54,19 @@ final class EventFields
     public const int MOST_MEETINGS = 60;
 
     /** What the field that saves a double booking says. */
-    public const string DOUBLE_BOOKING_WORDS = 'True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.';
+    /** What the field of a meeting's areas says (EVT-25). */
+    public const string MEETING_AREAS_WORDS = 'The areas the meeting is held in, in order, one or more for an event in areas and none for another place; the first area of the first meeting is the event\'s place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.';
+
+    /** What the field of a meeting's area says. */
+    public const string MEETING_AREA_ID_WORDS = 'The area, not retired or one this meeting is held in already.';
+
+    /** What the start of a meeting area's part says. */
+    public const string MEETING_AREA_STARTS_WORDS = 'The start of the part of the meeting the area is held for, inside the meeting, sent with endsAt. Both left out, it is held for the whole meeting.';
+
+    /** What the end of a meeting area's part says. */
+    public const string MEETING_AREA_ENDS_WORDS = 'The end of the part, after its start and inside the meeting, sent with startsAt.';
+
+    public const string DOUBLE_BOOKING_WORDS = 'True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.';
 
     /** What sending an early check-in or Start class anyway does (EVT-9, INS-2). */
     public const string EARLY_WORDS = 'True to take it although the meeting starts later than the organization\'s minutes from now. Left out or false, that is answered with tooEarly, which gives the meeting\'s time, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.';
@@ -116,7 +129,6 @@ final class EventFields
         return [
             'place' => [$required ? 'required' : 'sometimes', 'array', 'min:1'],
             'place.type' => [$required ? 'required' : 'required_with:place', Rule::enum(EventPlaceType::class)],
-            'place.areaId' => ['sometimes', 'string', self::ID_PATTERN],
             'place.onlineLink' => ['sometimes', 'string', 'url', 'max:2000'],
             'place.words' => ['sometimes', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
         ];
@@ -135,12 +147,52 @@ final class EventFields
             'meetings.*' => ['array'],
             'meetings.*.startsAt' => ['required', 'string', self::MOMENT_FORMATS],
             'meetings.*.endsAt' => ['sometimes', 'string', self::MOMENT_FORMATS],
+            ...self::meetingAreaRules('meetings.*.areas'),
         ];
         if ($required) {
             $rules['meetings.*.id'] = ['sometimes', 'string', self::ID_PATTERN];
         }
 
         return $rules;
+    }
+
+    /**
+     * The rules of the areas a meeting is held in (EVT-25): each area's id, and the part of the meeting it
+     * is held for, its start and its end, both or neither.
+     *
+     * @param  string  $field  The field of the list, such as `meetings.*.areas`.
+     * @return array<string, list<mixed>>
+     */
+    public static function meetingAreaRules(string $field): array
+    {
+        return [
+            $field => ['sometimes', 'list'],
+            "{$field}.*" => ['array'],
+            "{$field}.*.areaId" => ['required', 'string', self::ID_PATTERN],
+            "{$field}.*.startsAt" => ['sometimes', 'string', self::MOMENT_FORMATS],
+            "{$field}.*.endsAt" => ['sometimes', 'string', self::MOMENT_FORMATS],
+        ];
+    }
+
+    /**
+     * The areas of one meeting as sent, in the order sent.
+     *
+     * @param  ?array<mixed>  $areas  The list as validated, each area an array of its fields; null for none sent.
+     * @return list<MeetingAreaInput>
+     */
+    public static function meetingAreas(?array $areas): array
+    {
+        if ($areas === null) {
+            return [];
+        }
+        $moment = static fn (mixed $value): ?\DateTimeImmutable => is_string($value) ? CarbonImmutable::parse($value)->utc()->toDateTimeImmutable() : null;
+        $named = [];
+        foreach ($areas as $area) {
+            $area = (array) $area;
+            $named[] = new MeetingAreaInput((string) $area['areaId'], $moment($area['startsAt'] ?? null), $moment($area['endsAt'] ?? null));
+        }
+
+        return $named;
     }
 
     /**
@@ -238,14 +290,14 @@ final class EventFields
                 }
                 $type = EventPlaceType::tryFrom($place['type']);
                 $wanted = match ($type) {
-                    EventPlaceType::Area => 'areaId',
-                    EventPlaceType::Online => 'onlineLink',
-                    EventPlaceType::Elsewhere => 'words',
+                    EventPlaceType::Area => [],
+                    EventPlaceType::Online => ['onlineLink'],
+                    EventPlaceType::Elsewhere => ['words'],
                     null => null,
                 };
-                $given = array_values(array_intersect(['areaId', 'onlineLink', 'words'], array_keys($place)));
-                if ($wanted !== null && $given !== [$wanted]) {
-                    $validator->errors()->add('place', "A place of this type is sent with {$wanted} and nothing else.");
+                $given = array_values(array_intersect(['onlineLink', 'words'], array_keys($place)));
+                if ($wanted !== null && $given !== $wanted) {
+                    $validator->errors()->add('place', $wanted === [] ? 'A place in areas is sent with its type alone: its areas are its meetings\'.' : "A place of this type is sent with {$wanted[0]} and nothing else.");
                 }
             };
         }
@@ -336,7 +388,7 @@ final class EventFields
         }
         $text = static fn (string $name): ?string => is_string($place[$name] ?? null) ? $place[$name] : null;
 
-        return new EventPlaceInput(EventPlaceType::from((string) $place['type']), $text('areaId'), $text('onlineLink'), $text('words'));
+        return new EventPlaceInput(EventPlaceType::from((string) $place['type']), $text('onlineLink'), $text('words'));
     }
 
     /**
@@ -354,6 +406,7 @@ final class EventFields
                 is_string($meeting['id'] ?? null) ? $meeting['id'] : null,
                 CarbonImmutable::parse((string) $meeting['startsAt'])->utc()->toDateTimeImmutable(),
                 is_string($meeting['endsAt'] ?? null) ? CarbonImmutable::parse($meeting['endsAt'])->utc()->toDateTimeImmutable() : null,
+                self::meetingAreas(is_array($meeting['areas'] ?? null) ? $meeting['areas'] : null),
             );
         }
 

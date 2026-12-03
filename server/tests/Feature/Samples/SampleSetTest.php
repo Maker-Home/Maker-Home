@@ -43,6 +43,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
 use App\Support\Events\CalendarFilter;
+use App\Support\Events\MeetingSpan;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -154,7 +155,10 @@ final class SampleSetTest extends ApiTestCase
         foreach (SampleSetWords::EVENT_AREAS as $name) {
             $this->assertTrue($name === SampleSetWords::BUILDING || DB::table('areas')->where('name', $name)->value('parent_id') === $building, "{$name} is inside the building.");
         }
-        $this->assertSame(0, DB::table('events')->where('place_type', 'area')->whereNull('area_id')->count());
+        // Every meeting of an event in areas names one, and two classes name two, each for a part (EVT-25).
+        $this->assertSame(0, DB::table('event_meetings')->join('events', 'events.id', '=', 'event_meetings.event_id')->where('events.place_type', 'area')
+            ->whereNotExists(static fn (Builder $named): Builder => $named->selectRaw('1')->from('event_meeting_areas')->whereColumn('event_meeting_areas.event_meeting_id', 'event_meetings.id'))->count());
+        $this->assertGreaterThan(0, DB::table('event_meeting_areas')->whereNotNull('starts_at')->where('position', 2)->count());
         $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
         foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
@@ -800,9 +804,14 @@ final class SampleSetTest extends ApiTestCase
         $book = $this->app->make(EventBook::class);
         $byArea = [];
         foreach ($this->managed(null) as $event) {
-            if ($event->area_id !== null && $event->canceled_at === null) {
+            if ($event->canceled_at === null) {
+                $areas = $book->meetingAreasOf([$event]);
                 foreach ($book->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
-                    $byArea[$event->area_id][] = [$meeting->starts_at->getTimestamp(), $meeting->ends_at->getTimestamp(), $event->id];
+                    $span = new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable());
+                    foreach ($areas[$meeting->id] ?? [] as $area) {
+                        $held = $area->spanIn($span);
+                        $byArea[$area->areaKey][] = [$held->start->getTimestamp(), $held->end->getTimestamp(), $event->id];
+                    }
                 }
             }
         }

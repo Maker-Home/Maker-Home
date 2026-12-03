@@ -78,11 +78,11 @@ final class EventValuesTest extends TestCase
 
     public function test_a_place_holds_the_one_fact_its_type_names(): void
     {
-        $this->assertTrue((new EventPlace(EventPlaceType::Area, 4))->sameAs(new EventPlace(EventPlaceType::Area, 4)));
-        $this->assertFalse((new EventPlace(EventPlaceType::Area, 4))->sameAs(new EventPlace(EventPlaceType::Area, 5)));
+        $this->assertTrue((new EventPlace(EventPlaceType::Area))->sameAs(new EventPlace(EventPlaceType::Area)));
+        $this->assertFalse((new EventPlace(EventPlaceType::Elsewhere, words: 'The yard'))->sameAs(new EventPlace(EventPlaceType::Elsewhere, words: 'The lot')));
         $this->expectException(\InvalidArgumentException::class);
 
-        new EventPlace(EventPlaceType::Online, 4, 'https://meet.example.org/a');
+        new EventPlace(EventPlaceType::Area, 'https://meet.example.org/a');
     }
 
     public function test_the_seats_taken_are_the_sum_of_every_counter_never_below_none(): void

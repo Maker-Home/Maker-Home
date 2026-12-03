@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequestType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
@@ -13,8 +12,10 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RequestEventChangeRequest;
 use App\ApiClient\RequestEventChangeRequestMeetings;
+use App\ApiClient\RequestEventChangeRequestMeetingsAreas;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -25,10 +26,9 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{eventId}/changeRequests`: Send request, from Ask to move ({@see ShowAskToMove})
  * or Ask to cancel ({@see ShowAskToCancel}) (`requestEventChange`, docs/design.md EVT-11). The form says
- * which in its field `type`. A move sends every meeting as typed, each date and time read in the
- * organization's time zone and each keeping its meeting's id, where any of them differs from what stands,
- * and the area chosen where it differs from the present one; where neither differs it sends the meetings
- * as they stand, which the server refuses in its own words. A meeting whose form shows its end and asks
+ * which in its field `type`. A move sends every meeting whole, as typed, each date and time read in the
+ * organization's time zone, each keeping its meeting's id, and each with its areas and the part each is
+ * held for (EVT-25); where nothing differs from what stands the server refuses it in its own words. A meeting whose form shows its end and asks
  * none, where the course states its length, is sent without one, and the server works it out. A cancel
  * sends the reason alone. Move anyway sends the move with the double booking allowed.
  *
@@ -86,7 +86,7 @@ final readonly class RequestChange
         $move = FormInput::text($request, 'type') !== EventChangeRequestType::Cancel->value;
         $form = $move ? self::MOVE_FORM : self::CANCEL_FORM;
         $backTo = $this->urls->route($move ? 'portal.teaching.changeRequests.move' : 'portal.teaching.changeRequests.cancel', ['eventId' => $eventId]);
-        $body = $move ? $this->move($request, $eventId) : self::cancel($request);
+        $body = $move ? $this->move($request) : self::cancel($request);
         if ($body instanceof Refusal) {
             return $this->outcome->refused($request, $body, 'requestEventChange', $form, $backTo);
         }
@@ -125,33 +125,26 @@ final readonly class RequestChange
      * fields it cannot send yet, each marked.
      *
      * @param  Request  $request  The form's request.
-     * @param  string  $eventId  The class, read for what stands now.
      */
-    private function move(Request $request, string $eventId): RequestEventChangeRequest|Refusal
+    private function move(Request $request): RequestEventChangeRequest|Refusal
     {
-        $event = $this->api->readEvent($eventId);
-        if ($event instanceof Refusal) {
-            return $event;
-        }
         $faults = [];
         $meetings = [];
-        $changed = false;
-        $standing = [];
-        foreach ($event->meetings as $meeting) {
-            $standing[$meeting->id] = $meeting;
-        }
         $rows = $request->input('meetings');
         foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
             if (! is_array($row)) {
                 continue;
             }
             $read = $this->meeting($row, 'meetings.'.$index, $faults);
-            if ($read === null) {
+            $areas = MeetingAreaRows::read($row['areas'] ?? null, 'meetings.'.$index.'.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): RequestEventChangeRequestMeetingsAreas => new RequestEventChangeRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults);
+            if ($areas instanceof ShownRefusal) {
+                $faults = [...$faults, ...$areas->fields];
+            }
+            if ($read === null || $areas instanceof ShownRefusal) {
                 continue;
             }
             $id = self::cell($row, 'id');
-            $meetings[] = new RequestEventChangeRequestMeetings($read[0], $read[1] ?? Omitted::Field, $id === '' ? Omitted::Field : $id);
-            $changed = $changed || self::moved($standing[$id] ?? null, $read[0], $read[1]);
+            $meetings[] = new RequestEventChangeRequestMeetings($read[0], $read[1] ?? Omitted::Field, $areas, $id === '' ? Omitted::Field : $id);
         }
         $reason = FormInput::text($request, 'reason');
         if ($reason === '') {
@@ -160,15 +153,11 @@ final readonly class RequestChange
         if ($faults !== []) {
             return self::malformed($faults);
         }
-        $areaId = FormInput::text($request, 'areaId');
-        $areaChanged = $areaId !== '' && $areaId !== ShowAskToMove::areaOf($event);
-        $sendMeetings = $changed || count($meetings) !== count($event->meetings) || ! $areaChanged;
 
         return new RequestEventChangeRequest(
             EventChangeRequestType::Move,
             $reason,
-            $sendMeetings ? $meetings : Omitted::Field,
-            $areaChanged ? $areaId : Omitted::Field,
+            $meetings,
             FormInput::text($request, self::DOUBLE_BOOKING) === '1' ? true : Omitted::Field,
         );
     }
@@ -209,18 +198,6 @@ final readonly class RequestChange
         }
 
         return [$starts, $ends];
-    }
-
-    /**
-     * Whether a meeting typed differs from the one it moves.
-     *
-     * @param  ?CalendarMeeting  $standing  The meeting as it stands; null for one the class does not have.
-     * @param  \DateTimeImmutable  $starts  The start typed.
-     * @param  ?\DateTimeImmutable  $ends  The end typed; null where the form asks none.
-     */
-    private static function moved(?CalendarMeeting $standing, \DateTimeImmutable $starts, ?\DateTimeImmutable $ends): bool
-    {
-        return $standing === null || $standing->startsAt->getTimestamp() !== $starts->getTimestamp() || ($ends !== null && $standing->endsAt->getTimestamp() !== $ends->getTimestamp());
     }
 
     /**

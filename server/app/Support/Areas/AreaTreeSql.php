@@ -24,6 +24,19 @@ final class AreaTreeSql
     }
 
     /**
+     * True where the area one column names is in the chain of the area another names: that area itself or an
+     * area it sits inside; false where it is not, or either is null.
+     *
+     * @param  literal-string  $areaColumn  The column of the area asked about, qualified. Written by the code, never sent.
+     * @param  literal-string  $chainOf  The column, or a statement giving one row key, of the area whose chain is asked. Written by the code, never sent.
+     * @return literal-string
+     */
+    public static function inChainOf(string $areaColumn, string $chainOf): string
+    {
+        return "{$areaColumn} IN (WITH RECURSIVE chain(id, parent_id) AS (SELECT c.id, c.parent_id FROM areas c WHERE c.id = {$chainOf} UNION SELECT p.id, p.parent_id FROM areas p JOIN chain ON p.id = chain.parent_id) SELECT chain.id FROM chain)";
+    }
+
+    /**
      * The row keys of some areas and of every area inside them, as a statement of its own.
      *
      * @param  int  $count  How many public ids it is bound with, at least one.

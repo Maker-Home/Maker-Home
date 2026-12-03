@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ChangeEventRequest;
 use App\ApiClient\CreateEventRequest;
 use App\ApiClient\CreateEventRequestMeetings;
+use App\ApiClient\CreateEventRequestMeetingsAreas;
 use App\ApiClient\CreateEventRequestPlace;
 use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventAudience;
@@ -23,12 +24,14 @@ use App\ApiClient\RepeatEventRequest;
 use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\SetEventMeetingsRequest;
 use App\ApiClient\SetEventMeetingsRequestMeetings;
+use App\ApiClient\SetEventMeetingsRequestMeetingsAreas;
 use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\ApiClient\WaitlistMode;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
+use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\Events\MonthlyRepeat;
 use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\Events\RepeatEnd;
@@ -82,6 +85,9 @@ final readonly class EventInput
 
     /** The field under {@see DRAWN} that lists the id of each meeting the form drew, so one removed is seen. */
     public const string MEETING_IDS = 'meetingIds';
+
+    /** Where, under {@see DRAWN}, the form carries what each meeting's areas said as drawn, by the meeting's id (EVT-25). */
+    public const string MEETING_AREAS = 'meetingAreas';
 
     /** The field of when a repeat ends ({@see RepeatEnd}). */
     public const string REPEAT_ENDS = 'ends';
@@ -140,11 +146,11 @@ final readonly class EventInput
         $keepsFee = $general && $this->fits($registration) ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $this->fits($registration) ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
-        $meetings = $this->firstMeeting($faults);
+        $place = $this->createPlace($faults);
+        $meetings = $this->firstMeeting($place?->type === EventPlaceType::Area, $faults);
         if ($meetings instanceof Refusal) {
             return $meetings;
         }
-        $place = $this->createPlace($faults);
         $agreements = $general ? $this->yesOrNo('agreementsAsked', $faults) : null;
         $private = $this->yesOrNo('private', $faults);
         if ($faults !== []) {
@@ -293,12 +299,20 @@ final readonly class EventInput
     {
         $faults = [];
         $meetings = [];
+        $type = $this->choice('place.type', EventPlaceType::class, $faults);
         $rows = $this->request->input('meetings');
         foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
             if (! is_array($row)) {
                 continue;
             }
             $field = 'meetings.'.$index;
+            // A meeting's areas are sent for an event in areas alone (EVT-25).
+            $areas = $type === EventPlaceType::Area
+                ? MeetingAreaRows::read($row['areas'] ?? null, $field.'.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): SetEventMeetingsRequestMeetingsAreas => new SetEventMeetingsRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults)
+                : [];
+            if ($areas instanceof ShownRefusal) {
+                return self::refusal($areas);
+            }
             $id = self::cell($row, 'id');
             if ($id === '' && self::cell($row, 'startsAt') === '' && self::cell($row, 'endsAt') === '') {
                 continue;
@@ -317,10 +331,9 @@ final readonly class EventInput
                 $faults[$field.'.startsAt'] = $id === '' ? 'Give when it starts.' : 'Give when it starts, or remove the meeting.';
             }
             if ($starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal) {
-                $meetings[] = new SetEventMeetingsRequestMeetings($starts, $ends ?? Omitted::Field, $id === '' ? Omitted::Field : $id);
+                $meetings[] = new SetEventMeetingsRequestMeetings($starts, $ends ?? Omitted::Field, areas: $type === EventPlaceType::Area ? $areas : Omitted::Field, id: $id === '' ? Omitted::Field : $id);
             }
         }
-        $type = $this->choice('place.type', EventPlaceType::class, $faults);
         if ($type === null && ! isset($faults['place.type'])) {
             $faults['place.type'] = 'Choose where it is.';
         }
@@ -461,8 +474,8 @@ final readonly class EventInput
     /**
      * Whether the page's Save changes the event's times or its place: a row added, a meeting the form drew
      * (its id under {@see DRAWN}) whose row was removed, a time sent
-     * that is not the moment the row was drawn with, or a place whose type, or the one fact that type takes,
-     * is not as drawn, under {@see DRAWN}: a fact typed under another type than the one chosen is not sent,
+     * that is not the moment the row was drawn with, a meeting's areas not as drawn (under
+     * {@see MEETING_AREAS}), or a place whose type, or the one fact that type takes, is not as drawn, under {@see DRAWN}: a fact typed under another type than the one chosen is not sent,
      * so it changes nothing. Where it changes neither, the form sends no times, so a repeat added moves nothing
      * and tells nobody (docs/design.md EVT-15). A time that cannot be read counts as changed, so it is
      * judged on its field.
@@ -493,6 +506,10 @@ final readonly class EventInput
             if ($id === '') {
                 continue;
             }
+            $drawnAreas = $this->request->input(self::DRAWN.'.'.self::MEETING_AREAS.'.'.$id);
+            if ($this->text('place.type') === EventPlaceType::Area->value && MeetingAreaRows::signature($row['areas'] ?? null) !== (is_string($drawnAreas) ? $drawnAreas : '')) {
+                return true;
+            }
             foreach (['startsAt' => 'shownStartsAt', 'endsAt' => 'shownEndsAt'] as $cell => $shownCell) {
                 $shown = self::cell($row, $shownCell);
                 $read = $this->time->fromFieldKeeping(self::cell($row, $cell), 'meetings.'.$index.'.'.$cell, $shown);
@@ -503,7 +520,6 @@ final readonly class EventInput
             }
         }
         $fact = match ($this->text('place.type')) {
-            EventPlaceType::Area->value => 'place.areaId',
             EventPlaceType::Online->value => 'place.onlineLink',
             EventPlaceType::Elsewhere->value => 'place.words',
             default => null,
@@ -634,14 +650,22 @@ final readonly class EventInput
     }
 
     /**
-     * The first meeting of a new event, where a start was typed.
+     * The first meeting of a new event, where a start was typed, with its areas for an event in areas
+     * (EVT-25).
      *
+     * @param  bool  $inAreas  Whether the event is in areas, whose meeting names them.
      * @param  array<string, string>  $faults  The fields at fault.
      * @return list<CreateEventRequestMeetings>|Refusal Empty where no time was typed; unavailable when the
      *                                                  zone could not be read.
      */
-    private function firstMeeting(array &$faults): array|Refusal
+    private function firstMeeting(bool $inAreas, array &$faults): array|Refusal
     {
+        $areas = $inAreas
+            ? MeetingAreaRows::read($this->request->input('meetings.0.areas'), 'meetings.0.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): CreateEventRequestMeetingsAreas => new CreateEventRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults)
+            : [];
+        if ($areas instanceof ShownRefusal) {
+            return self::refusal($areas);
+        }
         $starts = $this->time->fromField($this->text('meetings.0.startsAt'), 'meetings.0.startsAt');
         $ends = $this->time->fromField($this->text('meetings.0.endsAt'), 'meetings.0.endsAt');
         foreach ([$starts, $ends] as $read) {
@@ -657,7 +681,7 @@ final readonly class EventInput
         }
 
         return $starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal
-            ? [new CreateEventRequestMeetings($starts, $ends ?? Omitted::Field)]
+            ? [new CreateEventRequestMeetings($starts, $ends ?? Omitted::Field, $inAreas ? $areas : Omitted::Field)]
             : [];
     }
 
@@ -674,15 +698,15 @@ final readonly class EventInput
     }
 
     /**
-     * The one fact of a place that its type takes: the area, the link or the words, as typed.
+     * The one fact of a place that its type takes: the link or the words, as typed; none for an event in
+     * areas, whose meetings name them.
      *
      * @param  EventPlaceType  $type  The type chosen.
-     * @return array{areaId: string|Omitted, onlineLink: string|Omitted, words: string|Omitted}
+     * @return array{onlineLink: string|Omitted, words: string|Omitted}
      */
     private function placeFacts(EventPlaceType $type): array
     {
         return [
-            'areaId' => $type === EventPlaceType::Area ? $this->text('place.areaId') : Omitted::Field,
             'onlineLink' => $type === EventPlaceType::Online ? $this->text('place.onlineLink') : Omitted::Field,
             'words' => $type === EventPlaceType::Elsewhere ? $this->text('place.words') : Omitted::Field,
         ];

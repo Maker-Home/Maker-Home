@@ -14,13 +14,13 @@ final readonly class AcceptTeachingOfferRequest
      *
      * @param  \DateTimeImmutable|Omitted  $startsAt  For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as malformed.
      * @param  \DateTimeImmutable|Omitted  $endsAt  When it ends, after it starts. Left out, the start and the course's length.
-     * @param  string|Omitted  $areaId  The area the class is held in, not retired. Left out, it has no place yet.
-     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
+     * @param  list<AcceptTeachingOfferRequestAreas>|Omitted  $areas  The areas the class's meeting is held in, in order, one or more; the first is the class's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Left out, the class has no place yet.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
         public \DateTimeImmutable|Omitted $startsAt = Omitted::Field,
         public \DateTimeImmutable|Omitted $endsAt = Omitted::Field,
-        public string|Omitted $areaId = Omitted::Field,
+        public array|Omitted $areas = Omitted::Field,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
@@ -36,7 +36,7 @@ final readonly class AcceptTeachingOfferRequest
         return new self(
             startsAt: array_key_exists('startsAt', $data) ? (Decode::asMoment($data['startsAt'])) : Omitted::Field,
             endsAt: array_key_exists('endsAt', $data) ? (Decode::asMoment($data['endsAt'])) : Omitted::Field,
-            areaId: array_key_exists('areaId', $data) ? (Decode::asString($data['areaId'])) : Omitted::Field,
+            areas: array_key_exists('areas', $data) ? (array_map(static fn (mixed $item): AcceptTeachingOfferRequestAreas => AcceptTeachingOfferRequestAreas::fromArray(Decode::asObject($item)), Decode::asList($data['areas']))) : Omitted::Field,
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
@@ -55,8 +55,8 @@ final readonly class AcceptTeachingOfferRequest
         if ($this->endsAt !== Omitted::Field) {
             $fields['endsAt'] = Decode::moment($this->endsAt);
         }
-        if ($this->areaId !== Omitted::Field) {
-            $fields['areaId'] = $this->areaId;
+        if ($this->areas !== Omitted::Field) {
+            $fields['areas'] = array_map(static fn (AcceptTeachingOfferRequestAreas $item): array => $item->toArray(), $this->areas);
         }
         if ($this->allowDoubleBooking !== Omitted::Field) {
             $fields['allowDoubleBooking'] = $this->allowDoubleBooking;

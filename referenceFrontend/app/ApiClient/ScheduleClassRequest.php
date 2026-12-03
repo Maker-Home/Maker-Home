@@ -12,13 +12,11 @@ final readonly class ScheduleClassRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<ScheduleClassRequestMeetings>  $meetings  Its meetings, one to twelve, none overlapping another, the first starting later than now; each holds the area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.
-     * @param  string  $areaId  The area it is held in, not retired.
-     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
+     * @param  list<ScheduleClassRequestMeetings>  $meetings  Its meetings, one to twelve, none overlapping another, the first starting later than now; each holds the areas it names.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
         public array $meetings,
-        public string $areaId,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
@@ -33,7 +31,6 @@ final readonly class ScheduleClassRequest
     {
         return new self(
             meetings: array_map(static fn (mixed $item): ScheduleClassRequestMeetings => ScheduleClassRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
-            areaId: Decode::asString(Decode::field($data, 'areaId')),
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
@@ -47,7 +44,6 @@ final readonly class ScheduleClassRequest
     {
         $fields = [];
         $fields['meetings'] = array_map(static fn (ScheduleClassRequestMeetings $item): array => $item->toArray(), $this->meetings);
-        $fields['areaId'] = $this->areaId;
         if ($this->allowDoubleBooking !== Omitted::Field) {
             $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }

@@ -125,9 +125,10 @@ final class ClassFollowsCourseTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(300));
-        $class = $this->events->event('A class', [$this->ground->category()], EventFixture::area($this->ground->area()), $this->at(5), ['courseId' => $course->id]);
+        $area = $this->ground->area();
+        $class = $this->events->event('A class', [$this->ground->category()], EventFixture::area($area), $this->at(5), ['courseId' => $course->id]);
 
-        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40, 10)), 'areas' => [['areaId' => $area->id]]]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('type', 'class')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(40, 13)));
         $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->json('items');

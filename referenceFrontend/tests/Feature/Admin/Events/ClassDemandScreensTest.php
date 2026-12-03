@@ -718,14 +718,14 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $page = $this->get($form);
         self::assertAdminPage($page);
-        $page->assertSeeTextInOrder(['Accept the offer', 'Sample course, Sample Teacher', '5 people interested · Saturday 4, Sunday 3 · Evening 5', 'Start', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Another start', 'End', 'Left empty, 2 hours after the start.', 'Area', 'Not yet', 'Area one', 'Accept']);
+        $page->assertSeeTextInOrder(['Accept the offer', 'Sample course, Sample Teacher', '5 people interested · Saturday 4, Sunday 3 · Evening 5', 'Start', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Another start', 'End', 'Left empty, 2 hours after the start.', 'Areas', 'Choose an area', 'Area one', 'Left with no area, the class has no place yet.', 'Accept']);
         $chosen = (new \DateTimeImmutable(self::at('+17 days')))->format(\DateTimeInterface::ATOM);
 
-        $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('b', 32), 'start' => $chosen, 'endsAt' => '', 'areaId' => self::AREA])
+        $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('b', 32), 'start' => $chosen, 'endsAt' => '', 'areas' => [['areaId' => self::AREA, 'startsAt' => '', 'endsAt' => '']]])
             ->assertRedirect('http://localhost/admin/events/'.self::MADE);
 
         $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/accept')[0];
-        $this->assertSame(['startsAt' => self::at('+17 days'), 'areaId' => self::AREA], $call['body']);
+        $this->assertSame(['startsAt' => self::at('+17 days'), 'areas' => [['areaId' => self::AREA]]], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -738,7 +738,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', $acceptance, 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'event' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample course', 'startsAt' => self::at('+20 days')]]);
         $form = '/admin/classDemand/offers/'.self::COURSE_OFFER.'/accept';
         $typed = self::typed(self::at('+20 days'));
-        $sent = ['etag' => self::TAG, 'idempotencyKey' => str_repeat('c', 32), 'start' => 'typed', 'startsAt' => $typed, 'endsAt' => self::typed(self::at('+20 days +3 hours')), 'areaId' => self::AREA];
+        $sent = ['etag' => self::TAG, 'idempotencyKey' => str_repeat('c', 32), 'start' => 'typed', 'startsAt' => $typed, 'endsAt' => self::typed(self::at('+20 days +3 hours')), 'areas' => [['areaId' => self::AREA, 'startsAt' => '', 'endsAt' => '']]];
 
         $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', $sent)->assertRedirect('http://localhost'.$form);
         $this->scriptChoices();
@@ -749,7 +749,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSee('value="'.$typed.'"', false);
         $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, ...$sent, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::MADE);
         $utc = static fn (string $typed): string => (new \DateTimeImmutable($typed, new \DateTimeZone(self::ZONE)))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-        $this->assertSame(['startsAt' => $utc($typed), 'endsAt' => $utc($sent['endsAt']), 'areaId' => self::AREA, 'allowDoubleBooking' => true], $this->api->callsTo('POST', $acceptance)[1]['body']);
+        $this->assertSame(['startsAt' => $utc($typed), 'endsAt' => $utc($sent['endsAt']), 'areas' => [['areaId' => self::AREA]], 'allowDoubleBooking' => true], $this->api->callsTo('POST', $acceptance)[1]['body']);
     }
 
     public function test_decline_sends_the_reason_with_its_key(): void

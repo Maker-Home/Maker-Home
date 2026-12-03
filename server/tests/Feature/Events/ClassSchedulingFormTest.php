@@ -87,7 +87,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         [$teacher, $as] = $this->instructorOf($course);
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($teacher, $this->eventsRole(), null, ActedBy::system()));
 
-        $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $area->id], $as)->assertStatus(201)->json('id');
+        $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201)->json('id');
         $this->assertSame(1, $this->sendNotices());
 
         $toAdmin = array_values(array_filter($notifier->sent, static fn (array $sent): bool => $sent['key'] === ClassScheduledNotice::KEY && $sent['target']->recipient->person?->id === $eventsAdmin->id));
@@ -105,7 +105,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $this->eventsRoleHolder();
         $course = $this->course();
         [, $as] = $this->instructorOf($course);
-        $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id], $as)->assertStatus(201)->json('id');
+        $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $as)->assertStatus(201)->json('id');
 
         $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->where('public_id', $id)->sole(), 'The room is closed.');
         $this->sendNotices();

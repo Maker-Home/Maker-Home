@@ -13,6 +13,7 @@ use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\Events\EventAudience;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Services\EventChangeRequests\ClassChangedByInstructorNotice;
 use App\Services\EventChangeRequests\ClassSignUps;
@@ -55,13 +56,13 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $area = $this->ground->area();
         $meeting = $this->meetings($moved)[0];
 
-        $answer = $this->ask($moved, [...$this->moveBody($moved, 3), 'areaId' => $area->id], $this->signedIn(person: $teacher)[1])->assertStatus(201)
+        $answer = $this->ask($moved, $this->moveBody($moved, 3, $area->id), $this->signedIn(person: $teacher)[1])->assertStatus(201)
             ->assertJsonPath('state', 'approved')->assertJsonPath('automatic', true)->assertJsonPath('requestedBy.id', $teacher->public_id)->assertJsonMissingPath('decidedBy');
         $this->assertNotNull($answer->json('decidedAt'));
 
         $this->assertTrue($this->meetings($moved)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
         $stored = $this->stored(Event::class)->whereKey($moved->id)->sole();
-        $this->assertSame([$area->key, 'I am away that week.'], [$stored->area_id, $stored->move_reason]);
+        $this->assertSame([$area->key, 'I am away that week.'], [$this->firstAreaKey($stored), $stored->move_reason]);
         $this->assertSame([$teacher->public_id], DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$moved->public_id])->pluck('caused_by_person')->all(), 'Announced as the instructor\'s own move.');
         $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'event')->where('record_public_id', $moved->public_id)->where('operation_id', 'requestEventChange')->where('actor_person_id', $teacher->public_id)->count(), 'The class\'s history names the instructor.');
         $request = $this->stored(EventChangeRequest::class)->where('public_id', (string) $answer->json('id'))->sole();
@@ -118,7 +119,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         [$event, $teacher] = $this->taughtClass(signedUp: false);
         [, $as] = $this->signedIn(person: $teacher);
         $meeting = $this->meetings($event)[0];
-        $move = static fn (array $meeting): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [$meeting]];
+        $move = fn (array $meeting): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $this->inEventArea($event, [$meeting])];
 
         $this->ask($event, $move(['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(366))]), $as)
             ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
@@ -136,7 +137,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $meeting = $this->meetings($event)[0];
         $area = $this->ground->area();
         $this->events->event('Another class', [$this->category], EventFixture::area($area), $meeting->starts_at->addDays(3)->toDateTimeImmutable(), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members]);
-        $body = [...$this->moveBody($event, 3), 'areaId' => $area->id];
+        $body = $this->moveBody($event, 3, $area->id);
 
         $this->ask($event, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
         $this->assertStringContainsString(' is held then by ', (string) $this->ask($event, $body, $as)->json('error.message'));
@@ -147,7 +148,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
 
         [$taken, $takenTeacher] = $this->taughtClass(10);
-        $this->ask($taken, [...$this->moveBody($taken, 3), 'areaId' => $area->id], $this->signedIn(person: $takenTeacher)[1])->assertStatus(201)->assertJsonPath('state', 'pending');
+        $this->ask($taken, $this->moveBody($taken, 3, $area->id), $this->signedIn(person: $takenTeacher)[1])->assertStatus(201)->assertJsonPath('state', 'pending');
     }
 
     public function test_a_waiting_request_is_withdrawn_by_a_change_made_at_once(): void
@@ -189,7 +190,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $holder = $this->eventsRoleHolder();
         [$moved, $teacher] = $this->taughtClass(10, signedUp: false);
         $area = $this->ground->area('Wood shop');
-        $ids = [(string) $this->ask($moved, [...$this->moveBody($moved, 3), 'areaId' => $area->id], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id')];
+        $ids = [(string) $this->ask($moved, $this->moveBody($moved, 3, $area->id), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id')];
         [$canceled, $canceledTeacher] = $this->taughtClass(12, signedUp: false);
         $ids[] = (string) $this->ask($canceled, ['type' => 'cancel', 'reason' => 'I broke my wrist.'], $this->signedIn(person: $canceledTeacher)[1])->assertStatus(201)->json('id');
         $sentBefore = count($this->notifier->sent);
@@ -292,7 +293,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->travelTo($first->starts_at->addMinutes(10));
         [, $as] = $this->signedIn(person: $teacher);
         $kept = ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at)];
-        $move = static fn (array $meetings): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $meetings];
+        $move = fn (array $meetings): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $this->inEventArea($event, $meetings)];
 
         $this->assertFalse($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.mayMoveOrCancel'));
         $this->ask($event, $move([$kept, ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDay())]]), $as)->assertStatus(201)->assertJsonPath('automatic', true);
@@ -314,21 +315,43 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $teacher = $this->member(null);
         $this->teach($event, [$teacher]);
         [$first, $second] = $this->meetings($event);
-        $areaBefore = $this->stored(Event::class)->whereKey($event->id)->sole()->area_id;
+        $areaBefore = $this->firstAreaKey($event);
         $other = $this->ground->area('Another room '.$this->unknownId()->value);
         $this->travelTo($first->starts_at->addMinutes(10));
         [, $as] = $this->signedIn(person: $teacher);
-        $toCome = [['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at)], ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDay())]];
+        $in = [['areaId' => $other->id]];
+        $sameTimes = [['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at), 'areas' => $in], ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'areas' => $in]];
+        $toCome = [['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at), 'areas' => $in], ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDay()), 'areas' => $in]];
 
-        $alone = $this->ask($event, ['type' => 'move', 'areaId' => $other->id, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
+        $alone = $this->ask($event, ['type' => 'move', 'meetings' => $sameTimes, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
             ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
         $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$alone->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
-        $this->ask($event, ['type' => 'move', 'areaId' => $other->id, 'meetings' => $toCome, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
+        $this->ask($event, ['type' => 'move', 'meetings' => $toCome, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
             ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
 
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
-        $this->assertSame($areaBefore, $stored->area_id, 'The class is where it was until an admin decides.');
+        $this->assertSame($areaBefore, $this->firstAreaKey($stored), 'The class is where it was until an admin decides.');
         $this->assertTrue($this->meetings($event)[1]->starts_at->equalTo($second->starts_at));
+    }
+
+    public function test_a_move_made_at_once_applies_every_meeting_whole_with_its_areas_and_parts(): void
+    {
+        [$event, $teacher] = $this->taughtClass(10, signedUp: false);
+        $meeting = $this->meetings($event)[0];
+        $classroom = $this->ground->area('Classroom '.$this->unknownId()->value);
+        $shop = $this->ground->area('Shop '.$this->unknownId()->value);
+        $start = $meeting->starts_at->addDays(2);
+        $hour = $start->addHour();
+
+        $answer = $this->ask($event, ['type' => 'move', 'reason' => 'Two rooms suit it.', 'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($start), 'areas' => [
+            ['areaId' => $classroom->id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($hour)],
+            ['areaId' => $shop->id],
+        ]]]], $this->signedIn(person: $teacher)[1])->assertStatus(201)->assertJsonPath('automatic', true);
+
+        $answer->assertJsonPath('move.meetings.0.areas.0.area.id', $classroom->id)->assertJsonPath('move.meetings.0.areas.0.endsAt', self::iso($hour))
+            ->assertJsonPath('move.meetings.0.areas.1.area.id', $shop->id)->assertJsonPath('move.meetings.0.areas.1.startsAt', null);
+        $rows = $this->stored(EventMeetingArea::class)->where('event_meeting_id', $meeting->id)->orderBy('position')->get()->all();
+        $this->assertSame([[$classroom->key, self::iso($start), self::iso($hour)], [$shop->key, null, null]], array_map(static fn (EventMeetingArea $row): array => [$row->area_id, $row->starts_at === null ? null : self::iso($row->starts_at), $row->ends_at === null ? null : self::iso($row->ends_at)], $rows), 'Applied as asked.');
     }
 
     public function test_a_double_booking_names_a_draft_or_a_private_event_only_to_a_person_who_may_read_every_event(): void
@@ -338,7 +361,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $area = $this->ground->area();
         $start = $meeting->starts_at->addDays(3)->toDateTimeImmutable();
         $this->events->event('Board meeting about a member', [$this->category], EventFixture::area($area), $start, publish: false);
-        $body = [...$this->moveBody($event, 3), 'areaId' => $area->id];
+        $body = $this->moveBody($event, 3, $area->id);
 
         $hidden = (string) $this->ask($event, $body, $this->signedIn(person: $teacher)[1])->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->json('error.message');
         $this->assertStringContainsString(' is held then by another event, from ', $hidden);

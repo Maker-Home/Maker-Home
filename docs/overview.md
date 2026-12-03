@@ -267,7 +267,7 @@ Built: 32 of 40.
 | Changing the pricing level: a person changes by themselves until a time the course sets, or not at all. A dearer level is paid before the change takes effect, and a cheaper one gives the difference back. An admin or the instructor changes it until attendance is handed in | Launch | Asked | EVT-44 | ✓ |
 | A course or an event may keep the materials fee when a person cancels after its time for changing the pricing level, since the supplies are bought by then. Off unless set | Launch | Asked | EVT-7 | ✓ |
 | A course or an event lists Store items that go with it, and a person's registration, coming or past, has a Store items button that opens the Store kept to them | Launch | Asked | EVT-45, SVC-13 | ✓ |
-| An event held in more than one area: each meeting names its areas and the part of the meeting it is held in each, and an area is held, and checked for a double booking, only for its own part | Launch | Asked | EVT-25 | |
+| An event held in one area or several, named on its meetings: each meeting names its areas and the part of the meeting it is held in each, and an area is held, and checked for a double booking, only for its own part | Launch | Asked | EVT-25 | ✓ |
 | A registered person messages the class's instructors from their registration, and the system keeps the conversation. Each instructor gets it on the channels they chose, answers from the roster or by replying in Slack, and neither is given the other's address | Launch | Asked | EVT-46 | ✓ |
 
 ### Check-in, completion and no-shows

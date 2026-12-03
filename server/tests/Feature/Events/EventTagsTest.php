@@ -9,7 +9,6 @@ use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -147,7 +146,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
             seats: 10,
         );
         $start = $this->at(9);
-        $event = $this->app->make(EventBook::class)->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $event = $this->app->make(EventBook::class)->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
 
         return $event;

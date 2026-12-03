@@ -10,8 +10,11 @@
 // (data-mh-repeater-most) has Add disabled while it holds that many, described by the words marked
 // data-mh-repeater-most-words, which show only then; an Add withheld for want of the permission
 // (data-mh-repeater-withheld) stays disabled. Nothing is built from text: the row is a copy of the
-// template's nodes. After each Add and Remove the list sends the event mh:rows-changed, which bubbles, for
-// a script that works on its rows. It keeps nothing and talks to no address.
+// template's nodes. A list inside a row of another names its own mark (data-mh-repeater-mark), so the outer
+// list's Add writes its place into the inner template's content too, and leaves the inner mark for the
+// inner list's own Add; each list reads only its own rows. After each Add and Remove the list sends the
+// event mh:rows-changed, which bubbles, for a script that works on its rows. It keeps nothing and talks to
+// no address.
 'use strict';
 
 (() => {
@@ -23,6 +26,34 @@
 
     /** What can hold the focus in a row. */
     const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])';
+
+    /**
+     * Write a place in for a mark in the attributes of every element of a fragment, the content of each
+     * template inside it among them, which a search of the fragment does not reach.
+     *
+     * @param {DocumentFragment|Element} root The fragment.
+     * @param {string} mark The mark.
+     * @param {string} place The place.
+     */
+    const writePlace = (root, mark, place) => {
+        for (const element of root.querySelectorAll('*')) {
+            for (const attribute of NAMED) {
+                const value = element.getAttribute(attribute);
+                if (value !== null && value.includes(mark)) {
+                    element.setAttribute(attribute, value.split(mark).join(place));
+                }
+            }
+            if (element.hasAttribute('data-mh-repeater')) {
+                const name = element.getAttribute('data-mh-repeater');
+                if (name !== null && name.includes(mark)) {
+                    element.setAttribute('data-mh-repeater', name.split(mark).join(place));
+                }
+            }
+            if (element instanceof HTMLTemplateElement) {
+                writePlace(element.content, mark, place);
+            }
+        }
+    };
 
     /**
      * Add one empty row under the last, from the list's template.
@@ -39,14 +70,7 @@
         const place = Number(list.getAttribute('data-mh-repeater-next')) || 0;
         list.setAttribute('data-mh-repeater-next', String(place + 1));
         const copy = template.content.cloneNode(true);
-        for (const element of copy.querySelectorAll('*')) {
-            for (const attribute of NAMED) {
-                const value = element.getAttribute(attribute);
-                if (value !== null && value.includes(PLACE)) {
-                    element.setAttribute(attribute, value.split(PLACE).join(String(place)));
-                }
-            }
-        }
+        writePlace(copy, list.getAttribute('data-mh-repeater-mark') || PLACE, String(place));
         const row = copy.querySelector('[data-mh-repeater-row]');
         rows.append(copy);
 
@@ -103,7 +127,7 @@
         }
         let next = row.nextElementSibling;
         row.remove();
-        if (!list.querySelector('[data-mh-repeater-row]')) {
+        if (!list.querySelector(':scope > [data-mh-repeater-rows] > [data-mh-repeater-row]')) {
             next = addRow(list);
         }
         limit(list);

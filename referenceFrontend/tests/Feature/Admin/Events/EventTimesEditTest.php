@@ -41,7 +41,9 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['data-testid="eventOwnFields"', 'data-testid="eventTimes"', '<legend class="form-label">Date and time</legend>', 'data-testid="meetingRows"',
-            'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="eventPlace"', '>Location</', '>Area one</option>', 'data-testid="eventEditAccess"'], false);
+            '>Area one</option>', 'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="eventPlace"', '>Location</', 'data-testid="eventEditAccess"'], false);
+        $page->assertSee('name="meetings[0][areas][0][areaId]"', false)->assertSee('name="drawn[meetingAreas]['.self::MEETING.']" value="'.self::AREA.'||"', false);
+        $page->assertSee('name="meetings[__place__][areas][__inner__][areaId]"', false)->assertSee('data-mh-repeater="meetings.__place__.areas" data-mh-repeater-mark="__inner__"', false);
         $page->assertSee('name="meetings[0][startsAt]" value="'.self::typed($meeting['startsAt']).'"', false)->assertSee('name="meetings[0][id]" value="'.self::MEETING.'"', false);
         $page->assertSee('name="meetings[0][shownStartsAt]" value="'.(new \DateTimeImmutable($meeting['startsAt']))->format(\DATE_ATOM).'"', false)->assertDontSee('name="meetings[1][startsAt]"', false);
         $page->assertSee('value="add meetings" formnovalidate data-mh-repeater-add>+ Add meeting</button>', false);
@@ -112,7 +114,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->patch('/admin/events/'.self::EVENT, $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $meeting = $event['meetings'][0];
-        $this->assertSame([['startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt'], 'id' => self::MEETING]], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']['meetings'] ?? null,
+        $this->assertSame([['startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt'], 'areas' => [['areaId' => self::AREA]], 'id' => self::MEETING]], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']['meetings'] ?? null,
             'The meeting whose row was removed is left out, so the server removes it, and the one kept goes as it was, by its id.');
     }
 
@@ -361,7 +363,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $moved = self::at('+6 days');
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['etag' => self::MOVED_TAG], [
             'place' => ['type' => 'area', 'area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3c"', 'name' => 'Area two'], 'address' => null, 'words' => null],
-            'meetings' => [['id' => 'MeetingMeetingMeetin02', 'etag' => '"rfdb290a91ce05945ebb714c029ed42af"', 'startsAt' => $moved, 'endsAt' => self::at('+6 days +2 hours'), 'day' => substr($moved, 0, 10)]],
+            'meetings' => [['id' => 'MeetingMeetingMeetin02', 'etag' => '"rfdb290a91ce05945ebb714c029ed42af"', 'startsAt' => $moved, 'endsAt' => self::at('+6 days +2 hours'), 'day' => substr($moved, 0, 10), 'areas' => [['area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3c"', 'name' => 'Area two'], 'startsAt' => null, 'endsAt' => null]]]],
         ]));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $form = self::editAsDrawn((string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent());
@@ -374,7 +376,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $again['meetings'][0]['startsAt'] = $form['meetings'][0]['startsAt'];
         $this->patch('/admin/events/'.self::EVENT, $again)->assertSessionHas('admin.done', 'The event was changed.');
 
-        $this->assertStringContainsString('name="drawn[place][areaId]" value="'.self::AREA.'"', $html);
+        $this->assertStringContainsString('name="drawn[meetingAreas]['.self::MEETING.']" value="'.self::AREA.'||"', $html);
         $this->assertStringContainsString('name="drawn[meetingIds][]" value="'.self::MEETING.'"', $html);
         $this->assertStringContainsString('>Area two</option>', $html, 'The page was read again, as the event now stands.');
         $this->assertStringNotContainsString('name="drawn[meetingIds][]" value="MeetingMeetingMeetin02"', $html);

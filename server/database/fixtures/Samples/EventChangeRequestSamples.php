@@ -6,6 +6,7 @@ namespace Database\Fixtures\Samples;
 
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Enums\Events\EventType;
+use App\Models\Areas\Area;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -22,6 +23,8 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
 use App\Support\Events\CalendarFilter;
+use App\Support\Events\MeetingArea;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -149,9 +152,20 @@ final readonly class EventChangeRequestSamples implements SampleChapter
             if ($toCome === []) {
                 continue;
             }
+            // Each meeting keeps its areas, a part moved a week on with its meeting (EVT-25).
+            $areas = $this->book->meetingAreasOf([$event]);
+            $ids = [];
+            foreach (array_merge([], ...array_values($areas)) as $area) {
+                $ids[$area->areaKey] ??= (new Area)->newQuery()->whereKey($area->areaKey)->value('public_id');
+            }
+            $named = static fn (EventMeeting $meeting, int $days): array => array_map(static fn (MeetingArea $area): MeetingAreaInput => new MeetingAreaInput(
+                (string) $ids[$area->areaKey],
+                $area->startsAt?->modify("+{$days} days"),
+                $area->endsAt?->modify("+{$days} days"),
+            ), $areas[$meeting->id] ?? []);
             $moved = array_map(static fn (EventMeeting $meeting): MeetingInput => $meeting->starts_at > $now
-                ? new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $ends ? $meeting->ends_at->addDays(7)->toDateTimeImmutable() : null)
-                : new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id]);
+                ? new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $ends ? $meeting->ends_at->addDays(7)->toDateTimeImmutable() : null, $named($meeting, 7))
+                : new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), $named($meeting, 0)), $meetings[$event->id]);
             // One refused, as a class whose time cannot be asked, is passed over for the next.
             $ask = new EventChangeRequestAsk(EventChangeRequestType::Move, self::REASON, $moved);
             $first = $this->requests->request($event, $person, $ask);

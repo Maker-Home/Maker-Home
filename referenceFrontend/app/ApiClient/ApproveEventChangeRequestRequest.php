@@ -12,7 +12,7 @@ final readonly class ApproveEventChangeRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      * @param  string|Omitted  $reason  Why the class moves or is canceled, as everyone registered is told and as the calendar shows it. Left out, the reason the instructor gave is used. The request keeps the instructor's words as they were.
      */
     public function __construct(

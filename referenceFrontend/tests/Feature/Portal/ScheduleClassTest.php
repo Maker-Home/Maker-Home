@@ -65,12 +65,12 @@ final class ScheduleClassTest extends PortalTestCase
     /**
      * What the form sends for a meeting tomorrow evening in the laser lab.
      *
-     * @param  array<string, string>  $fields  Fields in place of the defaults.
-     * @return array<string, string>
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
      */
     private static function sent(array $fields = []): array
     {
-        return ['idempotencyKey' => str_repeat('c', 32), 'courseId' => A::id('laser'), 'date' => CarbonImmutable::now('UTC')->addDay()->format('Y-m-d'), 'startTime' => '18:00', 'areaId' => A::id('lab'), ...$fields];
+        return ['idempotencyKey' => str_repeat('c', 32), 'courseId' => A::id('laser'), 'date' => CarbonImmutable::now('UTC')->addDay()->format('Y-m-d'), 'startTime' => '18:00', 'meetings' => [['areas' => [['areaId' => A::id('lab'), 'startsAt' => '', 'endsAt' => '']]]], ...$fields];
     }
 
     public function test_classes_offers_schedule_a_class_to_a_person_who_may_schedule_one(): void
@@ -99,7 +99,7 @@ final class ScheduleClassTest extends PortalTestCase
         $page = $this->get('/portal/teaching/schedule');
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Schedule a class', 'Course', 'Laser cutting', 'Welding', 'Date', 'Start time', 'End time', '3 hours after the start', 'Area', 'Wood shop', 'Laser lab', 'Schedule']);
+        $page->assertSeeTextInOrder(['Schedule a class', 'Course', 'Laser cutting', 'Welding', 'Date', 'Start time', 'End time', '3 hours after the start', 'Areas', 'Wood shop', 'Laser lab', 'Schedule']);
         $page->assertSee('data-testid="endShown"', false)->assertDontSee('name="endTime"', false)->assertDontSee('data-testid="scheduleAnyway"', false);
 
         $this->get('/portal/teaching/schedule?courseId='.A::id('weld'))->assertOk()->assertSee('name="endTime"', false)->assertDontSee('data-testid="endShown"', false);
@@ -111,10 +111,18 @@ final class ScheduleClassTest extends PortalTestCase
         $class = C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']);
         $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, $class);
 
-        $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect('http://localhost/portal/teaching/'.A::id('made'));
+        $day = CarbonImmutable::now('UTC')->addDay();
+        $twoAreas = ['meetings' => [['areas' => [
+            ['areaId' => A::id('shop'), 'startsAt' => $day->format('Y-m-d').'T18:00', 'endsAt' => $day->format('Y-m-d').'T19:00'],
+            ['areaId' => A::id('lab'), 'startsAt' => '', 'endsAt' => ''],
+        ]]]];
+        $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent($twoAreas))->assertRedirect('http://localhost/portal/teaching/'.A::id('made'));
 
         $call = $this->api->callsTo('POST', '/api/v1/courses/'.A::id('laser').'/classes')[0];
-        $this->assertSame(['meetings' => [['startsAt' => CarbonImmutable::now('UTC')->addDay()->setTime(18, 0)->format('Y-m-d\TH:i:s\Z')]], 'areaId' => A::id('lab')], $call['body']);
+        $this->assertSame(['meetings' => [['startsAt' => $day->setTime(18, 0)->format('Y-m-d\TH:i:s\Z'), 'areas' => [
+            ['areaId' => A::id('shop'), 'startsAt' => $day->setTime(18, 0)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $day->setTime(19, 0)->format('Y-m-d\TH:i:s\Z')],
+            ['areaId' => A::id('lab')],
+        ]]]], $call['body'], 'Each area with its part, the second for the whole meeting.');
         $this->assertSame(str_repeat('c', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->answer('GET', '/api/v1/events/'.A::id('made'), 200, $class);
         $this->api->answer('GET', '/api/v1/events/'.A::id('made').'/registrations', 200, A::list([]));

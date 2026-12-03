@@ -189,8 +189,8 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $made = $book->create(
             new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit),
             null,
-            EventFixture::area($this->ground->area()),
-            array_map(static fn (int $week): MeetingInput => new MeetingInput(null, $start->modify('+'.$week.' weeks'), $start->modify('+'.$week.' weeks +2 hours')), range(0, $meetings - 1)),
+            EventFixture::inAreas(),
+            EventFixture::area($this->ground->area())->meetings(array_map(static fn (int $week): MeetingInput => new MeetingInput(null, $start->modify('+'.$week.' weeks'), $start->modify('+'.$week.' weeks +2 hours')), range(0, $meetings - 1))),
         );
         $this->assertInstanceOf(Event::class, $made);
         $published = $this->app->make(EventFixture::class)->publish($made);

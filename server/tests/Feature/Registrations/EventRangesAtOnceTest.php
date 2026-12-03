@@ -7,7 +7,6 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceType;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -15,8 +14,8 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\Hooks\HookOutbox;
 use App\Support\EventGround\AreaFacts;
-use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Events\ConcurrentMeetings;
@@ -76,8 +75,8 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
         foreach ([[$run[0], $meetings[0], 'allEvents', 1], [$run[2], $meetings[2], 'thisEvent', 2]] as $index => [$event, $meeting, $range, $hours]) {
             $path = '/api/v1/events/'.$event->public_id.'/meetings';
             $body = [
-                'meetings' => [['id' => $meeting->public_id, 'startsAt' => $meeting->starts_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $meeting->ends_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z')]],
-                'place' => ['type' => 'area', 'areaId' => $place->id],
+                'meetings' => [['id' => $meeting->public_id, 'startsAt' => $meeting->starts_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $meeting->ends_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $place->id]]]],
+                'place' => ['type' => 'area'],
                 'reason' => 'The room is being painted.',
                 'range' => $range,
             ];
@@ -104,7 +103,7 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
     {
         $area = $this->ground->area('Range shop');
         $course = $this->ground->membersCourse($this->money(2500), 4);
-        $first = $this->events->event('Range class', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable(), ['courseId' => $course->id, 'audience' => EventAudience::Members]);
+        $first = $this->events->event('Range class', [$this->category], EventFixture::areaById($area->id), CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable(), ['courseId' => $course->id, 'audience' => EventAudience::Members]);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 

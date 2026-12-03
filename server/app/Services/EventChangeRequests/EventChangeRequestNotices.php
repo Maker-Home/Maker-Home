@@ -118,7 +118,11 @@ final readonly class EventChangeRequestNotices
         if ($first !== null) {
             $parts[] = 'to '.$this->days->local(CarbonImmutable::parse($first))->format('l j F \a\t g:i a');
         }
-        $area = $request->area_id === null ? null : ($this->areas->byKeys([$request->area_id])[$request->area_id] ?? null);
+        // The place as the calendar gives it: the first area of the first meeting asked.
+        $meetings = $request->meetings ?? [];
+        usort($meetings, static fn (array $one, array $other): int => strcmp($one['startsAt'], $other['startsAt']));
+        $areaId = $meetings[0]['areas'][0]['areaId'] ?? null;
+        $area = $areaId === null ? null : $this->areas->find($areaId);
         if ($area !== null) {
             $parts[] = ($first === null ? 'to ' : 'in ').$area->name;
         }

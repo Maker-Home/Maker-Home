@@ -20,6 +20,7 @@ use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Hooks\HookAnnouncement;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         [$event, $teacher] = $this->taughtClass(10);
         $registration = $this->registered($event);
         $area = $this->ground->area();
-        $body = [...$this->moveBody($event, 3), 'areaId' => $area->id];
+        $body = $this->moveBody($event, 3, $area->id);
         $id = (string) $this->ask($event, $body, $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         $meeting = $this->meetings($event)[0];
 
@@ -57,7 +58,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $this->assertCount(1, $moved);
         $this->assertSame([$meeting->public_id, $body['meetings'][0]['startsAt'], self::iso($meeting->ends_at->addDays(3))], [$moved[0]->public_id, self::iso($moved[0]->starts_at), self::iso($moved[0]->ends_at)]);
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
-        $this->assertSame([$area->key, 'I am away that week.'], [$stored->area_id, $stored->move_reason]);
+        $this->assertSame([$area->key, 'I am away that week.'], [$this->firstAreaKey($stored), $stored->move_reason]);
         $this->assertSame([['place', 'meetings']], array_map(static fn (object $row): mixed => json_decode((string) $row->changed_fields, true), DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->get()->all()));
         $this->app->make(TellRegistrationsOfMovedEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], ['place', 'meetings'], [], null, null, null));
         $this->assertContains(RegistrationNotices::CHANGED, $this->noticesFor($registration->public_id));
@@ -69,7 +70,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $meeting = $this->meetings($event)[0];
         $area = $this->ground->area();
         $this->events->event('Another class', [$this->category], EventFixture::area($area), $meeting->starts_at->addDays(3)->toDateTimeImmutable(), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members]);
-        $id = (string) $this->ask($event, [...$this->moveBody($event, 3), 'areaId' => $area->id], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
+        $id = (string) $this->ask($event, $this->moveBody($event, 3, $area->id), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         $admin = $this->eventsAdmin();
 
         $this->approve($id, $admin)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
@@ -87,7 +88,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
         [$first, $second] = $this->meetings($event);
-        $body = ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => [['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at)]]];
+        $body = ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => $this->inEventArea($event, [['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at)]])];
         $id = (string) $this->ask($event, $body, $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         $this->travelTo($first->starts_at);
         $this->checkIn($event, $registration, $first, $this->signedIn(person: $teacher)[1])->assertStatus(201);
@@ -147,7 +148,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
     {
         [$event, $teacher] = $this->taughtClass(10);
         $area = $this->ground->area('Area two');
-        $id = (string) $this->ask($event, [...$this->moveBody($event, 3), 'areaId' => $area->id], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
+        $id = (string) $this->ask($event, $this->moveBody($event, 3, $area->id), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         $this->app->make(AreaFixture::class)->retire($area);
 
         $this->approve($id, $this->eventsAdmin())->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', []);
@@ -214,7 +215,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $canceledId = (string) $this->ask($canceled, $this->moveBody($canceled), $this->signedIn(person: $canceledTeacher)[1])->json('id');
         $meeting = $this->meetings($moved)[0];
 
-        $this->assertInstanceOf(Event::class, $book->schedule($moved, new EventSchedule([new MeetingInput($meeting->public_id, $meeting->starts_at->addDay()->toDateTimeImmutable(), $meeting->ends_at->addDay()->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area()->id), 'The room is being painted.')));
+        $this->assertInstanceOf(Event::class, $book->schedule($moved, new EventSchedule([new MeetingInput($meeting->public_id, $meeting->starts_at->addDay()->toDateTimeImmutable(), $meeting->ends_at->addDay()->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.')));
         $this->assertInstanceOf(Event::class, $book->cancel($canceled, 'The room flooded.'));
 
         foreach ([$movedId, $canceledId] as $id) {

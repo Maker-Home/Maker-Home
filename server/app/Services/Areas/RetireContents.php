@@ -132,12 +132,20 @@ final readonly class RetireContents
         /** @var list<Hardware> $hardware */
         $hardware = array_values($locked(Hardware::query()->where('area_id', $area->id)->whereNull('retired_at'))->get()->all());
         $now = $this->now();
+        // A coming event names the area where a meeting of it not yet ended names it (EVT-25): a meeting
+        // ended keeps the area it was held in (ACC-29).
+        $named = static fn (QueryBuilder $held): QueryBuilder => $held->from('event_meeting_areas')
+            ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
+            ->whereColumn('event_meetings.event_id', 'events.id')
+            ->where('event_meetings.ends_at', '>', $now)
+            ->where('event_meeting_areas.area_id', $area->id);
         // The events held in it and those whose access opens it are taken in one statement, lower key first.
         /** @var list<Event> $events */
         $events = array_values($locked(Event::query()->whereNull('canceled_at')
             ->whereExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now))
-            ->where(static fn (Builder $either): Builder => $either->where('area_id', $area->id)
+            ->where(static fn (Builder $either): Builder => $either->whereExists($named)
                 ->orWhereExists(static fn (QueryBuilder $opens): QueryBuilder => $opens->from('event_access_areas')->whereColumn('event_access_areas.event_id', 'events.id')->where('event_access_areas.area_id', $area->id))))->get()->all());
+        $holding = $events === [] ? [] : array_map(static fn (mixed $key): int => (int) $key, Event::query()->whereKey(array_map(static fn (Event $event): int => $event->id, $events))->whereExists($named)->pluck('id')->all());
         $opening = [];
         $unlocking = [];
         $rows = $events === [] ? [] : EventAccessArea::query()->where('area_id', $area->id)->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get(['event_id', 'unlock_seconds'])->all();
@@ -163,7 +171,7 @@ final readonly class RetireContents
             $areas,
             $tools,
             $hardware,
-            array_values(array_filter($events, static fn (Event $event): bool => $event->area_id === $area->id)),
+            array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $holding, true))),
             array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $opening, true))),
             $courses,
             $managed,

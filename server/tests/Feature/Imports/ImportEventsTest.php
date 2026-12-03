@@ -128,7 +128,7 @@ final class ImportEventsTest extends ImportsTestCase
         $event = $this->broughtEvent($source, 'ev-1');
         $this->assertNull($event->course_id, 'A general event.');
         $this->assertNotNull($event->published_at);
-        $this->assertSame(['Sample Event ev-1', 'A sample description.', EventPlaceType::Elsewhere, 'The sample hall', null], [$event->title, $event->description, $event->place_type, $event->place_words, $event->area_id]);
+        $this->assertSame(['Sample Event ev-1', 'A sample description.', EventPlaceType::Elsewhere, 'The sample hall', null], [$event->title, $event->description, $event->place_type, $event->place_words, $this->firstAreaKey($event)]);
         $this->assertSame([EventAudience::Everyone, EventRegistration::Here, 12, 1500, 2500], [$event->audience, $event->registration, $event->seat_limit, ...$this->levelPrices($event)]);
         $this->assertSame([[$start->getTimestamp(), $start->addHours(2)->getTimestamp()], [$start->addDays(7)->getTimestamp(), $start->addDays(7)->addHours(2)->getTimestamp()]], $this->meetingsOf($event));
         $this->assertSame(["Evenings {$tail}", "Workshops {$tail}"], $this->categoryNames($event));

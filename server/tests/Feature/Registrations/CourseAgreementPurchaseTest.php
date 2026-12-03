@@ -76,7 +76,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $event = $this->twoPriceClass(0, 0, 0);
         $rules = $this->askCourseAgreement($event, $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail());
         $shopRules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
-        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->firstOrFail(), $shopRules, $this->placeAgreement);
+        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($this->firstAreaKey($event))->firstOrFail(), $shopRules, $this->placeAgreement);
 
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
 
@@ -88,7 +88,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
     {
         $event = $this->twoPriceClass(0, 0, 0);
         $shopRules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
-        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->firstOrFail(), $shopRules, $this->placeAgreement);
+        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($this->firstAreaKey($event))->firstOrFail(), $shopRules, $this->placeAgreement);
         $keptBody = $this->nonmember();
         $kept = $this->buy($event, $keptBody)->assertStatus(201);
         $keptId = (string) $kept->json('purchase.id');

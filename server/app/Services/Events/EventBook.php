@@ -28,6 +28,7 @@ use App\Models\Events\EventAccessTool;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventMeeting;
+use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventChangeRequests\PendingChangeRequests;
@@ -49,8 +50,10 @@ use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\GuestRule;
+use App\Support\Events\MeetingArea;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\MeetingSpan;
+use App\Support\Events\PlannedMeeting;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\Spans;
@@ -86,15 +89,19 @@ use Illuminate\Database\ConnectionResolverInterface;
  * on the course changes no event. Its places come here found and reached by the caller; nothing here
  * decides who may enter.
  *
- * Every meeting of every event that is not canceled holds its area, a draft's and a private event's too
- * (R396). Two events in one area at the same time are a double booking, warned of and never refused: a
- * save that would overlap another event's meeting in that same area is answered `areaClash`, naming the
- * other event and its time, and saves nothing, unless the caller says to save it anyway, when it is saved
- * as it is and the double booking stands. The check is {@see Spans}, made under a lock on the area's row,
- * so of two saves at once one waits for the other and then sees it. Two events clash only
- * where they name the same area: one in a shop does not hold the building it is in, nor one in the
- * building a shop inside it. Two meetings that only touch do not clash. An event online or elsewhere holds
- * no area.
+ * An event in areas names its areas on each meeting, one or more, in order, each held for the whole
+ * meeting or for a part of it ({@see EventMeetingArea}); its calendar place is the first area of its first
+ * meeting, worked out at each read. Every meeting of every event that is not canceled holds its areas, each
+ * for its part, a draft's and a private event's too (R396). Two events in one area at the same time are a
+ * double booking, warned of and never refused: a save that would overlap, in an area it names, another
+ * event's span in that same area is answered `areaClash`, naming the other event and its time, and saves
+ * nothing, unless the caller says to save it anyway, when it is saved as it is and the double booking
+ * stands. The check is {@see Spans}, made under a lock on each area's row taken in row-key order, so of
+ * two saves at once one waits for the other and then sees it. Two events clash only where they name the
+ * same area: one in a shop does not hold the building it is in, nor one in the building a shop inside it.
+ * Two spans that only touch do not clash, and the spans of one save never clash with each other, so an area
+ * named twice on a meeting, or two overlapping parts, are saved as named. An event online or elsewhere
+ * holds no area.
  *
  * Its state is worked out from its moments ({@see Event::state()}). A published event is never taken back
  * or made private: it is canceled, with a reason. A move after publishing keeps its moment and its reason.
@@ -175,14 +182,16 @@ final readonly class EventBook
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the person who saves may read every event, asked only where the other event is one they may not otherwise read; null to name every event, for an admin's own operations.
      * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
-     *                       category, a course or an area that is not on record or is retired;
+     *                       category, a course or a meeting's area that is not on record or is retired;
      *                       `currencyRefused` naming the price of a level in another currency than
      *                       the organization's; `malformed` naming a level's name missing where there
      *                       are several, or given twice; `ageBandUnknown` naming `whoCanCome.ageLines`;
      *                       `setOnTheCourse` naming each fact of its course sent for a class; `malformed`
      *                       naming the field for a general event with no title or no category, a meeting
-     *                       with no end and nothing to take it from, or meetings that overlap; `areaClash`
-     *                       for a meeting at a time its area is held, unless a double booking is allowed;
+     *                       with no end and nothing to take it from, meetings that overlap, a meeting of
+     *                       an event in areas that names none, or of another place that names one, or a
+     *                       part of a meeting outside it; `areaClash` for a meeting at a time an area it
+     *                       names is held, unless a double booking is allowed;
      *                       `unavailable` where the previous event's picture cannot be read or kept again
      *                       now.
      */
@@ -207,20 +216,16 @@ final readonly class EventBook
         if ($kept !== null) {
             return $kept;
         }
-        if ($place !== null) {
-            $this->holdNamedArea($place);
-        }
-        $resolvedPlace = $place !== null ? $this->placeOf($place, null) : ($from !== null ? self::storedPlace($from) : null);
-        if ($resolvedPlace instanceof Refusal) {
-            return $resolvedPlace;
-        }
-        if ($place === null && $resolvedPlace !== null && $resolvedPlace->areaKey !== null && $this->areas->hold($resolvedPlace->areaKey) && ($this->areas->byKeys([$resolvedPlace->areaKey])[$resolvedPlace->areaKey] ?? null)?->retired !== false) {
-            return self::unknown('place.areaId', 'The previous event\'s area is retired: send a place.');
-        }
+        $this->holdNamedAreas($meetings);
+        $resolvedPlace = $place !== null ? self::placeOf($place) : ($from !== null ? self::storedPlace($from) : null);
         $class = $facts->courseKey === null ? null : ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null);
         $spans = $this->spansOf($meetings, $class === null ? $facts->lengthSeconds : $class->lengthSeconds, $class !== null);
         if ($spans instanceof Refusal) {
             return $spans;
+        }
+        $planned = $this->plannedOf($spans, $meetings, $resolvedPlace?->type, []);
+        if ($planned instanceof Refusal) {
+            return $planned;
         }
         // The previous event's picture is read once, before the change, and kept again as the new event's
         // own; a class has none of its own, since its picture is its course's.
@@ -235,12 +240,12 @@ final readonly class EventBook
         }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture, $items, $from): Event|Refusal {
-                $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), [], 'meetings', $readsEveryEvent) : null;
+            return $this->connections->connection()->transaction(function () use ($facts, $resolvedPlace, $planned, $access, $allowDoubleBooking, $readsEveryEvent, $picture, $items, $from): Event|Refusal {
+                $clash = $this->areaClashes(PlannedMeeting::wantedByArea($planned), [], 'meetings', $readsEveryEvent);
                 if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
                 }
-                $made = $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, false, $access);
+                $made = $this->make($facts, $resolvedPlace, $planned, null, false, $access);
                 if ($picture instanceof EventPictureCopy) {
                     $this->pictures->giveCopy($made, $picture);
                 }
@@ -301,13 +306,14 @@ final readonly class EventBook
         if ($facts instanceof Refusal) {
             return $facts;
         }
-        $resolvedPlace = $this->placeOf($place, null);
-        if ($resolvedPlace instanceof Refusal) {
-            return $resolvedPlace;
-        }
+        $resolvedPlace = self::placeOf($place);
         $spans = $this->spansOf($meetings, $course === null ? $facts->lengthSeconds : $course->lengthSeconds, $course !== null);
         if ($spans instanceof Refusal) {
             return $spans;
+        }
+        $planned = $this->plannedOf($spans, $meetings, $resolvedPlace->type, []);
+        if ($planned instanceof Refusal) {
+            return $planned;
         }
         if ($published) {
             $missing = self::lacksToPublish(
@@ -327,7 +333,7 @@ final readonly class EventBook
         $connection = $this->connections->connection();
         $connection->beginTransaction();
         try {
-            $made = $this->make($facts, $resolvedPlace, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, $published, $access);
+            $made = $this->make($facts, $resolvedPlace, $planned, null, $published, $access);
             $named = $instructors === [] ? true : $this->instructors->set($made, $instructors);
             if ($named instanceof Refusal) {
                 $connection->rollBack();
@@ -450,7 +456,8 @@ final readonly class EventBook
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the person who moves it may read every event, asked only where the other event is one they may not otherwise read; null to name every event, for an admin's own operations.
      * @return Event|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                       `malformed` naming `reason` for a published event moved with none, or a
-     *                       meeting at fault; `unknownReference` naming the area or a meeting the event
+     *                       meeting or a meeting's area at fault; `unknownReference` naming a meeting's
+     *                       area, not retired or held by that meeting already, or a meeting the event
      *                       does not have; `meetingHasAttendance` naming a meeting not sent, or sent
      *                       with another start or end, that holds attendance; `areaClash`, unless a
      *                       double booking is allowed.
@@ -459,23 +466,22 @@ final readonly class EventBook
     {
         return $this->connections->connection()->transaction(function () use ($event, $schedule, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
             $locked = self::lock($event);
-            $this->holdNamedArea($schedule->place);
+            $this->holdNamedAreas($schedule->meetings);
             $checked = $this->checkedSchedule($locked, $schedule);
             if ($checked instanceof Refusal) {
                 return $checked;
             }
-            [$place, $spans, $byId, $published] = $checked;
-            if ($place->areaKey !== null) {
-                $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), [$locked->id], 'meetings', $readsEveryEvent);
-                if ($clash !== null && ! $allowDoubleBooking) {
-                    return $clash;
-                }
+            [$place, $spans, $byId, $published, $planned] = $checked;
+            $clash = $this->areaClashes(PlannedMeeting::wantedByArea($planned), [$locked->id], 'meetings', $readsEveryEvent);
+            if ($clash !== null && ! $allowDoubleBooking) {
+                return $clash;
             }
             $changed = [];
-            if (! $place->sameAs(self::storedPlace($locked))) {
+            $firstArea = $this->firstAreasOf([$locked])[$locked->id] ?? null;
+            if (! $place->sameAs(self::storedPlace($locked)) || $firstArea !== ($planned[0]->areas[0]->areaKey ?? null)) {
                 $changed[] = 'place';
             }
-            if ($this->writeMeetings($locked, $spans, $byId)) {
+            if ($this->writeMeetings($locked, $spans, $planned, $byId)) {
                 $changed[] = 'meetings';
             }
             if (in_array('place', $changed, true)) {
@@ -512,11 +518,12 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event.
      * @param  EventSchedule  $schedule  Its meetings, place and reason as they would stand.
-     * @return array{0: bool, 1: array<int, MeetingSpan>}|Refusal Whether it would change its meetings or its
-     *                                                            place, and each meeting's start and end by its
-     *                                                            index as sent, an end left out worked out from
-     *                                                            the event's length as it is now; a refusal as
-     *                                                            {@see schedule()} gives one, but `areaClash`.
+     * @return array{0: bool, 1: array<int, MeetingSpan>}|Refusal Whether it would change its meetings, their
+     *                                                            areas or its place, and each meeting's start and
+     *                                                            end by its index as sent, an end left out worked
+     *                                                            out from the event's length as it is now; a
+     *                                                            refusal as {@see schedule()} gives one, but
+     *                                                            `areaClash`.
      */
     public function wouldSchedule(Event $event, EventSchedule $schedule): array|Refusal
     {
@@ -525,7 +532,7 @@ final readonly class EventBook
         if ($checked instanceof Refusal) {
             return $checked;
         }
-        [$place, $spans, $byId] = $checked;
+        [$place, $spans, $byId, , $planned] = $checked;
         $byIndex = [];
         foreach ($spans as [$input, $span]) {
             $byIndex[(int) array_search($input, $schedule->meetings, true)] = $span;
@@ -534,9 +541,10 @@ final readonly class EventBook
         if (! $place->sameAs(self::storedPlace($stored)) || count($spans) !== count($byId)) {
             return [true, $byIndex];
         }
-        foreach ($spans as [$input, $span]) {
+        $areas = $this->meetingAreasOf([$stored]);
+        foreach ($spans as $position => [$input, $span]) {
             $meeting = $input->id === null ? null : $byId[$input->id];
-            if ($meeting === null || ! $meeting->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $meeting->ends_at->equalTo(CarbonImmutable::instance($span->end))) {
+            if ($meeting === null || ! $meeting->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $meeting->ends_at->equalTo(CarbonImmutable::instance($span->end)) || ! self::sameAreas($areas[$meeting->id] ?? [], $planned[$position]->areas)) {
                 return [true, $byIndex];
             }
         }
@@ -545,15 +553,15 @@ final readonly class EventBook
     }
 
     /**
-     * The checks of giving an event its times and its place that come before its area is asked: one
-     * canceled or over, a published one moved with no reason, an area not on record, a meeting the event
-     * does not have or sent twice, a meeting that holds attendance left out or sent with another start or
-     * end, and meetings at fault. Giving the class its meetings, asking for a move and approving one all
-     * ask these, so each refuses alike.
+     * The checks of giving an event its times and its place that come before its areas are asked: one
+     * canceled or over, a published one moved with no reason, a meeting the event does not have or sent
+     * twice, a meeting that holds attendance left out or sent with another start or end, meetings at fault,
+     * and a meeting's areas at fault or not on record. Giving the class its meetings, asking for a move and
+     * approving one all ask these, so each refuses alike.
      *
      * @param  Event  $event  The event as it is stored.
      * @param  EventSchedule  $schedule  Its meetings, place and reason.
-     * @return array{0: EventPlace, 1: list<array{0: MeetingInput, 1: MeetingSpan}>, 2: array<string, EventMeeting>, 3: bool}|Refusal The place, the meetings with their ends, the meetings it has by public id, and whether it is published; or a refusal as schedule() gives one.
+     * @return array{0: EventPlace, 1: list<array{0: MeetingInput, 1: MeetingSpan}>, 2: array<string, EventMeeting>, 3: bool, 4: list<PlannedMeeting>}|Refusal The place, the meetings with their ends in order of their starts, the meetings it has by public id, whether it is published, and the meetings with their areas in the same order; or a refusal as schedule() gives one.
      */
     private function checkedSchedule(Event $event, EventSchedule $schedule): array|Refusal
     {
@@ -568,10 +576,7 @@ final readonly class EventBook
         if ($published && $schedule->reason === null) {
             return StandardRefusals::malformed(['reason' => 'A published event says why it moves.']);
         }
-        $place = $this->placeOf($schedule->place, self::storedPlace($event)?->areaKey);
-        if ($place instanceof Refusal) {
-            return $place;
-        }
+        $place = self::placeOf($schedule->place);
         $byId = [];
         foreach ($existing as $meeting) {
             $byId[$meeting->public_id] = $meeting;
@@ -609,6 +614,15 @@ final readonly class EventBook
                 $moved[$stored->id] = [$stored, (int) array_search($input, $schedule->meetings, true)];
             }
         }
+        $areas = $this->meetingAreasOf([$event]);
+        $held = [];
+        foreach ($byId as $id => $meeting) {
+            $held[$id] = array_map(static fn (MeetingArea $area): int => $area->areaKey, $areas[$meeting->id] ?? []);
+        }
+        $planned = $this->plannedOf($spans, $schedule->meetings, $place->type, $held);
+        if ($planned instanceof Refusal) {
+            return $planned;
+        }
         $heldMoved = $this->attendance->holdingAttendance(array_keys($moved));
         if ($heldMoved !== []) {
             [$kept, $index] = $moved[$heldMoved[0]];
@@ -622,7 +636,7 @@ final readonly class EventBook
             );
         }
 
-        return [$place, $spans, $byId, $published];
+        return [$place, $spans, $byId, $published, $planned];
     }
 
     /**
@@ -843,14 +857,14 @@ final readonly class EventBook
      *
      * @param  EventFacts  $facts  Its facts, settled.
      * @param  ?EventPlace  $place  Its place; null for none.
-     * @param  list<MeetingSpan>  $spans  Its meetings.
+     * @param  list<PlannedMeeting>  $meetings  Its meetings, each with its areas.
      * @param  ?int  $firstOfRun  The row key of the first event of its run, for a repeat.
      * @param  bool  $published  Whether it is published as it is made.
      * @param  EventAccess  $access  What its registrations open, its places found.
      *
      * @throws \LogicException When no transaction is open.
      */
-    public function make(EventFacts $facts, ?EventPlace $place, array $spans, ?int $firstOfRun, bool $published, EventAccess $access): Event
+    public function make(EventFacts $facts, ?EventPlace $place, array $meetings, ?int $firstOfRun, bool $published, EventAccess $access): Event
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('An event is made inside a transaction.');
@@ -864,8 +878,10 @@ final readonly class EventBook
         $event->save();
         $this->writeTies($event, $facts);
         $this->writeAccessPlaces($event, $access);
-        foreach ($spans as $span) {
-            (new EventMeeting(['event_id' => $event->id, 'starts_at' => CarbonImmutable::instance($span->start), 'ends_at' => CarbonImmutable::instance($span->end)]))->save();
+        foreach ($meetings as $planned) {
+            $meeting = new EventMeeting(['event_id' => $event->id, 'starts_at' => CarbonImmutable::instance($planned->span->start), 'ends_at' => CarbonImmutable::instance($planned->span->end)]);
+            $meeting->save();
+            self::writeAreas($meeting, $planned->areas);
         }
         if ($published) {
             $this->hooks->announce(HookName::EventPublished, ['eventId' => $event->public_id]);
@@ -876,52 +892,70 @@ final readonly class EventBook
     }
 
     /**
-     * Whether some spans would clash in an area with what the events held there hold, checked under a lock
-     * on the area's row, which is held to the end of the transaction so the save that follows is seen by
-     * the next check. Only events that name this same area count: an area above or inside it is another.
-     * The refusal names the other event to a person who may read it, and gives only its times and the area
-     * to one who may not, as for a draft or a private use of the area (EVT-25): a published event that is
-     * not private is read by anyone, and any other by a person who may read every event.
+     * Whether some spans would clash in the areas they are wanted in with what the events held there hold,
+     * checked under a lock on each area's row, taken in row-key order and held to the end of the
+     * transaction, so the save that follows is seen by the next check. In each area a span held is a row of
+     * a meeting naming that same area, for its part, else for the meeting: an area above or inside it is
+     * another. The refusal names the other event to a person who may read it, and gives only its times and
+     * the area to one who may not, as for a draft or a private use of the area (EVT-25): a published event
+     * that is not private is read by anyone, and any other by a person who may read every event.
      *
-     * @param  int  $areaKey  The area's row key.
-     * @param  list<MeetingSpan>  $wanted  The spans wanted, each with its holder.
+     * @param  array<int, list<MeetingSpan>>  $wantedByArea  The spans wanted in each area, by the area's row key, each with its holder.
      * @param  list<int>  $except  The row keys of the events whose own meetings are not counted, which a change of several events moves together; empty for none.
      * @param  string  $field  The field the refusal names.
      * @param  ?\Closure(): bool  $readsEveryEvent  Whether the person who saves may read every event, asked only where the other event is a draft or private; null to name every event.
-     * @return ?Refusal A refusal with code `areaClash` naming the other event, where it may be read, and its time; null for none.
+     * @return ?Refusal A refusal with code `areaClash` naming the area, the other event, where it may be read, and its time; null for none.
      *
-     * @throws \LogicException When the key names no area, which an event's foreign key rules out.
+     * @throws \LogicException When a key names no area, which a meeting area's foreign key rules out.
      */
-    public function areaClash(int $areaKey, array $wanted, array $except, string $field, ?\Closure $readsEveryEvent = null): ?Refusal
+    public function areaClashes(array $wantedByArea, array $except, string $field, ?\Closure $readsEveryEvent = null): ?Refusal
     {
-        if ($wanted === []) {
-            return null;
+        $wantedByArea = array_filter($wantedByArea, static fn (array $wanted): bool => $wanted !== []);
+        ksort($wantedByArea);
+        foreach (array_keys($wantedByArea) as $areaKey) {
+            if (! $this->areas->hold($areaKey)) {
+                throw new \LogicException('A meeting names an area that is on record.');
+            }
         }
-        if (! $this->areas->hold($areaKey)) {
-            throw new \LogicException('An event names an area that is on record.');
+        foreach ($wantedByArea as $areaKey => $wanted) {
+            $from = min(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->start, $wanted));
+            $until = max(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->end, $wanted));
+            $query = $this->connections->connection()->table('event_meeting_areas')
+                ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
+                ->join('events', 'events.id', '=', 'event_meetings.event_id')
+                ->where('event_meeting_areas.area_id', $areaKey)
+                ->where('events.place_type', EventPlaceType::Area->value)
+                ->whereNull('events.canceled_at')
+                ->whereRaw('COALESCE(event_meeting_areas.starts_at, event_meetings.starts_at) < ?', [CarbonImmutable::instance($until)->format('Y-m-d H:i:s.uP')])
+                ->whereRaw('COALESCE(event_meeting_areas.ends_at, event_meetings.ends_at) > ?', [CarbonImmutable::instance($from)->format('Y-m-d H:i:s.uP')])
+                ->orderBy('event_meeting_areas.id')
+                ->selectRaw('events.id AS event_key, COALESCE(event_meeting_areas.starts_at, event_meetings.starts_at) AS held_from, COALESCE(event_meeting_areas.ends_at, event_meetings.ends_at) AS held_until');
+            if ($except !== []) {
+                $query->whereNotIn('events.id', $except);
+            }
+            $held = [];
+            foreach ($query->get() as $row) {
+                $held[] = new MeetingSpan(CarbonImmutable::parse((string) $row->held_from)->toDateTimeImmutable(), CarbonImmutable::parse((string) $row->held_until)->toDateTimeImmutable(), (int) $row->event_key);
+            }
+            $clash = Spans::firstClash($wanted, $held);
+            if ($clash !== null) {
+                return $this->clashRefusal($areaKey, $clash[1], $field, $readsEveryEvent);
+            }
         }
-        $from = min(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->start, $wanted));
-        $until = max(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->end, $wanted));
-        $query = EventMeeting::query()
-            ->join('events', 'events.id', '=', 'event_meetings.event_id')
-            ->where('events.place_type', EventPlaceType::Area->value)
-            ->where('events.area_id', $areaKey)
-            ->whereNull('events.canceled_at')
-            ->where('event_meetings.starts_at', '<', CarbonImmutable::instance($until)->format('Y-m-d H:i:s.uP'))
-            ->where('event_meetings.ends_at', '>', CarbonImmutable::instance($from)->format('Y-m-d H:i:s.uP'))
-            ->select(['event_meetings.*']);
-        if ($except !== []) {
-            $query->whereNotIn('events.id', $except);
-        }
-        $held = [];
-        foreach ($query->get() as $meeting) {
-            $held[] = new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), $meeting->event_id);
-        }
-        $clash = Spans::firstClash($wanted, $held);
-        if ($clash === null) {
-            return null;
-        }
-        [, $other] = $clash;
+
+        return null;
+    }
+
+    /**
+     * The refusal of a span wanted in an area at a time another holds it.
+     *
+     * @param  int  $areaKey  The area's row key.
+     * @param  MeetingSpan  $other  The span it clashes with, held by an event's row key, or by another span of the same change.
+     * @param  string  $field  The field the refusal names.
+     * @param  ?\Closure(): bool  $readsEveryEvent  Whether the person who saves may read every event; null to name every event.
+     */
+    private function clashRefusal(int $areaKey, MeetingSpan $other, string $field, ?\Closure $readsEveryEvent): Refusal
+    {
         $holders = $this->byKeys([$other->holder]);
         $titles = [];
         foreach ($this->rules->of($holders) as $key => $rules) {
@@ -964,6 +998,69 @@ final readonly class EventBook
         $found = Event::query()->whereKey($keys)->get()->keyBy('id')->all();
 
         return array_values(array_filter(array_map(static fn (int $key): ?Event => $found[$key] ?? null, $keys)));
+    }
+
+    /**
+     * The areas each meeting of some events is held in, in the order named, in one statement however many
+     * events there are, kept for a request that only reads.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, list<MeetingArea>> By the meetings' row keys; a meeting that names none is left out.
+     */
+    public function meetingAreasOf(array $events): array
+    {
+        if ($events === []) {
+            return [];
+        }
+        $keys = array_values(array_unique(array_map(static fn (Event $event): int => $event->id, $events)));
+        $byEvent = $this->memo->many(self::class.'::meetingAreasOf', $keys, function (array $missing): array {
+            $areas = [];
+            $rows = $this->connections->connection()->table('event_meeting_areas')
+                ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
+                ->whereIn('event_meetings.event_id', $missing)
+                ->orderBy('event_meeting_areas.event_meeting_id')
+                ->orderBy('event_meeting_areas.position')
+                ->get(['event_meetings.event_id', 'event_meeting_areas.event_meeting_id', 'event_meeting_areas.area_id', 'event_meeting_areas.starts_at', 'event_meeting_areas.ends_at']);
+            foreach ($rows as $row) {
+                $areas[(int) $row->event_id][(int) $row->event_meeting_id][] = new MeetingArea(
+                    (int) $row->area_id,
+                    $row->starts_at === null ? null : CarbonImmutable::parse((string) $row->starts_at)->toDateTimeImmutable(),
+                    $row->ends_at === null ? null : CarbonImmutable::parse((string) $row->ends_at)->toDateTimeImmutable(),
+                );
+            }
+
+            return $areas;
+        });
+        $areas = [];
+        foreach ($byEvent as $meetings) {
+            foreach ($meetings as $meetingKey => $named) {
+                $areas[$meetingKey] = $named;
+            }
+        }
+
+        return $areas;
+    }
+
+    /**
+     * The calendar place's area of some events (EVT-25): the first area named on each one's first meeting.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, int> The area's row key by the event's row key; an event in no area, or with no meeting or none named, is left out.
+     */
+    public function firstAreasOf(array $events): array
+    {
+        $events = array_values(array_filter($events, static fn (Event $event): bool => $event->place_type === EventPlaceType::Area));
+        $meetings = $this->meetingsOf($events);
+        $areas = $this->meetingAreasOf($events);
+        $first = [];
+        foreach ($meetings as $eventKey => $own) {
+            $named = $areas[$own[0]->id] ?? [];
+            if ($named !== []) {
+                $first[$eventKey] = $named[0]->areaKey;
+            }
+        }
+
+        return $first;
     }
 
     /**
@@ -1103,7 +1200,7 @@ final readonly class EventBook
      */
     public static function storedPlace(Event $event): ?EventPlace
     {
-        return $event->place_type === null ? null : new EventPlace($event->place_type, $event->area_id, $event->online_link, $event->place_words);
+        return $event->place_type === null ? null : new EventPlace($event->place_type, $event->online_link, $event->place_words);
     }
 
     /**
@@ -1348,17 +1445,26 @@ final readonly class EventBook
     }
 
     /**
-     * Take the area a place names for update before it is read, after the event's own row, so a save that
-     * puts an event in an area being retired waits for the retiring and then reads the area retired
-     * (ACC-29). A place that names no area on record takes no lock.
+     * Take the areas some meetings name for update before they are read, after the event's own row, in
+     * row-key order, so a save that puts a meeting in an area being retired waits for the retiring and then
+     * reads the area retired (ACC-29). An area not on record takes no lock.
      *
-     * @param  EventPlaceInput  $place  The place as sent.
+     * @param  list<MeetingInput>  $meetings  The meetings as sent.
      */
-    private function holdNamedArea(EventPlaceInput $place): void
+    private function holdNamedAreas(array $meetings): void
     {
-        $area = $place->type === EventPlaceType::Area && $place->areaId !== null ? $this->areas->find($place->areaId) : null;
-        if ($area !== null) {
-            $this->areas->hold($area->key);
+        $keys = [];
+        foreach ($meetings as $meeting) {
+            foreach ($meeting->areas as $area) {
+                $found = $this->areas->find($area->areaId);
+                if ($found !== null) {
+                    $keys[$found->key] = $found->key;
+                }
+            }
+        }
+        ksort($keys);
+        foreach ($keys as $key) {
+            $this->areas->hold($key);
         }
     }
 
@@ -1366,21 +1472,108 @@ final readonly class EventBook
      * A place as sent, resolved.
      *
      * @param  EventPlaceInput  $place  The place.
-     * @param  ?int  $currentAreaKey  The area the event is held in already, which may be retired since; null for none.
-     * @return EventPlace|Refusal A refusal with code `unknownReference` naming `place.areaId` for an area
-     *                            not on record, or retired and not the event's.
      */
-    private function placeOf(EventPlaceInput $place, ?int $currentAreaKey): EventPlace|Refusal
+    private static function placeOf(EventPlaceInput $place): EventPlace
     {
-        if ($place->type !== EventPlaceType::Area) {
-            return new EventPlace($place->type, null, $place->type === EventPlaceType::Online ? $place->onlineLink : null, $place->type === EventPlaceType::Elsewhere ? $place->words : null);
-        }
-        $area = $place->areaId === null ? null : $this->areas->find($place->areaId);
-        if ($area === null || ($area->retired && $area->key !== $currentAreaKey)) {
-            return self::unknown('place.areaId', 'No area that is not retired has that id.');
+        return new EventPlace($place->type, $place->type === EventPlaceType::Online ? $place->onlineLink : null, $place->type === EventPlaceType::Elsewhere ? $place->words : null);
+    }
+
+    /**
+     * Meetings with their areas resolved (EVT-25): a meeting of an event in areas names one or more, a meeting
+     * of another place, or of none, names none; a part is given whole or not at all, and lies inside its
+     * meeting; parts may overlap, need not fill the meeting, and an area may be named twice. An area not on
+     * record, or retired, is refused, unless the meeting it is named on holds it already.
+     *
+     * @param  list<array{0: MeetingInput, 1: MeetingSpan}>  $spans  The meetings with their ends, in order of their starts.
+     * @param  list<MeetingInput>  $sent  The meetings as sent, whose order names the field at fault.
+     * @param  ?EventPlaceType  $type  The type of the event's place; null for none yet.
+     * @param  array<string, list<int>>  $held  The row keys of the areas each meeting the event has holds already, by the meeting's public id.
+     * @return list<PlannedMeeting>|Refusal In the order of `$spans`; a refusal: `malformed` naming the
+     *                                      meeting's `areas`, or a part's `startsAt` or `endsAt`;
+     *                                      `unknownReference` naming an area's `areaId`.
+     */
+    private function plannedOf(array $spans, array $sent, ?EventPlaceType $type, array $held): array|Refusal
+    {
+        $found = [];
+        $planned = [];
+        foreach ($spans as [$input, $span]) {
+            $index = (int) array_search($input, $sent, true);
+            if ($type === EventPlaceType::Area && $input->areas === []) {
+                return StandardRefusals::malformed(["meetings.{$index}.areas" => 'Name the area it is held in.']);
+            }
+            if ($type !== EventPlaceType::Area && $input->areas !== []) {
+                return StandardRefusals::malformed(["meetings.{$index}.areas" => 'Only an event held in an area names areas.']);
+            }
+            $areas = [];
+            foreach ($input->areas as $position => $area) {
+                $field = "meetings.{$index}.areas.{$position}";
+                if (($area->startsAt === null) !== ($area->endsAt === null)) {
+                    return StandardRefusals::malformed([$field.($area->startsAt === null ? '.startsAt' : '.endsAt') => 'Give both the start and the end of the part, or neither for the whole meeting.']);
+                }
+                if ($area->startsAt !== null && $area->endsAt !== null) {
+                    if ($area->endsAt <= $area->startsAt) {
+                        return StandardRefusals::malformed([$field.'.endsAt' => 'A part ends after it starts.']);
+                    }
+                    if ($area->startsAt < $span->start) {
+                        return StandardRefusals::malformed([$field.'.startsAt' => 'A part starts inside its meeting.']);
+                    }
+                    if ($area->endsAt > $span->end) {
+                        return StandardRefusals::malformed([$field.'.endsAt' => 'A part ends inside its meeting.']);
+                    }
+                }
+                $facts = $found[$area->areaId] ??= $this->areas->find($area->areaId) ?? false;
+                if ($facts === false || ($facts->retired && ! in_array($facts->key, $held[$input->id ?? ''] ?? [], true))) {
+                    return self::unknown("{$field}.areaId", 'No area that is not retired has that id.');
+                }
+                $areas[] = new MeetingArea($facts->key, $area->startsAt, $area->endsAt);
+            }
+            $planned[] = new PlannedMeeting($span, $areas);
         }
 
-        return new EventPlace(EventPlaceType::Area, $area->key);
+        return $planned;
+    }
+
+    /**
+     * Whether two lists of a meeting's areas name the same areas for the same parts, in the same order.
+     *
+     * @param  list<MeetingArea>  $one  The one.
+     * @param  list<MeetingArea>  $other  The other.
+     */
+    private static function sameAreas(array $one, array $other): bool
+    {
+        if (count($one) !== count($other)) {
+            return false;
+        }
+        foreach ($one as $index => $area) {
+            if (! $area->sameAs($other[$index])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Write a meeting's areas whole, in the order named: its rows are removed and written again, so their
+     * order never trips the unique position.
+     *
+     * @param  EventMeeting  $meeting  The meeting, saved.
+     * @param  list<MeetingArea>  $areas  Its areas.
+     */
+    private static function writeAreas(EventMeeting $meeting, array $areas): void
+    {
+        foreach (EventMeetingArea::query()->where('event_meeting_id', $meeting->id)->orderBy('position')->get()->all() as $row) {
+            $row->delete();
+        }
+        foreach ($areas as $index => $area) {
+            (new EventMeetingArea([
+                'event_meeting_id' => $meeting->id,
+                'area_id' => $area->areaKey,
+                'position' => $index + 1,
+                'starts_at' => $area->startsAt === null ? null : CarbonImmutable::instance($area->startsAt),
+                'ends_at' => $area->endsAt === null ? null : CarbonImmutable::instance($area->endsAt),
+            ]))->save();
+        }
     }
 
     /**
@@ -1422,37 +1615,50 @@ final readonly class EventBook
 
     /**
      * Write an event's meetings: one sent with an id moves that one, one with none is new, one not sent is
-     * removed. A meeting removed, or moved to another start, loses what is recorded of it first (INS-2): a
-     * start pressed for the old time is no start of the new one. One whose start stays keeps it.
+     * removed with its areas. A meeting removed, or moved to another start, loses what is recorded of it
+     * first (INS-2): a start pressed for the old time is no start of the new one. One whose start stays keeps
+     * it. A meeting's areas are written again whole where they change.
      *
      * @param  Event  $event  The event, locked.
      * @param  list<array{0: MeetingInput, 1: MeetingSpan}>  $spans  The meetings sent, with their ends.
+     * @param  list<PlannedMeeting>  $planned  The same meetings with their areas, in the same order.
      * @param  array<string, EventMeeting>  $existing  The meetings it has, by public id.
-     * @return bool Whether any meeting changed.
+     * @return bool Whether any meeting, or any meeting's areas, changed.
      */
-    private function writeMeetings(Event $event, array $spans, array $existing): bool
+    private function writeMeetings(Event $event, array $spans, array $planned, array $existing): bool
     {
         $changed = false;
         $kept = [];
-        foreach ($spans as [$input, $span]) {
+        $areas = $this->meetingAreasOf([$event]);
+        foreach ($spans as $position => [$input, $span]) {
             $meeting = $input->id === null ? new EventMeeting(['event_id' => $event->id]) : $existing[$input->id];
             $kept[] = $input->id;
             $start = CarbonImmutable::instance($span->start);
             $end = CarbonImmutable::instance($span->end);
+            $wanted = $planned[$position]->areas;
+            if ($meeting->exists && ! self::sameAreas($areas[$meeting->id] ?? [], $wanted)) {
+                self::writeAreas($meeting, $wanted);
+                $changed = true;
+            }
             if ($meeting->exists && $meeting->starts_at->equalTo($start) && $meeting->ends_at->equalTo($end)) {
                 continue;
             }
             if ($meeting->exists && ! $meeting->starts_at->equalTo($start)) {
                 $this->removal->removing($meeting->id);
             }
+            $new = ! $meeting->exists;
             $meeting->starts_at = $start;
             $meeting->ends_at = $end;
             $meeting->save();
+            if ($new) {
+                self::writeAreas($meeting, $wanted);
+            }
             $changed = true;
         }
         foreach ($existing as $id => $meeting) {
             if (! in_array($id, $kept, true)) {
                 $this->removal->removing($meeting->id);
+                self::writeAreas($meeting, []);
                 $meeting->delete();
                 $changed = true;
             }
@@ -1508,7 +1714,7 @@ final readonly class EventBook
      */
     private static function writePlace(Event $event, ?EventPlace $place): void
     {
-        $event->fill(['place_type' => $place?->type, 'area_id' => $place?->areaKey, 'online_link' => $place?->onlineLink, 'place_words' => $place?->words]);
+        $event->fill(['place_type' => $place?->type, 'online_link' => $place?->onlineLink, 'place_words' => $place?->words]);
     }
 
     /**

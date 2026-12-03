@@ -119,16 +119,23 @@ final class EventFormsTest extends EventsScreenTestCase
             'idempotencyKey' => self::KEY, 'title' => 'Safety evening', 'courseId' => 'none', 'description' => '', 'categoryIds' => [self::CATEGORY],
             'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'note' => 'Bring shoes.', 'registration' => 'here', 'agreementsAsked' => '1',
             'pricingLevels' => [[self::ROW_ID => '', 'name' => '', 'memberPrice' => '20', 'nonmemberPrice' => '35.50', 'materialsFee' => '']], 'seats' => '6',
-            'place' => ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
-            'meetings' => [['startsAt' => self::typed($starts), 'endsAt' => self::typed($ends)]],
+            'place' => ['type' => 'area', 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
+            'meetings' => [['startsAt' => self::typed($starts), 'endsAt' => self::typed($ends), 'areas' => [
+                ['areaId' => self::AREA, 'startsAt' => self::typed($starts), 'endsAt' => self::typed(self::at('+3 days +1 hour'))],
+                ['areaId' => 'AreaAreaAreaAreaArea02', 'startsAt' => '', 'endsAt' => ''],
+                ['areaId' => '', 'startsAt' => '', 'endsAt' => ''],
+            ]]],
         ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.');
 
         $call = $this->api->callsTo('POST', '/api/v1/events')[0];
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);
         $this->assertSame([
             'title' => 'Safety evening', 'categoryIds' => [self::CATEGORY], 'courseId' => null, 'private' => false, 'note' => 'Bring shoes.', 'registration' => 'here',
-            'seats' => 6, 'pricingLevels' => [['memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3550, 'currency' => 'USD']]], 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []], 'place' => ['type' => 'area', 'areaId' => self::AREA],
-            'meetings' => [['startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr($ends, 0, 16).':00Z']],
+            'seats' => 6, 'pricingLevels' => [['memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3550, 'currency' => 'USD']]], 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []], 'place' => ['type' => 'area'],
+            'meetings' => [['startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr($ends, 0, 16).':00Z', 'areas' => [
+                ['areaId' => self::AREA, 'startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr(self::at('+3 days +1 hour'), 0, 16).':00Z'],
+                ['areaId' => 'AreaAreaAreaAreaArea02'],
+            ]]],
         ], $call['body']);
     }
 
@@ -205,7 +212,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $words = 'Area one is held then by Open night, from 19:00 to 22:00.';
         $this->api->answer('POST', '/api/v1/events', 409, self::refused('areaClash', $words, ['meetings.0.startsAt' => $words]));
 
-        $response = $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'place' => ['type' => 'area', 'areaId' => self::AREA], 'meetings' => [['startsAt' => self::typed(self::at('+3 days'))]]]);
+        $response = $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'place' => ['type' => 'area'], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'areas' => [['areaId' => self::AREA]]]]]);
 
         $response->assertRedirect('http://localhost/admin/events/new');
         $page = $this->get('/admin/events/new')->assertOk();

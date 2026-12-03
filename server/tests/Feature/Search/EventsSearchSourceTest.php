@@ -13,6 +13,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaPlace;
 use Database\Fixtures\EventFixture;
 use Tests\ApiTestCase;
 
@@ -125,7 +126,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $category = $this->ground->category();
         $title = "Welding {$this->word()}";
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area'], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [['areaId' => $area->id]]]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('id');
         $this->drain();
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
@@ -185,11 +186,11 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
      *
      * @param  string  $title  What it is called.
      * @param  array<string, mixed>  $facts  Other facts, as the events' fixture takes them.
-     * @param  ?EventPlaceInput  $place  Where it is; somewhere else when null.
+     * @param  EventPlaceInput|AreaPlace|null  $place  Where it is; somewhere else when null.
      * @param  ?\DateTimeImmutable  $start  When it starts; in three days when null.
      * @param  bool  $publish  Whether it is published.
      */
-    private function event(string $title, array $facts = [], ?EventPlaceInput $place = null, ?\DateTimeImmutable $start = null, bool $publish = true): Event
+    private function event(string $title, array $facts = [], EventPlaceInput|AreaPlace|null $place = null, ?\DateTimeImmutable $start = null, bool $publish = true): Event
     {
         return $this->eventFixture->event($title, [$this->ground->category()], $place ?? new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The yard'), $start ?? $this->at(3), ['registration' => EventRegistration::None, ...$facts], publish: $publish);
     }

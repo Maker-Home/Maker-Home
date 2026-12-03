@@ -204,14 +204,17 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $rows = [];
         $ids = [];
+        $signatures = [];
         foreach ($event['meetings'] as $meeting) {
-            $rows[] = ['id' => $meeting['id'], 'etag' => '"re96c2db34cd09470fc9ec11307ebb444"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']];
+            $areas = array_map(static fn (array $area): array => ['areaId' => $area['area']['id'], 'startsAt' => $area['startsAt'] === null ? '' : self::typed($area['startsAt']), 'endsAt' => $area['endsAt'] === null ? '' : self::typed($area['endsAt'])], $meeting['areas'] ?? []);
+            $rows[] = ['id' => $meeting['id'], 'etag' => '"re96c2db34cd09470fc9ec11307ebb444"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt'], 'areas' => $areas];
             $ids[] = $meeting['id'];
+            $signatures[$meeting['id']] = implode(';', array_map(static fn (array $area): string => $area['areaId'].'|'.$area['startsAt'].'|'.$area['endsAt'], $areas));
         }
-        $place = ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => '', 'words' => ''];
+        $place = ['type' => 'area', 'onlineLink' => '', 'words' => ''];
 
         return [...$facts, 'categoryIds' => [self::CATEGORY], 'type' => 'class', 'etag' => $event['etag'], 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
-            'meetings' => $rows, 'place' => $place, 'drawn' => [...$facts, 'place' => $place, 'meetingIds' => $ids]];
+            'meetings' => $rows, 'place' => $place, 'drawn' => [...$facts, 'place' => $place, 'meetingIds' => $ids, 'meetingAreas' => $signatures]];
     }
 
     /**
@@ -247,7 +250,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'categories' => [['id' => self::CATEGORY, 'etag' => '"rf023864607d53f00340f6bac6272fba5"', 'name' => 'Sample category']],
             'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => self::AREA, 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3b"', 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
+            'meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10), 'areas' => [self::wholeMeetingIn()]]],
             'registration' => 'here',
             'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null),
@@ -262,6 +265,16 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
         ]);
+    }
+
+    /**
+     * A meeting's one area, Area one, held for the whole meeting, as the event's whole answer gives it (EVT-25).
+     *
+     * @return array{area: array{id: string, etag: string, name: string}, startsAt: null, endsAt: null}
+     */
+    public static function wholeMeetingIn(): array
+    {
+        return ['area' => ['id' => self::AREA, 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3b"', 'name' => 'Area one'], 'startsAt' => null, 'endsAt' => null];
     }
 
     /**

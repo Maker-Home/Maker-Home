@@ -3,7 +3,8 @@
     EVT-11, POR-12), a page of its own made for a phone (<x-modal-page>): Course, a choice among the
     courses the person teaches ($courses), the one chosen ($course) first; Date; Start time; End time,
     drawn where the course chosen states no length, and otherwise the end worked out from its length and
-    shown ($ends); Area, a choice among $areas; and Schedule. With no course, it says so and asks nothing.
+    shown ($ends); Areas, each with the part it is held for (admin.events.meetingAreas, EVT-25), chosen
+    among $areas; and Schedule. With no course, it says so and asks nothing.
 
     A double booking is the admin's warning at the area and the time (admin.events.doubleBooking), with
     Schedule anyway beside Schedule, which sends the same with the double booking allowed; it is a submit
@@ -47,8 +48,7 @@
                     <p class="form-control-plaintext mb-0">{{ $ends }}</p>
                 </div>
             @endif
-            <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select" required
-                     :options="['' => 'Choose an area'] + collect($areas)->mapWithKeys(static fn ($area): array => [$area->id => $area->name])->all()" />
+            @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.0.areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($faults->form === $form && is_array(old('meetings.0.areas')) ? old('meetings.0.areas') : []), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
             @include('admin.events.doubleBooking', ['refusal' => $refusal])
         </x-modal-page>
     @endif

@@ -4,8 +4,9 @@
     end time, filled with what stands and kept as typed after a refusal, each row keeping its meeting's id.
     Where the course's length is known ($row['endShown'] not null) the end is shown, worked out from the
     start, and is not a field;
-    Area, a choice among $areas with the present one ($areaNow) chosen, drawn only where $areas holds any;
-    Reason; and Send request. Where the move would be made at once ($atOnce) the page is Move this class
+    under each meeting its Areas (admin.events.meetingAreas, EVT-25), each with the part it is held for,
+    filled with what stands and chosen among $areaChoices, drawn where it offers any, so every meeting is
+    sent whole; Reason; and Send request. Where the move would be made at once ($atOnce) the page is Move this class
     ($title) and its button Move ($save), and the form carries RequestChange::AT_ONCE. A double booking
     is the warning Schedule a class draws (admin.events.doubleBooking), with Move anyway beside the
     form's button, which sends the same with the double booking allowed; it is a submit button with a
@@ -51,14 +52,13 @@
                         <p class="form-control-plaintext mb-0">{{ $row['endShown'] }}</p>
                     </div>
                 @endif
+                @if ($areaChoices !== [])
+                @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.'.$index.'.areas', 'rows' => $row['areas'], 'areaChoices' => $areaChoices, 'mark' => \App\Support\Kit\Repeater::PLACE])
+                @endif
             </fieldset>
         @endforeach
         @if ($meetingsFault !== null && ! $doubleBooked)
             <div class="invalid-feedback d-block mb-3" data-testid="meetingsFault">{{ $meetingsFault }}</div>
-        @endif
-        @if ($areas !== [])
-            <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select" :value="$areaNow"
-                     :options="($areaNow === '' ? ['' => 'Choose an area'] : []) + collect($areas)->mapWithKeys(static fn (array $area): array => [$area['id'] => $area['name']])->all()" />
         @endif
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
         @include('admin.events.doubleBooking', ['refusal' => $refusal])

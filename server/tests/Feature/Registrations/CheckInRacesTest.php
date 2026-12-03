@@ -136,6 +136,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         // Where a change of the event's meetings stands once it holds the event's row and has removed the meeting, before it commits.
         $change->beginTransaction();
         $change->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([$event->id]);
+        $change->prepare('DELETE FROM event_meeting_areas WHERE event_meeting_id = ?')->execute([$meeting->id]);
         $change->prepare('DELETE FROM event_meetings WHERE id = ?')->execute([$meeting->id]);
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
         $waiting = $gatekeeper->prepare("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event <> 'advisory'");

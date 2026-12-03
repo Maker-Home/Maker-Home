@@ -8,13 +8,12 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ClassSchedulingOptions;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\EventPlaceType;
-use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\MeetingChoice;
@@ -30,9 +29,11 @@ use Illuminate\Http\Response;
  * modal. For each meeting its date, start time and end time, filled with what stands, in the organization's
  * time zone. Where the page knows the length its course states (`readClassScheduling`), End time is not a
  * field: the end is shown, worked out from the start, as Schedule a class shows it, and none is sent. Where
- * it cannot know it (a person no longer on the course's list), End time stays a field. Area, a choice among the areas a class may be held in, the present one chosen; Reason; and
- * Send request ({@see RequestChange}). The areas are those `readClassScheduling` gives a person who may
- * schedule a class; for anyone else no read gives them, and the form asks the times and the reason alone.
+ * it cannot know it (a person no longer on the course's list), End time stays a field. Under each meeting
+ * its Areas, each with the part it is held for, filled with what stands (EVT-25), so every meeting is sent
+ * whole; Reason; and Send request ({@see RequestChange}). The areas offered are those
+ * `readClassScheduling` gives a person who may schedule a class, and those the meetings name already; for
+ * anyone else no read gives more than those.
  * A refusal comes back in the server's words, at its field, with what was typed kept; a double booking
  * comes back as Schedule a class shows it, with Move anyway beside the form's button. Where the event
  * answers that a change by this person would be made at once (`yours.mayMoveOrCancel`), the page is Move
@@ -99,6 +100,8 @@ final readonly class ShowAskToMove
             $start = $refused ? $request->old('meetings.'.$index.'.startTime') : null;
             $starts = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', (is_string($date) ? $date : $row['date']).' '.(is_string($start) ? $start : $row['startTime']), $zone);
             $row['endShown'] = $length === null ? null : ($starts instanceof \DateTimeImmutable ? $starts->modify('+'.$length.' seconds')->format('g:i a') : '');
+            $typedAreas = $refused ? $request->old('meetings.'.$index.'.areas') : null;
+            $row['areas'] = is_array($typedAreas) ? MeetingAreaRows::typed($typedAreas) : MeetingAreaRows::ofMeeting($meeting, $this->organization);
             $rows[] = $row;
         }
 
@@ -108,8 +111,7 @@ final readonly class ShowAskToMove
             'save' => $atOnce ? 'Move' : 'Send request',
             'atOnce' => $atOnce,
             'rows' => $rows,
-            'areas' => self::areas($event, $options),
-            'areaNow' => self::areaOf($event),
+            'areaChoices' => MeetingAreaRows::choices($options->areas ?? [], $event->meetings),
             'faults' => FormFaults::fromSession($this->session),
             'form' => RequestChange::MOVE_FORM,
             'action' => $this->urls->route('portal.teaching.changeRequests.send', ['eventId' => $event->id]),
@@ -149,37 +151,5 @@ final readonly class ShowAskToMove
         }
 
         return null;
-    }
-
-    /**
-     * The areas the class may be held in, the present one among them where it was retired since; empty
-     * where no read gives them to this person.
-     *
-     * @param  CalendarEvent  $event  The class.
-     * @param  ?ClassSchedulingOptions  $options  What the person may read; null where none can be read.
-     * @return list<array{id: string, name: string}>
-     */
-    private static function areas(CalendarEvent $event, ?ClassSchedulingOptions $options): array
-    {
-        if ($options === null || $options->areas === []) {
-            return [];
-        }
-        $areas = array_map(static fn (Reference $area): array => ['id' => $area->id, 'name' => $area->name], $options->areas);
-        $present = $event->place?->type === EventPlaceType::Area ? $event->place->area : null;
-        if ($present !== null && ! in_array($present->id, array_column($areas, 'id'), true)) {
-            array_unshift($areas, ['id' => $present->id, 'name' => $present->name]);
-        }
-
-        return $areas;
-    }
-
-    /**
-     * The area the class is held in now; empty where it is held elsewhere or nowhere yet.
-     *
-     * @param  CalendarEvent  $event  The class.
-     */
-    public static function areaOf(CalendarEvent $event): string
-    {
-        return $event->place?->type === EventPlaceType::Area ? ($event->place->area->id ?? '') : '';
     }
 }

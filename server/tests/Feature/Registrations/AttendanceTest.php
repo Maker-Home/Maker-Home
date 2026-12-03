@@ -209,7 +209,7 @@ final class AttendanceTest extends AttendanceTestCase
         [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->checkIn($event, $came, $first, $as)->assertStatus(201);
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
-        $only = fn (array $meetings): array => ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $read->json('place.area.id')], 'reason' => 'One meeting is dropped.'];
+        $only = fn (array $meetings): array => ['meetings' => array_map(static fn (array $meeting): array => [...$meeting, 'areas' => [['areaId' => $read->json('place.area.id')]]], $meetings), 'place' => ['type' => 'area'], 'reason' => 'One meeting is dropped.'];
         $meeting = static fn (EventMeeting $meeting): array => ['id' => $meeting->public_id, 'startsAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $meeting->ends_at->utc()->format('Y-m-d\TH:i:s\Z')];
 
         $refused = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $only([$meeting($second)]), $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance');
@@ -233,7 +233,7 @@ final class AttendanceTest extends AttendanceTestCase
         $this->checkIn($event, $came, $first, $as)->assertStatus(201);
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
         $iso = static fn (CarbonImmutable $moment): string => $moment->utc()->format('Y-m-d\TH:i:s\Z');
-        $body = fn (array $meetings): array => ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $read->json('place.area.id')], 'reason' => 'The times change.'];
+        $body = fn (array $meetings): array => ['meetings' => array_map(static fn (array $meeting): array => [...$meeting, 'areas' => [['areaId' => $read->json('place.area.id')]]], $meetings), 'place' => ['type' => 'area'], 'reason' => 'The times change.'];
         $kept = ['id' => $first->public_id, 'startsAt' => $iso($first->starts_at), 'endsAt' => $iso($first->ends_at)];
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $body([['id' => $second->public_id, 'startsAt' => $iso($second->starts_at), 'endsAt' => $iso($second->ends_at)], [...$kept, 'endsAt' => $iso($first->ends_at->addHour())]]), $as)

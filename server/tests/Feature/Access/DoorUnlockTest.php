@@ -15,6 +15,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\Tools\Tool;
 use App\Services\Access\AccessRecordPresence;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
@@ -23,6 +24,7 @@ use App\Support\Access\AccessSettings;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -364,6 +366,35 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNull($this->untilAt($reader));
         $this->assertSame(0, $this->unlockEntries($this->keyOf($reader['id'])));
         $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
+    }
+
+    public function test_a_door_and_a_tool_inside_a_named_area_unlock_at_its_part_s_window_and_a_door_above_every_area_at_the_meeting_s(): void
+    {
+        $as = $this->manager()['headers'];
+        [$building, $room] = $this->chain($as, 2);
+        $toolId = $this->tool($as, $room);
+        $atBuilding = $this->readerAt($as, 'area', $building);
+        $atRoom = $this->readerAt($as, 'area', $room);
+        $atTool = $this->readerAt($as, 'tool', $toolId);
+        $opens = CarbonImmutable::now()->addHours(3)->startOfMinute();
+        $event = $this->eventAt($room, $opens, 1800);
+        [$buildingKey, $roomKey] = [$this->areaKey($building), $this->areaKey($room)];
+        $tool = $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->id;
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$buildingKey, $roomKey], [$tool => false], 900, 900, false, [$buildingKey => 1800, $roomKey => 1800], [$tool => 1800])));
+        // Its two-hour meeting names the room for its second hour alone (EVT-25).
+        $start = $opens->addMinutes(15);
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([
+            new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($room, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())]),
+        ], new EventPlaceInput(EventPlaceType::Area), 'Held in the room for its second hour.')));
+
+        $this->travelTo($opens);
+        $this->assertMoment($opens->addMinutes(30), $this->untilAt($atBuilding), 'The building, above every area named, unlocks at the meeting\'s window.');
+        $this->assertNull($this->untilAt($atRoom), 'The room waits for its part.');
+        $this->assertNull($this->untilAt($atTool), 'So does a tool in it.');
+        $this->travelTo($opens->addHour());
+        $this->assertMoment($opens->addMinutes(90), $this->untilAt($atRoom), 'From a quarter of an hour before its part.');
+        $this->assertMoment($opens->addMinutes(90), $this->untilAt($atTool));
     }
 
     public function test_one_entry_for_each_event_so_a_second_event_until_the_same_moment_is_recorded_as_its_own(): void

@@ -18,6 +18,7 @@ use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
@@ -164,7 +165,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
             } else {
                 $meeting = $book->meetingsOf([$earlier])[$earlier->id][0];
                 $start = $this->at(12);
-                $this->assertInstanceOf(Event::class, $book->schedule($earlier, new EventSchedule([new MeetingInput($meeting->public_id, $start, $start->modify('+2 hours'))], new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area()->id), 'The room is being painted.'), true));
+                $this->assertInstanceOf(Event::class, $book->schedule($earlier, new EventSchedule([new MeetingInput($meeting->public_id, $start, $start->modify('+2 hours'), [new MeetingAreaInput($this->ground->area()->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.'), true));
             }
 
             $this->assertNotNull($this->item($resting), $what);

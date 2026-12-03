@@ -53,6 +53,26 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $this->accept($id, ['startsAt' => $starts[0]], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'offerEnded');
     }
 
+    public function test_an_offer_for_a_course_is_accepted_with_two_areas_each_for_its_part(): void
+    {
+        $course = $this->neededCourse();
+        [$teacher, $as] = $this->teacherOf($course);
+        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        [, $asAdmin] = $this->eventsAdmin();
+        $classroom = $this->ground->area('Classroom '.$this->unknownId()->value);
+        $shop = $this->ground->area('Shop '.$this->unknownId()->value);
+        $start = $this->starts()[0];
+        $hour = substr($start, 0, 11).'19:00:00Z';
+        $end = substr($start, 0, 11).'21:00:00Z';
+
+        $accepted = $this->accept($id, ['startsAt' => $start, 'endsAt' => $end, 'areas' => [['areaId' => $classroom->id, 'startsAt' => $start, 'endsAt' => $hour], ['areaId' => $shop->id, 'startsAt' => $hour, 'endsAt' => $end]]], $asAdmin)->assertStatus(200);
+
+        $class = $this->eventOf((string) $accepted->json('event.id'));
+        $this->assertSame($classroom->key, $this->firstAreaKey($class), 'The first area is the class\'s place.');
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $asAdmin)->assertStatus(200)
+            ->assertJsonPath('meetings.0.areas.1.area.id', $shop->id)->assertJsonPath('meetings.0.areas.1.startsAt', $hour);
+    }
+
     public function test_a_double_booking_of_the_area_is_refused_until_it_is_allowed_and_an_offer_for_a_course_needs_a_start(): void
     {
         $course = $this->neededCourse();
@@ -65,10 +85,10 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
 
         $this->accept($id, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.startsAt', 'Choose when the class starts.');
         $this->accept($id, ['startsAt' => $this->starts()[0], 'endsAt' => $this->starts()[0]], $asAdmin)->assertStatus(400);
-        $clash = $this->accept($id, ['startsAt' => $this->starts()[0], 'endsAt' => substr($this->starts()[0], 0, 11).'20:00:00Z', 'areaId' => $area->id], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
+        $clash = $this->accept($id, ['startsAt' => $this->starts()[0], 'endsAt' => substr($this->starts()[0], 0, 11).'20:00:00Z', 'areas' => [['areaId' => $area->id]]], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
         $this->assertSame('open', $this->callOperation('GET', '/api/v1/teachingOffers?courseId='.$course->public_id, headers: $asAdmin)->json('items.0.status'), (string) $clash->json('error.message'));
 
-        $this->accept($id, ['startsAt' => $this->starts()[0], 'endsAt' => substr($this->starts()[0], 0, 11).'20:00:00Z', 'areaId' => $area->id, 'allowDoubleBooking' => true], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
+        $this->accept($id, ['startsAt' => $this->starts()[0], 'endsAt' => substr($this->starts()[0], 0, 11).'20:00:00Z', 'areas' => [['areaId' => $area->id]], 'allowDoubleBooking' => true], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
     }
 
     public function test_accepting_an_offer_for_a_class_puts_the_instructor_on_it_and_takes_no_start(): void

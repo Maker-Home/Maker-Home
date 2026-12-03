@@ -16,6 +16,7 @@ use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
@@ -84,7 +85,7 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $book = $this->app->make(EventBook::class);
         $area = $this->ground->area();
-        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'))], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), 'The room is being painted'));
+        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'), [new MeetingAreaInput($area->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted'));
         $this->assertInstanceOf(Event::class, $moved);
         $hook = $this->hook(HookName::EventChanged, $event, ['meetings', 'place'], null);
         $listener = $this->app->make(TellRegistrationsOfMovedEvent::class);

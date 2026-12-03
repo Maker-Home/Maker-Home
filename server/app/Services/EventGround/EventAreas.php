@@ -73,6 +73,28 @@ final readonly class EventAreas implements AreaBook
     }
 
     /**
+     * The areas of some public ids, retired ones included, in one statement, with no address: an id not of
+     * the shape of one is left out unread.
+     *
+     * @param  list<string>  $ids  The public ids.
+     * @return array<string, AreaFacts> By public id; an id that names no area is left out.
+     */
+    #[\Override]
+    public function byIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter($ids, static fn (string $id): bool => preg_match('/^[0-9A-Za-z]{22}$/', $id) === 1)));
+        if ($ids === []) {
+            return [];
+        }
+        $found = [];
+        foreach (Area::query()->whereIn('public_id', $ids)->orderBy('id')->get()->all() as $area) {
+            $found[$area->public_id] = new AreaFacts($area->id, $area->public_id, $area->name, $area->retired_at !== null, null);
+        }
+
+        return $found;
+    }
+
+    /**
      * Take an area's row for update until the caller's transaction ends.
      *
      * @param  int  $key  The area's row key.

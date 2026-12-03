@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Guardianships;
-use App\Enums\Events\EventPlaceType;
 use App\Jobs\Registrations\RemindToSign;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
@@ -16,13 +15,12 @@ use App\Models\Registrations\Registration;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationNotices;
-use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingInput;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
 use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +79,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     public function test_a_class_in_a_shop_reminds_of_the_shop_s_agreement_then_the_building_s_then_the_course_s(): void
     {
         $event = $this->classAsking();
-        $shop = $this->stored(Area::class)->whereKey($event->area_id)->sole();
+        $shop = $this->stored(Area::class)->whereKey($this->firstAreaKey($event))->sole();
         $this->assertInstanceOf(Area::class, $shop);
         $rules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
         $this->app->make(SignedAgreementFixture::class)->requireOn($shop, $rules, $this->placeAgreement);
@@ -313,8 +311,8 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $moved = $this->app->make(EventBook::class)->schedule($stored, new EventSchedule(
-            [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())],
-            new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area()->id),
+            [EventFixture::meetingIn($this->ground->area(), $meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())],
+            EventFixture::inAreas(),
             'The room is being painted',
         ));
         $this->assertInstanceOf(Event::class, $moved);

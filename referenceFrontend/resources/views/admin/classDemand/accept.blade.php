@@ -4,8 +4,9 @@
     how many people are interested in the course and the days and times that suit most of them, where
     $demand, the course's demand, is given (ClassDemandWords); Start,
     one of the starts offered or another, typed; End, needed where the course states no length ($length,
-    null for none) and otherwise left empty for its length; Area, a choice among $areas (what
-    listEventAreas gave, or a ShownRefusal), or none yet; and Accept. A double booking is the warning the
+    null for none) and otherwise left empty for its length; Areas, the class's areas with the part each is
+    held for (admin.events.meetingAreas, EVT-25), chosen among $areas (what listEventAreas gave, or a
+    ShownRefusal), none for no place yet; and Accept. A double booking is the warning the
     admin's event form shows (admin.events.doubleBooking), with Accept anyway beside Accept, which sends
     the same with the double booking allowed; it is a submit button with a name and a value, so it works
     with script off. Every other refusal is drawn at the top in the server's words and at each field it
@@ -31,7 +32,7 @@
     }
     $starts[AcceptOffer::TYPED] = 'Another start';
     $startNow = $refused && is_string(old('start')) ? old('start') : (string) array_key_first($starts);
-    $areaNow = $refused && is_string(old('areaId')) ? old('areaId') : '';
+    $typedAreas = $refused && is_array(old('areas')) ? old('areas') : [];
 @endphp
 <x-layouts.admin :title="ShowAcceptOffer::TITLE" width="reading">
     <x-slot:scripts>
@@ -60,12 +61,8 @@
             <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" />
         </div>
         <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
-        <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select">
-            <option value="">Not yet</option>
-            @foreach ($areas instanceof ShownRefusal ? [] : $areas as $area)
-                <option value="{{ $area->id }}" @selected($areaNow === $area->id)>{{ $area->name }}</option>
-            @endforeach
-        </x-field>
+        @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($typedAreas), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas instanceof ShownRefusal ? [] : $areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
+        <p class="form-hint mt-n2 mb-3">Left with no area, the class has no place yet.</p>
         @if ($areas instanceof ShownRefusal)
             <x-refusal :refusal="$areas" />
         @endif

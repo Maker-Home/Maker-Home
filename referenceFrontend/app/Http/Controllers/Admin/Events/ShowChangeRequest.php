@@ -14,6 +14,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\Queues\QueueItemsList;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -63,6 +64,7 @@ final readonly class ShowChangeRequest
      * @param  Stepping  $stepping  The way to step through the class's requests.
      * @param  ListRegistry  $lists  The queue an address names, for Back alone.
      * @param  UrlGenerator  $urls  The class's page, for Back alone.
+     * @param  OrganizationTime  $time  The organization's zone, which the areas' times are said in.
      */
     public function __construct(
         private ApiPool $pool,
@@ -72,6 +74,7 @@ final readonly class ShowChangeRequest
         private Stepping $stepping,
         private ListRegistry $lists,
         private UrlGenerator $urls,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -112,7 +115,7 @@ final readonly class ShowChangeRequest
         return new Response($this->views->make('admin.events.changeRequest', [
             'event' => $managed,
             'asked' => $asked,
-            'rows' => self::rows($managed, $asked),
+            'rows' => self::rows($managed, $asked, $this->time->zone()),
             'steps' => $this->stepping->drawn($steps) ?? $this->backAlone($request, $managed),
             'fromList' => ChangeCourse::listOf($request),
             'approveKey' => $this->keys->forForm($request, ApproveChangeRequest::FORM),
@@ -137,21 +140,23 @@ final readonly class ShowChangeRequest
     }
 
     /**
-     * A move side by side: each meeting as it stands and as asked, the new ones asked, and the area. Each
-     * row is its heading, then a start and an end, or words; there are none for a cancel.
+     * A move side by side: each meeting as it stands and as asked, then its areas, and the new ones asked
+     * with theirs (EVT-25). Each row is its heading, then a start and an end, or words; there are none for a
+     * cancel.
      *
      * @param  CalendarEvent  $event  The class as it stands.
      * @param  EventChangeRequest  $asked  The request.
+     * @param  \DateTimeZone  $zone  The organization's zone.
      * @return list<array{label: string, now: string|list<?\DateTimeImmutable>|null, asked: string|list<?\DateTimeImmutable>}>
      */
-    private static function rows(CalendarEvent $event, EventChangeRequest $asked): array
+    private static function rows(CalendarEvent $event, EventChangeRequest $asked, \DateTimeZone $zone): array
     {
         $move = $asked->move;
         if ($move === null) {
             return [];
         }
         $byId = [];
-        foreach ($move->meetings ?? [] as $meeting) {
+        foreach ($move->meetings as $meeting) {
             if ($meeting->meetingId !== null) {
                 $byId[$meeting->meetingId] = $meeting;
             }
@@ -164,15 +169,20 @@ final readonly class ShowChangeRequest
             $rows[] = [
                 'label' => 'Meeting '.($index + 1),
                 'now' => self::times($meeting),
-                'asked' => $move->meetings === null ? 'Unchanged' : ($to === null ? 'Removed' : self::asked($to)),
+                'asked' => $to === null ? 'Removed' : self::asked($to),
+            ];
+            $rows[] = [
+                'label' => 'Its areas',
+                'now' => EventWords::meetingAreas($meeting, $zone),
+                'asked' => $to === null ? 'Removed' : EventWords::areas($to->areas, $zone),
             ];
         }
-        foreach ($move->meetings ?? [] as $meeting) {
+        foreach ($move->meetings as $meeting) {
             if ($meeting->meetingId === null || ! in_array($meeting->meetingId, $standing, true)) {
                 $rows[] = ['label' => 'New meeting', 'now' => null, 'asked' => self::asked($meeting)];
+                $rows[] = ['label' => 'Its areas', 'now' => null, 'asked' => EventWords::areas($meeting->areas, $zone)];
             }
         }
-        $rows[] = ['label' => 'Area', 'now' => EventWords::place($event->place), 'asked' => $move->area->name ?? 'Unchanged'];
 
         return $rows;
     }

@@ -6,6 +6,7 @@ namespace App\Support\Admin\Events;
 
 use App\ApiClient\AgeLine;
 use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
@@ -15,6 +16,7 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
+use App\ApiClient\MeetingArea;
 use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\WaitlistMode;
@@ -148,6 +150,68 @@ final class EventWords
             EventPlaceType::Elsewhere => $place->words ?? 'Elsewhere',
             default => Words::of($place->type),
         };
+    }
+
+    /**
+     * The areas a meeting is held in, in one line, in the order named (EVT-25): each area's name with the
+     * times of its part where it names one, "Classroom 6:00–7:00 pm, then Wood shop 7:00–9:00 pm", and a
+     * whole-meeting area with no times; empty for a meeting that names none.
+     *
+     * @param  CalendarMeeting  $meeting  The meeting, as the event's whole answer gave it.
+     * @param  \DateTimeZone  $zone  The organization's zone.
+     */
+    public static function meetingAreas(CalendarMeeting $meeting, \DateTimeZone $zone): string
+    {
+        return self::areas($meeting->areas ?? [], $zone);
+    }
+
+    /**
+     * Some areas of a meeting, in one line, as {@see meetingAreas()} says them.
+     *
+     * @param  list<MeetingArea>  $areas  The areas, in the order named.
+     * @param  \DateTimeZone  $zone  The organization's zone.
+     */
+    public static function areas(array $areas, \DateTimeZone $zone): string
+    {
+        $parts = [];
+        foreach ($areas as $area) {
+            $parts[] = $area->startsAt === null || $area->endsAt === null
+                ? $area->area->name
+                : $area->area->name.' '.self::span($area->startsAt->setTimezone($zone), $area->endsAt->setTimezone($zone));
+        }
+
+        return implode(', then ', $parts);
+    }
+
+    /**
+     * Whether an event's areas are worth a line for each meeting: a meeting names more than one, or one for
+     * a part of it (EVT-25).
+     *
+     * @param  list<CalendarMeeting>  $meetings  The event's meetings.
+     */
+    public static function areasByMeeting(array $meetings): bool
+    {
+        foreach ($meetings as $meeting) {
+            $areas = $meeting->areas ?? [];
+            if (count($areas) > 1 || ($areas !== [] && $areas[0]->startsAt !== null)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A span of time on one day, "6:00–7:00 pm", or with each end's own half of the day where they differ.
+     *
+     * @param  \DateTimeImmutable  $from  Its start, where the organization is.
+     * @param  \DateTimeImmutable  $until  Its end, where the organization is.
+     */
+    private static function span(\DateTimeImmutable $from, \DateTimeImmutable $until): string
+    {
+        return $from->format('a') === $until->format('a')
+            ? $from->format('g:i').'–'.$until->format('g:i a')
+            : $from->format('g:i a').'–'.$until->format('g:i a');
     }
 
     /**

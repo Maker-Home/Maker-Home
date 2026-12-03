@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Kit;
 
 use App\Services\Admin\FormOutcome;
+use Illuminate\Support\Arr;
 
 /**
  * A list of like rows a person adds to and removes from (<x-repeater>, docs/codingStandards.md, Pages):
@@ -23,11 +24,14 @@ final readonly class Repeater
     /** The text the template of an empty row carries where its place goes, which the script replaces. */
     public const string PLACE = '__place__';
 
-    /** A press of Add: the rows' field name. */
-    private const string ADD = '/^add ([A-Za-z][A-Za-z0-9]*)$/';
+    /** The same, for a list drawn inside a row of another, so the outer list's Add leaves it for the inner list's own. */
+    public const string INNER_PLACE = '__inner__';
 
-    /** A press of Remove: the rows' field name and the row's place. */
-    private const string REMOVE = '/^remove ([A-Za-z][A-Za-z0-9]*) (\d{1,4})$/';
+    /** A press of Add: the rows' field name, dotted where the list is inside a row of another. */
+    private const string ADD = '/^add ([A-Za-z][A-Za-z0-9]*(?:\.\d{1,4}\.[A-Za-z][A-Za-z0-9]*)*)$/';
+
+    /** A press of Remove: the rows' field name, dotted as for Add, and the row's place. */
+    private const string REMOVE = '/^remove ([A-Za-z][A-Za-z0-9]*(?:\.\d{1,4}\.[A-Za-z][A-Za-z0-9]*)*) (\d{1,4})$/';
 
     /**
      * What a form sent, as it is drawn again after a press of Add or Remove: one empty row added after the
@@ -43,17 +47,19 @@ final readonly class Repeater
             return null;
         }
         if (preg_match(self::ADD, $pressed, $add) === 1) {
-            $rows = is_array($input[$add[1]] ?? null) ? $input[$add[1]] : [];
+            $rows = Arr::get($input, $add[1]);
+            $rows = is_array($rows) ? $rows : [];
             $places = array_map(intval(...), array_keys($rows));
             $rows[$places === [] ? 0 : max($places) + 1] = [];
-            $input[$add[1]] = $rows;
+            Arr::set($input, $add[1], $rows);
 
             return $input;
         }
         if (preg_match(self::REMOVE, $pressed, $remove) === 1) {
-            $rows = is_array($input[$remove[1]] ?? null) ? $input[$remove[1]] : [];
+            $rows = Arr::get($input, $remove[1]);
+            $rows = is_array($rows) ? $rows : [];
             unset($rows[(int) $remove[2]]);
-            $input[$remove[1]] = $rows;
+            Arr::set($input, $remove[1], $rows);
 
             return $input;
         }

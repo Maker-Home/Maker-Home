@@ -114,6 +114,21 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('member price', $panel);
     }
 
+    public function test_a_class_in_two_areas_keeps_the_first_as_its_place_and_says_each_meetings_areas_on_a_line(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $area = static fn (string $word, string $name, ?CarbonImmutable $from = null, ?CarbonImmutable $until = null): array => [
+            'area' => ['id' => A::id($word), 'etag' => '"r2333a69a7152af103834a4e005f9a5a5"', 'name' => $name], 'startsAt' => $from?->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $until?->format('Y-m-d\TH:i:s\Z'),
+        ];
+        $this->scriptEvent(['meetings' => [[...self::meeting($starts, $starts->addHours(3)), 'areas' => [$area('area', 'Area one', $starts, $starts->addHour()), $area('shop', 'Wood shop', $starts->addHour(), $starts->addHours(3))]]]]);
+
+        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+
+        $this->assertStringContainsString('<ul class="list-unstyled mb-2" data-testid="eventMeetingAreas">', $panel);
+        $this->assertStringContainsString('<li>Area one 2:00–3:00 pm, then Wood shop 3:00–5:00 pm</li>', $panel);
+    }
+
     public function test_an_event_nobody_registers_for_says_just_come_in_place_of_the_sides(): void
     {
         $this->scriptEvent([

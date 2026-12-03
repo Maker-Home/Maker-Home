@@ -33,7 +33,6 @@ use App\Support\ActedBy;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\ClassEndings;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -435,7 +434,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
         // The class's area lists a new agreement nobody has signed, so the class asks it (ACC-30, AGR-4).
-        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->sole(), $made);
+        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($this->firstAreaKey($event))->sole(), $made);
         $arrived = $this->checkedIn($event, $waits, $this->meetings($event)[0]);
         $this->assertNull($this->stored(EventCheckIn::class)->where('public_id', $arrived)->sole()->checked_in_at, 'They arrived and wait on the agreement.');
 
@@ -479,7 +478,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertInstanceOf(Course::class, $course);
         $book = $this->app->make(EventBook::class);
         $start = $this->at(3);
-        $class = $book->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $class = $book->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $class);
         $published = $this->app->make(EventFixture::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);

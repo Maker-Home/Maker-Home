@@ -161,7 +161,8 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * An event's entries: one a meeting that starts in the span.
+     * An event's entries: one a meeting that starts in the span, each where its first area is, for an event in
+     * areas answered whole.
      *
      * @param  Event  $event  The event.
      * @param  CalendarEvent  $answer  The event as a visitor is given it.
@@ -179,6 +180,7 @@ final readonly class CalendarFeedFiles
             if ($meeting->startsAt < $from || $meeting->startsAt >= $until) {
                 continue;
             }
+            $firstArea = ($meeting->areas ?? [])[0] ?? null;
             $entries[] = new CalendarFeedEntry(
                 $answer->id->value.'-'.($index + 1),
                 $answer->title,
@@ -186,7 +188,8 @@ final readonly class CalendarFeedFiles
                 $meeting->endsAt,
                 $answer->cancellation !== null,
                 $event->updated_at,
-                $location,
+                // An event in areas is where each meeting's first area is (EVT-25).
+                $location !== null && $firstArea !== null ? $firstArea->area->name : $location,
                 $page,
             );
         }

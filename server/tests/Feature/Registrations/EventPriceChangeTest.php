@@ -8,14 +8,13 @@ use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceType;
 use App\Listeners\EventListings\ChangeListingsOfChangedEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Hooks\HookOutbox;
-use App\Support\Events\EventPlaceInput;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -28,7 +27,7 @@ final class EventPriceChangeTest extends RegistrationsTestCase
 {
     public function test_a_changed_price_changes_no_registration_no_line_of_the_ledger_and_tells_nobody(): void
     {
-        $event = $this->events->event('Priced meetup', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area('Meetup room')->id), $this->at(10), [
+        $event = $this->events->event('Priced meetup', [$this->category], EventFixture::areaById($this->ground->area('Meetup room')->id), $this->at(10), [
             'audience' => EventAudience::Everyone,
             'seats' => 10,
             'prices.member' => $this->money(2000),
@@ -57,7 +56,7 @@ final class EventPriceChangeTest extends RegistrationsTestCase
 
     public function test_a_changed_price_and_fewer_seats_on_all_events_of_a_run_change_no_registration_no_line_of_the_ledger_and_tell_nobody(): void
     {
-        $first = $this->events->event('Priced run', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area('Run room')->id), $this->at(10), [
+        $first = $this->events->event('Priced run', [$this->category], EventFixture::areaById($this->ground->area('Run room')->id), $this->at(10), [
             'audience' => EventAudience::Everyone,
             'seats' => 10,
             'prices.member' => $this->money(2000),

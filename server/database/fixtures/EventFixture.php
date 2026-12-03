@@ -25,6 +25,7 @@ use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\PricingLevelInput;
@@ -78,7 +79,7 @@ final readonly class EventFixture
      *
      * @param  string  $title  What it is called.
      * @param  list<EventCategoryFacts>  $categories  Its categories.
-     * @param  ?EventPlaceInput  $place  Where it is; null for none.
+     * @param  EventPlaceInput|AreaPlace|null  $place  Where it is, every meeting held in the areas of an {@see AreaPlace}; null for none.
      * @param  \DateTimeImmutable  $start  Its first meeting's start.
      * @param  array<string, mixed>  $facts  Any other facts, by the names {@see EventInput} takes, with
      *                                       `pricingLevels` as a list of {@see PricingLevelInput}; or one level's
@@ -91,7 +92,7 @@ final readonly class EventFixture
      *
      * @throws \LogicException When the part refuses it.
      */
-    public function event(string $title, array $categories, ?EventPlaceInput $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true, ?array $instructors = null): Event
+    public function event(string $title, array $categories, EventPlaceInput|AreaPlace|null $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true, ?array $instructors = null): Event
     {
         $courseId = is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null;
         $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
@@ -122,7 +123,10 @@ final readonly class EventFixture
             $begins = $start->modify('+'.(7 * $meeting).' days');
             $times[] = new MeetingInput(null, $begins, $begins->modify("+{$minutes} minutes"));
         }
-        $event = self::made($this->book->create($input, null, $place, $times));
+        if ($place instanceof AreaPlace) {
+            $times = $place->meetings($times);
+        }
+        $event = self::made($this->book->create($input, null, $place instanceof AreaPlace ? $place->place() : $place, $times));
         if ($instructors !== null && $instructors !== []) {
             $this->teach($event, $instructors);
         }
@@ -365,13 +369,44 @@ final readonly class EventFixture
     }
 
     /**
-     * A place in an area.
+     * A place in areas, each meeting held in them for the whole meeting.
+     *
+     * @param  AreaFacts  ...$areas  The areas, in order.
+     */
+    public static function area(AreaFacts ...$areas): AreaPlace
+    {
+        return new AreaPlace(array_values(array_map(static fn (AreaFacts $area): string => $area->id, $areas)));
+    }
+
+    /**
+     * A place in areas named by their public ids, each meeting held in them for the whole meeting.
+     *
+     * @param  string  ...$areaIds  The areas' public ids, in order.
+     */
+    public static function areaById(string ...$areaIds): AreaPlace
+    {
+        return new AreaPlace(array_values($areaIds));
+    }
+
+    /**
+     * The place of an event in areas, which names none of its own: its meetings name them (EVT-25).
+     */
+    public static function inAreas(): EventPlaceInput
+    {
+        return new EventPlaceInput(EventPlaceType::Area);
+    }
+
+    /**
+     * A meeting held in one area for the whole meeting.
      *
      * @param  AreaFacts  $area  The area.
+     * @param  ?string  $id  The public id of the meeting it moves; null for a new one.
+     * @param  \DateTimeImmutable  $start  Its start.
+     * @param  ?\DateTimeImmutable  $end  Its end; null for the start and the event's length.
      */
-    public static function area(AreaFacts $area): EventPlaceInput
+    public static function meetingIn(AreaFacts $area, ?string $id, \DateTimeImmutable $start, ?\DateTimeImmutable $end): MeetingInput
     {
-        return new EventPlaceInput(EventPlaceType::Area, areaId: $area->id);
+        return new MeetingInput($id, $start, $end, [new MeetingAreaInput($area->id)]);
     }
 
     /**

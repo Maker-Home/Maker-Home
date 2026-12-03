@@ -29,7 +29,6 @@ use App\Services\Registrations\Registrations;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
@@ -222,7 +221,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
             agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
-        $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One meeting of an event (docs/design.md EVT-15): its start and its end, moments in UTC. It keeps its row
- * and its id when its time moves. Written only through {@see EventBook}.
+ * One meeting of an event (docs/design.md EVT-15): its start and its end, moments in UTC, and the areas it
+ * is held in as {@see EventMeetingArea} rows. It keeps its row and its id when its time moves. Written only through {@see EventBook}.
  *
  * @property int $id
  * @property string $public_id

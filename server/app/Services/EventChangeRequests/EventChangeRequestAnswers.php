@@ -6,7 +6,7 @@ namespace App\Services\EventChangeRequests;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
-use App\Http\Resources\Calendar\CalendarNamed;
+use App\Http\Resources\Calendar\MeetingArea;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMeeting;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMove;
@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
@@ -27,7 +28,7 @@ final readonly class EventChangeRequestAnswers
 {
     /**
      * @param  EventRules  $rules  Each class's title.
-     * @param  AreaBook  $areas  The area a move asks.
+     * @param  AreaBook  $areas  The areas a move asks.
      * @param  IntegrationKeyService  $keys  The id of a key that decided one.
      * @param  EventChangeRequestSight  $sight  Whether a reader is given the request.
      */
@@ -83,19 +84,37 @@ final readonly class EventChangeRequestAnswers
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
         $keys = $this->keys->referencesOf(array_map(static fn (EventChangeRequest $request): ?int => $request->decided_by_integration_key_id, $requests));
-        $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (EventChangeRequest $request): ?int => $request->area_id, $requests), static fn (?int $key): bool => $key !== null))));
+        $areaIds = [];
+        foreach ($requests as $request) {
+            foreach ($request->meetings ?? [] as $meeting) {
+                foreach ($meeting['areas'] as $area) {
+                    $areaIds[$area['areaId']] = $area['areaId'];
+                }
+            }
+        }
+        // The areas the moves name, read at once however many requests and areas the page holds.
+        $areas = [];
+        foreach ($this->areas->byIds(array_values($areaIds)) as $areaId => $found) {
+            $id = PublicId::fromText($found->id);
+            if ($id instanceof PublicId) {
+                $areas[$areaId] = Reference::byId($id, $found->name);
+            }
+        }
 
         return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $keys, $areas): EventChangeRequestAnswer {
             $asker = $people->get($request->requested_by_person_id);
             $decider = $request->decided_by_person_id === null ? null : $people->get($request->decided_by_person_id);
-            $area = $request->area_id === null ? null : ($areas[$request->area_id] ?? null);
             $move = $request->type !== EventChangeRequestType::Move ? null : new EventChangeRequestMove(
-                $request->meetings === null ? null : array_map(static fn (array $meeting): EventChangeRequestMeeting => new EventChangeRequestMeeting(
+                array_map(static fn (array $meeting): EventChangeRequestMeeting => new EventChangeRequestMeeting(
                     $meeting['meetingId'],
                     CarbonImmutable::parse($meeting['startsAt']),
                     $meeting['endsAt'] === null ? null : CarbonImmutable::parse($meeting['endsAt']),
-                ), self::inOrder($request->meetings)),
-                $area === null ? null : new CalendarNamed($area->id, $area->name),
+                    array_values(array_filter(array_map(static fn (array $area): ?MeetingArea => isset($areas[$area['areaId']]) ? new MeetingArea(
+                        $areas[$area['areaId']],
+                        $area['startsAt'] === null ? null : CarbonImmutable::parse($area['startsAt']),
+                        $area['endsAt'] === null ? null : CarbonImmutable::parse($area['endsAt']),
+                    ) : null, $meeting['areas']))),
+                ), self::inOrder($request->meetings ?? [])),
             );
 
             return new EventChangeRequestAnswer(
@@ -119,8 +138,8 @@ final readonly class EventChangeRequestAnswers
     /**
      * A move's meetings, the first first.
      *
-     * @param  list<array{meetingId: ?string, startsAt: string, endsAt: ?string}>  $meetings  The meetings as kept.
-     * @return list<array{meetingId: ?string, startsAt: string, endsAt: ?string}>
+     * @param  list<array{meetingId: ?string, startsAt: string, endsAt: ?string, areas: list<array{areaId: string, startsAt: ?string, endsAt: ?string}>}>  $meetings  The meetings as kept.
+     * @return list<array{meetingId: ?string, startsAt: string, endsAt: ?string, areas: list<array{areaId: string, startsAt: ?string, endsAt: ?string}>}>
      */
     private static function inOrder(array $meetings): array
     {

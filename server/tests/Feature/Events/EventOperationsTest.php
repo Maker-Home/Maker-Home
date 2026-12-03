@@ -37,8 +37,8 @@ final class EventOperationsTest extends EventsTestCase
             'title' => 'Sample event',
             'categoryIds' => [$category->id],
             'pricingLevels' => [['memberPrice' => ['amount' => 500, 'currency' => $this->money(0)->currency], 'nonmemberPrice' => ['amount' => 1500, 'currency' => $this->money(0)->currency]]],
-            'place' => ['type' => 'area', 'areaId' => $area->id],
-            'meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 20))]],
+            'place' => ['type' => 'area'],
+            'meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 20)), 'areas' => [['areaId' => $area->id]]]],
         ], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
 
         $response->assertStatus(201);
@@ -176,7 +176,7 @@ final class EventOperationsTest extends EventsTestCase
             ->assertJsonPath('agreementsAsked', false)->assertJsonMissingPath('course');
     }
 
-    public function test_an_event_started_from_a_previous_one_takes_its_facts_and_place_but_not_its_meetings(): void
+    public function test_an_event_started_from_a_previous_one_takes_its_facts_and_place_but_not_its_meetings_whose_areas_are_the_place_s(): void
     {
         [, $as] = $this->admin();
         $area = $this->ground->area();
@@ -189,7 +189,7 @@ final class EventOperationsTest extends EventsTestCase
         $made = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $previous->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
         $made->assertJsonPath('state', 'draft')->assertJsonPath('course.id', $course->id)->assertJsonPath('categories.0.id', $category->id)
-            ->assertJsonPath('place.area.id', $area->id)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 2000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)
+            ->assertJsonPath('place.type', 'area')->assertJsonPath('place.area', null)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 2000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)
             ->assertJsonPath('seats.limit', 12)->assertJsonPath('meetings', [])->assertJsonPath('title', $course->name)->assertJsonMissingPath('note');
         $general = $this->events->event('An evening', [$category], self::elsewhere(), $this->at(3), ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
         $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $general->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
@@ -233,7 +233,7 @@ final class EventOperationsTest extends EventsTestCase
 
         $refused = $this->callOperationFromRead('POST', $path.'/publish', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete');
         $this->assertEqualsCanonicalizing(['meetings', 'place', 'pricingLevels.0.memberPrice', 'pricingLevels.0.nonmemberPrice'], array_keys((array) $refused->json('error.fields')));
-        $this->callOperationFromRead('PUT', $path.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area']], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmemberPrice' => ['amount' => 1000, 'currency' => $this->money(0)->currency]]]], $as)->assertStatus(200);
         $this->assertSame([], $this->eventHooks(), 'Nothing is announced for a draft.');
 
@@ -270,7 +270,7 @@ final class EventOperationsTest extends EventsTestCase
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $this->hooks->announced = [];
         $path = '/api/v1/events/'.$event->public_id;
-        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20))]], 'place' => ['type' => 'area', 'areaId' => $area->id]];
+        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area']];
 
         $this->callOperationFromRead('PUT', $path.'/meetings', $later, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $moved = $this->callOperationFromRead('PUT', $path.'/meetings', [...$later, 'reason' => 'The room is being painted.'], $as)->assertStatus(200);

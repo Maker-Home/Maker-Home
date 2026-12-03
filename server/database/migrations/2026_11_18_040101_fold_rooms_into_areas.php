@@ -28,7 +28,6 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Models\Areas\Area;
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
@@ -73,9 +72,8 @@ return new class extends Migration
         app(ActorContext::class)->actingAs($system, function () use ($rooms, $eventsOfRooms, $areasInUse): void {
             $areaOfRoom = $this->roomsAsAreas($rooms, $areasInUse);
             foreach ($eventsOfRooms as $key => $room) {
-                $event = (new Event)->newQuery()->whereKey((int) $key)->sole();
-                $event->area_id = $areaOfRoom[(int) $room];
-                $event->save();
+                // Written by the table, since the event's own area was later moved to its meetings.
+                DB::table('events')->where('id', (int) $key)->update(['area_id' => $areaOfRoom[(int) $room]]);
             }
             $this->permissions();
         });

@@ -120,7 +120,8 @@ final readonly class ClassScheduledNotice
         foreach ($meetings as $meeting) {
             $lastEnd = $lastEnd === null || $meeting->ends_at > $lastEnd ? $meeting->ends_at : $lastEnd;
         }
-        $area = $event->area_id === null ? null : ($this->areas->byKeys([$event->area_id])[$event->area_id] ?? null);
+        $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
+        $area = $areaKey === null ? null : ($this->areas->byKeys([$areaKey])[$areaKey] ?? null);
         $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,

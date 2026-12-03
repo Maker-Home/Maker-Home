@@ -182,9 +182,13 @@ final readonly class EventPlan
             if (! is_string($area)) {
                 continue;
             }
+            // A row's parts, each an area held from so many minutes after a meeting starts until so many (EVT-25).
+            $parts = is_array($rows[$key]['parts'] ?? null) ? $rows[$key]['parts'] : [[$area, null, null]];
             foreach ($events as $event) {
                 foreach ([...$event->meetings, ...($event->movedMeetings ?? [])] as $span) {
-                    $held[$area][] = [$span[0], $span[1], $event];
+                    foreach ($parts as [$partArea, $from, $until]) {
+                        $held[(string) $partArea][] = $from === null ? [$span[0], $span[1], $event] : [$span[0]->modify('+'.(int) $from.' minutes'), $span[0]->modify('+'.(int) $until.' minutes'), $event];
+                    }
                 }
             }
         }

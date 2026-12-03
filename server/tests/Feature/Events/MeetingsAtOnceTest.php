@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -28,7 +29,7 @@ final class MeetingsAtOnceTest extends EventsTestCase
         $category = $this->ground->category();
         $first = $this->events->event('First', [$category], self::elsewhere(), $this->at(9), publish: false);
         $second = $this->events->event('Second', [$category], self::elsewhere(), $this->at(9), publish: false);
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21))]], 'place' => ['type' => 'area', 'areaId' => $area->id]];
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area']];
 
         $answers = $this->sendTogether([$first->public_id, $second->public_id], $body, $as);
 
@@ -40,7 +41,7 @@ final class MeetingsAtOnceTest extends EventsTestCase
                 $this->assertSame('areaClash', $answer['error']['code'] ?? null);
             }
         }
-        $inArea = DB::table('events')->whereIn('id', [$first->id, $second->id])->where('area_id', $area->key)->count();
+        $inArea = count(array_filter([$first, $second], fn (Event $event): bool => $this->firstAreaKey($event) === $area->key));
         $this->assertSame(1, $inArea, 'One event holds the area.');
         $this->assertSame(1, $this->stored(EventMeeting::class)->whereIn('event_id', [$first->id, $second->id])->where('starts_at', $this->at(5, 18)->format('Y-m-d H:i:s.uP'))->count());
     }

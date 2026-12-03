@@ -24,7 +24,7 @@ final class DoubleBookingTest extends EventsTestCase
         $category = $this->ground->category();
         $this->events->event('First held', [$category], EventFixture::area($area), $this->at(3), ['registration' => EventRegistration::None]);
         $title = 'Double booked '.$this->unknownId()->value;
-        $body = ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22))]]];
+        $body = ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'area'], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22)), 'areas' => [['areaId' => $area->id]]]]];
 
         $this->callOperationFromRead('POST', '/api/v1/events', $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
@@ -32,7 +32,7 @@ final class DoubleBookingTest extends EventsTestCase
             ->assertStatus(201)->assertJsonPath('title', $title)->assertJsonPath('place.area.id', $area->id);
 
         $this->assertSame(1, DB::table('events')->where('title', $title)->count());
-        $this->callOperationFromRead('POST', '/api/v1/events', [...$body, 'title' => 'Third', 'meetings' => [['startsAt' => self::iso($this->at(3, 21)), 'endsAt' => self::iso($this->at(3, 23))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', [...$body, 'title' => 'Third', 'meetings' => [['startsAt' => self::iso($this->at(3, 21)), 'endsAt' => self::iso($this->at(3, 23)), 'areas' => [['areaId' => $area->id]]]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.meetings', fn (string $words): bool => str_contains($words, $title));
     }
 
@@ -44,7 +44,7 @@ final class DoubleBookingTest extends EventsTestCase
         $event = $this->events->event('Moving', [$category], EventFixture::area($area), $this->at(6, 10), ['registration' => EventRegistration::None], publish: false);
         $this->events->event('Already there', [$category], EventFixture::area($area), $this->at(7, 10), ['registration' => EventRegistration::None], publish: false);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $body = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['type' => 'area', 'areaId' => $area->id]];
+        $body = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area']];
         $path = '/api/v1/events/'.$event->public_id.'/meetings';
 
         $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
@@ -78,7 +78,7 @@ final class DoubleBookingTest extends EventsTestCase
         $area = $this->ground->area();
         $category = $this->ground->category();
 
-        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Alone', 'categoryIds' => [$category->id], 'place' => ['type' => 'area', 'areaId' => $area->id], 'meetings' => [['startsAt' => self::iso($this->at(4, 19)), 'endsAt' => self::iso($this->at(4, 21))]], 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Alone', 'categoryIds' => [$category->id], 'place' => ['type' => 'area'], 'meetings' => [['startsAt' => self::iso($this->at(4, 19)), 'endsAt' => self::iso($this->at(4, 21)), 'areas' => [['areaId' => $area->id]]]], 'allowDoubleBooking' => true], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('meetings.0.startsAt', self::iso($this->at(4, 19)));
     }
 }

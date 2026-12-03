@@ -200,7 +200,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         $this->setLinks($event, [self::TWO[0]], $this->signedIn(person: $successor)[1])->assertStatus(200);
         $this->assertRefused($event, $this->signedIn(person: $teacher)[1], 'the instructor taken off', 1);
 
-        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40)), 'endsAt' => self::iso($this->at(40, 20))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40)), 'endsAt' => self::iso($this->at(40, 20)), 'areas' => [['areaId' => $this->firstAreaId($event)]]]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $started->assertJsonPath('links', []);
         $this->assertSame([], $this->titles($this->stored(Event::class)->where('public_id', $started->json('id'))->sole()));
     }

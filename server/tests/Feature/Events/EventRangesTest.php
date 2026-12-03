@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Http\Resources\Events\EventRecurrence;
 use App\Models\Events\Event;
@@ -15,9 +14,12 @@ use App\Services\Events\EventDays;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\MeetingSpan;
+use App\Support\Events\PlannedMeeting;
 use App\Support\Events\RecurrenceRule;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaPlace;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -336,13 +338,13 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $area = $this->ground->area('Range room');
-        $place = new EventPlaceInput(EventPlaceType::Area, areaId: $area->id);
+        $place = EventFixture::areaById($area->id);
         $run = $this->runOf(5, $place);
         $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
         $other = $this->events->event('Range neighbor', [$this->ground->category()], $place, $before[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
         $move = fn (\DateTimeImmutable $start, string $range = 'allEvents', array $more = []): array => [
-            'meetings' => [['id' => $before[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))], ...$more],
-            'place' => ['type' => 'area', 'areaId' => $area->id],
+            'meetings' => [['id' => $before[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]], ...$more],
+            'place' => ['type' => 'area'],
             'reason' => 'The room is being painted.',
             'range' => $range,
         ];
@@ -350,7 +352,7 @@ final class EventRangesTest extends EventsTestCase
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move($first->modify('+1 day')), $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.meetings', fn (string $words): bool => str_contains($words, 'Range neighbor'));
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move($first, more: [['startsAt' => self::iso($first->modify('+7 days')), 'endsAt' => self::iso($first->modify('+7 days +1 hour'))]]), $as)
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move($first, more: [['startsAt' => self::iso($first->modify('+7 days')), 'endsAt' => self::iso($first->modify('+7 days +1 hour')), 'areas' => [['areaId' => $area->id]]]]), $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.meetings', fn (string $words): bool => str_contains($words, 'Range night'));
         $this->assertSame(array_map(static fn (EventMeeting $meeting): string => self::iso($meeting->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run), 'Nothing is moved.');
         $this->assertSame([1, 1, 1, 1, 1], array_map(fn (Event $event): int => count($this->meetings($event)), $run));
@@ -437,7 +439,7 @@ final class EventRangesTest extends EventsTestCase
             $start = $this->at(2);
             for ($index = 1; $index <= 400; $index++) {
                 $begins = $start->modify('+'.(15 * $index).' minutes');
-                $book->make($facts, $place, [new MeetingSpan($begins, $begins->modify('+10 minutes'))], $first->id, false, $access);
+                $book->make($facts, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+10 minutes')))], $first->id, false, $access);
             }
         });
 
@@ -461,7 +463,7 @@ final class EventRangesTest extends EventsTestCase
             $place = EventBook::storedPlace($first);
             foreach ([400, 401, 402] as $day) {
                 $begins = $this->at(2 + $day);
-                $later[] = $book->make($facts, $place, [new MeetingSpan($begins, $begins->modify('+2 hours'))], $first->id, true, $access);
+                $later[] = $book->make($facts, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+2 hours')))], $first->id, true, $access);
             }
         });
         $this->travelTo($this->at(398));
@@ -566,7 +568,7 @@ final class EventRangesTest extends EventsTestCase
      * @param  ?EventPlaceInput  $place  Where it is; elsewhere when null.
      * @return list<Event>
      */
-    private function runOf(int $count, ?EventPlaceInput $place = null): array
+    private function runOf(int $count, EventPlaceInput|AreaPlace|null $place = null): array
     {
         [, $as] = $this->admin();
         $first = $this->events->event('Range night', [$this->ground->category()], $place ?? self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None]);

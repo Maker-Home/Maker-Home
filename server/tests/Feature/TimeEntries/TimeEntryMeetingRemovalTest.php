@@ -93,10 +93,10 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $this->inEventArea($event, [
             ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addDay()), 'endsAt' => self::iso($first->ends_at->addDay())],
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
-        ]], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', true);
+        ])], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', true);
 
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count());
         $this->travelBack();
@@ -107,10 +107,10 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         $this->registered($event);
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        $id = (string) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $this->inEventArea($event, [
             ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addDay()), 'endsAt' => self::iso($first->ends_at->addDay())],
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
-        ]], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', false)->json('id');
+        ])], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', false)->json('id');
         $this->assertSame(1, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count(), 'A request waiting changes nothing.');
         [, $admin] = $this->signedIn([...self::everyPermissionOf([PermissionArea::Events]), Permission::MembersPersonView]);
 
@@ -124,9 +124,9 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
     {
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        $asked = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => [
+        $asked = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => $this->inEventArea($event, [
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
-        ]], $asTeacher)->assertStatus(201);
+        ])], $asTeacher)->assertStatus(201);
 
         // Nobody is signed up for the class, so the move is made at once, by what an approval calls (EVT-11).
         $asked->assertJsonPath('automatic', true);
@@ -184,6 +184,6 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
     {
         [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
-        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $this->stored(Area::class)->whereKey($event->area_id)->sole()->public_id], 'reason' => 'The schedule changed.'], $admin);
+        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => array_map(fn (array $meeting): array => [...$meeting, 'areas' => [['areaId' => $this->stored(Area::class)->whereKey($this->firstAreaKey($event))->sole()->public_id]]], $meetings), 'place' => ['type' => 'area'], 'reason' => 'The schedule changed.'], $admin);
     }
 }

@@ -13,6 +13,7 @@ use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
@@ -149,7 +150,10 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $person = $this->people->withSignIn();
         $this->assertSame([$this->named($shopRules), $this->named($this->placeAgreement), $this->named($rules)], $this->yoursToSign($event, $person));
 
-        $this->byHand($event, ['area_id' => $this->ground->area('Classroom')->key]);
+        $classroom = $this->ground->area('Classroom')->key;
+        foreach ($this->areaRowsOf($event) as $row) {
+            $this->byHand($row, ['area_id' => $classroom]);
+        }
 
         $this->assertSame([$this->named($this->placeAgreement), $this->named($rules)], $this->yoursToSign($event, $person));
     }
@@ -276,7 +280,12 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
     public function test_an_online_general_event_with_its_on_off_on_asks_nothing_and_still_takes_no_guests(): void
     {
         $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
-        $this->byHand($general, ['place_type' => EventPlaceType::Online->value, 'area_id' => null, 'online_link' => 'https://meet.example.org/talk', 'guest_limit' => 2]);
+        DB::transaction(function () use ($general): void {
+            foreach ($this->areaRowsOf($general) as $row) {
+                $row->delete();
+            }
+        });
+        $this->byHand($general, ['place_type' => EventPlaceType::Online->value, 'online_link' => 'https://meet.example.org/talk', 'guest_limit' => 2]);
         $as = $this->signedIn(person: $this->people->withSignIn())[1];
         $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $as)->assertStatus(200)->assertJsonPath('guestLimit', 2);
 
@@ -393,7 +402,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
      */
     private function areaOf(Event $event): Area
     {
-        return (new Area)->newQuery()->whereKey($event->area_id)->firstOrFail();
+        return (new Area)->newQuery()->whereKey($this->firstAreaKey($event))->firstOrFail();
     }
 
     /**
@@ -475,6 +484,17 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
     private function agreement(string $title): Document
     {
         return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', false, null);
+    }
+
+    /**
+     * The rows of the areas an event's meetings are held in.
+     *
+     * @param  Event  $event  The event.
+     * @return list<EventMeetingArea>
+     */
+    private function areaRowsOf(Event $event): array
+    {
+        return array_values((new EventMeetingArea)->newQuery()->whereIn('event_meeting_id', (new EventMeeting)->newQuery()->where('event_id', $event->id)->select('id'))->orderBy('id')->get()->all());
     }
 
     /**

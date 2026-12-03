@@ -14,10 +14,12 @@ final readonly class CreateEventRequestMeetings
      *
      * @param  \DateTimeImmutable  $startsAt  The meeting's start.
      * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it is the start and the event's length, a class's its course's; with no length it is refused with malformed.
+     * @param  list<CreateEventRequestMeetingsAreas>|Omitted  $areas  The areas the meeting is held in, in order, one or more for an event in areas and none for another place; the first area of the first meeting is the event's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.
      */
     public function __construct(
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable|Omitted $endsAt = Omitted::Field,
+        public array|Omitted $areas = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class CreateEventRequestMeetings
         return new self(
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: array_key_exists('endsAt', $data) ? (Decode::asMoment($data['endsAt'])) : Omitted::Field,
+            areas: array_key_exists('areas', $data) ? (array_map(static fn (mixed $item): CreateEventRequestMeetingsAreas => CreateEventRequestMeetingsAreas::fromArray(Decode::asObject($item)), Decode::asList($data['areas']))) : Omitted::Field,
         );
     }
 
@@ -46,6 +49,9 @@ final readonly class CreateEventRequestMeetings
         $fields['startsAt'] = Decode::moment($this->startsAt);
         if ($this->endsAt !== Omitted::Field) {
             $fields['endsAt'] = Decode::moment($this->endsAt);
+        }
+        if ($this->areas !== Omitted::Field) {
+            $fields['areas'] = array_map(static fn (CreateEventRequestMeetingsAreas $item): array => $item->toArray(), $this->areas);
         }
 
         return $fields;

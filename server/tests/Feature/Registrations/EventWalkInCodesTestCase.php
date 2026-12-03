@@ -13,7 +13,6 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\EventFixture;
@@ -90,7 +89,7 @@ abstract class EventWalkInCodesTestCase extends AttendanceTestCase
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 5,
-        ), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        ), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

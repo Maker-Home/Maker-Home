@@ -211,7 +211,12 @@ final readonly class EventLists
             if ($area === null) {
                 return null;
             }
-            $inner->where('events.place_type', EventPlaceType::Area->value)->where('events.area_id', $area->key);
+            // An event held in the area on any of its meetings (EVT-25).
+            $inner->where('events.place_type', EventPlaceType::Area->value)->whereExists(static fn (QueryBuilder $named): QueryBuilder => $named->selectRaw('1')
+                ->from('event_meeting_areas')
+                ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
+                ->whereColumn('event_meetings.event_id', 'events.id')
+                ->where('event_meeting_areas.area_id', $area->key));
         }
         if ($filter->instructorId !== null) {
             $instructor = $this->people->find($filter->instructorId);

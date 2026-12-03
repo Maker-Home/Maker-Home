@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventMeeting;
-use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
@@ -86,11 +84,11 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $elsewhere = $this->area($admin['headers']);
-        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Area, $elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
+        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
 
         $this->assertSame(['done', 'unknownReference'], $this->moveWhileRetired($shop, $moveTo, 'moveEvent', $event->public_id, $shop, '%areas%'), 'The save reads the area retired once the retiring is done.');
 
-        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $elsewhere)->firstOrFail()->id, $this->stored(Event::class)->whereKey($event->id)->firstOrFail()->area_id);
+        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $elsewhere)->firstOrFail()->id, $this->firstAreaKey($event));
     }
 
     public function test_an_access_given_the_area_while_it_is_retired_waits_for_the_retiring_and_is_refused_never_left_naming_the_retired_area(): void
@@ -99,7 +97,7 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $elsewhere = $this->area($admin['headers']);
-        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Area, $elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
+        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
 
         $this->assertSame(['done', 'unknownReference'], $this->moveWhileRetired($shop, $moveTo, 'setEventAccess', $event->public_id, $shop, '%areas%'), 'The save reads the area retired once the retiring is done.');
 
@@ -112,9 +110,9 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $start = CarbonImmutable::now()->utc()->addDays(3)->startOfMinute();
-        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Area, $shop), $start->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
+        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($shop), $start->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $body = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'area', 'areaId' => $shop], 'reason' => 'An hour later.'];
+        $body = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $shop]]]], 'place' => ['type' => 'area'], 'reason' => 'An hour later.'];
         $retire = ['DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$moveTo];
         $save = ['PUT', '/api/v1/events/'.$event->public_id.'/meetings'];
         $retireHeaders = $this->withTagOfWritten($retire[0], $retire[1], null, $admin['headers']);
@@ -137,7 +135,7 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $this->assertSame('200', $retired[0], 'The retiring ends, at once or run again.');
         $this->assertContains($saved[0].' '.$saved[1], ['200 ', '412 changedSinceRead'], 'The save ends, at once or, run again after the retiring, refused for the event changed since its read.');
         $this->assertGreaterThan(0, (int) $retired[2] + (int) $saved[2], 'One of the two was ended by the database and run again.');
-        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $moveTo)->firstOrFail()->id, $this->stored(Event::class)->whereKey($event->id)->firstOrFail()->area_id, 'The event is held in the area that takes it.');
+        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $moveTo)->firstOrFail()->id, $this->firstAreaKey($event), 'The event is held in the area that takes it.');
     }
 
     /**

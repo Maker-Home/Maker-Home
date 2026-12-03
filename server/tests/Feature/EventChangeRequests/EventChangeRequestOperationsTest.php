@@ -46,7 +46,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         [$event, $teacher] = $this->taughtClass();
         [, $as] = $this->signedIn(person: $teacher);
         $meeting = $this->meetings($event)[0];
-        $move = fn (array $meetings): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $meetings];
+        $move = fn (array $meetings): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $this->inEventArea($event, $meetings)];
         $before = $this->stored(EventChangeRequest::class)->count();
 
         $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addDay()), 'endsAt' => self::iso($meeting->starts_at->addDays(61))]]), $as)
@@ -84,10 +84,10 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $this->checkIn($event, $registration, $first, $as)->assertStatus(201);
         $before = $this->stored(EventChangeRequest::class)->count();
 
-        $this->ask($event, ['type' => 'move', 'reason' => 'Later is better.', 'meetings' => [
+        $this->ask($event, ['type' => 'move', 'reason' => 'Later is better.', 'meetings' => $this->inEventArea($event, [
             ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addHour())],
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at)],
-        ]], $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance')->assertJsonStructure(['error' => ['fields' => ['meetings.0']]]);
+        ])], $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance')->assertJsonStructure(['error' => ['fields' => ['meetings.0']]]);
 
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count());
         $this->travelBack();

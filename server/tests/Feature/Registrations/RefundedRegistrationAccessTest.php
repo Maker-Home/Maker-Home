@@ -64,10 +64,10 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
 
     /**
      * The statements a person's registrations near a moment are read in, refunds worked out among them:
-     * the registrations, their events, the areas and the tools the events open, their meetings, the
+     * the registrations, their events, the areas and the tools the events open, their meetings, the areas each meeting names, the
      * registrations' lines and what each line comes to, who teaches the classes in two, and the check-ins.
      */
-    private const int STATEMENTS = 10;
+    private const int STATEMENTS = 11;
 
     /** @var list<string> The statements the test has seen, as they were sent. */
     private array $statements = [];

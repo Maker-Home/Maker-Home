@@ -62,9 +62,9 @@ final readonly class PracticeChangeRequests
                 'startTime' => $meeting->startsAt->setTimezone($zone)->format('H:i'),
                 'endTime' => $meeting->endsAt->setTimezone($zone)->format('H:i'),
                 'endShown' => null,
+                'areas' => [],
             ]],
-            'areas' => [],
-            'areaNow' => '',
+            'areaChoices' => [],
         ])->render());
     }
 

@@ -155,7 +155,7 @@ final class CalendarTest extends EventsTestCase
         [, $admin] = $this->admin();
         foreach ([4 => $social, 7 => $open] as $day => $event) {
             $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-            $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at($day)), 'endsAt' => self::iso($this->at($day, 20))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'The room is being painted.'];
+            $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at($day)), 'endsAt' => self::iso($this->at($day, 20)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area'], 'reason' => 'The room is being painted.'];
             $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $later, $admin)->assertStatus(200);
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());

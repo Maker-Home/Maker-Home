@@ -108,6 +108,15 @@
             'place.type' => $hold ? \App\ApiClient\EventPlaceType::Area->value : '',
             'waitlistMode' => $organization->organization()?->waitlistMode->value ?? '',
         ];
+        // A duplicate of an event in areas is in areas, its first meeting naming the areas the first meeting it
+        // starts from names, each for the whole meeting (EVT-25), since a meeting's areas are sent with it.
+        $firstAreas = [];
+        if ($from !== null && $from->place?->type === \App\ApiClient\EventPlaceType::Area) {
+            $values['place.type'] = \App\ApiClient\EventPlaceType::Area->value;
+            foreach (($from->meetings[0] ?? null)?->areas ?? [] as $fromArea) {
+                $firstAreas[] = ['areaId' => $fromArea->area->id, 'startsAt' => '', 'endsAt' => '', 'shownStartsAt' => '', 'shownEndsAt' => ''];
+            }
+        }
         $fromLabel = $from !== null ? 'Left unchosen, it is as in the event it starts from.' : null;
         $courseLeftLabel = $from !== null ? 'As in the event it starts from' : null;
         $type = $fromClass !== null ? EventInput::CLASS_TYPE : '';
@@ -472,7 +481,7 @@
 
                     <x-record-section id="eventDateSection" title="Date and place" testid="sectionDate">
                         <x-card title="Date and time" id="eventTimesTitle" testid="dateCard" :level="3">
-                            @include('admin.events.dateAndPlace', ['parts' => ['times'], 'event' => $event, 'form' => $form, 'faults' => $faults, 'timesOpen' => $timesOpen, 'timesSaved' => $timesSaved, 'areas' => $areas, 'ownWhyOff' => $ownWhyOff, 'closed' => $canceled, 'typedStart' => $typedStart ?? null])
+                            @include('admin.events.dateAndPlace', ['parts' => ['times'], 'event' => $event, 'form' => $form, 'faults' => $faults, 'timesOpen' => $timesOpen, 'timesSaved' => $timesSaved, 'areas' => $areas, 'ownWhyOff' => $ownWhyOff, 'closed' => $canceled, 'typedStart' => $typedStart ?? null, 'firstAreas' => $firstAreas ?? []])
                         </x-card>
                         <x-slot:side>
                             <x-card title="Location" id="eventPlaceTitle" testid="place" :level="3">

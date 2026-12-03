@@ -4,7 +4,9 @@
     meeting's id, so the meeting keeps its row when it moves, and the moments it was drawn with, so a time
     sent back as drawn keeps its moment where the clocks repeat an hour. $place is the row's place, or
     App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values (`id`, `startsAt`,
-    `endsAt`, `shownStartsAt`, `shownEndsAt`); a fault the refusal names on a time is drawn under it.
+    `endsAt`, `shownStartsAt`, `shownEndsAt`, and `areas`, the rows of its areas by their place); a fault
+    the refusal names on a time is drawn under it. Under the times stand its Areas
+    (admin.events.meetingAreas), offered from $areaChoices, shown while Location is An area (EVT-25).
 --}}
 <div data-testid="meetingRow">
     @if ($row['id'] !== '')
@@ -23,4 +25,5 @@
             </div>
         @endforeach
     </div>
+    @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.'.$place.'.areas', 'rows' => is_array($row['areas'] ?? null) ? $row['areas'] : [], 'areaChoices' => $areaChoices, 'mark' => \App\Support\Kit\Repeater::INNER_PLACE, 'shownWithPlace' => true])
 </div>

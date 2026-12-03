@@ -7,7 +7,6 @@ namespace Tests\Feature\Areas;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Http\Requests\Places\SetAgeLinesRequest;
 use App\Models\Areas\Area as AreaRecord;
@@ -18,11 +17,11 @@ use App\Models\Courses\CourseAccessArea;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventMeeting;
+use App\Models\Events\EventMeetingArea;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Support\Courses\CourseChange;
 use App\Support\EventGround\EventAccess;
-use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
@@ -113,8 +112,10 @@ final class RetireAreaUsesTest extends CertificationsTestCase
 
         $this->assertAnswersAsDeclared($retired);
         $this->assertSame($target, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), 'With the tool, in one act.');
-        $this->assertSame([$this->key($target), $this->key($target)], [$this->fresh($series)->area_id, $this->fresh($draft)->area_id], 'A series under way and a draft are held there.');
-        $this->assertSame([$this->key($shop), $this->key($shop)], [$this->fresh($past)->area_id, $this->fresh($canceled)->area_id], 'A past and a canceled event keep where they were.');
+        $lastOfSeries = $this->stored(EventMeeting::class)->where('event_id', $series->id)->orderByDesc('starts_at')->firstOrFail();
+        $this->assertSame([$this->key($target), $this->key($target)], [$this->stored(EventMeetingArea::class)->where('event_meeting_id', $lastOfSeries->id)->value('area_id'), $this->firstAreaKey($draft)], 'A series under way, its meeting to come, and a draft are held there.');
+        $this->assertSame($this->key($shop), $this->firstAreaKey($series), 'The meeting of the series that has ended keeps where it was held.');
+        $this->assertSame([$this->key($shop), $this->key($shop)], [$this->firstAreaKey($past), $this->firstAreaKey($canceled)], 'A past and a canceled event keep where they were.');
         $this->assertSame(2, $this->stored(EventMeeting::class)->where('event_id', $series->id)->count(), 'Its meetings are kept.');
         $this->assertSame('Held in '.$this->nameOf($target).' now: '.$this->nameOf($shop).' was retired.', $this->fresh($series)->move_reason);
         $this->assertSame([['eventId' => $series->public_id]], array_map(static fn (array $facts): array => ['eventId' => $facts['eventId'] ?? null], $this->announced(HookName::EventChanged)), 'The published event alone is announced.');
@@ -127,8 +128,8 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->assertSame([$this->key($target), $this->key($shop)], [$this->certificationArea($certification), $this->certificationArea($retiredCertification)]);
         $this->assertSame([0 => 'notAtAll', 16 => 'notAtAll', 18 => 'notAtAll'], $this->linesOf($target), 'Band by band, the stricter.');
         $movedRows = [
-            'the series' => [$series->public_id],
-            'the draft' => [$draft->public_id],
+            'the series' => $this->rowsNaming($series, $target),
+            'the draft' => $this->rowsNaming($draft, $target),
             'the certification' => [$certification],
             'the tool' => [$tool],
             'the event\'s access' => $this->stored(EventAccessArea::class)->where('event_id', $openingShopOnly->id)->where('area_id', $this->key($target))->pluck('public_id')->all(),
@@ -182,11 +183,11 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $clash = $this->retire($admin['headers'], $shop, $target)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
         $this->assertAnswersAsDeclared($clash);
         $this->assertSame($shop, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), 'Nothing moves.');
-        $this->assertSame($this->key($shop), $this->fresh($moved)->area_id);
+        $this->assertSame($this->key($shop), $this->firstAreaKey($moved));
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
 
         $this->retire($admin['headers'], $shop, $target, '&allowDoubleBooking=true')->assertStatus(200);
-        $this->assertSame($this->key($target), $this->fresh($moved)->area_id, 'Saved anyway, the double booking stands.');
+        $this->assertSame($this->key($target), $this->firstAreaKey($moved), 'Saved anyway, the double booking stands.');
         $this->assertSame($rowsBefore, $this->stored(AreaAgeLine::class)->where('area_id', $this->key($target))->orderBy('id')->get(['id', 'line', 'updated_at'])->toArray(), 'The taker is as strict: no line is written.');
     }
 
@@ -352,6 +353,24 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
     }
 
+    public function test_a_retired_area_on_one_row_of_several_moves_that_row_alone_and_an_ended_meeting_keeps_it(): void
+    {
+        $admin = $this->everything();
+        $shop = $this->area($admin['headers']);
+        $classroom = $this->area($admin['headers']);
+        $target = $this->area($admin['headers']);
+        $events = $this->app->make(EventFixture::class);
+        $series = $events->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($classroom, $shop), $this->now->subDays(2)->toDateTimeImmutable(), ['registration' => EventRegistration::None], minutes: 120, meetings: 2);
+        $rows = fn (): array => array_map(
+            fn (EventMeeting $meeting): array => $this->stored(EventMeetingArea::class)->where('event_meeting_id', $meeting->id)->orderBy('position')->pluck('area_id')->all(),
+            array_values($this->stored(EventMeeting::class)->where('event_id', $series->id)->orderBy('starts_at')->get()->all()),
+        );
+
+        $this->retire($admin['headers'], $shop, $target)->assertStatus(200);
+
+        $this->assertSame([[$this->key($classroom), $this->key($shop)], [$this->key($classroom), $this->key($target)]], $rows(), 'The ended meeting keeps the retired area; the coming one names the area that takes it, the classroom kept.');
+    }
+
     public function test_a_repeat_of_a_retire_moves_nothing(): void
     {
         $admin = $this->everything();
@@ -364,7 +383,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $entries = DB::table('audit_entries')->where('operation_id', 'retireArea')->count();
         $this->hooks->announced = [];
         $this->retire($admin['headers'], $shop, $other)->assertStatus(200);
-        $this->assertSame($this->key($target), $this->fresh($event)->area_id);
+        $this->assertSame($this->key($target), $this->firstAreaKey($event));
         $this->assertSame([$entries, []], [DB::table('audit_entries')->where('operation_id', 'retireArea')->count(), $this->announced(HookName::EventChanged)]);
     }
 
@@ -399,6 +418,18 @@ final class RetireAreaUsesTest extends CertificationsTestCase
     }
 
     /**
+     * The public ids of the rows of an event's meetings that name an area.
+     *
+     * @param  Event  $event  The event.
+     * @param  string  $areaId  The area.
+     * @return list<string>
+     */
+    private function rowsNaming(Event $event, string $areaId): array
+    {
+        return array_values($this->stored(EventMeetingArea::class)->whereIn('event_meeting_id', $this->stored(EventMeeting::class)->where('event_id', $event->id)->pluck('id')->all())->where('area_id', $this->key($areaId))->pluck('public_id')->all());
+    }
+
+    /**
      * An event held in an area, made through the events part, published unless told otherwise.
      *
      * @param  string  $areaId  The area.
@@ -412,7 +443,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $events = $this->app->make(EventFixture::class);
         $facts = $registration === EventRegistration::Here ? ['registration' => $registration, 'prices.member' => $events->money(0), 'prices.nonmember' => $events->money(0)] : ['registration' => $registration];
 
-        return $events->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Area, $areaId), $start->toDateTimeImmutable(), $facts, minutes: 120, meetings: $meetings, publish: $publish);
+        return $events->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($areaId), $start->toDateTimeImmutable(), $facts, minutes: 120, meetings: $meetings, publish: $publish);
     }
 
     /**

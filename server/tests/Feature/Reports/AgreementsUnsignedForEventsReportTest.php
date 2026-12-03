@@ -16,7 +16,6 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Documents\DocumentChange;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Reports\ReportQuery;
@@ -208,7 +207,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
             agreementsAsked: true,
         );
         $start = $this->at(3);
-        $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

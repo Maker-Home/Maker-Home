@@ -12,6 +12,7 @@ use App\Services\Access\PlaceAgeLines;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
 use App\Services\Events\EventRanges;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaRetirement;
@@ -20,6 +21,8 @@ use App\Support\Courses\CourseChange;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingArea;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 
@@ -27,7 +30,9 @@ use App\Support\Refusal;
  * The moves of retiring an area that are other parts' records (docs/design.md ACC-29, EVT-25, EVT-34,
  * EVT-39, CERT-1, AGE-4), each through the code that moves one by hand, so each is audited, announced and
  * told as that move is: every coming event held in the area retired is held in the area that takes it, its
- * meetings kept, as giving an event its meetings and place moves it, a published one with the reason that
+ * meetings kept whole, each row of a meeting not yet ended that names the area retired naming the area that
+ * takes it, parts kept, and a meeting ended keeping the area it was held in, as giving an event its meetings
+ * and place moves it, one move for each event, a published one with the reason that
  * says why; every coming event and every course whose access opens it opens that area in its place, once,
  * the retired area's door kept unlocked turned off, nothing else of the access changed;
  * every certification managed from it is managed from there; and that area is given its stricter age
@@ -43,6 +48,7 @@ final readonly class RetireUseMoves
      * @param  Courses  $courses  The access of a course.
      * @param  Certifications  $certifications  Moves a certification.
      * @param  PlaceAgeLines  $ageLines  Sets the lines of the area that takes it.
+     * @param  EventDays  $days  The moment now, which tells a meeting ended from one to come.
      */
     public function __construct(
         private EventRanges $ranges,
@@ -50,6 +56,7 @@ final readonly class RetireUseMoves
         private Courses $courses,
         private Certifications $certifications,
         private PlaceAgeLines $ageLines,
+        private EventDays $days,
     ) {}
 
     /**
@@ -78,10 +85,29 @@ final readonly class RetireUseMoves
     private function move(Area $retired, Area $moveTo, AreaRetirement $contents, bool $allowDoubleBooking, ?ActedBy $by): ?Refusal
     {
         $meetings = $this->events->meetingsOf($contents->comingEvents);
-        $place = new EventPlaceInput(EventPlaceType::Area, $moveTo->public_id);
+        $meetingAreas = $this->events->meetingAreasOf($contents->comingEvents);
+        $keys = [];
+        foreach ($meetingAreas as $named) {
+            foreach ($named as $area) {
+                $keys[$area->areaKey] = $area->areaKey;
+            }
+        }
+        /** @var array<int, string> $ids */
+        $ids = $keys === [] ? [] : Area::query()->whereKey(array_values($keys))->pluck('public_id', 'id')->all();
+        $now = $this->days->now();
+        $place = new EventPlaceInput(EventPlaceType::Area);
         $reason = "Held in {$moveTo->name} now: {$retired->name} was retired.";
         foreach ($contents->comingEvents as $event) {
-            $kept = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id] ?? []);
+            $kept = array_map(static function (EventMeeting $meeting) use ($meetingAreas, $ids, $retired, $moveTo, $now): MeetingInput {
+                $ended = $meeting->ends_at <= $now;
+                $areas = array_map(static fn (MeetingArea $area): MeetingAreaInput => new MeetingAreaInput(
+                    $area->areaKey === $retired->id && ! $ended ? $moveTo->public_id : $ids[$area->areaKey],
+                    $area->startsAt,
+                    $area->endsAt,
+                ), $meetingAreas[$meeting->id] ?? []);
+
+                return new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), $areas);
+            }, $meetings[$event->id] ?? []);
             $moved = $this->ranges->schedule($event, EventRange::ThisEvent, new EventSchedule($kept, $place, $reason), $allowDoubleBooking);
             if ($moved instanceof Refusal) {
                 return $moved;

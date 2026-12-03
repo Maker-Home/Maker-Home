@@ -19,6 +19,7 @@ use App\Support\Areas\AreaChange;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
@@ -105,10 +106,10 @@ final class ConcurrentAreaRetire
         } elseif ($act === 'moveEvent') {
             $events = $app->make(EventBook::class);
             $event = $events->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
-            $kept = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $events->meetingsOf([$event])[$event->id] ?? []);
+            $kept = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($toId)]), $events->meetingsOf([$event])[$event->id] ?? []);
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);
-            $done = $events->schedule($event, new EventSchedule($kept, new EventPlaceInput(EventPlaceType::Area, $toId), 'Moved.'));
+            $done = $events->schedule($event, new EventSchedule($kept, new EventPlaceInput(EventPlaceType::Area), 'Moved.'));
         } elseif ($act === 'setEventAccess') {
             $events = $app->make(EventBook::class);
             $event = $events->find($recordId) ?? throw new \RuntimeException('The event is not on file.');

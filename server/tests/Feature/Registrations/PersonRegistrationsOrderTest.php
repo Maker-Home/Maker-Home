@@ -9,6 +9,7 @@ use App\Enums\Registrations\RegistrationSort;
 use App\Http\Requests\Registrations\ListPersonEventRegistrationsRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationAnswers;
@@ -120,6 +121,9 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $starts = $this->meetings($this->stored(Event::class)->whereKey($first->event_id)->sole())[0]->starts_at;
         DB::transaction(function () use ($second): void {
             foreach ($this->stored(EventMeeting::class)->where('event_id', $second->event_id)->get() as $meeting) {
+                foreach ($this->stored(EventMeetingArea::class)->where('event_meeting_id', $meeting->id)->get() as $row) {
+                    $row->delete();
+                }
                 $meeting->delete();
             }
         });

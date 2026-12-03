@@ -7,7 +7,6 @@ namespace App\Services\Events;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\EventGround\RegisteredPeople;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRange;
 use App\Http\Resources\Events\EventRangeCount;
 use App\Http\Resources\Events\EventRangeCounts;
@@ -22,6 +21,7 @@ use App\Support\Events\EventLinkInput;
 use App\Support\Events\EventRangeRefused;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventsSettings;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\MeetingSpan;
 use App\Support\Events\RecurrenceRule;
@@ -74,7 +74,7 @@ final readonly class EventRanges
      * @param  EventBook  $book  Each event's own cancel and move, and the check of the area.
      * @param  EventDays  $days  The time now, and a moment's day where the organization is.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so their events are left as they are.
-     * @param  AreaBook  $areas  The area a move names.
+     * @param  AreaBook  $areas  The areas a move names.
      * @param  RegisteredPeople  $people  How many people hold a registration on the events of each range.
      * @param  EventInstructors  $instructors  Who teaches each event of a range.
      * @param  EventLinks  $links  The links each event of a range lists.
@@ -126,9 +126,10 @@ final readonly class EventRanges
     /**
      * Give an event, or a range of its run, the meetings and place sent for the event named. Each other event
      * of the range gets the same meetings moved by its own distance in days from the event named, on the
-     * organization's calendar, the same place and the reason, its meeting rows kept in order, extra ones
-     * removed and missing ones added. Every new meeting of the range is checked against its area at once, the
-     * range's own events not counted, so a clash among them is found too.
+     * organization's calendar, each meeting's areas with their parts moved alike, the same place and the
+     * reason, its meeting rows kept in order, extra ones removed and missing ones added. Every new meeting of
+     * the range is checked against the areas it names at once, the range's own events not counted, so a clash
+     * among them is found too.
      *
      * @param  Event  $event  The event named; it is given the stored values after the change.
      * @param  EventRange  $range  Which events.
@@ -166,7 +167,7 @@ final readonly class EventRanges
                 foreach ($reached as $one) {
                     if ($one->id === $event->id) {
                         $plans[] = [$one, $schedule];
-                        $wanted = [...$wanted, ...$this->spans($sent, $lengthSeconds, $one->id)];
+                        $wanted = $this->withSpans($wanted, $sent, $lengthSeconds, $one->id);
 
                         continue;
                     }
@@ -179,14 +180,15 @@ final readonly class EventRanges
                     $inputs = [];
                     foreach ($sent as $index => $input) {
                         $end = $input->endsAt ?? self::endOf($input->startsAt, $lengthSeconds);
-                        $inputs[] = new MeetingInput(($own[$index] ?? null)?->public_id, $this->days->movedByDays($input->startsAt, $distance), $end === null ? null : $this->days->movedByDays($end, $distance));
+                        $move = fn (\DateTimeImmutable $moment): \DateTimeImmutable => $this->days->movedByDays($moment, $distance);
+                        $areas = array_map(static fn (MeetingAreaInput $area): MeetingAreaInput => new MeetingAreaInput($area->areaId, $area->startsAt === null ? null : $move($area->startsAt), $area->endsAt === null ? null : $move($area->endsAt)), $input->areas);
+                        $inputs[] = new MeetingInput(($own[$index] ?? null)?->public_id, $move($input->startsAt), $end === null ? null : $move($end), $areas);
                     }
                     $plans[] = [$one, new EventSchedule($inputs, $schedule->place, $schedule->reason)];
-                    $wanted = [...$wanted, ...$this->spans($inputs, $lengthSeconds, $one->id)];
+                    $wanted = $this->withSpans($wanted, $inputs, $lengthSeconds, $one->id);
                 }
-                $area = $schedule->place->type === EventPlaceType::Area && $schedule->place->areaId !== null ? $this->areas->find($schedule->place->areaId) : null;
-                if ($area !== null && $plans !== []) {
-                    $clash = $this->book->areaClash($area->key, $wanted, array_map(static fn (array $plan): int => $plan[0]->id, $plans), 'meetings');
+                if ($plans !== []) {
+                    $clash = $this->book->areaClashes($wanted, array_map(static fn (array $plan): int => $plan[0]->id, $plans), 'meetings');
                     if ($clash !== null && ! $allowDoubleBooking) {
                         throw new EventRangeRefused($clash);
                     }
@@ -715,26 +717,36 @@ final readonly class EventRanges
     }
 
     /**
-     * Meetings as spans held in the area, each with its end, or the start and the event's length where none is
-     * sent; one with neither is left out, since the event's own act refuses it.
+     * The spans wanted in each area with some meetings' added: each area a meeting names held for its part,
+     * else for the meeting, with its end, or the start and the event's length where none is sent. A meeting
+     * with neither, an area not on record and a part at fault are left out, since the event's own act
+     * refuses them.
      *
+     * @param  array<int, list<MeetingSpan>>  $wanted  The spans wanted so far, by the area's row key.
      * @param  list<MeetingInput>  $meetings  The meetings.
      * @param  ?int  $lengthSeconds  The event's length.
      * @param  int  $holder  The row key of the event that holds them.
-     * @return list<MeetingSpan>
+     * @return array<int, list<MeetingSpan>>
      */
-    private function spans(array $meetings, ?int $lengthSeconds, int $holder): array
+    private function withSpans(array $wanted, array $meetings, ?int $lengthSeconds, int $holder): array
     {
-        $spans = [];
         foreach ($meetings as $meeting) {
             $end = $meeting->endsAt ?? self::endOf($meeting->startsAt, $lengthSeconds);
             if ($end === null || $end <= $meeting->startsAt) {
                 continue;
             }
-            $spans[] = new MeetingSpan($meeting->startsAt, $end, $holder);
+            foreach ($meeting->areas as $area) {
+                $found = $this->areas->find($area->areaId);
+                $start = $area->startsAt ?? $meeting->startsAt;
+                $until = $area->endsAt ?? $end;
+                if ($found === null || ($area->startsAt === null) !== ($area->endsAt === null) || $until <= $start) {
+                    continue;
+                }
+                $wanted[$found->key][] = new MeetingSpan($start, $until, $holder);
+            }
         }
 
-        return $spans;
+        return $wanted;
     }
 
     /**

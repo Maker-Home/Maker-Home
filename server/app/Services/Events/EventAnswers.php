@@ -33,6 +33,7 @@ use App\Http\Resources\Calendar\CalendarPlace;
 use App\Http\Resources\Calendar\CalendarTerms;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
+use App\Http\Resources\Calendar\MeetingArea;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
@@ -70,6 +71,7 @@ use App\Support\Events\CalendarViewer;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\GuestRule;
 use App\Support\Events\ManagedEventFacts;
+use App\Support\Events\MeetingArea as SupportMeetingArea;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
 use App\Support\PublicId;
@@ -319,7 +321,9 @@ final readonly class EventAnswers
         $rules ??= $this->rules->of($events);
         $seats = $this->seats->of($events, $rules);
         $soldOut = $this->seats->soldOutLevels($events, $rules);
-        $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->area_id, $events), static fn (?int $key): bool => $key !== null))));
+        // Each meeting's areas, the first of the first meeting the calendar's place, read for the page at once (EVT-25).
+        $meetingAreas = $this->book->meetingAreasOf($events);
+        $areas = $this->areas->byKeys(array_values(array_unique(array_map(static fn (SupportMeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($meetingAreas))))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events, $presentedTo ?? Caller::nobody());
@@ -365,12 +369,13 @@ final readonly class EventAnswers
         // What each event asks to be signed, read for the page at once by the one function that decides it.
         $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events));
 
-        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others, $items, $withItems): CalendarEvent {
+        return array_map(function (Event $event) use ($agreements, $meetings, $meetingAreas, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others, $items, $withItems): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $facts = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
-            $area = $event->area_id === null ? null : ($areas[$event->area_id] ?? null);
+            $firstArea = $own === [] ? null : (($meetingAreas[$own[0]->id] ?? [])[0] ?? null);
+            $area = $firstArea === null || $event->place_type !== EventPlaceType::Area ? null : ($areas[$firstArea->areaKey] ?? null);
             // What the checkout of its seats asks, for anyone, given only where a seat at it can cost anything (PAY-4).
             $pays = self::seatCanCost($event, $set);
             // A retired level is shown to whoever manages the event alone (EVT-43).
@@ -387,7 +392,7 @@ final readonly class EventAnswers
                 $event->publicId(),
                 $set->title,
                 $this->whoCanCome($set),
-                $this->meetingAnswers($own, $counts[$event->id] ?? null),
+                $this->meetingAnswers($own, $counts[$event->id] ?? null, $meetingAreas, $areas),
                 true,
                 cancellation: self::cancellation($event),
                 description: $set->description,
@@ -621,9 +626,11 @@ final readonly class EventAnswers
      *
      * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
      * @param  ?RosterCount  $counts  How its roster stands, for a caller who may read it; null to leave the counts out.
+     * @param  ?array<int, list<SupportMeetingArea>>  $meetingAreas  The areas each meeting names, by its row key, for the whole answer; null to leave them out, as the short answer does.
+     * @param  array<int, AreaFacts>  $areas  Those areas, by their row keys.
      * @return list<CalendarMeeting>
      */
-    private function meetingAnswers(array $meetings, ?RosterCount $counts = null): array
+    private function meetingAnswers(array $meetings, ?RosterCount $counts = null, ?array $meetingAreas = null, array $areas = []): array
     {
         return array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting(
             $meeting->publicId(),
@@ -633,6 +640,11 @@ final readonly class EventAnswers
             $counts === null ? null : ($counts->checkedIn[$meeting->id] ?? 0),
             $counts === null ? null : ($counts->noShows[$meeting->id] ?? 0),
             $counts === null ? null : ($counts->guestsCheckedIn[$meeting->id] ?? 0),
+            $meetingAreas === null ? null : array_values(array_filter(array_map(static function (SupportMeetingArea $area) use ($areas): ?MeetingArea {
+                $reference = self::summary($areas[$area->areaKey] ?? null);
+
+                return $reference === null ? null : new MeetingArea($reference, $area->startsAt, $area->endsAt);
+            }, $meetingAreas[$meeting->id] ?? []))),
         ), $meetings);
     }
 

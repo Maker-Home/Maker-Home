@@ -255,7 +255,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $course = $this->ground->membersCourse($this->money(0), 4);
         $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->id,
-            'place' => ['type' => 'area', 'areaId' => $this->ground->area()->id], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z')]],
+            'place' => ['type' => 'area'], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]]]],
             'refundPercentAfter' => 50, 'registrationClosesAt' => $closes->format('Y-m-d\TH:i:s\Z'),
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('id');

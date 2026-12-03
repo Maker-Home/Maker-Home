@@ -193,7 +193,10 @@ final readonly class EventsSearchSource implements SearchSource
                 if ($area === null) {
                     return [];
                 }
-                $events->where('place_type', EventPlaceType::Area->value)->where('area_id', $area->key);
+                $events->where('place_type', EventPlaceType::Area->value)->whereIn('id', $this->connections->connection()->table('event_meeting_areas')
+                    ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
+                    ->select('event_meetings.event_id')
+                    ->where('event_meeting_areas.area_id', $area->key));
 
                 break;
             case self::CATEGORY_TYPE:
@@ -247,12 +250,21 @@ final readonly class EventsSearchSource implements SearchSource
         }
         $rules = $this->rules->of($events);
         $meetings = $this->book->meetingsOf($events);
+        $meetingAreas = $this->book->meetingAreasOf($events);
         $areaKeys = [];
         $courseKeys = [];
         $categoryKeys = [];
+        // The areas each event's meetings name, each once, in the order first named (EVT-25).
+        $named = [];
         foreach ($events as $event) {
-            if ($event->place_type === EventPlaceType::Area && $event->area_id !== null) {
-                $areaKeys[$event->area_id] = true;
+            $named[$event->id] = [];
+            if ($event->place_type === EventPlaceType::Area) {
+                foreach ($meetings[$event->id] ?? [] as $meeting) {
+                    foreach ($meetingAreas[$meeting->id] ?? [] as $area) {
+                        $named[$event->id][$area->areaKey] = $area->areaKey;
+                        $areaKeys[$area->areaKey] = true;
+                    }
+                }
             }
             if ($event->course_id !== null) {
                 $courseKeys[$event->course_id] = true;
@@ -274,8 +286,10 @@ final readonly class EventsSearchSource implements SearchSource
             if ($event->course_id !== null && isset($courses[$event->course_id])) {
                 $about[] = $courses[$event->course_id]->name;
             }
-            if ($event->place_type === EventPlaceType::Area && $event->area_id !== null && isset($areas[$event->area_id])) {
-                $about[] = $areas[$event->area_id]->name;
+            foreach ($named[$event->id] as $key) {
+                if (isset($areas[$key])) {
+                    $about[] = $areas[$key]->name;
+                }
             }
             foreach ($set->categoryKeys as $key) {
                 if (isset($categories[$key])) {

@@ -8,7 +8,6 @@ use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Registrations\RefundNotMadeCause;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
@@ -27,8 +26,8 @@ use App\Services\Registrations\RefundsNotMadeQueue;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
 use App\Support\EventGround\AreaFacts;
-use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -118,8 +117,8 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
-            'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->addHours(2))]],
-            'place' => ['type' => 'area', 'areaId' => $area->id],
+            'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->addHours(2)), 'areas' => [['areaId' => $area->id]]]],
+            'place' => ['type' => 'area'],
             'reason' => 'The room is being painted',
             'range' => 'allEvents',
         ], $as)->assertStatus(200);
@@ -143,8 +142,8 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 hour');
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
-            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
-            'place' => ['type' => 'area', 'areaId' => $area->id],
+            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]]],
+            'place' => ['type' => 'area'],
             'reason' => 'The room is being painted',
             'range' => 'allEvents',
         ], $as)->assertStatus(200);
@@ -163,8 +162,8 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $path = '/api/v1/events/'.$run[0]->public_id.'/meetings';
         $body = [
-            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
-            'place' => ['type' => 'area', 'areaId' => $area->id],
+            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]]],
+            'place' => ['type' => 'area'],
             'reason' => 'The room is being painted',
             'range' => 'allEvents',
         ];
@@ -185,19 +184,19 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         // The third is published alone, so a move of the run is refused there, after the two before it.
         $this->assertInstanceOf(Event::class, $this->events->publish($run[2]));
         $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
-        $this->events->event('Range neighbor', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), $meetings[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
+        $this->events->event('Range neighbor', [$this->category], EventFixture::areaById($area->id), $meetings[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $move = fn (array $more): array => [
-            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
-            'place' => ['type' => 'area', 'areaId' => $area->id],
+            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]]],
+            'place' => ['type' => 'area'],
             'range' => 'allEvents',
             ...$more,
         ];
         $outbox = DB::table('hook_outbox')->count();
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['reason' => 'The room is being painted']), $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['place' => ['type' => 'area', 'areaId' => $this->unknownId()->value], 'reason' => 'The room is being painted']), $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $this->unknownId()->value]]]], 'reason' => 'The room is being painted']), $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['allowDoubleBooking' => true]), $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A published event says why it moves.');
 
         $this->assertSame(array_map(static fn (EventMeeting $meeting): string => $meeting->starts_at->toIso8601String(), $meetings), array_map(fn (Event $event): string => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole()->starts_at->toIso8601String(), $run));
@@ -217,7 +216,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
     {
         $area = $this->ground->area('Range shop');
         $course = $this->ground->membersCourse($this->money(self::PRICE), 4);
-        $first = $this->events->event('Range class', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members], publish: $publish);
+        $first = $this->events->event('Range class', [$this->category], EventFixture::areaById($area->id), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members], publish: $publish);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 

@@ -25,7 +25,6 @@ use App\Support\Certifications\CertificationFacts;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;
 use Database\Fixtures\EventFixture;
@@ -378,7 +377,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         $start = $this->at(10);
 
-        return $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        return $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
     }
 
     /**

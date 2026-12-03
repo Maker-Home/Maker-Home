@@ -36,6 +36,15 @@ interface AreaBook
     public function byKeys(array $keys): array;
 
     /**
+     * The areas that public ids name, retired ones included, in one statement, with no address. An id that
+     * names no area is not among them.
+     *
+     * @param  list<string>  $ids  The public ids.
+     * @return array<string, AreaFacts> Each area by its public id.
+     */
+    public function byIds(array $ids): array;
+
+    /**
      * Take an area's row for update until the caller's transaction ends, so that of two saves that check
      * the area at once, one waits for the other and then sees it.
      *

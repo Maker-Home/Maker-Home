@@ -53,11 +53,21 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
             'id' => self::REQUEST,
             'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'event' => ['id' => self::EVENT, 'etag' => '"r0e7dc872175c59391a0255649a8b2db6"', 'name' => 'Safety class one'], 'requestedBy' => A::personSummary('teacher', 'Sample Teacher'), 'type' => 'move',
             'move' => ['meetings' => [
-                ['meetingId' => self::MEETING, 'startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours')],
-                ['startsAt' => self::at(self::NEW_START), 'endsAt' => self::at(self::NEW_START.' +2 hours')],
-            ], 'area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r4584f0b3e38e54543788ccca422be4f5"', 'name' => 'Laser lab']],
+                ['meetingId' => self::MEETING, 'startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours'), 'areas' => [self::laserLab()]],
+                ['startsAt' => self::at(self::NEW_START), 'endsAt' => self::at(self::NEW_START.' +2 hours'), 'areas' => [self::laserLab()]],
+            ]],
             'reason' => 'The wood shop is closed that day.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'), ...$fields,
         ];
+    }
+
+    /**
+     * The laser lab, held for a whole meeting, as a request answers a meeting's area.
+     *
+     * @return array<string, mixed>
+     */
+    private static function laserLab(): array
+    {
+        return ['area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r4584f0b3e38e54543788ccca422be4f5"', 'name' => 'Laser lab'], 'startsAt' => null, 'endsAt' => null];
     }
 
     /**
@@ -82,7 +92,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'" data-testid="requestClass">Safety class one</a>', false);
         $page->assertSeeTextInOrder(['Asked by', 'Sample Teacher', 'Asked', self::shown(self::at('-1 day')), 'Status', 'Pending', 'Reason', 'The wood shop is closed that day.']);
         $page->assertSeeTextInOrder(['Now', 'Asked', 'Meeting 1', self::shown(self::at('+2 days')), self::shown(self::at('+3 days')),
-            'New meeting', self::shown(self::at(self::NEW_START)), 'Area', 'Area one', 'Laser lab']);
+            'Its areas', 'Area one', 'Laser lab', 'New meeting', self::shown(self::at(self::NEW_START)), 'Its areas', 'Laser lab']);
         $page->assertSee('data-testid="approve">Approve</button>', false)->assertSee('href="'.self::page('/decline').'" data-mh-modal data-mh-target="requestHead requestBody" data-testid="decline">Decline</a>', false);
         $page->assertDontSee('data-testid="approveAnyway"', false)->assertDontSee('data-testid="requestDecided"', false);
     }

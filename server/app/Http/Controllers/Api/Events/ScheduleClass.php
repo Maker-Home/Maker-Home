@@ -42,13 +42,14 @@ final readonly class ScheduleClass
     /**
      * Schedule it.
      *
-     * @param  ScheduleClassRequest  $request  The meetings and the area, and the request, which names the caller.
+     * @param  ScheduleClassRequest  $request  The meetings with their areas, and the request, which names the caller.
      * @param  Course|CourseForAudience  $courseId  The course the path names.
      * @return CalendarEvent|Refusal A refusal: `malformed` naming the field for a first meeting that starts
      *                               before now, a meeting with no end where the course states no length,
-     *                               or meetings that overlap; `unknownReference` naming `courseId` for a
-     *                               retired course, or `areaId` for an area not on record or retired;
-     *                               `areaClash` naming the event that holds the area, where the caller
+     *                               meetings that overlap, a meeting that names no area or a part outside
+     *                               its meeting; `unknownReference` naming `courseId` for a retired course,
+     *                               or a meeting's `areaId` for an area not on record or retired;
+     *                               `areaClash` naming the event that holds an area, where the caller
      *                               may read it, and its time;
      *                               `eventIncomplete` where the course lacks what publishing needs.
      *
@@ -62,7 +63,7 @@ final readonly class ScheduleClass
         if ($person === null) {
             throw new \LogicException('events.event.mine.create is for a person: the permission step refuses a call without one.');
         }
-        $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->areaId(), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
+        $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
 
         return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
     }

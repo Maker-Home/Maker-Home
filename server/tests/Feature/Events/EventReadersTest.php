@@ -71,10 +71,10 @@ final class EventReadersTest extends EventsTestCase
     use LocalStorageInTest;
 
     /** The statements one page of the list costs a visitor, whatever the events on it number: what each event asks to be signed is read for the page at once. */
-    private const int VISITOR_STATEMENTS = 22;
+    private const int VISITOR_STATEMENTS = 23;
 
     /** The statements one page of the list costs a key that reads every event, likewise. */
-    private const int KEY_STATEMENTS = 74;
+    private const int KEY_STATEMENTS = 75;
 
     /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: a difference of two sets that happen to be the same size. The holder alone reads what manages each event (its instructors, pay, access, seats taken, change requests, links and the end of its run, ten statements); the member alone reads their own standing (seven) and which events they or a child of theirs is registered for or teaches, for their links (three). */
     private const int HOLDER_OVER_MEMBER = 0;
@@ -187,7 +187,8 @@ final class EventReadersTest extends EventsTestCase
         $alsoUnplaced = $this->events->event('Also unplaced', [$category], $place, $this->at(1), ['registration' => EventRegistration::None], meetings: 0, publish: false);
         [, $holder] = $this->admin();
         $ids = static fn (Event ...$events): array => array_map(static fn (Event $event): string => $event->public_id, $events);
-        $query = 'state=draft&areaId='.$area->id;
+        // An event with no meeting names no area yet (EVT-25), so the list is narrowed by its category.
+        $query = 'state=draft&categoryId='.$category->id;
 
         $this->assertSame($ids($sooner, $later, $unplaced, $alsoUnplaced), $this->walked($query, $holder, 1), 'With no span, by the first meeting, those with none last, then by id.');
         $this->assertSame($ids($later), $this->walked($query.'&from='.$this->at(3)->format('Y-m-d'), $holder, 1), 'From alone, by the first meeting from then.');

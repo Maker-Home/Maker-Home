@@ -14,10 +14,12 @@ final readonly class ScheduleClassRequestMeetings
      *
      * @param  \DateTimeImmutable  $startsAt  The meeting's start, at most a year ahead; one later is refused with malformed.
      * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it. Left out, it is the start and the course's length; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with malformed, as one left out where the course states none is.
+     * @param  list<ScheduleClassRequestMeetingsAreas>|Omitted  $areas  The areas the meeting is held in, in order, one or more; the first area of the first meeting is the class's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.
      */
     public function __construct(
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable|Omitted $endsAt = Omitted::Field,
+        public array|Omitted $areas = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class ScheduleClassRequestMeetings
         return new self(
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: array_key_exists('endsAt', $data) ? (Decode::asMoment($data['endsAt'])) : Omitted::Field,
+            areas: array_key_exists('areas', $data) ? (array_map(static fn (mixed $item): ScheduleClassRequestMeetingsAreas => ScheduleClassRequestMeetingsAreas::fromArray(Decode::asObject($item)), Decode::asList($data['areas']))) : Omitted::Field,
         );
     }
 
@@ -46,6 +49,9 @@ final readonly class ScheduleClassRequestMeetings
         $fields['startsAt'] = Decode::moment($this->startsAt);
         if ($this->endsAt !== Omitted::Field) {
             $fields['endsAt'] = Decode::moment($this->endsAt);
+        }
+        if ($this->areas !== Omitted::Field) {
+            $fields['areas'] = array_map(static fn (ScheduleClassRequestMeetingsAreas $item): array => $item->toArray(), $this->areas);
         }
 
         return $fields;

@@ -14,7 +14,7 @@
     class", or "Sign it" once the server says it has started (`started`), beside each the server names as still the caller's to sign
     (`yours.toSign`), never beside one they have signed (portal.documents.carried), in a part of its own
     (ShowEvent::DOCUMENTS) that signing from the panel redraws, the facts (who teaches it, each instructor on a
-    line with the photo they gave beside their name, public/events/instructorsFact.blade.php), the certifications a class requires
+    line with the photo they gave beside their name, public/events/instructorsFact.blade.php), under them, where a meeting names more than one area or one for a part of it, a line for each meeting saying its areas and their times (EVT-25), the certifications a class requires
     before registering, "Requires:" and their names, and those completing it grants, "Grants:" and their names, the line that names each meeting's day for an event of several, what the event asks
     in the server's words, what its waiting list is to the caller (how a seat that opens is given out, to a
     person waiting, or until when a seat open is for the waiting list alone, to anyone else), and a move or
@@ -89,6 +89,14 @@
                         @endif
                     @endforeach
                 </x-facts>
+            @endif
+            @if (\App\Support\Admin\Events\EventWords::areasByMeeting($event->meetings))
+                @inject('meetingTime', 'App\Services\Admin\OrganizationTime')
+                <ul class="list-unstyled mb-2" data-testid="eventMeetingAreas">
+                    @foreach ($event->meetings as $meeting)
+                        <li>{{ \App\Support\Admin\Events\EventWords::meetingAreas($meeting, $meetingTime->zone()) }}</li>
+                    @endforeach
+                </ul>
             @endif
             @if (($event->requiredCertifications ?? []) !== [])
                 <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>

@@ -9,7 +9,6 @@ use App\Contracts\Permissions\InstructedRecord;
 use App\Enums\AuditClass;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
-use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
@@ -35,8 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $event_id
  * @property int $requested_by_person_id
  * @property EventChangeRequestType $type
- * @property ?list<array{meetingId: ?string, startsAt: string, endsAt: ?string}> $meetings For a move to other times, every meeting as it would stand, each with the meeting it moves; null for none.
- * @property ?int $area_id For a move to another area, that area; null for none.
+ * @property ?list<array{meetingId: ?string, startsAt: string, endsAt: ?string, areas: list<array{areaId: string, startsAt: ?string, endsAt: ?string}>}> $meetings For a move, every meeting as it would stand, each with the meeting it moves and the areas it would be held in, by their public ids, each with its part; null for a cancel.
  * @property ?string $reason Why; null only for one made at once that gave none.
  * @property EventChangeRequestState $state
  * @property ?int $decided_by_person_id Who decided it; null while it is pending, where the system withdrew it, or for one made at once while nobody was signed up for the class.
@@ -47,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_change_requests')]
-#[Fillable(['event_id', 'requested_by_person_id', 'type', 'meetings', 'area_id', 'reason', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason'])]
+#[Fillable(['event_id', 'requested_by_person_id', 'type', 'meetings', 'reason', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason'])]
 final class EventChangeRequest extends Model implements AuditedRecord, InstructedRecord
 {
     use Audited;
@@ -66,7 +64,7 @@ final class EventChangeRequest extends Model implements AuditedRecord, Instructe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'requested_by_person_id', 'type', 'meetings', 'area_id', 'reason', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'requested_by_person_id', 'type', 'meetings', 'reason', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -84,7 +82,6 @@ final class EventChangeRequest extends Model implements AuditedRecord, Instructe
         return [
             'event_id' => AuditReference::toRecord(Event::class),
             'requested_by_person_id' => AuditReference::toRecord(Person::class),
-            'area_id' => AuditReference::toRecord(Area::class),
             'decided_by_person_id' => AuditReference::toRecord(Person::class),
             'decided_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
@@ -141,7 +138,6 @@ final class EventChangeRequest extends Model implements AuditedRecord, Instructe
             'requested_by_person_id' => 'integer',
             'type' => EventChangeRequestType::class,
             'meetings' => 'array',
-            'area_id' => 'integer',
             'state' => EventChangeRequestState::class,
             'decided_by_person_id' => 'integer',
             'decided_by_integration_key_id' => 'integer',

@@ -31,6 +31,7 @@ use App\Support\ActedBy;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
@@ -71,9 +72,10 @@ final class InstructorFirstCheckTest extends AreasTestCase
 {
     /**
      * The statements the reader takes for a person's registrations: the registrations, their events, the
-     * areas and the tools those open, their meetings, the instructors in two and the check-ins in one.
+     * areas and the tools those open, their meetings, the areas each meeting names, the instructors in two
+     * and the check-ins in one.
      */
-    private const int READER_STATEMENTS = 8;
+    private const int READER_STATEMENTS = 9;
 
     /** @var list<string> The statements the test has seen, as they were sent. */
     private array $statements = [];
@@ -140,6 +142,31 @@ final class InstructorFirstCheckTest extends AreasTestCase
         ], self::withoutTags($reasons), 'Only an instructor named on the class now, let in inside the window at the door or inside it, opens the door; a class set not to wait opens without one.');
         $this->assertTrue($this->scan($this->badgeOf($member), $atOutside['key'])->json('allowed'), 'The member\'s badge reads the same rule.');
         $this->assertTrue($this->scan($this->badgeOf($elsewhere), $atOutside['key'])->json('allowed'), 'The registration lets in where the plan does not.');
+    }
+
+    public function test_an_outside_door_held_for_a_part_waits_for_an_instructor_let_in_inside_that_part_s_window(): void
+    {
+        $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
+        $shop = $this->area($admin['headers']);
+        $atShop = $this->readerAt($admin['headers'], 'area', $shop);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        $class = $this->classWithPass(new EventAccess([$this->areaKey($shop)], [], 900, 900, true), $start);
+        $teacher = $this->teacher($class['event']);
+        // The meeting names the shop, the outside door, for its second hour alone (EVT-25).
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class['event']->id)->sole();
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($class['event'], new EventSchedule([
+            new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())]),
+        ], new EventPlaceInput(EventPlaceType::Area), 'Held in the shop for its second hour.')));
+
+        $this->travelTo($start->addMinutes(10));
+        $this->assertTrue($this->scan($this->badgeOf($teacher), $atShop['key'])->json('allowed'), 'The instructor is let in before the part\'s window opens.');
+        $this->assertSame('passNotValidNow', $this->scan($class['text'], $atShop['key'])->json('reason'), 'The door is shut to the pass outside its part.');
+        $this->travelTo($start->addMinutes(50));
+        $this->assertSame('instructorNotPresent', $this->scan($class['text'], $atShop['key'])->json('reason'), 'Let in before the part\'s window opened does not count.');
+        $this->assertTrue($this->scan($this->badgeOf($teacher), $atShop['key'])->json('allowed'));
+        $this->travel(2)->seconds();
+        $this->assertTrue($this->scan($class['text'], $atShop['key'])->json('allowed'), 'Let in inside the part\'s window.');
     }
 
     public function test_a_tool_that_waits_opens_once_an_instructor_of_the_class_starts_a_session_on_it_or_checks_the_person_in(): void

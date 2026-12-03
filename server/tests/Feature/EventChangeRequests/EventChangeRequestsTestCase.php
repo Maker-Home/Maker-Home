@@ -12,6 +12,7 @@ use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Jobs\EventChangeRequests\SendClassChangedByInstructorNotice;
 use App\Jobs\EventChangeRequests\SendEventChangeRequestNotice;
+use App\Models\Areas\Area;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -103,19 +104,24 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
 
     /**
      * The body of a request to move a class's one meeting some days on, keeping its length: its end is left
-     * out, as an instructor leaves it out where the course states how long a meeting is.
+     * out, as an instructor leaves it out where the course states how long a meeting is. The meeting is
+     * held in the area given, or in the class's own where none is, for the whole meeting (EVT-25).
      *
      * @param  Event  $event  The class.
      * @param  int  $days  How many days on.
+     * @param  ?string  $areaId  The area it is held in; null for the class's own, or none for a class in no area.
      * @return array<string, mixed>
      */
-    protected function moveBody(Event $event, int $days = 7): array
+    protected function moveBody(Event $event, int $days = 7, ?string $areaId = null): array
     {
         $meeting = $this->meetings($event)[0];
+        $own = $this->firstAreaKey($event);
+        $areaId ??= $own === null ? null : (string) (new Area)->newQuery()->whereKey($own)->value('public_id');
 
         return ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [[
             'id' => $meeting->public_id,
             'startsAt' => self::iso($meeting->starts_at->addDays($days)),
+            ...($areaId === null ? [] : ['areas' => [['areaId' => $areaId]]]),
         ]]];
     }
 

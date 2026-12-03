@@ -17,6 +17,7 @@ use App\Support\ActedBy;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
@@ -63,8 +64,8 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $moved = $this->app->make(EventBook::class)->schedule($stored, new EventSchedule(
-            [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())],
-            new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area()->id),
+            [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])],
+            new EventPlaceInput(EventPlaceType::Area),
             'The room is being painted',
         ));
         $this->assertInstanceOf(Event::class, $moved);

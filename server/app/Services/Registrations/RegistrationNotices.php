@@ -571,15 +571,17 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * Where an event is, in words: its area's name, an online event's link, or the words of a place
-     * elsewhere.
+     * Where an event is, in words: its calendar place's area's name, the first area of its first meeting,
+     * an online event's link, or the words of a place elsewhere.
      *
      * @param  Event  $event  The event.
      */
     private function where(Event $event): string
     {
+        $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
+
         return match ($event->place_type) {
-            EventPlaceType::Area => $event->area_id === null ? 'a place still to be set' : ($this->areas->byKeys([$event->area_id])[$event->area_id]->name ?? 'a place still to be set'),
+            EventPlaceType::Area => $areaKey === null ? 'a place still to be set' : ($this->areas->byKeys([$areaKey])[$areaKey]->name ?? 'a place still to be set'),
             EventPlaceType::Online => $event->online_link === null ? 'online, by a link still to be sent' : 'online, at '.$event->online_link,
             EventPlaceType::Elsewhere => $event->place_words ?? 'a place still to be set',
             null => 'a place still to be set',

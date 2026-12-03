@@ -36,8 +36,10 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  * and time, asked for the address at an area as a pass is, the address's reason before the instructor's;
  * a place that waits for an instructor, opened once one of the class's instructors was present there
  * inside the window of the meeting that holds the moment, as the presence answers it, and a tool once one
- * checked the registration in at that meeting, with the presence asked only where the place waits; and a
- * registration refunded whole, which lets in neither.
+ * checked the registration in at that meeting, with the presence asked only where the place waits; a
+ * registration refunded whole, which lets in neither; and a class whose meetings name their areas, each
+ * for a part (EVT-25): each place's window is around the parts of the rows whose area is in its chain, the
+ * meeting's where none is, and an instructor's check-in counts by the meeting's window, never the part's.
  */
 final class ClassPassDecisionTest extends TestCase
 {
@@ -69,6 +71,15 @@ final class ClassPassDecisionTest extends TestCase
 
     private Tool $saw;
 
+    /** An area inside the shop, area 3, which is inside the building, area 1. */
+    private Area $booth;
+
+    /** An area in the building that no meeting names. */
+    private Area $lounge;
+
+    /** A tool in the shop. */
+    private Tool $laser;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -87,6 +98,9 @@ final class ClassPassDecisionTest extends TestCase
         $this->elsewhere = $this->area(3, 1);
         $this->lathe = $this->tool(11);
         $this->saw = $this->tool(12);
+        $this->booth = $this->area(4, 3);
+        $this->lounge = $this->area(5, 1);
+        $this->laser = $this->tool(13, 3);
     }
 
     public function test_a_pass_is_let_in_at_a_place_its_class_names_inside_the_window_and_reads_only_its_registration(): void
@@ -426,6 +440,111 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([], $this->registrations->asked);
     }
 
+    public function test_the_classroom_s_door_opens_for_its_part_alone_and_after_it_names_the_next_opening(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->partsRegistration();
+        $sixPm = $this->start;
+
+        $this->assertTrue($this->pass($this->inner, $sixPm->modify('-15 minutes'))->allowed, 'Its part\'s window opens a quarter of an hour before 6.');
+        $this->assertTrue($this->pass($this->inner, $sixPm->modify('+74 minutes'))->allowed, 'And closes a quarter of an hour after 7.');
+        $after = $this->pass($this->inner, $sixPm->modify('+75 minutes'));
+        $this->assertSame([AccessReason::PassNotValidNow], $after->reasons, 'Refused after its part, while the meeting goes on.');
+        $this->assertEquals($sixPm->modify('+7 days -15 minutes'), $after->opensAt, 'The next opening is the next meeting\'s classroom part.');
+    }
+
+    public function test_a_tool_in_the_shop_and_an_area_inside_it_open_for_the_shop_s_part_alone(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->partsRegistration();
+        $sixPm = $this->start;
+
+        foreach (['the laser' => $this->laser, 'the paint booth' => $this->booth] as $what => $place) {
+            $before = $this->pass($place, $sixPm->modify('+30 minutes'));
+            $this->assertSame([AccessReason::PassNotValidNow], $before->reasons, $what.' is shut during the classroom\'s part.');
+            $this->assertEquals($sixPm->modify('+45 minutes'), $before->opensAt, $what.' opens a quarter of an hour before 7.');
+            $this->assertTrue($this->pass($place, $sixPm->modify('+45 minutes'))->allowed, $what);
+            $this->assertTrue($this->pass($place, $sixPm->modify('+194 minutes'))->allowed, $what.' until a quarter of an hour after 9.');
+        }
+    }
+
+    public function test_a_door_above_every_area_named_and_a_listed_area_on_no_row_keep_the_whole_meeting(): void
+    {
+        $this->registrations->passes[self::PASS] = $this->partsRegistration();
+        $sixPm = $this->start;
+
+        foreach (['the building' => $this->outside, 'the lounge' => $this->lounge] as $what => $place) {
+            $this->assertTrue($this->pass($place, $sixPm->modify('-15 minutes'))->allowed, $what);
+            $this->assertTrue($this->pass($place, $sixPm->modify('+90 minutes'))->allowed, $what);
+            $this->assertTrue($this->pass($place, $sixPm->modify('+194 minutes'))->allowed, $what);
+            $this->assertSame([AccessReason::PassNotValidNow], $this->pass($place, $sixPm->modify('+195 minutes'))->reasons, $what);
+        }
+    }
+
+    public function test_an_area_named_for_two_parts_opens_for_both_and_between_them_names_the_second(): void
+    {
+        $sixPm = $this->start;
+        $meeting = new MeetingSpan($sixPm, $sixPm->modify('+3 hours'));
+        $this->registrations->passes[self::PASS] = $this->registration(areas: [1, 2], meetings: [$meeting], heldParts: [0 => [
+            ['areaKey' => 2, 'span' => new MeetingSpan($sixPm, $sixPm->modify('+1 hour'))],
+            ['areaKey' => 2, 'span' => new MeetingSpan($sixPm->modify('+2 hours'), $sixPm->modify('+3 hours'))],
+        ]]);
+
+        $this->assertTrue($this->pass($this->inner, $sixPm->modify('+30 minutes'))->allowed, '6 to 7.');
+        $between = $this->pass($this->inner, $sixPm->modify('+90 minutes'));
+        $this->assertSame([AccessReason::PassNotValidNow], $between->reasons, '7:30 is in neither part.');
+        $this->assertEquals($sixPm->modify('+105 minutes'), $between->opensAt, 'The next opening is 8 less the window.');
+        $this->assertTrue($this->pass($this->inner, $sixPm->modify('+150 minutes'))->allowed, '8 to 9.');
+    }
+
+    public function test_a_check_in_in_the_classroom_counts_at_the_laser_in_the_shop_s_part_by_the_meeting_s_window(): void
+    {
+        $sixPm = $this->start;
+        $this->registrations->passes[self::PASS] = $this->partsRegistration(tools: [13 => true], instructorCheckIns: [0 => $sixPm->modify('+5 minutes')]);
+
+        $this->assertTrue($this->pass($this->laser, $sixPm->modify('+70 minutes'))->allowed, 'Checked in at 6:05, let in at the laser at 7:10, though the shop\'s part opened at 6:45.');
+        $this->assertSame([], $this->presence->questions, 'Nobody need be present then.');
+
+        $this->registrations->passes[self::PASS] = $this->partsRegistration(tools: [13 => true], instructors: [$this->teacher], instructorCheckIns: [0 => $sixPm->modify('-16 minutes')]);
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->laser, $sixPm->modify('+70 minutes'))->reasons, 'One made before the meeting\'s window opened does not count.');
+    }
+
+    public function test_an_outside_door_held_for_a_part_waits_for_an_instructor_present_inside_that_part_s_window(): void
+    {
+        $sixPm = $this->start;
+        $this->registrations->passes[self::PASS] = $this->partsRegistration(instructors: [$this->teacher]);
+        $at = $sixPm->modify('+70 minutes');
+
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->elsewhere, $at, true)->reasons);
+        $this->assertSame([[$this->elsewhere, 1500, $at]], array_map(static fn (array $question): array => [$question['place'], $question['seconds'], $question['at']], $this->presence->questions), 'Asked over the part\'s window, from a quarter of an hour before 7.');
+        $this->assertSame([AccessReason::PassNotValidNow], $this->pass($this->elsewhere, $sixPm->modify('-15 minutes'), true)->reasons, 'Shut before its part: the way in is named for the whole meeting.');
+        $this->presence->present = [$this->teacher];
+        $this->assertTrue($this->pass($this->elsewhere, $at, true)->allowed);
+    }
+
+    /**
+     * A registration of a class held 6 to 9 in two weeks running, each meeting naming the classroom, area 2,
+     * from 6 to 7 and the shop, area 3, from 7 to 9; its access lists the building, both areas, the booth
+     * inside the shop, the lounge, which no meeting names, and the laser in the shop.
+     *
+     * @param  array<int, bool>  $tools  The tools named and whether each waits.
+     * @param  list<Person>  $instructors  Who teaches the class.
+     * @param  array<int, \DateTimeImmutable>  $instructorCheckIns  When an instructor checked it in, by the meeting's index.
+     */
+    private function partsRegistration(array $tools = [13 => false], array $instructors = [], array $instructorCheckIns = []): RegistrationAccess
+    {
+        $meetings = [];
+        $parts = [];
+        foreach ([0, 7] as $index => $days) {
+            $start = $this->start->modify("+{$days} days");
+            $meetings[] = new MeetingSpan($start, $start->modify('+3 hours'));
+            $parts[$index] = [
+                ['areaKey' => 2, 'span' => new MeetingSpan($start, $start->modify('+1 hour'))],
+                ['areaKey' => 3, 'span' => new MeetingSpan($start->modify('+1 hour'), $start->modify('+3 hours'))],
+            ];
+        }
+
+        return $this->registration(areas: [1, 2, 3, 4, 5], tools: $tools, meetings: $meetings, instructors: $instructors, instructorCheckIns: $instructorCheckIns, heldParts: $parts);
+    }
+
     /**
      * Ask about the pass at a place and a moment.
      *
@@ -467,10 +586,11 @@ final class ClassPassDecisionTest extends TestCase
      * @param  bool  $refunded  Whether everything paid for it has gone back.
      * @param  list<Person>  $instructors  Who teaches the class.
      * @param  array<int, \DateTimeImmutable>  $instructorCheckIns  When an instructor checked it in, by the meeting's index.
+     * @param  array<int, list<array{areaKey: int, span: MeetingSpan}>>  $heldParts  Each meeting's areas and their spans, by the meeting's index; none for a class whose meetings name none.
      */
-    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?array $meetings = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true, bool $refunded = false, array $instructors = [], array $instructorCheckIns = []): RegistrationAccess
+    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?array $meetings = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true, bool $refunded = false, array $instructors = [], array $instructorCheckIns = [], array $heldParts = []): RegistrationAccess
     {
-        return new RegistrationAccess(1, $state, $eventCanceled, $refunded, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $meetings ?? [new MeetingSpan($this->start, $this->start->modify('+2 hours'))], $instructors, $instructorCheckIns);
+        return new RegistrationAccess(1, $state, $eventCanceled, $refunded, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $meetings ?? [new MeetingSpan($this->start, $this->start->modify('+2 hours'))], $instructors, $instructorCheckIns, $heldParts);
     }
 
     /**
@@ -489,25 +609,33 @@ final class ClassPassDecisionTest extends TestCase
     }
 
     /**
-     * A place's chain as an asker reads it: an area and the outside area above it; null for a tool, which is
-     * in no area, and for no place.
+     * A place's chain as an asker reads it: an area and every area above it, or a tool's area's; null for a
+     * tool in no area, and for no place.
      *
      * @param  Tool|Area|null  $place  The place.
      */
     private function chainOf(Tool|Area|null $place): ?AreaChain
     {
-        return $place instanceof Area ? AreaChain::of($place, [$this->outside->id => $this->outside]) : null;
+        $above = [$this->outside->id => $this->outside, $this->elsewhere->id => $this->elsewhere];
+
+        return match (true) {
+            $place instanceof Area => AreaChain::of($place, $above),
+            $place instanceof Tool && $place->area_id !== null => AreaChain::of($above[$place->area_id], $above),
+            default => null,
+        };
     }
 
     /**
-     * A tool with a row key, in no area.
+     * A tool with a row key, in no area or in one of those above.
      *
      * @param  int  $key  Its row key.
+     * @param  ?int  $areaKey  The area it is in; null for none.
      */
-    private function tool(int $key): Tool
+    private function tool(int $key, ?int $areaKey = null): Tool
     {
         $tool = new Tool;
         $tool->id = $key;
+        $tool->area_id = $areaKey;
 
         return $tool;
     }

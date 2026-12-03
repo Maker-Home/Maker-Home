@@ -222,3 +222,25 @@ async function notLoaded(page) {
 function typedTime(days, time) {
     return `${new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)}T${time}`;
 }
+
+test('a meeting added on an event\'s page takes its own areas, each named by both places (EVT-25)', async ({ page, request }) => {
+    const ground = await runFixture(request, 'adminEventsScreens', 'ground');
+    await signInAsAdmin(page, request, { ...AS_ADMIN, path: '/admin/events/new' });
+    const form = page.getByTestId('eventForm');
+    await form.getByLabel('Course').selectOption(ground.course.publicId);
+    await form.getByLabel('Required: people register here').check();
+    await form.getByLabel('An area').check();
+    await form.getByLabel('Area', { exact: true }).selectOption(ground.area.publicId);
+    await form.getByLabel('Starts').fill(typedTime(4, '18:00'));
+    await form.getByLabel('Ends').fill(typedTime(4, '20:00'));
+    await page.getByTestId('recordHead').getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/events\/[A-Za-z0-9]{22,64}$/);
+
+    const times = page.getByTestId('meetingRows');
+    await times.getByRole('button', { name: '+ Add meeting' }).click();
+    const added = times.getByTestId('meetingRow').nth(1);
+    await added.getByRole('button', { name: '+ Add area' }).click();
+
+    await expect(added.getByTestId('meetingArea').nth(0).locator('select')).toHaveAttribute('name', 'meetings[1][areas][0][areaId]');
+    await expect(added.getByTestId('meetingArea').nth(1).locator('select')).toHaveAttribute('name', 'meetings[1][areas][1][areaId]');
+});

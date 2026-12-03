@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\AcceptTeachingOfferRequest;
+use App\ApiClient\AcceptTeachingOfferRequestAreas;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
@@ -13,6 +14,7 @@ use App\ApiClient\RefusalError;
 use App\Http\Controllers\Admin\Events\EventInput;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -27,7 +29,7 @@ use Illuminate\Http\Request;
  * sent from the confirm box of its row, with nothing more, and the Offers tab then says "Offer accepted"
  * once. For an offer for a course it is sent from its form ({@see ShowAcceptOffer}): the start chosen
  * among those offered or typed (`start`, and `startsAt` where it is {@see TYPED}), the end typed or left
- * to the course's length, and the area; Accept anyway sends the same with the double booking allowed
+ * to the course's length, and the areas, each with its part, or none for no place yet (EVT-25); Accept anyway sends the same with the double booking allowed
  * ({@see EventInput::DOUBLE_BOOKING}), as the admin's event form does. The browser then lands on the
  * draft class that was made. A refusal goes back where it was sent from, in the server's words.
  */
@@ -106,15 +108,18 @@ final readonly class AcceptOffer
                 $faults = [...$faults, ...$read->fields];
             }
         }
-        if ($faults !== [] || ! $starts instanceof \DateTimeImmutable || $ends instanceof ShownRefusal) {
+        $areas = MeetingAreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): AcceptTeachingOfferRequestAreas => new AcceptTeachingOfferRequestAreas($areaId, $startsAt, $endsAt), $faults);
+        if ($areas instanceof ShownRefusal) {
+            $faults = [...$faults, ...$areas->fields];
+        }
+        if ($faults !== [] || ! $starts instanceof \DateTimeImmutable || $ends instanceof ShownRefusal || $areas instanceof ShownRefusal) {
             return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: the start is missing or a moment is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
-        $areaId = FormInput::text($request, 'areaId');
 
         return new AcceptTeachingOfferRequest(
             $starts,
             $ends ?? Omitted::Field,
-            $areaId === '' ? Omitted::Field : $areaId,
+            $areas === [] ? Omitted::Field : $areas,
             FormInput::text($request, EventInput::DOUBLE_BOOKING) === '1' ? true : Omitted::Field,
         );
     }

@@ -152,6 +152,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
         }
         $access = $this->events->accessOf($events);
         $meetings = $this->events->meetingsOf($events);
+        $meetingAreas = $this->events->meetingAreasOf($events);
         $purchaseKeys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->purchase_id, $registrations), static fn (?int $key): bool => $key !== null)));
         $signedIn = $purchaseKeys === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all()));
         $refunded = $this->refundedOf($registrations);
@@ -165,6 +166,14 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
             }
             $eventMeetings = $meetings[$event->id] ?? [];
             $instructors = $teachers[$event->id] ?? [];
+            $spans = array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $eventMeetings);
+            // Each meeting's areas, each with the span it is held for, which the decider reads by the place's chain (EVT-25).
+            $heldParts = [];
+            foreach ($eventMeetings as $index => $meeting) {
+                foreach ($meetingAreas[$meeting->id] ?? [] as $area) {
+                    $heldParts[$index][] = ['areaKey' => $area->areaKey, 'span' => $area->spanIn($spans[$index])];
+                }
+            }
             $answers[] = new RegistrationAccess(
                 $registration->id,
                 $registration->state(),
@@ -172,9 +181,10 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
                 isset($refunded[$registration->id]),
                 self::addressProven($registration, $signedIn),
                 $access[$event->id],
-                array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $eventMeetings),
+                $spans,
                 $instructors,
                 self::instructorCheckIns($eventMeetings, $instructors, $checkedIn[$registration->id] ?? []),
+                $heldParts,
             );
         }
 

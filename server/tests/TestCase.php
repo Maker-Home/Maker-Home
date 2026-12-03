@@ -7,8 +7,11 @@ namespace Tests;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RecordReach;
+use App\Models\Areas\Area;
+use App\Models\Events\Event;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
+use App\Services\Events\EventBook;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PlainHttp;
 use App\Support\Api\RecordTag;
@@ -122,6 +125,49 @@ abstract class TestCase extends LaravelTestCase
         }
 
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
+    /**
+     * Meetings as a body sends them, each that names no area given the event's own, its calendar place's,
+     * for the whole meeting (EVT-25).
+     *
+     * @param  Event  $event  The event, in an area.
+     * @param  array<mixed>  $meetings  The meetings as sent, each an array of its fields.
+     * @return array<mixed>
+     */
+    protected function inEventArea(Event $event, array $meetings): array
+    {
+        $areaId = $this->firstAreaId($event);
+
+        return array_map(static fn (mixed $meeting): mixed => ! is_array($meeting) || array_key_exists('areas', $meeting) ? $meeting : [...$meeting, 'areas' => [['areaId' => $areaId]]], $meetings);
+    }
+
+    /**
+     * The public id of the area an event's calendar place names, as stored: the first area of its first
+     * meeting (EVT-25).
+     *
+     * @param  Event  $event  The event, in an area.
+     *
+     * @throws \LogicException When it names none.
+     */
+    protected function firstAreaId(Event $event): string
+    {
+        $key = $this->firstAreaKey($event) ?? throw new \LogicException('The event names no area.');
+
+        return (string) (new Area)->newQuery()->whereKey($key)->value('public_id');
+    }
+
+    /**
+     * The row key of the area an event's calendar place names, as stored: the first area of its first
+     * meeting (EVT-25); null for an event in no area, or none named yet.
+     *
+     * @param  Event  $event  The event.
+     */
+    protected function firstAreaKey(Event $event): ?int
+    {
+        $stored = (new Event)->newQuery()->whereKey($event->id)->firstOrFail();
+
+        return $this->app->make(EventBook::class)->firstAreasOf([$stored])[$stored->id] ?? null;
     }
 
     /**
