@@ -29,7 +29,7 @@ final class PagesSessionTest extends SignInPagesTestCase
 {
     public function test_the_pages_session_lives_its_setting_and_never_less_than_a_sign_in_sessions_greatest_age(): void
     {
-        $this->assertSame(intdiv(31_536_000, 60), $this->app->make('config')->get('session.lifetime'));
+        $this->assertSame(intdiv(315_360_000, 60), $this->app->make('config')->get('session.lifetime'), 'The greatest age, ten years, is the longer of the two to start with.');
         $this->settings->set(SignInPagesSettings::SIGN_IN_PAGES_SESSION_SECONDS, 3_600);
         $this->app->forgetInstance('session');
 
@@ -74,6 +74,11 @@ final class PagesSessionTest extends SignInPagesTestCase
     public function test_a_browser_that_signed_in_before_is_known_to_the_address_after_the_greatest_age_has_passed(): void
     {
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 1);
+        // The pages' session is set to outlive a sign-in session's greatest age by two days, so the browser is
+        // still known once that age has passed; the default is the greater of the two, and here they are equal.
+        $this->settings->set(SignInPagesSettings::SIGN_IN_PAGES_SESSION_SECONDS, $this->settings->integer(SignInSettings::GREATEST_AGE_SECONDS) + 2 * 86_400);
+        $this->app->forgetInstance('session');
+        $this->app->make('session');
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $address = $this->addressOf($person);

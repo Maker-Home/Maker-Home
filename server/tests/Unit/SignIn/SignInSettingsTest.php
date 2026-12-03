@@ -38,9 +38,10 @@ final class SignInSettingsTest extends TestCase
             $defaults[$declaration->name] = $declaration->default;
         }
 
-        $this->assertSame(12 * 3600, $defaults[SignInSettings::ROLE_POWERS_SECONDS], 'About twelve hours after the second factor (R27).');
-        $this->assertSame(3600, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'An hour idle (R27).');
-        $this->assertSame(30 * 86_400, $defaults[SignInSettings::IDLE_SECONDS], 'A sign-in session in use lasts for weeks, and a website is not cut shorter than a week (SEC-21).');
+        $this->assertSame(30 * 86_400, $defaults[SignInSettings::ROLE_POWERS_SECONDS], 'Thirty days after the second factor (R27).');
+        $this->assertSame(72 * 3600, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'Seventy-two hours idle (R27).');
+        $this->assertSame(365 * 86_400, $defaults[SignInSettings::IDLE_SECONDS], 'A sign-in session lasts a year without use, so a person in use stays signed in (SEC-21).');
+        $this->assertSame(10 * 365 * 86_400, $defaults[SignInSettings::GREATEST_AGE_SECONDS], 'Ten years: in practice only disuse ends a session (SEC-21).');
         $this->assertSame(3600, $defaults[SignInSettings::REAUTHENTICATION_SECONDS], 'A reauthentication stands for an hour (R423).');
         $this->assertSame(300, $defaults[SignInSettings::ONE_CALL_REAUTHENTICATION_SECONDS], 'A reauthentication for one call is used within minutes and never stands (R424).');
         $this->assertGreaterThan($defaults[SignInSettings::TOKEN_SECONDS], $defaults[SignInSettings::IDLE_SECONDS], 'A renewal value outlives the token it renews.');

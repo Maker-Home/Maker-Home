@@ -22,9 +22,9 @@
  * answered with the page that says to try again (resources/views/errors/busy.blade.php) and not cut off.
  * A configuration test holds the three to that.
  *
- * The session lasts a week without use, which is where the server's idle limit for a sign-in session
+ * The session lasts a year without use, which is where the server's idle limit for a sign-in session
  * starts (docs/design.md SEC-21, D247), so the frontend never ends a sign-in before the server does.
- * Where an admin sets the server's limit longer, a page read after the week is finished silently on the
+ * Where an admin sets the server's limit longer, a page read after the year is finished silently on the
  * sign-in the server still holds (App\Http\Middleware\RequireSignIn); where shorter, the renewal is
  * refused and the person signs in again. Its cookie lasts as long, and Laravel sweeps the files of
  * sessions older than it.
@@ -35,8 +35,8 @@ declare(strict_types=1);
 /** The longest a request to the frontend may run, the web server's limit, in seconds (config/frontend.php). */
 $requestLimitSeconds = (require __DIR__.'/frontend.php')['web_server_limit_seconds'];
 
-/** How long a session lasts without use, in minutes: a week. */
-$lifetimeMinutes = 7 * 24 * 60;
+/** How long a session lasts without use, in minutes: a year. */
+$lifetimeMinutes = 365 * 24 * 60;
 
 return [
     'driver' => 'file',
