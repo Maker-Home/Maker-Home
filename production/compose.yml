@@ -207,7 +207,7 @@ services:
     # than an incoming webhook's walk (85). A job killed then waits for the queue's retry.
     mh-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
+        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=100", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
         stop_grace_period: 90s
         env_file: /etc/makerhome/server.env
         networks:
@@ -223,7 +223,8 @@ services:
 
     # The long worker: the long jobs alone, import runs among them, on the long queue connection, so a
     # long job's claim neither holds up the job queue nor slows how soon it hands on a job a killed worker
-    # held (OPS-20, MIG-3, R86). Same limits, same restart. One copy by default;
+    # held (OPS-20, MIG-3, R86). Same restart; its PHP may take 1 GB, since one import run reads a whole
+    # account's documents, where a request's PHP keeps the 128 MB limit. One copy by default;
     # docker compose ... up -d --scale mh-long-worker=<n> runs more, which is safe because one run of an
     # import source goes at a time, by a lock.
     # Depends on: mh-db and the installed tables.
@@ -232,7 +233,7 @@ services:
     # then failed), so nothing a person waits on goes here.
     mh-long-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=long"]
+        command: ["php", "-d", "memory_limit=1G", "/srv/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=900", "--sleep=3", "--queue=long"]
         env_file: /etc/makerhome/server.env
         networks:
             - server

@@ -20,4 +20,7 @@ source /srv/makerhome/dev/waitForServer.sh
 waitForServer worker jobs cache
 
 echo "The worker is running."
-exec php /srv/makerhome/server/artisan queue:work --max-jobs=500 --max-time=3600 --memory=256 --sleep=3 "$@"
+# The long worker's PHP may take 1 GB, since one import run reads a whole account's documents; every
+# other worker keeps the 128 MB a request has, and each stops itself to be restarted short of its limit.
+if [ "${1:-}" = long ]; then limit=1G; restart=900; else limit=128M; restart=100; fi
+exec php -d memory_limit="$limit" /srv/makerhome/server/artisan queue:work --max-jobs=500 --max-time=3600 --memory="$restart" --sleep=3 "$@"
