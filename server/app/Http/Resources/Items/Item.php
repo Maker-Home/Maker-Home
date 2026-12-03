@@ -23,7 +23,7 @@ use App\Support\PublicId;
 /**
  * An item of the Store, as the API gives it (docs/design.md D307, POR-20, SVC-1, SVC-3, PAY-18, PAY-67):
  * its description, whether it is a donation, the prices it is offered at, its pictures, who may take it, its grace, the tax class its lines are set apart in, and for an item that
- * hands out numbered units how many it has, how many are free and how many people wait for one. A unit
+ * hands out numbered units how many it has, how many are free, how many stand in each state and how many people wait for one. A unit
  * is free while it is neither retired, held nor asked by the item's waitlist, and the units of it included
  * without charge (SVC-11). A caller who may not manage items is given only an offered item, with only the
  * prices it is offered at and never its tax class or its included units. Its units themselves, and where each is, are listed
@@ -41,6 +41,8 @@ final readonly class Item
      *                          changes.
      * @param  ItemTakenBy  $takenBy  Who may take it.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.
+     * @param  int  $clearDays  How many days the holder of a unit has to clear it once the holding ends or
+     *                          expires (SVC-15).
      * @param  ?string  $taxClassKey  The key of the tax class its lines are set apart in. Left out where its
      *                                lines are in the class of the type of line `itemTerm`, and always to
      *                                a caller who may not manage items.
@@ -65,6 +67,9 @@ final readonly class Item
      *                                                  what they are included with, in the order the rows
      *                                                  were made, only those offered; empty where none are.
      *                                                  Given only to a caller who may manage items.
+     * @param  ?ItemUnitsByState  $unitsByState  How many of its units stand in each state today, retired ones
+     *                                           included (SVC-14); null for an item that hands out no numbered
+     *                                           units. Given only to a caller who may list its units.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<ItemInclude>  $includable  Every include this caller may be given for this item, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<ItemInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -77,6 +82,7 @@ final readonly class Item
         public bool $numbered,
         public ItemTakenBy $takenBy,
         public int $gracePeriodSeconds,
+        public int $clearDays,
         #[MayBeLeftOut] public ?string $taxClassKey,
         public bool $offered,
         public bool $shownInStore,
@@ -88,6 +94,7 @@ final readonly class Item
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         #[ShownWith(Permission::MembersItemEdit)] public ?array $includedUnits = null,
+        #[ShownWith(Permission::MembersItemUnitView)] #[Derived] public ?ItemUnitsByState $unitsByState = null,
         /** @var array<string, object> */
         #[IncludeDependent(ItemInclude::class)] public ?array $included = null,
         /** @var list<ItemInclude> */
@@ -136,8 +143,10 @@ final readonly class Item
      * @param  array<int, bool>  $savesMethods  For each price offered whose checkout is answered, by its row
      *                                          key, whether a purchase at it by the caller saves the card
      *                                          entered; empty where the answer says nothing of checkouts.
+     * @param  ?ItemUnitsByState  $unitsByState  How many of its units stand in each state today; null for an
+     *                                           item that hands out no numbered units.
      */
-    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures, array $included = [], array $savesMethods = []): self
+    public static function of(ItemRecord $item, array $terms, ?array $counts, bool $whole, array $pictures, array $included = [], array $savesMethods = [], ?ItemUnitsByState $unitsByState = null): self
     {
         return new self(
             $item->publicId(),
@@ -147,6 +156,7 @@ final readonly class Item
             $item->numbered,
             $item->taken_by,
             $item->grace_period_seconds,
+            $item->clear_days,
             $whole ? $item->tax_class_key : null,
             $item->offered,
             $item->shown_in_store,
@@ -158,6 +168,7 @@ final readonly class Item
             $item->created_at,
             $item->updated_at,
             $whole ? array_map(ItemIncludedUnit::of(...), $included) : null,
+            $unitsByState,
         );
     }
 }

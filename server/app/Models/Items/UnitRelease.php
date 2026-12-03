@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An admin's confirming that a unit of an extra item was found empty once its holding ended or
- * expired (docs/design.md SVC-8, SVC-12): the unit, the holding that held it, who confirmed it and when.
+ * expired (docs/design.md SVC-8, SVC-12, SVC-15): the unit, the holding that held it, who confirmed it and when,
+ * and the line they wrote of what was found in it.
  * From then on the unit is free and the holding has ended. A holding's unit is released once at most.
  * Only ever added, through {@see RecurringItems}.
  *
@@ -32,11 +33,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $confirmed_by_person_id The admin who confirmed it; null for the system.
  * @property ?int $confirmed_by_integration_key_id The integration key that confirmed it, where a key called alone; null otherwise.
  * @property CarbonImmutable $confirmed_at
+ * @property ?string $note What was found in the unit and what became of it, as whoever confirmed it wrote it (SVC-15); null where there was nothing to say.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('unit_releases')]
-#[Fillable(['item_unit_id', 'recurring_item_id', 'confirmed_by_person_id', 'confirmed_by_integration_key_id', 'confirmed_at'])]
+#[Fillable(['item_unit_id', 'recurring_item_id', 'confirmed_by_person_id', 'confirmed_by_integration_key_id', 'confirmed_at', 'note'])]
 final class UnitRelease extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -61,6 +63,7 @@ final class UnitRelease extends Model implements AuditedRecord
             'confirmed_by_person_id' => AuditClass::Ordinary,
             'confirmed_by_integration_key_id' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
+            'note' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

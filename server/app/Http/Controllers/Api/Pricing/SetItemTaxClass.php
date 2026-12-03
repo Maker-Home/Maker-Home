@@ -69,6 +69,6 @@ final readonly class SetItemTaxClass
         }
         $item = $this->items->setTaxClass($itemId, $request->taxClassKey(), $request->advisedBy());
 
-        return $item instanceof Refusal ? $item : $this->answers->item($itemId->refresh(), $this->answers->wholeFor($caller));
+        return $item instanceof Refusal ? $item : $this->answers->item($itemId->refresh(), $this->answers->wholeFor($caller), caller: $caller);
     }
 }

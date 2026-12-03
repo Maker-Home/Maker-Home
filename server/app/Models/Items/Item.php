@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $numbered Whether it hands out numbered units, so that it is limited to them.
  * @property ItemTakenBy $taken_by
  * @property int $grace_period_seconds How long past the last paid day a holding of it is in grace.
+ * @property int $clear_days How many days the holder of a unit has to clear it once the holding ends or expires (SVC-15).
  * @property ?string $tax_class_key The key of the tax class its lines are set apart in; null for the class
  *                                  of its type of line. Set only by the tax table ({@see TaxTable::setApart()}).
  * @property ?string $tax_class_advised_by On whose advice its lines were set apart in their class, which a
@@ -45,7 +46,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('items')]
-#[Fillable(['name', 'description', 'donation', 'numbered', 'taken_by', 'grace_period_seconds', 'offered', 'shown_in_store'])]
+#[Fillable(['name', 'description', 'donation', 'numbered', 'taken_by', 'grace_period_seconds', 'clear_days', 'offered', 'shown_in_store'])]
 final class Item extends Model implements AuditedRecord
 {
     use Audited;
@@ -68,6 +69,7 @@ final class Item extends Model implements AuditedRecord
             'numbered' => AuditClass::Ordinary,
             'taken_by' => AuditClass::Ordinary,
             'grace_period_seconds' => AuditClass::Ordinary,
+            'clear_days' => AuditClass::Ordinary,
             'tax_class_key' => AuditClass::Ordinary,
             'tax_class_advised_by' => AuditClass::Ordinary,
             'offered' => AuditClass::Ordinary,
@@ -109,6 +111,7 @@ final class Item extends Model implements AuditedRecord
             'numbered' => 'boolean',
             'taken_by' => ItemTakenBy::class,
             'grace_period_seconds' => 'integer',
+            'clear_days' => 'integer',
             'offered' => 'boolean',
             'shown_in_store' => 'boolean',
             'created_at' => 'immutable_datetime',

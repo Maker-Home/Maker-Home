@@ -32,7 +32,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'name', 'description', 'donation', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'shownInStore', 'prices', 'pictures', 'units', 'freeUnits', 'waitlistLength', 'createdAt', 'updatedAt', 'includedUnits'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
+        $this->assertSame(['id', 'etag', 'name', 'description', 'donation', 'numbered', 'takenBy', 'gracePeriodSeconds', 'clearDays', 'offered', 'shownInStore', 'prices', 'pictures', 'units', 'freeUnits', 'waitlistLength', 'createdAt', 'updatedAt', 'includedUnits'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
         $response->assertJsonPath('name', 'Storage bin')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
             ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
             ->assertJsonPath('prices.0.term', 'monthly')->assertJsonPath('prices.0.price', ['amount' => 600, 'currency' => 'USD'])

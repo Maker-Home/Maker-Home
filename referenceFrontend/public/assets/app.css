@@ -1463,6 +1463,52 @@ details[open] > .btn.mh-account__toggle {
     color: var(--tblr-warning);
 }
 
+/* A tile whose figure says where something stands, in its tone's one color (App\Enums\Tone). */
+.mh-tile--success .mh-tile__figure {
+    color: var(--tblr-success);
+}
+
+.mh-tile--warning .mh-tile__figure {
+    color: var(--tblr-warning);
+}
+
+.mh-tile--danger .mh-tile__figure {
+    color: var(--tblr-danger);
+}
+
+.mh-tile--info .mh-tile__figure {
+    color: var(--tblr-info);
+}
+
+.mh-tile--neutral .mh-tile__figure {
+    color: var(--tblr-body-color);
+}
+
+/* A tile of a thing out of use: its frame dashed and its figure muted, its words keeping their contrast. */
+.mh-tile--muted {
+    border-style: dashed;
+    background: transparent;
+}
+
+.mh-tile--muted .mh-tile__figure {
+    color: var(--mh-muted);
+}
+
+/* Tiles that are each one small thing, many to a row. */
+.mh-tiles--compact {
+    --mh-tile-min: 6.5rem;
+    gap: 0.5rem;
+}
+
+.mh-tiles--compact .mh-tile {
+    padding: 0.5rem 0.65rem;
+    gap: 0.15rem;
+}
+
+.mh-tiles--compact .mh-tile__figure {
+    font-size: 1.25rem;
+}
+
 /* ---------- Icon tiles ---------- */
 
 /*

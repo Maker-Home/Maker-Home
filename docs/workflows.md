@@ -583,11 +583,9 @@ Built.
 
 ### W-138 Looking over the units
 **Who:** a shop steward, or an admin who manages the Store. **Starts when:** they want to know which storage places are free, or what needs doing.
-1. They open Units in the Store part of the admin's menu. Every numbered unit of every item is a tile under its item, by location and number, in the color of its state: paid, overdue, to clear, offered, free or out of use. Each item says how many it has of each and how many people wait.
+1. They open Units, beside Store in the Set up part of the admin's menu. Every numbered unit of every item is a tile under its item, by location and number, in the color of its state: paid, overdue, to clear, offered, free or out of use. Each item says how many it has of each and how many people wait.
 2. They keep the board to one item, one state or one location: every unit to clear, or every free pallet space.
-3. A tile opens the unit: who holds it and until when it is paid, the notices sent about it, and Confirm empty where it is to be cleared.
-
-Not built yet.
+3. A tile opens the unit: who holds it and the day it is paid through, the day it is to be cleared by, the notices sent about it, and Confirm empty where it is to be cleared.
 
 **Ends with:** the free places and the places that need clearing seen on one page.
 **Needs:** SVC-14, SVC-12, SVC-15, SVC-10.
@@ -595,7 +593,7 @@ Not built yet.
 ### W-22 A recurring item expires
 **Who:** the system and a shop steward. **Starts when:** a recurring item's paid-through date passes without renewal.
 1. The member was told ahead, and is told again now. In grace, or once expired, they or their payer may renew it (`design.md` SVC-4). A unit no longer included is renewed by Keep it on the card Recurring; there is no screen yet to renew any other.
-2. After the grace period the recurring item is **expired**. It appears in the "Expired items" queue and the admin channel, with its unit and how long it has been expired.
+2. After the grace period the recurring item is **expired**, and the admin channel is told, with its unit.
 3. From the day the holding ended or expired the unit is to be cleared, and the units board shows it so, with the day it is to be cleared by: the item's number of days later. The holder is told at once, a week before that day and on it, each time only while the unit is still to be cleared. A holder who renews in time holds it again.
 4. Past the day, a steward deals with what is left under the storage rules, confirms the unit empty and says in a line what became of it. The unit is free again, and the next person waiting is offered it.
 

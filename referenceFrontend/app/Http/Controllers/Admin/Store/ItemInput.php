@@ -42,6 +42,9 @@ final readonly class ItemInput
     /** Seconds in a day: the grace is typed in days. */
     public const int DAY = 86400;
 
+    /** The most days the holder of a unit may be given to clear it, as the operations allow (SVC-15). */
+    public const int MOST_CLEAR_DAYS = 365;
+
     /** The most days a grace may be typed as: a year, as the operations allow. */
     public const int MOST_DAYS = 365;
 
@@ -108,7 +111,7 @@ final readonly class ItemInput
             : Omitted::Field;
 
         return new CreateItemRequest($read['name'], $prices, $numbered, $read['takenBy'], $read['gracePeriodSeconds'],
-            description: $read['description'], donation: $this->request->input('donation') === '1', offered: $read['offered'], shownInStore: $read['shownInStore'], includedUnits: $included);
+            description: $read['description'], donation: $this->request->input('donation') === '1', clearDays: $read['clearDays'], offered: $read['offered'], shownInStore: $read['shownInStore'], includedUnits: $included);
     }
 
     /**
@@ -127,13 +130,13 @@ final readonly class ItemInput
             : array_map(static fn (array $row): ChangeItemRequestIncludedUnits => new ChangeItemRequestIncludedUnits($row['type'], $row['units'], ...$row['record']), $read['included']);
 
         return new ChangeItemRequest(name: $read['name'], description: $read['description'], prices: $prices, takenBy: $read['takenBy'],
-            gracePeriodSeconds: $read['gracePeriodSeconds'], offered: $read['offered'], shownInStore: $read['shownInStore'], includedUnits: $included);
+            gracePeriodSeconds: $read['gracePeriodSeconds'], clearDays: $read['clearDays'], offered: $read['offered'], shownInStore: $read['shownInStore'], includedUnits: $included);
     }
 
     /**
      * Every field but whether it is a donation and whether it has numbered units.
      *
-     * @return array{name: string, description: ?string, prices: list<array{term: ItemPriceTerm, amount: ?int}>, takenBy: ItemTakenBy, gracePeriodSeconds: int, offered: bool, shownInStore: bool, included: ?list<array{type: IncludedUnitType, units: int, record: array<string, string>}>}|Refusal
+     * @return array{name: string, description: ?string, prices: list<array{term: ItemPriceTerm, amount: ?int}>, takenBy: ItemTakenBy, gracePeriodSeconds: int, clearDays: int|Omitted, offered: bool, shownInStore: bool, included: ?list<array{type: IncludedUnitType, units: int, record: array<string, string>}>}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -176,11 +179,16 @@ final readonly class ItemInput
         if ($days === false || $days < 0 || $days > self::MOST_DAYS) {
             $faults['gracePeriodSeconds'] = 'Enter a whole number of days, up to '.self::MOST_DAYS.'.';
         }
+        // Where the form sends no days, none are sent: the item keeps its own, or a new one takes the server's default.
+        $clearDays = $this->request->has('clearDays') ? filter_var(trim($this->text('clearDays')), FILTER_VALIDATE_INT) : Omitted::Field;
+        if ($clearDays === false || (is_int($clearDays) && ($clearDays < 0 || $clearDays > self::MOST_CLEAR_DAYS))) {
+            $faults['clearDays'] = 'Enter a whole number of days, up to '.self::MOST_CLEAR_DAYS.'.';
+        }
         $takenBy = ItemTakenBy::tryFrom($this->text('takenBy'));
         if ($takenBy === null) {
             $faults['takenBy'] = 'Choose who can buy it.';
         }
-        if ($faults !== [] || $takenBy === null || $days === false) {
+        if ($faults !== [] || $takenBy === null || $days === false || $clearDays === false) {
             return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a price or a number it cannot read, no price, or a choice not in the list.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
         $description = trim($this->text('description'));
@@ -191,6 +199,7 @@ final readonly class ItemInput
             'prices' => $prices,
             'takenBy' => $takenBy,
             'gracePeriodSeconds' => $days * self::DAY,
+            'clearDays' => $clearDays,
             'offered' => $this->request->boolean('offered'),
             'shownInStore' => $this->request->boolean(self::SHOWN_IN_STORE),
             'included' => $included,

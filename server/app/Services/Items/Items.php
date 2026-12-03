@@ -121,6 +121,7 @@ final readonly class Items
                 'numbered' => $item->numbered,
                 'taken_by' => $item->takenBy,
                 'grace_period_seconds' => $item->gracePeriodSeconds,
+                'clear_days' => $item->clearDays,
                 'offered' => $item->offered,
                 'shown_in_store' => $item->shownInStore,
             ]);
@@ -170,6 +171,7 @@ final readonly class Items
                 'name' => $change->name,
                 'taken_by' => $change->takenBy,
                 'grace_period_seconds' => $change->gracePeriodSeconds,
+                'clear_days' => $change->clearDays,
                 'offered' => $change->offered,
                 'shown_in_store' => $change->shownInStore,
             ], static fn (mixed $value): bool => $value !== null));

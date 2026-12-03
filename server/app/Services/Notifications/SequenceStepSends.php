@@ -23,7 +23,8 @@ use Illuminate\Support\Collection;
  * nothing twice for one step's origin, so a step taken over is sent to nobody twice. A step sent is
  * marked so, in the transaction that writes the row of the next step; a step whose reason no longer
  * holds is marked stopped, and no row follows it. The unique key on the sequence, the record and the
- * step makes each step one row, so a sequence started twice for one record is one sequence.
+ * step makes each step one row, so a sequence started twice for one record is one sequence. A sequence
+ * anchored to a day of its record keeps that anchor on each of its rows, as it keeps its start.
  */
 final readonly class SequenceStepSends
 {
@@ -53,15 +54,16 @@ final readonly class SequenceStepSends
      * @param  string  $sequenceKey  The sequence.
      * @param  string  $subjectId  The public id of the record it is about.
      * @param  \DateTimeInterface  $startedAt  When it starts.
+     * @param  ?\DateTimeInterface  $anchorAt  The anchor of a sequence anchored to a day of its record; null for one that is not.
      * @return bool Whether it was started now.
      */
-    public function start(string $sequenceKey, string $subjectId, \DateTimeInterface $startedAt): bool
+    public function start(string $sequenceKey, string $subjectId, \DateTimeInterface $startedAt, ?\DateTimeInterface $anchorAt = null): bool
     {
         return $this->store->statement(
             WorkingTable::NotificationStepSends,
-            'INSERT INTO notification_step_sends (public_id, sequence_key, subject_id, step, started_at) VALUES (?, ?, ?, 0, ?::timestamptz) '
+            'INSERT INTO notification_step_sends (public_id, sequence_key, subject_id, step, started_at, anchor_at) VALUES (?, ?, ?, 0, ?::timestamptz, ?::timestamptz) '
             .'ON CONFLICT (sequence_key, subject_id, step) DO NOTHING',
-            [$this->ids->next()->value, $sequenceKey, $subjectId, self::moment($startedAt)],
+            [$this->ids->next()->value, $sequenceKey, $subjectId, self::moment($startedAt), $anchorAt === null ? null : self::moment($anchorAt)],
         ) === 1;
     }
 
@@ -74,14 +76,14 @@ final readonly class SequenceStepSends
      * @param  \DateTimeInterface  $now  The moment now.
      * @param  int  $afterRowKey  The row key the batch before ended at; 0 for the first.
      * @param  int  $most  The most to answer.
-     * @return list<array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}>
+     * @return list<array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable, anchorAt: ?CarbonImmutable}>
      *
      * @throws QueryException When the read fails for any reason but a pending migration.
      */
     public function waiting(\DateTimeInterface $now, int $afterRowKey, int $most): array
     {
         $read = fn (): Collection => $this->waitingQuery($now)->where('id', '>', $afterRowKey)->orderBy('id')->limit($most)
-            ->get(['id', 'public_id', 'sequence_key', 'subject_id', 'step', 'started_at']);
+            ->get(['id', 'public_id', 'sequence_key', 'subject_id', 'step', 'started_at', 'anchor_at']);
         try {
             $rows = $this->connections->connection()->transactionLevel() > 0 ? $this->connections->connection()->transaction($read) : $read();
         } catch (QueryException $exception) {
@@ -100,6 +102,7 @@ final readonly class SequenceStepSends
                 'subjectId' => (string) $row['subject_id'],
                 'step' => (int) $row['step'],
                 'startedAt' => CarbonImmutable::parse((string) $row['started_at'])->utc(),
+                'anchorAt' => is_string($row['anchor_at']) ? CarbonImmutable::parse($row['anchor_at'])->utc() : null,
             ];
         }
 
@@ -112,7 +115,7 @@ final readonly class SequenceStepSends
      *
      * @param  list<string>  $sequenceKeys  The sequences.
      * @param  list<string>  $subjectIds  The public ids of the records.
-     * @return list<array{sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}>
+     * @return list<array{sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable, anchorAt: ?CarbonImmutable}>
      */
     public function unsentOf(array $sequenceKeys, array $subjectIds): array
     {
@@ -121,13 +124,14 @@ final readonly class SequenceStepSends
         }
         $unsent = [];
         foreach ($this->store->table(WorkingTable::NotificationStepSends)->whereIn('sequence_key', array_values(array_unique($sequenceKeys)))->whereIn('subject_id', array_values(array_unique($subjectIds)))
-            ->whereNull('sent_at')->whereNull('stopped_at')->orderBy('id')->get(['sequence_key', 'subject_id', 'step', 'started_at']) as $row) {
+            ->whereNull('sent_at')->whereNull('stopped_at')->orderBy('id')->get(['sequence_key', 'subject_id', 'step', 'started_at', 'anchor_at']) as $row) {
             $row = (array) $row;
             $unsent[] = [
                 'sequenceKey' => (string) $row['sequence_key'],
                 'subjectId' => (string) $row['subject_id'],
                 'step' => (int) $row['step'],
                 'startedAt' => CarbonImmutable::parse((string) $row['started_at'])->utc(),
+                'anchorAt' => is_string($row['anchor_at']) ? CarbonImmutable::parse($row['anchor_at'])->utc() : null,
             ];
         }
 
@@ -164,7 +168,7 @@ final readonly class SequenceStepSends
     /**
      * Mark a claimed step sent, and write its next step where the sequence has one, in one transaction.
      *
-     * @param  array{sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}  $row  The step.
+     * @param  array{sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable, anchorAt: ?CarbonImmutable}  $row  The step.
      * @param  int  $rowKey  Its row key.
      * @param  \DateTimeInterface  $now  The moment now.
      * @param  bool  $next  Whether a step follows it.
@@ -176,9 +180,9 @@ final readonly class SequenceStepSends
             if ($next) {
                 $this->store->statement(
                     WorkingTable::NotificationStepSends,
-                    'INSERT INTO notification_step_sends (public_id, sequence_key, subject_id, step, started_at) VALUES (?, ?, ?, ?, ?::timestamptz) '
+                    'INSERT INTO notification_step_sends (public_id, sequence_key, subject_id, step, started_at, anchor_at) VALUES (?, ?, ?, ?, ?::timestamptz, ?::timestamptz) '
                     .'ON CONFLICT (sequence_key, subject_id, step) DO NOTHING',
-                    [$this->ids->next()->value, $row['sequenceKey'], $row['subjectId'], $row['step'] + 1, self::moment($row['startedAt'])],
+                    [$this->ids->next()->value, $row['sequenceKey'], $row['subjectId'], $row['step'] + 1, self::moment($row['startedAt']), $row['anchorAt'] === null ? null : self::moment($row['anchorAt'])],
                 );
             }
         });

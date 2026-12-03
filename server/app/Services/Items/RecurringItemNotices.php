@@ -17,8 +17,10 @@ use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Items\RecurringItemView;
 use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationSequence;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
+use App\Support\Notifications\SequenceStep;
 use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
@@ -34,6 +36,13 @@ use App\Support\System\SystemSettings;
  * reason still holds: a take undone since tells nothing, nor does a holding renewed or ended since it was
  * found expiring or expired, nor one covered again since it was found no longer included. None may be switched off, as each is about the holder's own money or their
  * things in the building (NTF-3). The notifier sends nothing twice for one cause.
+ *
+ * A holder whose unit is to be cleared is told by the sequence `item.unitToClear` (SVC-15, NTF-4), anchored
+ * to the unit's clear-by day: at once, a week before that day and on it, each step asking first that the unit
+ * is still to be cleared ({@see UnitStillToClear}), so a renewal or a confirmation that the unit is empty
+ * tells nothing more. The organization writes its own storage rules into the wording, which is a setting
+ * (NTF-3). Every notice to a holder keeps the holding's id among its plain parameters, so the messages about
+ * one holding are found ({@see RecurringItemMessages}).
  *
  * Admins are told at expiry by a notice to a role (NTF-5): the hook `recurringItem.expired` tells every holder of
  * the starting role that works the queue of expired items, found by the key it keeps (R108), with the
@@ -62,6 +71,9 @@ final readonly class RecurringItemNotices
      */
     public const string NO_LONGER_INCLUDED = 'item.noLongerIncluded';
 
+    /** A unit to be cleared by a day, to its holder: the notice and the sequence that sends it. */
+    public const string UNIT_TO_CLEAR = 'item.unitToClear';
+
     /** A holding that expired, to the role that works the queue of expired items. */
     public const string EXPIRED_FOR_ADMINS = 'item.expiredForAdmins';
 
@@ -72,7 +84,7 @@ final readonly class RecurringItemNotices
     public const string STOP_LEAD = 'You can stop it at any time';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace'];
+    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace', 'clearBy' => 'the day to clear it by', 'recurringItemId' => 'h4Tq9ZsLw2RxK7nVb5McJp'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -92,7 +104,7 @@ final readonly class RecurringItemNotices
     ) {}
 
     /**
-     * The six, as the catalogue of notifications holds them: five to the holder and one to a role.
+     * The seven, as the catalogue of notifications holds them: six to the holder and one to a role.
      *
      * @return list<NotificationEntry>
      */
@@ -106,10 +118,29 @@ final readonly class RecurringItemNotices
             self::toHolder(self::EXPIRING, 'Your {service} with {organization} ends soon',
                 'Hello {name}. Your {service} with {organization} is paid through {paidThrough} and will not renew. Please clear out anything of yours before then.'),
             self::toHolder(self::EXPIRED, 'Your {service} with {organization} has expired',
-                'Hello {name}. Your {service} with {organization} was paid through {paidThrough} and has expired. Please clear out anything of yours, or ask the membership team to renew it.'),
+                'Hello {name}. Your {service} with {organization} was paid through {paidThrough} and has expired. To keep it, ask the membership team to renew it.'),
             self::toHolder(self::NO_LONGER_INCLUDED, 'Your {service} with {organization} is no longer included',
                 'Hello {name}. {service} was included with {includedWith}. It is no longer included, so it is yours until {graceEndsOn}. To keep it, pay for it on the Store page. Otherwise, please clear out anything of yours by then.'),
+            self::toHolder(self::UNIT_TO_CLEAR, 'Please clear unit {unit} by {clearBy}',
+                'Hello {name}. Your {service} with {organization} has ended, and unit {unit} at {location} is to be cleared by {clearBy}. Anything left after that day is dealt with under the organization\'s storage rules.', [], UnitStillToClear::class),
             self::toAdmins(),
+        ];
+    }
+
+    /**
+     * The sequence that tells a holder to clear a unit (SVC-15): anchored to the unit's clear-by day, its
+     * steps at once, a week before that day and on it, each on more channels than the first.
+     *
+     * @return list<NotificationSequence>
+     */
+    public static function sequences(): array
+    {
+        return [
+            new NotificationSequence(self::UNIT_TO_CLEAR, UnitToClearReceivers::class, [
+                new SequenceStep(0, self::UNIT_TO_CLEAR, [Channel::Email]),
+                new SequenceStep(null, self::UNIT_TO_CLEAR, [Channel::Email, Channel::ChatDirectMessage], 7),
+                new SequenceStep(null, self::UNIT_TO_CLEAR, [Channel::Email, Channel::ChatDirectMessage], 0),
+            ], anchored: true),
         ];
     }
 
@@ -145,6 +176,7 @@ final readonly class RecurringItemNotices
             'paidThrough' => $view->facts->paidThrough ?? 'not yet paid',
             'includedWith' => $includedWith ?? 'none',
             'graceEndsOn' => $view->facts->graceEndsOn() ?? 'not yet paid',
+            'recurringItemId' => $view->holding->public_id,
             // Only one the holder took or bought themselves, included with nothing, is theirs to stop.
             self::STOP => $holding->assigned_by_person_id === null && $includedWith === null ? $this->stopping->sentence($holding, $view->holder, self::STOP_LEAD) : '',
         ];
@@ -208,11 +240,14 @@ final readonly class RecurringItemNotices
      * @param  string  $subject  Its email's subject.
      * @param  string  $body  Its words.
      * @param  list<string>  $carried  The parameters every message of it carries, whatever its wording.
+     * @param  ?class-string<UnitStillToClear>  $reason  The check that its reason still holds, for a notice a
+     *                                                   sequence sends; null for one sent at once.
      */
-    private static function toHolder(string $key, string $subject, string $body, array $carried = []): NotificationEntry
+    private static function toHolder(string $key, string $subject, string $body, array $carried = [], ?string $reason = null): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
+        $named[1][] = 'recurringItemId';
 
         return new NotificationEntry(
             key: $key,
@@ -225,6 +260,7 @@ final readonly class RecurringItemNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
+            reason: $reason,
             typedParameters: ['name' => 'there'],
             alwaysCarried: $carried,
         );

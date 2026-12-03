@@ -194,7 +194,7 @@ final readonly class ChangeItem
         $takenBy = $item->takenBy instanceof ItemTakenBy ? $item->takenBy : Omitted::Field;
 
         return self::written(new ChangeItemRequest(name: $item->name, description: $description === '' ? null : $description, prices: $prices, takenBy: $takenBy,
-            gracePeriodSeconds: intdiv($item->gracePeriodSeconds, ItemInput::DAY) * ItemInput::DAY, offered: $item->offered, shownInStore: $item->shownInStore, includedUnits: $included));
+            gracePeriodSeconds: intdiv($item->gracePeriodSeconds, ItemInput::DAY) * ItemInput::DAY, clearDays: $item->clearDays, offered: $item->offered, shownInStore: $item->shownInStore, includedUnits: $included));
     }
 
     /**

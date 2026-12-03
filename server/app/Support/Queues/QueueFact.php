@@ -33,6 +33,7 @@ final readonly class QueueFact
      * @param  ?InstructorEarningFacts  $instructorEarning  What a line of an instructor's earnings is (INS-5, INS-6); null for any other item.
      * @param  ?EventListingFacts  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other item.
      * @param  ?SourceRollFacts  $sourceRoll  What the import source should show of a membership out of step with it, and the two days compared (MIG-42); null for any other item.
+     * @param  ?UnitToClearFacts  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other item.
      */
     public function __construct(
         public QueueRecordType $type,
@@ -48,5 +49,6 @@ final readonly class QueueFact
         public ?InstructorEarningFacts $instructorEarning = null,
         public ?EventListingFacts $eventListing = null,
         public ?SourceRollFacts $sourceRoll = null,
+        public ?UnitToClearFacts $unitToClear = null,
     ) {}
 }

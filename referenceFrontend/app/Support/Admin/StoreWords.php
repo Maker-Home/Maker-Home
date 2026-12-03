@@ -34,6 +34,9 @@ final class StoreWords
     /** The item form's line under the grace period: what the grace is. */
     public const string GRACE_HINT = 'Days after the last paid day before it expires.';
 
+    /** The hint under the days to clear a unit (SVC-15). */
+    public const string CLEAR_DAYS_HINT = 'Days the holder has to clear a unit once it ends or expires.';
+
     /** The item form's line under Offered in the Store: what turning it off does. */
     public const string OFFERED_HINT = 'Off: no one new can buy it or be assigned it.';
 

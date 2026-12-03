@@ -8,6 +8,7 @@ use App\Http\Requests\Items\CreateItemRequest;
 use App\Http\Resources\Items\Item;
 use App\Services\Items\ItemAnswers;
 use App\Services\Items\Items;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -38,6 +39,6 @@ final readonly class CreateItem
     {
         $item = $this->items->create($request->item());
 
-        return $item instanceof Refusal ? $item : $this->answers->item($item, true);
+        return $item instanceof Refusal ? $item : $this->answers->item($item, true, caller: Caller::of($request));
     }
 }

@@ -2029,17 +2029,18 @@ final readonly class ApiClient
      * `POST /api/v1/itemUnits/{itemUnitId}/confirmEmpty`, permission members.itemUnit.edit.
      *
      * @param  string  $itemUnitId  The item unit's id.
+     * @param  ConfirmUnitEmptyRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function confirmUnitEmpty(string $itemUnitId, string $idempotencyKey, string $ifMatch): ItemUnitHolding|Refusal
+    public function confirmUnitEmpty(string $itemUnitId, ConfirmUnitEmptyRequest $body, string $idempotencyKey, string $ifMatch): ItemUnitHolding|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/itemUnits/{itemUnitId}/confirmEmpty', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/itemUnits/{itemUnitId}/confirmEmpty', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2263,15 +2264,23 @@ final readonly class ApiClient
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.
      *
      * @param  string  $itemId  The item's id.
+     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit.
+     * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listItemUnits(string $itemId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemUnitList|Refusal
+    public function listItemUnits(string $itemId, ?string $state = null, ?string $location = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ItemUnitList|Refusal
     {
         $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($location !== null) {
+            $query['location'] = $location;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -2316,12 +2325,21 @@ final readonly class ApiClient
      *
      * @param  string  $itemId  The item's id.
      * @param  string  $itemUnitId  The item unit's id.
+     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit.
+     * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readItemUnitNeighbors(string $itemId, string $itemUnitId): ListNeighbors|Refusal
+    public function readItemUnitNeighbors(string $itemId, string $itemUnitId, ?string $state = null, ?string $location = null): ListNeighbors|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, []);
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($location !== null) {
+            $query['location'] = $location;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2539,6 +2557,38 @@ final readonly class ApiClient
         }
 
         return RecurringItem::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the messages sent to the holder about one holding of an extra item, the newest first.
+     *
+     * `GET /api/v1/recurringItems/{recurringItemId}/messages`, permission members.recurringItem.view.
+     *
+     * @param  string  $recurringItemId  The recurring item's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRecurringItemMessages(string $recurringItemId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageRecordList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recurringItems/{recurringItemId}/messages', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MessageRecordList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

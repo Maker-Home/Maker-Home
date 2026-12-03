@@ -118,6 +118,7 @@ final class OperationPermissions
         'previewItemAssignment' => ['permission' => PermissionKey::MembersRecurringItemCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MoneyInvoiceAdjustmentCreate, PermissionKey::MoneyInvoicePay]],
         'readRecurringItem' => ['permission' => PermissionKey::MembersRecurringItemView, 'public' => false, 'for' => [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], 'forEach' => [], 'alsoAsks' => []],
         'endRecurringItem' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::Payer], 'forEach' => [], 'alsoAsks' => []],
+        'listRecurringItemMessages' => ['permission' => PermissionKey::MembersRecurringItemView, 'public' => false, 'for' => [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], 'forEach' => [], 'alsoAsks' => []],
         'readRecurringItemNeighbors' => ['permission' => PermissionKey::MembersRecurringItemView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'renewRecurringItem' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::Payer], 'forEach' => [], 'alsoAsks' => []],
         'readItemWaitlistEntry' => ['permission' => PermissionKey::MembersItemWaitlistEntryView, 'public' => false, 'for' => [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], 'forEach' => [], 'alsoAsks' => []],

@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The one rule of where a holding of an extra item stands (docs/design.md SVC-4, SVC-8): active while
  * paid or not yet paid, in grace for its item's grace, expired after it, and ended once undone, found
- * empty, or asked to end and past what was paid; and the day it next falls due.
+ * empty, or asked to end and past what was paid; the day it next falls due; and the day its unit is to be
+ * cleared by (SVC-15).
  */
 final class RecurringItemFactsTest extends TestCase
 {
@@ -81,5 +82,22 @@ final class RecurringItemFactsTest extends TestCase
             $this->assertSame(RecurringItemState::Ended, $facts->stateOn($this->day(-29)));
             $this->assertNull($facts->nextDueOn());
         }
+    }
+
+    public function test_a_unit_is_to_be_cleared_its_days_to_clear_after_the_first_day_its_holding_stands_expired_or_ended(): void
+    {
+        $expired = new RecurringItemFacts(false, false, false, $this->day(0), 14, clearDays: 30);
+        $asked = new RecurringItemFacts(false, true, false, $this->day(0), 14, clearDays: 30, endingAskedOn: $this->day(-40));
+        $neverPaid = new RecurringItemFacts(false, true, false, null, 14, clearDays: 30, endingAskedOn: $this->day(3));
+
+        $this->assertNull($expired->clearBy($this->day(14)), 'Not while it is in grace.');
+        $this->assertSame([$this->day(15), $this->day(45)], [$expired->endedOn($this->day(15)), $expired->clearBy($this->day(15))], 'The day after its grace ends.');
+        $this->assertNull($asked->clearBy($this->day(0)), 'Not while it runs to the end of what is paid.');
+        $this->assertSame($this->day(31), $asked->clearBy($this->day(1)), 'The day after its last paid day.');
+        $this->assertSame($this->day(33), $neverPaid->clearBy($this->day(5)), 'The day ending was asked, where nothing was paid.');
+        $askedInGrace = new RecurringItemFacts(false, true, false, $this->day(0), 14, clearDays: 3, endingAskedOn: $this->day(10));
+        $this->assertSame([$this->day(10), $this->day(13)], [$askedInGrace->endedOn($this->day(10)), $askedInGrace->clearBy($this->day(10))], 'Asked in grace, it is to be cleared from the day it was asked, never from a day gone.');
+        $this->assertNull((new RecurringItemFacts(false, false, true, $this->day(0), 14, clearDays: 30))->clearBy($this->day(60)), 'None once its unit was confirmed empty.');
+        $this->assertNull((new RecurringItemFacts(true, false, false, $this->day(0), 14, clearDays: 30))->clearBy($this->day(60)), 'None once its take was undone.');
     }
 }

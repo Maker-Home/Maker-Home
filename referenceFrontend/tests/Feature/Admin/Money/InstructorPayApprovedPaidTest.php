@@ -426,7 +426,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser cutter basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
-            'eventListing' => null, 'sourceRoll' => null,
+            'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
         $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
 

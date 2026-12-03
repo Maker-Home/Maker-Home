@@ -47,7 +47,7 @@ final class ItemAnswers
     {
         return [
             'id' => A::id($word),
-            'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400,
+            'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'clearDays' => 30,
             'offered' => true, 'shownInStore' => true, 'prices' => [self::term($word.'M', 'monthly', 500), self::term($word.'Y', 'yearly', 5000)], 'pictures' => [],
             'units' => 10, 'freeUnits' => 3, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
@@ -77,7 +77,7 @@ final class ItemAnswers
      */
     public static function unit(string $word, string $itemWord, array $fields = []): array
     {
-        return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'itemId' => A::id($itemWord), 'number' => '14', 'location' => 'Rack B', 'held' => false, 'retiredAt' => null,
+        return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'itemId' => A::id($itemWord), 'number' => '14', 'location' => 'Rack B', 'state' => 'free', 'clearBy' => null, 'holder' => null, 'retiredAt' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
     }
 
@@ -97,7 +97,7 @@ final class ItemAnswers
             'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'holder' => A::personSummary($holderWord, $holderName), 'payer' => A::personSummary($holderWord, $holderName),
             'item' => ['id' => A::id('tote'), 'etag' => '"r98722a02cfd2ae5ea040b00767701797"', 'name' => 'Storage bin', 'donation' => false], 'term' => 'monthly', 'amount' => self::money(500),
             'unit' => ['id' => A::id('unit'), 'etag' => '"r2c563ce828141ae4bdccba9a5cc7c3b5"', 'number' => '14', 'location' => 'Rack B'], 'state' => 'active',
-            'startedOn' => self::day('-14 days'), 'paidThrough' => self::day('+16 days'), 'nextDueOn' => self::day('+17 days'), 'endingAskedAt' => null, 'unitReleasedAt' => null,
+            'startedOn' => self::day('-14 days'), 'paidThrough' => self::day('+16 days'), 'nextDueOn' => self::day('+17 days'), 'endingAskedAt' => null, 'unitReleasedAt' => null, 'unitReleaseNote' => null,
             'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
             'includedWith' => null, 'graceEndsOn' => self::day('+30 days'), 'renewable' => false, ...$fields,
         ];

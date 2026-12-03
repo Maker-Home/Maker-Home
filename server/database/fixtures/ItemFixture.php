@@ -56,7 +56,7 @@ final readonly class ItemFixture
             array_unshift($terms, new ItemPriceInput(ItemPriceTerm::Monthly, $monthly));
         }
 
-        $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(8)), $terms, $numbered, $takenBy, 1_209_600, true)));
+        $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(8)), $terms, $numbered, $takenBy, 1_209_600, true, 30)));
 
         return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
     }
@@ -76,7 +76,7 @@ final readonly class ItemFixture
         if ($monthly !== null) {
             $terms[] = new ItemPriceInput(ItemPriceTerm::Monthly, $monthly);
         }
-        $item = $this->accepted($this->items->create(new NewItem('Sample item '.bin2hex($this->random->bytes(8)), $terms, false, $takenBy, 0, true)));
+        $item = $this->accepted($this->items->create(new NewItem('Sample item '.bin2hex($this->random->bytes(8)), $terms, false, $takenBy, 0, true, 30)));
 
         return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
     }
@@ -97,7 +97,7 @@ final readonly class ItemFixture
             array_unshift($prices, new ItemPriceInput(ItemPriceTerm::Once, $once), ...array_map(static fn (int $amount): ItemPriceInput => new ItemPriceInput(ItemPriceTerm::Once, $amount), $moreOnce));
         }
 
-        return $this->accepted($this->items->create(new NewItem('Sample donation '.bin2hex($this->random->bytes(8)), $prices, false, $takenBy, 1_209_600, true, 'Toward the space.', true)));
+        return $this->accepted($this->items->create(new NewItem('Sample donation '.bin2hex($this->random->bytes(8)), $prices, false, $takenBy, 1_209_600, true, 30, 'Toward the space.', true)));
     }
 
     /**

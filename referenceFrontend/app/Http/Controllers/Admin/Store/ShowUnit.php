@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Item;
 use App\ApiClient\Refusal;
+use App\ApiClient\UnitState;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
@@ -31,12 +32,15 @@ use Illuminate\Http\Response;
  *
  * Its one section holds its own fields, its number and where it is, open and filled in, which the head's Save
  * sends ({@see SaveUnit::change()}), drawn disabled with the kit's sentence for a person who may not call
- * changeItemUnit; then, as text, whether it is free, held or retired, and for a held one its holder, whether
- * it is paid through today and the recurring item. More holds "It is empty", for a unit whose holding has
- * ended or expired, which carries an idempotency key ({@see IdempotencyKeys}) so a second press frees it once,
- * and Delete, for a unit nobody holds; each is drawn disabled where the person may not make its call. A
- * retired unit has no Save and no More, its fields disabled. One call, and the neighbors where its item's
- * units opened it, or the item's read for its name.
+ * changeItemUnit; then, as text, where it stands today (SVC-14), and for a held one its holder, the day it is
+ * paid through, the day it is to be cleared by where it is to be cleared, and the recurring item. A held
+ * unit's page adds the card Notices: the first page of the messages sent to the holder about the holding
+ * (listRecurringItemMessages), read once the unit names its holding, for a person who may list them. More
+ * holds Confirm empty, for a unit to be cleared, whose box takes a line of what was found and what became of
+ * it and carries an idempotency key ({@see IdempotencyKeys}) so a second press frees it once, and Delete, for
+ * a unit nobody holds; each is drawn disabled where the person may not make its call. A retired unit has no
+ * Save and no More, its fields disabled. One call, then in one round the neighbors where its item's units
+ * opened it, or the item's read for its name, and the holding's messages.
  */
 final readonly class ShowUnit
 {
@@ -52,6 +56,9 @@ final readonly class ShowUnit
      * version tag; where it holds changes not saved, the page asks first.
      */
     public const string UNIT = self::HEAD.' unitDetails';
+
+    /** How many of the holding's messages the card Notices shows. */
+    public const int NOTICES = 10;
 
     /** The page's title, before the unit's number. */
     public const string TITLE = 'Unit';
@@ -97,6 +104,8 @@ final readonly class ShowUnit
         }
         $retired = $read->unit->retiredAt !== null;
         $fieldsOpen = ! $retired && $this->access->mayCall('changeItemUnit');
+        // The holding's messages go in the round the neighbors go in, once the unit names its holding.
+        $notices = $read->holding !== null && $this->access->mayCall('listRecurringItemMessages') ? $this->pool->listRecurringItemMessages($read->holding->id, limit: self::NOTICES) : null;
         // The neighbors are read once the unit is given, and only where its item's units opened it.
         $steps = $this->stepping->steps($request, UnitList::ROUTE, UnitList::OPERATION, $itemUnitId, 'admin.store.unit', 'itemUnitId');
         if ($steps === null) {
@@ -114,6 +123,8 @@ final readonly class ShowUnit
             'fieldsOpen' => $fieldsOpen,
             'saveWhyOff' => $fieldsOpen || $retired ? null : NoPermission::WORDS,
             'emptyKey' => $this->keys->forForm($request, ConfirmUnitEmpty::FORM),
+            'toClear' => $read->unit->state === UnitState::ToClear,
+            'notices' => $notices?->answer(),
         ])->render());
     }
 }

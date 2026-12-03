@@ -173,6 +173,64 @@ final class SequencesTest extends NotificationChoicesTestCase
         $this->assertEqualsCanonicalizing([['text', '+15550104499'], ['email', $this->emailOf($person)]], $this->carried(), 'In the decent hours the step went on both its channels.');
     }
 
+    public function test_a_step_before_the_anchor_is_read_refused_in_a_sequence_not_anchored_and_comes_after_the_steps_after_the_start(): void
+    {
+        [$plain] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        $anchored = $this->anchoredSequence([new SequenceStep(0, 'test.reminder', [Channel::Email]), new SequenceStep(null, 'test.reminder', [Channel::Email], 7)]);
+        $checks = $this->app->make(SettingChecks::class);
+        $before = static fn (int $days): array => ['beforeDays' => $days, 'notification' => 'test.reminder', 'channels' => ['email']];
+        $after = static fn (int $days): array => ['afterDays' => $days, 'notification' => 'test.reminder', 'channels' => ['email']];
+
+        $read = SequenceStep::fromSetting($before(7));
+        $this->assertInstanceOf(SequenceStep::class, $read);
+        $this->assertSame([null, 7], [$read->afterDays, $read->beforeDays]);
+        $this->assertSame(['beforeDays' => 7, 'notification' => 'test.reminder', 'channels' => ['email']], $read->toSetting());
+        $this->assertIsString(SequenceStep::fromSetting([...$before(7), 'afterDays' => 1]), 'A step is due after the start or before the anchor, never both.');
+        $this->assertSame('Step 1 is due some days before an anchor, which this sequence is not started with.', $checks->problem($plain->settingName(), [$after(0), $before(7)]));
+        $this->assertNull($checks->problem($anchored->settingName(), [$after(0), $before(7), $before(0)]));
+        $this->assertSame('Step 2 is due before the step that comes before it.', $checks->problem($anchored->settingName(), [$after(0), $before(0), $before(7)]));
+        $this->assertSame('Step 2 is due some days after the start and follows a step due before the anchor: the steps due after the start come first.', $checks->problem($anchored->settingName(), [$after(0), $before(7), $after(3)]));
+    }
+
+    public function test_an_anchored_sequence_started_with_no_anchor_throws(): void
+    {
+        $anchored = $this->anchoredSequence([new SequenceStep(null, 'test.reminder', [Channel::Email], 0)]);
+        $sequences = $this->app->make(Sequences::class);
+
+        $this->expectException(\LogicException::class);
+        DB::transaction(fn (): bool => $sequences->start($anchored->key, $this->ids->next()));
+    }
+
+    public function test_a_step_before_the_anchor_is_sent_on_its_day_and_one_already_past_at_the_start_is_passed_over(): void
+    {
+        $this->transport();
+        $anchored = $this->anchoredSequence([
+            new SequenceStep(0, 'test.reminder', [Channel::Email]),
+            new SequenceStep(null, 'test.reminder', [Channel::Email], 7),
+            new SequenceStep(null, 'test.reminder', [Channel::Email], 0),
+        ]);
+        $soon = $this->ids->next();
+        $later = $this->ids->next();
+        $this->receivers->people[$soon->value] = [$this->knownPerson()];
+        $this->receivers->people[$later->value] = [$this->knownPerson()];
+        $sequences = $this->app->make(Sequences::class);
+        $now = CarbonImmutable::now();
+        DB::transaction(static fn (): bool => $sequences->start($anchored->key, $soon, $now->addDays(3)));
+        DB::transaction(static fn (): bool => $sequences->start($anchored->key, $later, $now->addDays(10)));
+        $sends = $this->app->make(SequenceStepSends::class);
+
+        $this->runSteps();
+        $this->runSteps();
+        $this->assertSame(['sent', 'sent', 'waiting'], $sends->statesOf($anchored->key, $soon->value), 'The step a week before a day three days off is passed over.');
+        $this->assertSame(['sent', 'waiting'], $sends->statesOf($anchored->key, $later->value));
+        $this->assertCount(2, $this->carried(), 'Only the two first steps went.');
+        $this->travel(3)->days();
+        $this->runSteps();
+        $this->assertSame(['sent', 'sent', 'waiting'], $sends->statesOf($anchored->key, $later->value), 'A week before its day, the second step went.');
+        $this->assertSame(['sent', 'sent', 'sent'], $sends->statesOf($anchored->key, $soon->value), 'On its day, the last step went.');
+        $this->assertCount(4, $this->carried());
+    }
+
     public function test_the_steps_are_a_setting_held_to_their_check(): void
     {
         [$sequence] = $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
@@ -570,6 +628,23 @@ final class SequencesTest extends NotificationChoicesTestCase
         $this->declareSequence($sequence);
 
         return [$sequence, $this->ids->next()];
+    }
+
+    /**
+     * Declare the reminder the steps send, where it is not declared yet, and a sequence of steps of it
+     * anchored to a day of its record.
+     *
+     * @param  list<SequenceStep>  $steps  The sequence's default steps.
+     */
+    private function anchoredSequence(array $steps): NotificationSequence
+    {
+        if ($this->app->make(NotificationCatalogue::class)->find('test.reminder') === null) {
+            $this->sequence([new SequenceStep(0, 'test.reminder', [Channel::Email])]);
+        }
+        $sequence = new NotificationSequence('test.anchored', ScriptedSequenceReceivers::class, $steps, anchored: true);
+        $this->declareSequence($sequence);
+
+        return $sequence;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Resources\Items\ItemUnit;
 use App\Models\Items\Item;
 use App\Services\Items\ItemAnswers;
 use App\Services\Items\ItemUnits;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -39,6 +40,6 @@ final readonly class AddItemUnit
     {
         $unit = $this->units->add($itemId, $request->number(), $request->location());
 
-        return $unit instanceof Refusal ? $unit : $this->answers->units($itemId, [$unit])[0];
+        return $unit instanceof Refusal ? $unit : $this->answers->unit($unit, Caller::of($request));
     }
 }

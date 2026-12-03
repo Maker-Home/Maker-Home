@@ -54,6 +54,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
      * @param  ?string  $nextDueOn  The next day it falls due; null where it renews no more, or nothing is paid yet.
      * @param  ?\DateTimeInterface  $endingAskedAt  When ending it was asked for, so it runs to the end of what is paid; null while it runs on.
      * @param  ?\DateTimeInterface  $unitReleasedAt  When its unit was found empty, which ended it; null while it was not.
+     * @param  ?string  $unitReleaseNote  What was found in its unit and what became of it, as whoever confirmed
+     *                                    it empty wrote it (SVC-15); null where nothing was written, or it was not.
      * @param  MembershipBiller  $billedBy  Who bills it: this system, or the store it was brought from until it is switched (MIG-28).
      * @param  bool  $assignedWithoutCharge  Whether an admin gave its first term without charge.
      * @param  ?string  $assignmentReason  Why it was given without charge, in the admin's words; null otherwise.
@@ -81,6 +83,7 @@ final readonly class RecurringItem implements BilledRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $nextDueOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $endingAskedAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $unitReleasedAt,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?string $unitReleaseNote,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public MembershipBiller $billedBy,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $assignedWithoutCharge,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?string $assignmentReason,
@@ -120,6 +123,7 @@ final readonly class RecurringItem implements BilledRecordAnswer
             $view->facts->nextDueOn(),
             $holding->ending_asked_at,
             $view->release?->confirmed_at,
+            $view->release?->note,
             $holding->billed_by,
             $holding->assigned_without_charge,
             $holding->assignment_reason,

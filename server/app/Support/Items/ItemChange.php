@@ -28,6 +28,7 @@ final readonly class ItemChange
      * @param  ?list<IncludedUnitInput>  $includedUnits  The units of it included without charge from now,
      *                                                   whole; null to keep them (SVC-11).
      * @param  ?bool  $shownInStore  Whether the Store shows it; null to keep it (SVC-13).
+     * @param  ?int  $clearDays  How many days the holder of a unit has to clear it; null to keep it (SVC-15).
      */
     public function __construct(
         public ?string $name = null,
@@ -40,5 +41,6 @@ final readonly class ItemChange
         public ?array $pictureIds = null,
         public ?array $includedUnits = null,
         public ?bool $shownInStore = null,
+        public ?int $clearDays = null,
     ) {}
 }

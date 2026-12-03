@@ -250,7 +250,7 @@ final readonly class RestSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        return $this->fullItemMade($context) + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context) + $this->listedItems->made($context) + $this->proofs->made($context);
+        return $this->boardHoldingsBrought($context) + $this->fullItemMade($context) + $this->boardUnitsAdded() + $this->includedItemMade($context) + $this->sources->made($context) + $this->attachedDocuments->made($context) + $this->listedItems->made($context) + $this->proofs->made($context);
     }
 
     /**
@@ -276,14 +276,14 @@ final readonly class RestSamples implements SampleChapter
             foreach ($prices as [$term, $amount]) {
                 $terms[] = new ItemPriceInput(ItemPriceTerm::from($term), $amount);
             }
-            $donation = self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, $description, true)));
+            $donation = self::accepted($this->items->create(new NewItem($name, $terms, false, ItemTakenBy::Anyone, self::ITEM_GRACE_SECONDS, true, 30, $description, true)));
             $made += 1 + $this->picture($donation, $key);
         }
         foreach (SampleSetWords::SOLD_ONCE as [$name, $description, $price]) {
             if (isset($named[$name])) {
                 continue;
             }
-            self::accepted($this->items->create(new NewItem($name, [new ItemPriceInput(ItemPriceTerm::Once, $price)], false, ItemTakenBy::MembersInGoodStanding, 0, true, $description)));
+            self::accepted($this->items->create(new NewItem($name, [new ItemPriceInput(ItemPriceTerm::Once, $price)], false, ItemTakenBy::MembersInGoodStanding, 0, true, 30, $description)));
             $made++;
         }
         foreach (SampleSetWords::ITEMS as $key => [$name, $yearly, $monthly, $units, $where]) {
@@ -299,7 +299,7 @@ final readonly class RestSamples implements SampleChapter
             if ($yearly !== null) {
                 $terms[] = new ItemPriceInput(ItemPriceTerm::Yearly, $yearly);
             }
-            $item = self::accepted($this->items->create(new NewItem($name, $terms, true, ItemTakenBy::MembersInGoodStanding, self::ITEM_GRACE_SECONDS, true)));
+            $item = self::accepted($this->items->create(new NewItem($name, $terms, true, ItemTakenBy::MembersInGoodStanding, self::ITEM_GRACE_SECONDS, true, 30)));
             $made += 1 + $this->picture($item, $key);
             for ($unit = 1; $unit <= $units; $unit++) {
                 self::accepted($this->units->add($item, (string) $unit, $where));
@@ -403,6 +403,81 @@ final readonly class RestSamples implements SampleChapter
         $picture->rewind();
 
         return is_array($this->pictures->add($item, $picture)) ? 1 : 0;
+    }
+
+    /**
+     * Two holdings of the full service brought before its free units are given (SVC-14), so the units board
+     * shows a unit in each state: one in grace, overdue, and one ended and to be cleared, within its days to
+     * clear. Brought only while nobody waits for the service, so a later load leaves it as it is.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int How many holdings were brought.
+     */
+    private function boardHoldingsBrought(SampleContext $context): int
+    {
+        $item = $this->fullItem();
+        $term = $item === null ? null : ($this->items->termsOf([$item])[$item->id][0] ?? null);
+        if ($item === null || $term === null || ($this->waitlist->lengthsOf([$item->id])[$item->id] ?? 0) > 0) {
+            return 0;
+        }
+        $today = CarbonImmutable::instance($context->now);
+        $adults = [];
+        foreach (array_reverse(SampleRoster::of($context->size)) as $sample) {
+            $person = $context->people[$sample->number] ?? null;
+            if ($person !== null && $sample->age >= 18) {
+                $adults[] = $person;
+            }
+        }
+        $made = 0;
+        // Overdue: paid through five days ago, inside its grace. To be cleared: paid through a month ago, its grace past.
+        foreach ([[60, 5], [90, 30]] as $place => [$startedDaysAgo, $paidDaysAgo]) {
+            $unit = $this->units->free($item)[0] ?? null;
+            $person = $adults[$place] ?? null;
+            if ($unit === null || $person === null) {
+                break;
+            }
+            self::accepted($this->holdings->bring($person, $term, $unit, $today->subDays($startedDaysAgo)->format('Y-m-d'), $today->subDays($paidDaysAgo)->format('Y-m-d')));
+            $made++;
+        }
+
+        return $made;
+    }
+
+    /**
+     * Five more units of the full service, at a second place, once its waitlist is made (SVC-10, SVC-14): the
+     * first offered to those waiting as they are added, the rest free, and the last retired, out of use. Added
+     * only while the service has its first units alone.
+     *
+     * @return int How many units were added.
+     */
+    private function boardUnitsAdded(): int
+    {
+        $item = $this->fullItem();
+        if ($item === null || ($this->waitlist->lengthsOf([$item->id])[$item->id] ?? 0) === 0 || ($this->units->countsOf([$item])[$item->id]['units'] ?? 0) !== SampleSetWords::ITEMS[self::FULL_ITEM][3]) {
+            return 0;
+        }
+        $added = [];
+        for ($number = SampleSetWords::ITEMS[self::FULL_ITEM][3] + 1; $number <= SampleSetWords::ITEMS[self::FULL_ITEM][3] + 5; $number++) {
+            $added[] = self::accepted($this->units->add($item, (string) $number, SampleSetWords::SECOND_PALLET_PLACE));
+        }
+        self::accepted($this->units->retire($added[array_key_last($added)]));
+
+        return 5;
+    }
+
+    /**
+     * The full service, found by its name; null where it is not there.
+     */
+    private function fullItem(): ?Item
+    {
+        $name = SampleSetWords::ITEMS[self::FULL_ITEM][0];
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->items->page($page, false)) as $found) {
+            if ($found->name === $name) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     /**

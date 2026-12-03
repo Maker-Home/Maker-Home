@@ -38,7 +38,7 @@ final class InvoiceNotPaidCauseTest extends TestCase
         $found = array_values(array_filter(RecoveryNotices::sequences(), static fn (NotificationSequence $sequence): bool => $sequence->key === RecoveryNotices::INVOICE_NOT_PAID));
         $this->assertCount(1, $found);
         $steps = $found[0]->defaultSteps;
-        $this->assertSame([0, 3, 7], array_map(static fn (SequenceStep $step): int => $step->afterDays, $steps));
+        $this->assertSame([0, 3, 7], array_map(static fn (SequenceStep $step): ?int => $step->afterDays, $steps));
         $this->assertSame([RecoveryNotices::PAYMENT_PROBLEM], array_values(array_unique(array_map(static fn (SequenceStep $step): string => $step->notificationKey, $steps))), 'No step says a payment did not go through.');
         $this->assertSame([Channel::Email], $steps[0]->channels);
     }

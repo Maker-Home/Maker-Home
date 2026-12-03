@@ -11,6 +11,7 @@ use App\ApiClient\QueueItemInstructorEarning;
 use App\ApiClient\QueueItemRefundNotMade;
 use App\ApiClient\QueueItemSourceRoll;
 use App\ApiClient\QueueItemSourceRollWrite;
+use App\ApiClient\QueueItemUnitToClear;
 use App\ApiClient\QueueKey;
 use App\ApiClient\RefundNotMadeCause;
 use App\ApiClient\SourceRollJudgedBy;
@@ -221,5 +222,16 @@ final class QueueWords
             EventListingDue::Cancel => 'cancel at '.$place,
             default => 'post to '.$place,
         };
+    }
+
+    /**
+     * What an item of the queue "Expired services" says (docs/design.md SVC-15, QUE-3): its unit, where it
+     * is, and the day it was to be cleared by.
+     *
+     * @param  QueueItemUnitToClear  $unit  The item's unit.
+     */
+    public static function unitToClear(QueueItemUnitToClear $unit): string
+    {
+        return 'Unit '.$unit->unitNumber.', '.$unit->location.', was to be cleared by '.MembershipWords::day($unit->clearBy).'.';
     }
 }

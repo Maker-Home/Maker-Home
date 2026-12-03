@@ -391,19 +391,21 @@ final readonly class RecurringItems
     }
 
     /**
-     * Confirm a unit found empty (SVC-8): its holding has ended or expired, and the unit is free from now
-     * on. The holding then stands ended, its end is announced, and the unit is offered to the item's
+     * Confirm a unit found empty (SVC-8, SVC-15): its holding has ended or expired, and the unit is free from
+     * now on, with the line written of what was found in it. Its sequence to clear it tells nothing more. The holding then stands ended, its end is announced, and the unit is offered to the item's
      * waitlist (SVC-10). The item's lock is taken first, as every path that takes or frees a unit does.
      *
      * @param  ItemUnit  $unit  The unit.
      * @param  ActedBy  $by  Who confirms it: an admin, an integration key, or the system.
+     * @param  ?string  $note  What was found in it and what became of it (SVC-15); null where there was
+     *                         nothing to say.
      * @return UnitRelease|Refusal A refusal: `unitNotHeld` for a unit no holding holds; `recurringItemStillRuns`
      *                             for a unit whose holding is active or in grace, or has a line open or a
      *                             charge of a take or a renewal not yet settled.
      */
-    public function confirmEmpty(ItemUnit $unit, ActedBy $by): UnitRelease|Refusal
+    public function confirmEmpty(ItemUnit $unit, ActedBy $by, ?string $note = null): UnitRelease|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($unit, $by): UnitRelease|Refusal {
+        return $this->connections->connection()->transaction(function () use ($unit, $by, $note): UnitRelease|Refusal {
             $item = Item::query()->whereKey($unit->item_id)->lockForUpdate()->firstOrFail();
             ItemUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             $holding = $this->reader->holdingOfUnit($unit);
@@ -419,7 +421,7 @@ final readonly class RecurringItems
             if ($this->reader->withOpenLines([$view]) !== [] || $this->reader->takeChargeUnderWay($item, $view->holder, $view->payer)) {
                 return new Refusal(RefusalCode::RecurringItemStillRuns, 'You can\'t find this unit empty until the last payment for its holding is settled.', 'A line of the holding is still open, or a charge of a take or a renewal of it is not settled.');
             }
-            $release = new UnitRelease(['item_unit_id' => $unit->id, 'recurring_item_id' => $holding->id, ...$this->keyColumns->columns($by, 'unit_releases', 'confirmed'), 'confirmed_at' => $this->days->now()]);
+            $release = new UnitRelease(['item_unit_id' => $unit->id, 'recurring_item_id' => $holding->id, ...$this->keyColumns->columns($by, 'unit_releases', 'confirmed'), 'confirmed_at' => $this->days->now(), 'note' => $note]);
             $release->save();
             $this->hooks->announce(HookName::RecurringItemEnded, $this->about($holding));
             $this->waitlists->offer($item);

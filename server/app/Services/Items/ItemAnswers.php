@@ -8,12 +8,16 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Http\Resources\Items\ItemUnit as ItemUnitAnswer;
+use App\Http\Resources\Items\ItemUnitsByState;
+use App\Http\Resources\Reference;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemUnit;
+use App\Models\Items\RecurringItem;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Api\Caller;
 use App\Support\Items\ItemBuyer;
+use App\Support\Items\UnitStateView;
 
 /**
  * The answers of the items operations, each read with what it carries beside the record: an item with
@@ -41,6 +45,7 @@ final readonly class ItemAnswers
      * @param  IncludedUnits  $included  Each item's included units.
      * @param  ItemPurchases  $purchases  Whether a purchase at a price saves the card entered.
      * @param  PaymentMethods  $methods  Whether the person signed in has a saved method.
+     * @param  UnitStates  $states  Where each unit stands today.
      */
     public function __construct(
         private Items $items,
@@ -51,6 +56,7 @@ final readonly class ItemAnswers
         private IncludedUnits $included,
         private ItemPurchases $purchases,
         private PaymentMethods $methods,
+        private UnitStates $states,
     ) {}
 
     /**
@@ -72,9 +78,12 @@ final readonly class ItemAnswers
      *                       only the terms it is offered on and no tax class.
      * @param  ?ItemBuyer  $buyer  Who each price offered answers its checkout for; null where the answer
      *                             says nothing of checkouts.
+     * @param  ?Caller  $caller  Who is calling: how many units of each item stand in each state is worked out
+     *                           only for a caller who may list every item's units, the one it is shown to; null
+     *                           for an answer that shows it to nobody.
      * @return list<ItemAnswer>
      */
-    public function items(array $items, bool $whole, ?ItemBuyer $buyer = null): array
+    public function items(array $items, bool $whole, ?ItemBuyer $buyer = null, ?Caller $caller = null): array
     {
         $terms = $this->items->termsOf($items);
         $counts = $this->units->countsOf($items);
@@ -83,8 +92,9 @@ final readonly class ItemAnswers
         $pictures = $this->pictures->of(array_map(static fn (Item $item): int => $item->id, $items));
         $included = $whole ? $this->included->rowsOf($items) : [];
         $savesMethods = $buyer === null ? [] : $this->savesMethods($items, $terms, $buyer);
+        $byState = $caller !== null && $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemUnitView) === true ? $this->states->countsOf($items) : [];
 
-        return array_map(static function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods): ItemAnswer {
+        return array_map(static function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods, $byState): ItemAnswer {
             $count = $counts[$item->id];
 
             return ItemAnswer::of(
@@ -95,6 +105,7 @@ final readonly class ItemAnswers
                 $pictures[$item->id] ?? [],
                 $included[$item->id] ?? [],
                 $savesMethods,
+                isset($byState[$item->id]) ? ItemUnitsByState::of($byState[$item->id]) : null,
             );
         }, $items);
     }
@@ -130,10 +141,11 @@ final readonly class ItemAnswers
      * @param  Item  $item  The item; for an answer that is not whole, an offered one.
      * @param  bool  $whole  Whether it is answered whole, as {@see items()} says.
      * @param  ?ItemBuyer  $buyer  Who each price offered answers its checkout for, as {@see items()} says.
+     * @param  ?Caller  $caller  Who is calling, as {@see items()} says.
      */
-    public function item(Item $item, bool $whole, ?ItemBuyer $buyer = null): ItemAnswer
+    public function item(Item $item, bool $whole, ?ItemBuyer $buyer = null, ?Caller $caller = null): ItemAnswer
     {
-        return $this->items([$item], $whole, $buyer)[0];
+        return $this->items([$item], $whole, $buyer, $caller)[0];
     }
 
     /**
@@ -141,22 +153,68 @@ final readonly class ItemAnswers
      *
      * @param  Item  $item  Their item.
      * @param  list<ItemUnit>  $units  The units.
+     * @param  array<int, UnitStateView>  $states  Where every unit of the item stands today, by its row key, as
+     *                                             {@see UnitStates::of()} gives it.
+     * @param  Caller  $caller  Who is calling, who is given a holder only where they may read the holding.
      * @return list<ItemUnitAnswer>
+     *
+     * @throws \LogicException When a unit is not among those whose states were given.
      */
-    public function units(Item $item, array $units): array
+    public function units(Item $item, array $units, array $states, Caller $caller): array
     {
-        $held = $this->units->heldOf($units);
+        $everyHolding = $this->permissions->holdsForEveryRecord($caller, Permission::MembersRecurringItemView) === true;
 
-        return array_map(static fn (ItemUnit $unit): ItemUnitAnswer => ItemUnitAnswer::of($unit, $item->public_id, in_array($unit->id, $held, true)), $units);
+        return array_map(function (ItemUnit $unit) use ($item, $states, $caller, $everyHolding): ItemUnitAnswer {
+            $state = $states[$unit->id] ?? throw new \LogicException('Every unit of the item has a state.');
+
+            return ItemUnitAnswer::of($unit, $item->public_id, $state, $this->holderFor($state, $caller, $everyHolding));
+        }, $units);
     }
 
     /**
      * The answer for one unit.
      *
      * @param  ItemUnit  $unit  The unit.
+     * @param  Caller  $caller  Who is calling.
      */
-    public function unit(ItemUnit $unit): ItemUnitAnswer
+    public function unit(ItemUnit $unit, Caller $caller): ItemUnitAnswer
     {
-        return ItemUnitAnswer::of($unit, $this->units->itemPublicId($unit), $this->units->heldOf([$unit]) !== []);
+        $item = Item::query()->whereKey($unit->item_id)->firstOrFail();
+
+        return $this->units($item, [$unit], $this->states->of($item), $caller)[0];
+    }
+
+    /**
+     * Who holds a unit, as this caller is given it: the holding's holder where the caller may read the
+     * holding, as a role or a relationship to it gives that; null for none, or a holding not theirs to read.
+     *
+     * @param  UnitStateView  $state  Where the unit stands, with its holding.
+     * @param  Caller  $caller  Who is calling.
+     * @param  bool  $everyHolding  Whether the caller may read every holding.
+     */
+    private function holderFor(UnitStateView $state, Caller $caller, bool $everyHolding): ?Reference
+    {
+        $holding = $state->holding;
+        if ($holding === null) {
+            return null;
+        }
+        if (! $everyHolding && ! $this->mayReadHolding($caller, $holding->holding)) {
+            return null;
+        }
+
+        return Reference::of($holding->holder);
+    }
+
+    /**
+     * The one rule of whether a unit's holder, and the holding that holds it, are given to a caller (SVC-14,
+     * SVC-12, SEC-10): they may read that holding, by a role that reads holdings or by their relationship to
+     * it (its holder, its payer or an adult of the holder's household), as the permission function answers.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  RecurringItem  $holding  The holding.
+     */
+    public function mayReadHolding(Caller $caller, RecurringItem $holding): bool
+    {
+        return $this->permissions->forRecord($caller, [Permission::MembersRecurringItemView, Permission::MembersRecurringItemMineView], $holding) === true;
     }
 }

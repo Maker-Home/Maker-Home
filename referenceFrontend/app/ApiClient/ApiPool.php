@@ -866,14 +866,22 @@ final class ApiPool
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.
      *
      * @param  string  $itemId  The item's id.
+     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit.
+     * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemUnitList>
      */
-    public function listItemUnits(string $itemId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listItemUnits(string $itemId, ?string $state = null, ?string $location = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($location !== null) {
+            $query['location'] = $location;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -895,11 +903,21 @@ final class ApiPool
      *
      * @param  string  $itemId  The item's id.
      * @param  string  $itemUnitId  The item unit's id.
+     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit.
+     * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
      * @return PendingCall<ListNeighbors>
      */
-    public function readItemUnitNeighbors(string $itemId, string $itemUnitId): PendingCall
+    public function readItemUnitNeighbors(string $itemId, string $itemUnitId, ?string $state = null, ?string $location = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readItemUnitNeighbors', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], [],
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($location !== null) {
+            $query['location'] = $location;
+        }
+
+        return $this->waiting[] = new PendingCall('readItemUnitNeighbors', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -994,6 +1012,34 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readRecurringItem', strtr('/api/v1/recurringItems/{recurringItemId}', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], [],
             static fn (Response $response): RecurringItem => RecurringItem::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the messages sent to the holder about one holding of an extra item, the newest first.
+     *
+     * `GET /api/v1/recurringItems/{recurringItemId}/messages`, permission members.recurringItem.view.
+     *
+     * @param  string  $recurringItemId  The recurring item's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<MessageRecordList>
+     */
+    public function listRecurringItemMessages(string $recurringItemId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listRecurringItemMessages', strtr('/api/v1/recurringItems/{recurringItemId}/messages', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), $query, [],
+            static fn (Response $response): MessageRecordList => MessageRecordList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

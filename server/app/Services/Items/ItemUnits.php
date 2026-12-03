@@ -13,6 +13,8 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Items\ItemUnitFilter;
+use App\Support\Items\UnitStateView;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +32,11 @@ use Illuminate\Database\Eloquent\Model;
  * exist and after. A held unit is not retired: the holding ends and the unit is found empty first. A unit
  * retired stays retired. A unit added is offered to the item's waitlist under the item's lock
  * (SVC-10).
+ *
+ * An item's units are listed in one stated order, by where each is, then by number as text, then as they
+ * were added ({@see inListOrder()}), kept to the states and the place asked (SVC-14). A unit's state is
+ * derived ({@see UnitStates}), so a filter on it keeps the keys of the units the decider puts in the states
+ * asked, worked out before the page from every unit of the item, which are bounded.
  */
 final readonly class ItemUnits
 {
@@ -39,6 +46,7 @@ final readonly class ItemUnits
      * @param  UnitOccupancy  $occupancy  Which units are held.
      * @param  MembershipDays  $days  The moment a unit is retired.
      * @param  ItemWaitlists  $waitlists  Offers a unit added.
+     * @param  UnitStates  $states  Where each unit stands, for a list kept to some states.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -46,6 +54,7 @@ final readonly class ItemUnits
         private UnitOccupancy $occupancy,
         private MembershipDays $days,
         private ItemWaitlists $waitlists,
+        private UnitStates $states,
     ) {}
 
     /**
@@ -139,16 +148,20 @@ final readonly class ItemUnits
     }
 
     /**
-     * One page of an item's units, the oldest first, retired ones included.
+     * One page of an item's units in the list's order, retired ones included, kept to a filter.
      *
      * @param  Item  $item  The item.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ItemUnitFilter  $filter  What the list is kept to.
+     * @param  array<int, UnitStateView>  $states  Where each unit of the item stands today, by its row key, as
+     *                                             {@see UnitStates::of()} gives it; read only where the filter
+     *                                             names states.
      * @return Page<ItemUnit>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(Item $item, PageRequest $page): Page|Refusal
+    public function page(Item $item, PageRequest $page, ItemUnitFilter $filter, array $states): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($item);
+        $query = $this->listQuery($item, $filter, $states);
 
         /** @var Page<ItemUnit>|Refusal */
         return $this->pager->page($query, $page);
@@ -160,15 +173,28 @@ final readonly class ItemUnits
      *
      * @param  Item  $item  The item whose list it is.
      * @param  ItemUnit  $unit  The unit, one of the item's.
+     * @param  ItemUnitFilter  $filter  What the list is kept to.
      * @return Neighbors<ItemUnit>
      */
-    public function neighbors(Item $item, ItemUnit $unit): Neighbors
+    public function neighbors(Item $item, ItemUnit $unit, ItemUnitFilter $filter): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($item);
+        $query = $this->listQuery($item, $filter, $filter->states === [] ? [] : $this->states->of($item));
 
         /** @var Neighbors<ItemUnit> */
         return $this->pager->neighbors($query, $unit);
+    }
+
+    /**
+     * A query of units put in the list's one stated order: by where each is, then by number as text, then
+     * as they were added, so the order is total.
+     *
+     * @param  Builder<ItemUnit>  $query  The units.
+     * @return Builder<ItemUnit>
+     */
+    public static function inListOrder(Builder $query): Builder
+    {
+        return $query->orderBy('location')->orderBy('number')->orderBy('id');
     }
 
     /**
@@ -245,14 +271,26 @@ final readonly class ItemUnits
 
     /**
      * An item's units, as a page of them and a unit's place among them both read them: every unit, retired
-     * ones included, the oldest first.
+     * ones included, in the list's order, kept to a filter.
      *
      * @param  Item  $item  The item.
+     * @param  ItemUnitFilter  $filter  What the list is kept to.
+     * @param  array<int, UnitStateView>  $states  Where each unit of the item stands, by its row key; read only
+     *                                             where the filter names states.
      * @return Builder<ItemUnit>
      */
-    private function listQuery(Item $item): Builder
+    private function listQuery(Item $item, ItemUnitFilter $filter, array $states): Builder
     {
-        return ItemUnit::query()->where('item_id', $item->id)->orderBy('id');
+        $query = ItemUnit::query()->where('item_id', $item->id);
+        if ($filter->location !== null) {
+            $query->where('location', $filter->location);
+        }
+        if ($filter->states !== []) {
+            $kept = array_keys(array_filter($states, static fn (UnitStateView $view): bool => in_array($view->state, $filter->states, true)));
+            $query->whereIn('id', $kept);
+        }
+
+        return self::inListOrder($query);
     }
 
     /**

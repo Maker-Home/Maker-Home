@@ -236,6 +236,28 @@ final readonly class ItemWaitlistReader
     }
 
     /**
+     * How many units the live offers of each of some items' entries hold, read in one statement, as
+     * {@see offeredUnits()} counts them for one.
+     *
+     * @param  list<int>  $itemKeys  The items' row keys.
+     * @return array<int, int> By the items' row keys; an item whose entries hold no live offer is left out.
+     */
+    public function offeredUnitsOf(array $itemKeys): array
+    {
+        if ($itemKeys === []) {
+            return [];
+        }
+        $offered = [];
+        foreach (self::notTaken(ItemWaitlistEntry::query()->whereIn('item_id', $itemKeys)->whereNull('ended_at'))
+            ->where('offer_expires_at', '>', $this->days->now()->format(self::MOMENT_FORMAT))
+            ->groupBy('item_id')->selectRaw('item_id, count(*) as offers')->toBase()->get() as $row) {
+            $offered[(int) $row->item_id] = (int) $row->offers;
+        }
+
+        return $offered;
+    }
+
+    /**
      * Leave out of entries those whose person holds a holding of the item, not undone, made since the
      * entry: a take whose charge is not settled yet leaves its entry open, and its unit is counted once,
      * as held, never again as offered or asked.

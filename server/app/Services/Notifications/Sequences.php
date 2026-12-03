@@ -28,10 +28,11 @@ use Psr\Log\LoggerInterface;
  * Starts sequences and sends their steps as they come due (docs/design.md NTF-4, PAY-23, decision 31).
  *
  * A part starts a sequence about one of its records with {@see start()}, in the transaction that changes
- * the record, so a change rolled back starts nothing; a start outside any transaction throws, since a
+ * the record, and a sequence anchored to a day of its record with that day as well, as the moment it begins, so a change rolled back starts nothing; a start outside any transaction throws, since a
  * crash between the change's commit and the start would leave a record whose sequence never starts. A
  * sequence started for a record already is not started again. {@see sendDue()}, which the scheduled job
- * runs every ten minutes, sends each step that is due: the step's day after the start has come, and for
+ * runs every ten minutes, sends each step that is due: the step's day after the start, or before the anchor,
+ * has come ({@see SequenceStep::dueAt()}), and for
  * a step that may go by text, the decent hours too (NTF-7). Before it sends, it asks the reason check its notification names of each recipient the
  * sequence's receivers give now: the step goes to those it still holds for, and where it holds for none,
  * or the record is gone, the step is not sent and the sequence stops there; a message of the step left
@@ -41,6 +42,9 @@ use Psr\Log\LoggerInterface;
  * more channels reaches further (PAY-23) and a step is never silent for a person the system can reach:
  * what the person chose, a chat account they have, a consent to texts, and the decent hours of texts
  * all still count.
+ *
+ * A step due before the anchor whose moment had passed already when the sequence started is passed over:
+ * marked sent with nothing sent and the next step written, as a reminder set for a moment gone is not fired.
  *
  * Each step is claimed before it is sent, so it is sent once, and its messages are sent for the step's
  * own origin, so a step sent again by a run that took it over tells nobody twice. A message a transport
@@ -100,20 +104,24 @@ final readonly class Sequences
      *
      * @param  string  $key  The sequence's key.
      * @param  PublicId  $subjectId  The public id of the record it is about.
+     * @param  ?\DateTimeInterface  $anchorAt  For a sequence anchored to a day of its record, the moment that day
+     *                                         begins; null for any other.
      * @return bool Whether it was started now: false where it was started for the record already.
      *
-     * @throws \LogicException When no sequence has the key, or no transaction is open: a start is made in
-     *                         the transaction that changes the record it is about.
+     * @throws \LogicException When no sequence has the key, no transaction is open (a start is made in the
+     *                         transaction that changes the record it is about), or an anchored sequence is
+     *                         given no anchor, or another is given one.
      */
-    public function start(string $key, PublicId $subjectId): bool
+    public function start(string $key, PublicId $subjectId, ?\DateTimeInterface $anchorAt = null): bool
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException("The sequence {$key} is started in the transaction that changes the record it is about.");
         }
-        if ($this->sequences->find($key) === null) {
-            throw new \LogicException("No sequence has the key {$key}.");
+        $sequence = $this->sequences->find($key) ?? throw new \LogicException("No sequence has the key {$key}.");
+        if ($sequence->anchored !== ($anchorAt !== null)) {
+            throw new \LogicException($sequence->anchored ? "The sequence {$key} is started with the day it is anchored to." : "The sequence {$key} is anchored to no day.");
         }
-        $started = $this->sends->start($key, $subjectId->value, $this->clock->now());
+        $started = $this->sends->start($key, $subjectId->value, $this->clock->now(), $anchorAt);
         $this->log->info($started ? 'Sequence started' : 'Sequence started already', ['sequenceKey' => $key, 'subjectId' => $subjectId->value]);
 
         return $started;
@@ -143,7 +151,7 @@ final readonly class Sequences
             if ($step === null) {
                 continue;
             }
-            $on = $row['startedAt']->addDays($step->afterDays);
+            $on = $step->dueAt($row['startedAt'], $row['anchorAt']);
             if (! isset($due[$row['subjectId']]) || $on < $due[$row['subjectId']]) {
                 $due[$row['subjectId']] = $on;
             }
@@ -214,7 +222,7 @@ final readonly class Sequences
     {
         $steps = [];
         foreach ($this->sequences->all() as $sequence) {
-            $problem = $this->sequences->problem($this->settings->structured($sequence->settingName()));
+            $problem = $this->sequences->problem($this->settings->structured($sequence->settingName()), $sequence->anchored);
             if ($problem !== null) {
                 $this->log->error('The stored steps of a sequence fail their check, and its steps wait', ['sequenceKey' => $sequence->key, 'problem' => $problem]);
                 $steps[$sequence->key] = null;
@@ -233,7 +241,7 @@ final readonly class Sequences
      *
      * @param  NotificationSequence  $sequence  Its sequence.
      * @param  list<SequenceStep>  $steps  The sequence's steps as stored now, which hold the step.
-     * @param  array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}  $row  The step.
+     * @param  array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable, anchorAt: ?CarbonImmutable}  $row  The step.
      * @return bool Whether it was sent or stopped.
      */
     private function workGuarded(NotificationSequence $sequence, array $steps, array $row): bool
@@ -259,7 +267,7 @@ final readonly class Sequences
      *
      * @param  NotificationSequence  $sequence  Its sequence.
      * @param  list<SequenceStep>  $steps  The sequence's steps as stored now, which hold the step.
-     * @param  array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}  $row  The step.
+     * @param  array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable, anchorAt: ?CarbonImmutable}  $row  The step.
      * @return bool Whether it was sent or stopped.
      */
     private function work(NotificationSequence $sequence, array $steps, array $row): bool
@@ -267,7 +275,17 @@ final readonly class Sequences
         $now = $this->clock->now();
         $context = ['sequenceKey' => $row['sequenceKey'], 'subjectId' => $row['subjectId'], 'step' => $row['step']];
         $step = $steps[$row['step']];
-        if ($row['startedAt']->addDays($step->afterDays) > CarbonImmutable::instance($now)
+        $dueAt = $step->dueAt($row['startedAt'], $row['anchorAt']);
+        if ($step->isBefore() && $dueAt < $row['startedAt']) {
+            if (! $this->sends->claim($row['id'], $now)) {
+                return false;
+            }
+            $this->sends->sent($row, $row['id'], $now, isset($steps[$row['step'] + 1]));
+            $this->log->info('A step of a sequence due before its sequence started is passed over', $context);
+
+            return true;
+        }
+        if ($dueAt > CarbonImmutable::instance($now)
             || (in_array(Channel::Text, $step->channels, true) && ! $this->hours->decentNow())
             || ! $this->sends->claim($row['id'], $now)) {
             return false;

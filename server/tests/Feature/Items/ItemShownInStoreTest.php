@@ -33,13 +33,21 @@ final class ItemShownInStoreTest extends ItemsTestCase
     }
 
     /**
-     * The ids the Store's list gives a caller.
+     * The ids the Store's list gives a caller, every page of it, since the run's other items come first.
      *
      * @param  array<string, string>  $as  The caller's headers.
      * @return list<mixed>
      */
     private function listed(array $as): array
     {
-        return array_values(collect((array) $this->callOperation('GET', '/api/v1/items?limit=200', headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
+        $ids = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/items?limit=200'.($cursor === null ? '' : '&cursor='.rawurlencode($cursor)), headers: $as)->assertStatus(200);
+            array_push($ids, ...collect((array) $page->json('items'))->pluck('id')->all());
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $ids;
     }
 }

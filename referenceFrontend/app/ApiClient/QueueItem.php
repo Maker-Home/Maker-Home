@@ -32,6 +32,7 @@ final readonly class QueueItem
      * @param  QueueItemInstructorEarning|null  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item. Derived.
      * @param  QueueItemEventListing|null  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item. Derived.
      * @param  QueueItemSourceRoll|null  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item. Derived.
+     * @param  QueueItemUnitToClear|null  $unitToClear  For an item of the queue of expired items, the unit still to be cleared, where it is and the day it was to be cleared by; null for any other item. Derived.
      */
     public function __construct(
         public string $id,
@@ -52,6 +53,7 @@ final readonly class QueueItem
         public ?QueueItemInstructorEarning $instructorEarning,
         public ?QueueItemEventListing $eventListing,
         public ?QueueItemSourceRoll $sourceRoll,
+        public ?QueueItemUnitToClear $unitToClear,
     ) {}
 
     /**
@@ -82,6 +84,7 @@ final readonly class QueueItem
             instructorEarning: (Decode::field($data, 'instructorEarning')) === null ? null : QueueItemInstructorEarning::fromArray(Decode::asObject(Decode::field($data, 'instructorEarning'))),
             eventListing: (Decode::field($data, 'eventListing')) === null ? null : QueueItemEventListing::fromArray(Decode::asObject(Decode::field($data, 'eventListing'))),
             sourceRoll: (Decode::field($data, 'sourceRoll')) === null ? null : QueueItemSourceRoll::fromArray(Decode::asObject(Decode::field($data, 'sourceRoll'))),
+            unitToClear: (Decode::field($data, 'unitToClear')) === null ? null : QueueItemUnitToClear::fromArray(Decode::asObject(Decode::field($data, 'unitToClear'))),
         );
     }
 
@@ -111,6 +114,7 @@ final readonly class QueueItem
         $fields['instructorEarning'] = $this->instructorEarning === null ? null : $this->instructorEarning->toArray();
         $fields['eventListing'] = $this->eventListing === null ? null : $this->eventListing->toArray();
         $fields['sourceRoll'] = $this->sourceRoll === null ? null : $this->sourceRoll->toArray();
+        $fields['unitToClear'] = $this->unitToClear === null ? null : $this->unitToClear->toArray();
 
         return $fields;
     }

@@ -30,6 +30,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The amount of one term, a count of minor units of the organization\'s currency, nothing or more; null where the giver chooses the amount, which only a donation may.', field: 'prices.*.price')]
 #[Describes('Who may take it.', field: 'takenBy')]
 #[Describes('How long past the last paid day a recurring item of it is in grace, in seconds.', field: 'gracePeriodSeconds')]
+#[Describes(ItemFields::CLEAR_DAYS_WORDS.' A unit to be cleared already is to be cleared by the day the new number gives.', field: 'clearDays')]
 #[Describes('Whether it may be taken now. A recurring item of it already made is not ended by this.', field: 'offered')]
 #[Describes(ItemFields::SHOWN_IN_STORE_WORDS, field: 'shownInStore')]
 #[Describes('The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.', field: 'pictureIds', checkedBeyondRules: true)]
@@ -60,6 +61,7 @@ final class ChangeItemRequest extends ApiRequest
             ...ItemFields::priceRules(false),
             'takenBy' => ['sometimes', Rule::enum(ItemTakenBy::class)],
             'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_GRACE_SECONDS],
+            'clearDays' => ['sometimes', 'integer:strict', 'min:0', 'max:'.ItemFields::MOST_CLEAR_DAYS],
             'offered' => ['sometimes', 'boolean:strict'],
             'shownInStore' => ['sometimes', 'boolean:strict'],
             'pictureIds' => ['sometimes', 'array', 'list', 'max:'.ItemPictures::MOST],
@@ -100,6 +102,7 @@ final class ChangeItemRequest extends ApiRequest
         $grace = $this->validated('gracePeriodSeconds');
         $offered = $this->validated('offered');
         $shown = $this->validated('shownInStore');
+        $clearDays = $this->validated('clearDays');
         $description = $this->validated('description');
 
         return new ItemChange(
@@ -113,6 +116,7 @@ final class ChangeItemRequest extends ApiRequest
             pictureIds: $this->has('pictureIds') ? array_values(array_map(strval(...), (array) $this->validated('pictureIds'))) : null,
             includedUnits: $this->has('includedUnits') ? ItemFields::includedUnits((array) $this->validated('includedUnits')) : null,
             shownInStore: is_bool($shown) ? $shown : null,
+            clearDays: is_int($clearDays) ? $clearDays : null,
         );
     }
 }

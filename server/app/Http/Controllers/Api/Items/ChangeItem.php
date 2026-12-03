@@ -9,6 +9,7 @@ use App\Http\Resources\Items\Item;
 use App\Models\Items\Item as ItemRecord;
 use App\Services\Items\ItemAnswers;
 use App\Services\Items\Items;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -42,6 +43,6 @@ final readonly class ChangeItem
     {
         $item = $this->items->change($itemId, $request->change());
 
-        return $item instanceof Refusal ? $item : $this->answers->item($item, true);
+        return $item instanceof Refusal ? $item : $this->answers->item($item, true, caller: Caller::of($request));
     }
 }

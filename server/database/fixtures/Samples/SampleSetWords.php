@@ -351,6 +351,9 @@ final class SampleSetWords
         'lockers' => ['Locker', null, 1500, 12, 'The lockers by the front door'],
     ];
 
+    /** Where the pallet spaces added beside the first ones are, so the units board can be kept to one place. */
+    public const string SECOND_PALLET_PLACE = 'The pallet racks inside';
+
     /** The items sold once, by key, each to members in good standing: name, description, its price paid once. */
     public const array SOLD_ONCE = [
         'stickers' => ['Sticker pack', 'Five vinyl stickers of the space\'s gear logo, cut on the vinyl cutter.', 500],

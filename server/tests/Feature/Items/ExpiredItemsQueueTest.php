@@ -22,27 +22,33 @@ use Tests\ApiTestCase;
 use Tests\Feature\Queues\QueuesTestCase;
 
 /**
- * The queue of expired items (docs/design.md QUE-3, SVC-6, SVC-8): a holding with a unit that expired,
- * or ended as its member asked, is an item about its holder while its unit has not been found empty; it
- * leaves when the unit is found empty or the holding is paid for again; a holding in grace, one with no unit
- * and one whose unit was found empty are never items; the queue starts with the membership role; and an item
- * is given only to a caller who may see its holder's name and account (R106).
+ * The queue of expired items (docs/design.md QUE-3, SVC-6, SVC-8, SVC-15): a holding with a unit past its
+ * clear-by day, expired or ended as its member asked, is an item about its holder, with its unit, where it is
+ * and that day, while its unit has not been confirmed empty; none is an item before that day; it leaves when
+ * the unit is confirmed empty or the holding is paid for again; a holding in grace, one with no unit and one
+ * whose unit was confirmed empty are never items; the queue starts with the membership role; and an item is
+ * given only to a caller who may see its holder's name and account (R106).
  */
 final class ExpiredItemsQueueTest extends QueuesTestCase
 {
-    public function test_an_expired_or_ended_holding_with_its_unit_held_is_an_item_until_the_unit_is_found_empty(): void
+    public function test_a_holding_whose_unit_is_past_its_clear_by_day_is_an_item_with_its_unit_until_the_unit_is_confirmed_empty(): void
     {
         $items = $this->app->make(ItemFixture::class);
         $holdings = $this->app->make(RecurringItemFixture::class);
         $item = $items->item();
         $term = $items->term($item, PlanTerm::Yearly);
         $expiredUnit = $items->unit($item);
-        $expired = $holdings->brought($this->people->person(), $term, $expiredUnit, -20);
-        $ended = $holdings->brought($this->people->person(), $term, $items->unit($item), -5);
+        // Paid through 60 days ago, its grace of 14 days past, and its 30 days to clear past too.
+        $expired = $holdings->brought($this->people->person(), $term, $expiredUnit, -60);
+        $ended = $holdings->brought($this->people->person(), $term, $items->unit($item), -40);
+        // Ending asked 35 days ago, in grace: it stands ended from that day.
+        $this->travelTo(now()->subDays(35));
         DB::transaction(fn (): RecurringItem => $this->app->make(RecurringItems::class)->end($ended));
+        $this->travelBack();
+        $notYet = $holdings->brought($this->people->person(), $term, $items->unit($item), -20);
         $inGrace = $holdings->brought($this->people->person(), $term, $items->unit($item), -5);
         $plain = $items->item(numbered: false);
-        $noUnit = $holdings->brought($this->people->person(), $items->term($plain, PlanTerm::Yearly), null, -20);
+        $noUnit = $holdings->brought($this->people->person(), $items->term($plain, PlanTerm::Yearly), null, -60);
         $queue = $this->queue();
 
         $queued = [];
@@ -52,10 +58,16 @@ final class ExpiredItemsQueueTest extends QueuesTestCase
 
         $this->assertArrayHasKey($expired->public_id, $queued);
         $this->assertArrayHasKey($ended->public_id, $queued, 'One ended as asked keeps its unit until it is found empty.');
+        $this->assertArrayNotHasKey($notYet->public_id, $queued, 'One expired but not yet past its clear-by day is no item yet.');
         $this->assertArrayNotHasKey($inGrace->public_id, $queued);
         $this->assertArrayNotHasKey($noUnit->public_id, $queued);
         $this->assertSame('recurringItem', $queued[$expired->public_id]->type->value);
         $this->assertSame($expired->holder_person_id, $queued[$expired->public_id]->person?->id);
+        $today = $this->app->make(MembershipDays::class)->today();
+        $clearBy = MembershipFacts::addDays($today, -60 + 14 + 1 + 30);
+        $this->assertSame([$expiredUnit->number, $expiredUnit->location, $clearBy], [$queued[$expired->public_id]->unitToClear?->unitNumber, $queued[$expired->public_id]->unitToClear?->location, $queued[$expired->public_id]->unitToClear?->clearBy]);
+        $this->assertSame(MembershipFacts::addDays($clearBy, 1), $this->app->make(MembershipDays::class)->dayOf($queued[$expired->public_id]->since), 'It is in the queue since the day after its clear-by day.');
+        $this->assertSame(MembershipFacts::addDays($today, -35 + 30), $queued[$ended->public_id]->unitToClear?->clearBy, 'One ended as asked in grace is to be cleared by its days to clear after the day it was asked.');
         $this->assertSame(count($queued), $queue->reader()->count());
         $this->assertNotNull($queue->reader()->find($expired->publicId()));
         $this->assertNull($queue->reader()->find($inGrace->publicId()));
@@ -70,12 +82,12 @@ final class ExpiredItemsQueueTest extends QueuesTestCase
     {
         $items = $this->app->make(ItemFixture::class);
         $item = $items->item();
-        $holding = $this->app->make(RecurringItemFixture::class)->brought($this->people->person(), $items->term($item, PlanTerm::Yearly), $items->unit($item), -20);
+        $holding = $this->app->make(RecurringItemFixture::class)->brought($this->people->person(), $items->term($item, PlanTerm::Yearly), $items->unit($item), -60);
         $queue = $this->queue();
         $this->assertNotNull($queue->reader()->find($holding->publicId()));
 
         $today = $this->app->make(MembershipDays::class)->today();
-        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => MembershipFacts::addDays($today, -19), 'ends_on' => MembershipFacts::addDays($today, 300), 'invoice_line_id' => null]))->save());
+        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => MembershipFacts::addDays($today, -59), 'ends_on' => MembershipFacts::addDays($today, 300), 'invoice_line_id' => null]))->save());
 
         $this->assertNull($queue->reader()->find($holding->publicId()));
     }
@@ -84,7 +96,7 @@ final class ExpiredItemsQueueTest extends QueuesTestCase
     {
         $items = $this->app->make(ItemFixture::class);
         $item = $items->item();
-        $holding = $this->app->make(RecurringItemFixture::class)->brought($this->people->person(), $items->term($item, PlanTerm::Yearly), $items->unit($item), -20);
+        $holding = $this->app->make(RecurringItemFixture::class)->brought($this->people->person(), $items->term($item, PlanTerm::Yearly), $items->unit($item), -60);
         $manager = $this->manager();
         $worker = $this->worker();
         $noMembers = $this->signedIn();
@@ -96,6 +108,7 @@ final class ExpiredItemsQueueTest extends QueuesTestCase
         $seen = $this->itemsOf(QueueKey::ExpiredItems, $worker['headers']);
         $this->assertSame($holding->public_id, $seen[$holding->public_id]['record']['id'] ?? null);
         $this->assertSame(['type' => 'recurringItem', 'id' => $holding->public_id], ApiTestCase::withoutTags($seen[$holding->public_id]['record']));
+        $this->assertSame(['unitNumber', 'location', 'clearBy'], array_keys($seen[$holding->public_id]['unitToClear'] ?? []), 'The item says its unit, where it is and its clear-by day.');
         $this->assertSame([], $this->itemsOf(QueueKey::ExpiredItems, $noMembers['headers']), 'Who may not see the holder is given no item about them.');
     }
 

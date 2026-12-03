@@ -6,10 +6,13 @@ namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Items\ItemUnit;
+use App\Services\Items\ItemUnits;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on the units of extra items (docs/design.md SVC-1, SVC-12): listItemUnits under
+ * The operations on the units of extra items (docs/design.md SVC-1, SVC-12, SVC-14): listItemUnits, in its
+ * one order and kept to a place or to states, under
  * the permission to view units, and addItemUnit, changeItemUnit and retireItemUnit under the
  * permission to manage them, each answered as it declares, refusing a field it does not declare and an id
  * it does not know, never stored along the way.
@@ -25,9 +28,9 @@ final class ItemUnitOperationsTest extends ItemsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'itemId', 'number', 'location', 'held', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'itemId', 'number', 'location', 'state', 'clearBy', 'holder', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('itemId', $item->public_id)->assertJsonPath('number', 'T-12')->assertJsonPath('location', 'The tote rack')
-            ->assertJsonPath('held', false)->assertJsonPath('retiredAt', null);
+            ->assertJsonPath('state', 'free')->assertJsonPath('clearBy', null)->assertJsonPath('holder', null)->assertJsonPath('retiredAt', null);
         $entry = DB::table('audit_entries')->where('record_type', 'itemUnit')->where('record_public_id', (string) $response->json('id'))->sole();
         $this->assertSame(['created', $admin->public_id, 'addItemUnit'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
@@ -81,16 +84,19 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_the_units_are_listed_oldest_first_with_whether_each_is_held_and_retired(): void
+    public function test_the_units_are_listed_by_place_then_number_and_kept_to_a_place_or_a_state(): void
     {
         $item = $this->items->item();
-        $first = $this->items->unit($item);
-        $second = $this->items->unit($item);
-        $third = $this->items->unit($item);
-        $this->occupancy->hold($second);
+        $second = $this->items->unit($item, 'B-2');
+        $byNumber = $this->app->make(ItemUnits::class)->add($item, 'A-9', 'Rack two');
+        $first = $this->app->make(ItemUnits::class)->add($item, 'Z-1', 'Rack one');
+        $last = $this->app->make(ItemUnits::class)->add($item, 'C-3', 'Rack two');
+        $this->assertNotInstanceOf(Refusal::class, $byNumber);
+        $this->assertNotInstanceOf(Refusal::class, $first);
+        $this->assertNotInstanceOf(Refusal::class, $last);
         $other = $this->items->unit($this->items->item());
         [, $manager] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
-        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$third->public_id, headers: $manager)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$last->public_id, headers: $manager)->assertStatus(200);
         [, $as] = $this->signedIn([Permission::MembersItemUnitView]);
 
         $page = $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?limit=200', headers: $as)->assertStatus(200);
@@ -98,11 +104,14 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
         $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $items = collect((array) $page->json('items'));
-        $this->assertSame([$first->public_id, $second->public_id, $third->public_id], $items->pluck('id')->all());
+        $this->assertSame([$first->public_id, $byNumber->public_id, $last->public_id, $second->public_id], $items->pluck('id')->all(), 'By place, then by number as text.');
         $this->assertNotContains($other->public_id, $items->pluck('id')->all());
-        $this->assertSame([false, true, false], $items->pluck('held')->all());
-        $this->assertNull($items[0]['retiredAt']);
+        $this->assertSame(['free', 'free', 'outOfUse', 'free'], $items->pluck('state')->all());
+        $this->assertArrayNotHasKey('held', $items[0]);
         $this->assertNotNull($items[2]['retiredAt']);
+        $this->assertSame([$byNumber->public_id, $last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?location='.rawurlencode('Rack two'), headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
+        $this->assertSame([$last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=outOfUse,overdue', headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
+        $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=held', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?held=true', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['held']]]);
     }
 

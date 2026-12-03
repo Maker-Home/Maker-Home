@@ -697,7 +697,7 @@ final class QueuesTest extends AdminTestCase
             'securityEvent' => null,
             'pluginId' => null,
             'staleBackup' => null,
-            'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null,
+            'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
             ...$fields,
         ];
     }

@@ -19,6 +19,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RecurringItems\AssignItem;
 use App\Http\Controllers\Api\RecurringItems\EndRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\ListPersonRecurringItems;
+use App\Http\Controllers\Api\RecurringItems\ListRecurringItemMessages;
 use App\Http\Controllers\Api\RecurringItems\ListRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemAssignment;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemTake;
@@ -70,6 +71,13 @@ Route::post('/recurringItems/preview', [PreviewItemAssignment::class, '__invoke'
 ]);
 Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// The messages sent to the holder about a holding (SVC-15), read by whoever may read the holding, as its read is.
+Route::get('/recurringItems/{recurringItemId}/messages', [ListRecurringItemMessages::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'recurringItem', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

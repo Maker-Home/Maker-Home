@@ -85,6 +85,23 @@ final readonly class RecurringItemReader
     }
 
     /**
+     * Some holdings by their row keys, read in one statement, in the order of their keys; a key of none is
+     * left out.
+     *
+     * @param  list<int>  $keys  The row keys.
+     * @return list<RecurringItem>
+     */
+    public function holdingsOfKeys(array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+
+        /** @var list<RecurringItem> */
+        return array_values(RecurringItem::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
+    }
+
+    /**
      * Each holding read whole, in the order given.
      *
      * @param  list<RecurringItem>  $holdings  The holdings.
@@ -111,7 +128,9 @@ final readonly class RecurringItemReader
         /** @var array<int, UnitRelease> $releases */
         $releases = UnitRelease::query()->whereIn('recurring_item_id', $keys)->get()->keyBy('recurring_item_id')->all();
 
-        return array_map(static function (RecurringItem $holding) use ($items, $terms, $units, $people, $paidThrough, $included, $releases): RecurringItemView {
+        $days = $this->days;
+
+        return array_map(static function (RecurringItem $holding) use ($items, $terms, $units, $people, $paidThrough, $included, $releases, $days): RecurringItemView {
             $item = $items[$holding->item_id];
             $release = $releases[$holding->id] ?? null;
 
@@ -122,7 +141,7 @@ final readonly class RecurringItemReader
                 $holding->item_unit_id === null ? null : $units[$holding->item_unit_id],
                 $people[$holding->holder_person_id],
                 $people[$holding->payer_person_id],
-                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation, $included[$holding->id] ?? null),
+                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation, $included[$holding->id] ?? null, $item->clear_days, $holding->ending_asked_at === null ? null : $days->dayOf($holding->ending_asked_at)),
                 $release,
             );
         }, $holdings);
@@ -228,6 +247,25 @@ final readonly class RecurringItemReader
         }
 
         return array_values(array_unique(array_map('intval', $this->holding()->whereIn('item_unit_id', $unitKeys)->pluck('item_unit_id')->all())));
+    }
+
+    /**
+     * The holdings that hold some units now, read in one statement.
+     *
+     * @param  list<int>  $unitKeys  The units' row keys.
+     * @return array<int, RecurringItem> By the units' row keys; a unit no holding holds is left out.
+     */
+    public function holdingsOfUnits(array $unitKeys): array
+    {
+        if ($unitKeys === []) {
+            return [];
+        }
+        $holdings = [];
+        foreach ($this->holding()->whereIn('item_unit_id', $unitKeys)->orderBy('id')->get() as $holding) {
+            $holdings[(int) $holding->item_unit_id] = $holding;
+        }
+
+        return $holdings;
     }
 
     /**

@@ -44,7 +44,7 @@ final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
         $made = KeysAlone::make($this->app, $this->people, self::CONFIRMS);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->confirm($unit, $headers)->assertStatus(200)->assertJsonPath('unit.held', false);
+        $first = $this->confirm($unit, $headers)->assertStatus(200)->assertJsonPath('unit.state', 'free');
         $this->assertSame($first->json(), $this->confirm($unit, $headers)->assertStatus(200)->json(), 'The repeat answers the first.');
 
         $release = $this->stored(UnitRelease::class)->where('item_unit_id', $unit->id)->sole();

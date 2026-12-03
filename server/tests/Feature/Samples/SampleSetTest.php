@@ -19,17 +19,20 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventState;
+use App\Enums\Items\UnitState;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Announcements\Announcement;
 use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
+use App\Models\Items\Item;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
+use App\Services\Items\UnitStates;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Referrals\ReferralStanding;
@@ -260,17 +263,19 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(0, DB::table('shadow_charges')->whereIn('payer_person_id', $people)->count());
     }
 
-    public function test_the_pallets_are_all_held_and_members_wait_for_one(): void
+    public function test_the_pallets_have_a_unit_in_each_state_and_members_wait_for_one(): void
     {
-        $item = DB::table('items')->where('name', SampleSetWords::ITEMS['pallets'][0])->first();
+        $item = (new Item)->newQuery()->where('name', SampleSetWords::ITEMS['pallets'][0])->first();
         $this->assertNotNull($item);
-        $units = DB::table('item_units')->where('item_id', $item->id)->whereNull('retired_at')->pluck('id')->all();
 
-        $this->assertSame(count($units), DB::table('recurring_items')->whereIn('item_unit_id', $units)->whereNull('undone_at')->count(), 'Every pallet is held.');
+        $counts = $this->app->make(UnitStates::class)->countsOf([$item])[$item->id] ?? [];
+        foreach (UnitState::cases() as $state) {
+            $this->assertGreaterThan(0, $counts[$state->value] ?? 0, "A pallet stands {$state->value} on the units board.");
+        }
+        $this->assertSame(1, DB::table('item_units')->where('item_id', $item->id)->where('location', SampleSetWords::SECOND_PALLET_PLACE)->whereNotNull('retired_at')->count(), 'One pallet at the second place is out of use.');
         $waiting = DB::table('item_waitlist_entries')->where('item_id', $item->id)->whereNull('ended_at')->count();
         $this->assertGreaterThanOrEqual(2, $waiting, 'Members wait for a pallet, as many as the set has left over, up to three.');
         $this->assertLessThanOrEqual(3, $waiting);
-        $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
     }
 
     public function test_the_shop_steward_role_includes_two_totes_and_an_instructor_certification_one_locker(): void

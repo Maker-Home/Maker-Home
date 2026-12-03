@@ -28,6 +28,7 @@ final readonly class RecurringItem
      * @param  string|null  $nextDueOn  The next day it falls due; null where it renews no more, or nothing is paid yet.
      * @param  \DateTimeImmutable|null  $endingAskedAt  When ending it was asked for, so it runs to the end of what is paid; null while it runs on.
      * @param  \DateTimeImmutable|null  $unitReleasedAt  When its unit was found empty, which ended it; null while it was not.
+     * @param  string|null  $unitReleaseNote  What was found in its unit and what became of it, as whoever confirmed it empty wrote it (SVC-15); null where nothing was written, or it was not.
      * @param  MembershipBiller|string  $billedBy  Who bills it: this system, or the store it was brought from until it is switched (MIG-28).
      * @param  bool  $assignedWithoutCharge  Whether an admin gave its first term without charge.
      * @param  string|null  $assignmentReason  Why it was given without charge, in the admin's words; null otherwise.
@@ -53,6 +54,7 @@ final readonly class RecurringItem
         public ?string $nextDueOn,
         public ?\DateTimeImmutable $endingAskedAt,
         public ?\DateTimeImmutable $unitReleasedAt,
+        public ?string $unitReleaseNote,
         public MembershipBiller|string $billedBy,
         public bool $assignedWithoutCharge,
         public ?string $assignmentReason,
@@ -88,6 +90,7 @@ final readonly class RecurringItem
             nextDueOn: (Decode::field($data, 'nextDueOn')) === null ? null : Decode::asString(Decode::field($data, 'nextDueOn')),
             endingAskedAt: (Decode::field($data, 'endingAskedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endingAskedAt')),
             unitReleasedAt: (Decode::field($data, 'unitReleasedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'unitReleasedAt')),
+            unitReleaseNote: (Decode::field($data, 'unitReleaseNote')) === null ? null : Decode::asString(Decode::field($data, 'unitReleaseNote')),
             billedBy: Decode::caseOrValue(MembershipBiller::class, Decode::asString(Decode::field($data, 'billedBy'))),
             assignedWithoutCharge: Decode::asBool(Decode::field($data, 'assignedWithoutCharge')),
             assignmentReason: (Decode::field($data, 'assignmentReason')) === null ? null : Decode::asString(Decode::field($data, 'assignmentReason')),
@@ -122,6 +125,7 @@ final readonly class RecurringItem
         $fields['nextDueOn'] = $this->nextDueOn;
         $fields['endingAskedAt'] = $this->endingAskedAt === null ? null : Decode::moment($this->endingAskedAt);
         $fields['unitReleasedAt'] = $this->unitReleasedAt === null ? null : Decode::moment($this->unitReleasedAt);
+        $fields['unitReleaseNote'] = $this->unitReleaseNote;
         $fields['billedBy'] = ($this->billedBy instanceof MembershipBiller ? $this->billedBy->value : $this->billedBy);
         $fields['assignedWithoutCharge'] = $this->assignedWithoutCharge;
         $fields['assignmentReason'] = $this->assignmentReason;

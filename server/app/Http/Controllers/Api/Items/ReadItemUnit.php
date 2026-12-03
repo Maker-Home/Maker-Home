@@ -11,10 +11,12 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read a unit of an extra item with who holds it (docs/design.md SVC-12): the unit, the holding that
- * holds it, and whether it is paid, which answers "whose tote is this?". The holding, which names its
- * holder, is given only to a caller who may see that holder's account, and is null for any other, as it is
- * for a unit no holding holds (SEC-10, R129).
+ * Read a unit of an extra item with who holds it (docs/design.md SVC-12, SVC-14): the unit, with where it
+ * stands today, the day it is to be cleared by where it is to be cleared, and its holder, and the holding that
+ * holds it, which answers "whose unit is this?". The holding and the unit's holder are given only to a caller
+ * who may read that holding, by a role that reads holdings or by a relationship to it, the one rule the list of
+ * an item's units keeps, and are null for any other, as for a unit no holding holds; the visibility classes of
+ * the people the holding names cut its fields on top (SEC-10, R129).
  */
 final readonly class ReadItemUnit
 {

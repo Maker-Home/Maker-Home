@@ -113,6 +113,7 @@ final class OperationReauthentications
         'previewItemAssignment' => Reauthentication::None,
         'readRecurringItem' => Reauthentication::None,
         'endRecurringItem' => Reauthentication::None,
+        'listRecurringItemMessages' => Reauthentication::None,
         'readRecurringItemNeighbors' => Reauthentication::None,
         'renewRecurringItem' => Reauthentication::RecentForOthers,
         'readItemWaitlistEntry' => Reauthentication::None,

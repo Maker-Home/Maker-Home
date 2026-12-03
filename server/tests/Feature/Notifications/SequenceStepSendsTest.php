@@ -94,7 +94,7 @@ final class SequenceStepSendsTest extends NotificationChoicesTestCase
      *
      * @param  SequenceStepSends  $sends  The claims.
      * @param  CarbonImmutable  $now  When it starts.
-     * @return array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable}
+     * @return array{id: int, publicId: string, sequenceKey: string, subjectId: string, step: int, startedAt: CarbonImmutable, anchorAt: ?CarbonImmutable}
      */
     private function started(SequenceStepSends $sends, CarbonImmutable $now): array
     {

@@ -7,7 +7,6 @@ namespace App\Services\Items;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Items\RecurringItemState;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\RecurringItems\ItemTaken as ItemTakenAnswer;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
@@ -111,7 +110,10 @@ final readonly class RecurringItemAnswers
     }
 
     /**
-     * The answer for a unit, with the holding that holds it.
+     * The answer for a unit, with the holding that holds it, given only to a caller who may read that holding
+     * ({@see ItemAnswers::mayReadHolding()}), the one rule the list of units gives a unit's holder by; null for
+     * any other, as for a unit no holding holds. The visibility classes of the people it names cut its fields
+     * on top.
      *
      * @param  ItemUnit  $unit  The unit.
      * @param  Caller  $caller  Who is calling.
@@ -119,9 +121,9 @@ final readonly class RecurringItemAnswers
     public function unit(ItemUnit $unit, Caller $caller): ItemUnitHolding
     {
         $holding = $this->reader->holdingOfUnit($unit);
-        $answer = $holding === null ? null : $this->holding($holding, $caller);
+        $answer = $holding === null || ! $this->items->mayReadHolding($caller, $holding) ? null : $this->holding($holding, $caller);
 
-        return new ItemUnitHolding($this->items->unit($unit), $answer, $answer !== null && $answer->state === RecurringItemState::Active && $answer->paidThrough !== null);
+        return new ItemUnitHolding($this->items->unit($unit, $caller), $answer);
     }
 
     /**

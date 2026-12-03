@@ -54,12 +54,15 @@ final class ItemWordsTest extends TestCase
         $this->assertFalse(ItemWords::noneFree($plain));
     }
 
-    public function test_a_unit_reads_as_its_number_and_place_and_is_free_held_or_retired(): void
+    public function test_a_unit_reads_as_its_number_and_place_and_its_state_in_its_words_and_tone(): void
     {
         $this->assertSame('14, Rack B', ItemWords::unit(ItemUnit::fromArray(S::unit('u', 't'))));
-        $this->assertSame('Free', ItemWords::unitState(ItemUnit::fromArray(S::unit('u', 't'))));
-        $this->assertSame('Held', ItemWords::unitState(ItemUnit::fromArray(S::unit('u', 't', ['held' => true]))));
-        $this->assertSame('Deleted', ItemWords::unitState(ItemUnit::fromArray(S::unit('u', 't', ['held' => true, 'retiredAt' => A::MOMENT]))));
+        $read = [];
+        foreach (['paid', 'overdue', 'toClear', 'offered', 'free', 'outOfUse'] as $state) {
+            $unit = ItemUnit::fromArray(S::unit('u', 't', ['state' => $state]));
+            $read[] = [ItemWords::unitState($unit), ItemWords::unitStateTone($unit)->value];
+        }
+        $this->assertSame([['Paid', 'success'], ['Overdue', 'warning'], ['To clear', 'danger'], ['Offered', 'info'], ['Free', 'neutral'], ['Out of use', 'neutral']], $read);
     }
 
     public function test_what_comes_next_and_what_may_be_done_follow_where_a_holding_stands(): void

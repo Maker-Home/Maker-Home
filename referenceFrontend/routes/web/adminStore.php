@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin's Store (docs/design.md SVC-1 to SVC-12, POR-20, ADM-1): the list of items; the new item's page
+ * The admin's Store (docs/design.md SVC-1 to SVC-15, POR-20, ADM-1): the list of items; the units board; the new item's page
  * and making it; one item's page, which is its form, and its save, with its pictures, its units, its recurring
  * items and its waitlist; the form that adds a picture and adding it, making one first and removing one, each
  * drawn from its public address (routes/web/storePictures.php); the form that adds a unit; a unit's page,
@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\Store\ShowItem;
 use App\Http\Controllers\Admin\Store\ShowRecurringItem;
 use App\Http\Controllers\Admin\Store\ShowUnit;
 use App\Http\Controllers\Admin\Store\ShowUnitForm;
+use App\Http\Controllers\Admin\Store\ShowUnitsBoard;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,7 @@ Route::prefix('admin/store')->middleware(RequireSignIn::ALIAS)->name('admin.stor
     Route::get('/', ListItems::class)->name('index');
     Route::get('/new', [ShowItem::class, 'create'])->name('new');
     Route::post('/', SaveItem::class)->name('add');
+    Route::get('/units', ShowUnitsBoard::class)->name('units');
     Route::get('/recurring/{recurringItemId}', ShowRecurringItem::class)->where('recurringItemId', $id)->name('recurring');
     Route::put('/recurring/{recurringItemId}/ending', EndRecurringItem::class)->where('recurringItemId', $id)->name('recurring.end');
     Route::get('/units/{itemUnitId}', ShowUnit::class)->where('itemUnitId', $id)->name('unit');

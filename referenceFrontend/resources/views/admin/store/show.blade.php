@@ -47,7 +47,8 @@
     Make first or Remove inside them. Units ($units, a page of its units, a refusal, or null where the card is
     not drawn), with $cursor the page's cursor (ShowItem::UNITS_CURSOR): each row names the unit's number,
     which leads to the unit's page carrying the list's address ($unitsFrom), where it is, whether it is free,
-    held or retired, and who holds a held one ($holders, by the unit's id), a link to the recurring item; Add a
+    held or retired, where it stands today in its state's words and tone (SVC-14), the day it is to be cleared
+    by where it is to be cleared, and who holds a held one ($holders, by the unit's id), a link to the recurring item; Add a
     unit stands in the card's head and opens its form in a modal, whose save redraws the units (itemUnits);
     under the rows, what plans, roles and certifications include its units, or that none does
     (IncludedWords::itemLine). Recurring ($recurring, a page of the item's recurring items under the list's
@@ -113,6 +114,7 @@
     $donation = $item?->donation ?? ($typed && old('donation') === '1');
     $numbered = $typed && old('numbered') === '1';
     $graceDays = $item === null ? '0' : (string) intdiv($item->gracePeriodSeconds, ItemInput::DAY);
+    $clearDays = $item === null ? '30' : (string) $item->clearDays;
     $setWhenMade = $form.'-setWhenMade';
     $chosenDonation = $item?->donation ?? $donation;
     $chosenNumbered = $item?->numbered ?? $numbered;
@@ -192,6 +194,7 @@
                         @endif
                     </fieldset>
                     <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" :value="$graceDays" required :hint="StoreWords::GRACE_HINT" api-field="gracePeriodSeconds" />
+                    <x-field :form="$form" :faults="$faults" field="clearDays" label="Days to clear a unit" type="number" :value="$clearDays" required :hint="StoreWords::CLEAR_DAYS_HINT" api-field="clearDays" />
                     <div class="mb-3">
                         <x-field :form="$form" :faults="$faults" field="offered" label="Offered in the Store" type="checkbox" :checked="$item?->offered ?? true" :hint="StoreWords::OFFERED_HINT" />
                     </div>
@@ -296,13 +299,14 @@
                         @elseif ($units->items === [])
                             <x-empty testid="noUnits">No units yet.</x-empty>
                         @else
-                            <x-table label="Units" :headings="['Number', 'Location', 'Status', 'Assigned to']">
+                            <x-table label="Units" :headings="['Number', 'Location', 'Status', 'To be cleared by', 'Assigned to']">
                                 @foreach ($units->items as $unit)
                                     @php($holder = $holders[$unit->id] ?? null)
                                     <tr data-testid="unitRow">
                                         <td><a href="{{ route('admin.store.unit', ['itemUnitId' => $unit->id, ...$unitsFrom]) }}" data-testid="unitNumber">{{ $unit->number }}</a></td>
                                         <td>{{ $unit->location }}</td>
-                                        <td><x-status :tone="match (ItemWords::unitState($unit)) { 'Free' => Tone::Success, 'Held' => Tone::Info, default => Tone::Neutral }" data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</x-status></td>
+                                        <td><x-status :tone="ItemWords::unitStateTone($unit)" data-testid="unitStatus">{{ ItemWords::unitState($unit) }}</x-status></td>
+                                        <td data-testid="unitClearBy">{{ $unit->clearBy !== null ? MembershipWords::day($unit->clearBy) : '—' }}</td>
                                         <td>
                                             @if ($holder !== null)
                                                 <a href="{{ route('admin.store.recurring', ['recurringItemId' => $holder->id]) }}" data-testid="unitHolder">{{ $holder->holder->name }}</a>

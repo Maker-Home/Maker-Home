@@ -29,6 +29,12 @@ final class ItemFields
     /** The most prices one item may be offered at. */
     public const int MOST_PRICES = 20;
 
+    /** The most days the holder of a unit may be given to clear it once the holding ends or expires: a year. */
+    public const int MOST_CLEAR_DAYS = 365;
+
+    /** What the days to clear a unit say (SVC-15). */
+    public const string CLEAR_DAYS_WORDS = 'How many days the holder of a unit has to clear it once the holding ends or expires: the unit is to be cleared by that many days after the first day the holding stands expired or ended.';
+
     /** The longest grace, in seconds: a year. */
     public const int MOST_GRACE_SECONDS = 31_536_000;
 

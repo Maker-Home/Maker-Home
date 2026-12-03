@@ -60,7 +60,7 @@ final readonly class ReadItem
         }
         $signedIn = $caller->signedInPersonId();
 
-        $item = $this->answers->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)));
+        $item = $this->answers->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)), $caller);
 
         return $request->sentInclude() ? $item->withIncluded($this->includes->read($caller, $itemId, $itemId->publicId(), $request->includes())) : $item;
     }

@@ -115,7 +115,7 @@ final readonly class PricingLevelScreensFixture
         $facts = $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The course is not on record.');
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+'.self::DAYS_AHEAD.' days');
         $event = $this->events->event("{$word} class", [$this->categories->category("{$word} classes")], EventFixture::area($this->areas->area("{$word} area")), $start, ['courseId' => $facts->id, 'agreementsAsked' => false]);
-        $item = $this->items->create(new NewItem("{$word} kit", [new ItemPriceInput(ItemPriceTerm::Once, 1500)], false, ItemTakenBy::MembersInGoodStanding, 0, true, shownInStore: false));
+        $item = $this->items->create(new NewItem("{$word} kit", [new ItemPriceInput(ItemPriceTerm::Once, 1500)], false, ItemTakenBy::MembersInGoodStanding, 0, true, 30, shownInStore: false));
         if ($item instanceof Refusal) {
             throw new \LogicException("The item was refused: {$item->code->value}, {$item->devMessage}");
         }

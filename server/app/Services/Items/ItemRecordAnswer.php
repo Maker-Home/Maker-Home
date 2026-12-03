@@ -52,6 +52,6 @@ final readonly class ItemRecordAnswer implements PathRecordAnswer
             return null;
         }
 
-        return $this->answers->item($locked, $whole);
+        return $this->answers->item($locked, $whole, caller: $caller);
     }
 }

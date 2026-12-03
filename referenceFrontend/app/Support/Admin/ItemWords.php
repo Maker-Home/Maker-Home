@@ -13,6 +13,7 @@ use App\ApiClient\PlanTerm;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\RecurringItemUnit;
+use App\ApiClient\UnitState;
 use App\Enums\Tone;
 
 /**
@@ -147,13 +148,58 @@ final class ItemWords
     }
 
     /**
-     * Where a unit stands: free, held or retired.
+     * Where a unit stands today (SVC-14): Paid, Overdue, To clear, Offered, Free or Out of use.
      *
-     * @param  ItemUnit  $unit  The unit.
+     * @param  ItemUnit|UnitState|string  $unit  The unit, or its state as the API gives it.
      */
-    public static function unitState(ItemUnit $unit): string
+    public static function unitState(ItemUnit|UnitState|string $unit): string
     {
-        return $unit->retiredAt !== null ? 'Deleted' : ($unit->held ? 'Held' : 'Free');
+        return match ($unit instanceof ItemUnit ? $unit->state : $unit) {
+            UnitState::Paid => 'Paid',
+            UnitState::Overdue => 'Overdue',
+            UnitState::ToClear => 'To clear',
+            UnitState::Offered => 'Offered',
+            UnitState::Free => 'Free',
+            UnitState::OutOfUse => 'Out of use',
+            default => Words::of($unit instanceof ItemUnit ? $unit->state : $unit),
+        };
+    }
+
+    /**
+     * Which notice to a holder a message was (SVC-15): the take, the unit assigned, the end coming, the
+     * expiry, no longer included, or the unit to be cleared.
+     *
+     * @param  ?string  $notificationKey  The message's notification, as the API gives it.
+     */
+    public static function notice(?string $notificationKey): string
+    {
+        return match ($notificationKey) {
+            'item.taken' => 'Taken',
+            'item.unitAssigned' => 'Unit assigned',
+            'item.expiring' => 'Ending soon',
+            'item.expired' => 'Expired',
+            'item.noLongerIncluded' => 'No longer included',
+            'item.unitToClear' => 'Clear the unit',
+            null => '—',
+            default => Words::of(str_replace('.', ' ', $notificationKey)),
+        };
+    }
+
+    /**
+     * The tone a unit's state is drawn in (SVC-14): paid in success, overdue in warning, to clear in danger,
+     * offered in info, free and out of use in neutral.
+     *
+     * @param  ItemUnit|UnitState|string  $unit  The unit, or its state as the API gives it.
+     */
+    public static function unitStateTone(ItemUnit|UnitState|string $unit): Tone
+    {
+        return match ($unit instanceof ItemUnit ? $unit->state : $unit) {
+            UnitState::Paid => Tone::Success,
+            UnitState::Overdue => Tone::Warning,
+            UnitState::ToClear => Tone::Danger,
+            UnitState::Offered => Tone::Info,
+            default => Tone::Neutral,
+        };
     }
 
     /**

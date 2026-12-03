@@ -14,9 +14,12 @@ use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Notifications\Sequences;
 use App\Support\Items\RecurringItemSettings;
 use App\Support\Items\RecurringItemView;
 use App\Support\Memberships\MembershipFacts;
+use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -26,6 +29,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  * expire within the days a setting gives and will not renew, because its ending was asked for, announced
  * as expiring and told to its holder; one whose grace has passed, announced as expired and told to its
  * holder; and one with no unit that ended as its member asked, announced as ended. A holding with a unit is announced as ended when its unit is found empty.
+ *
+ * A holding with a unit that stands expired or ended, its unit not yet found empty, is to be cleared (SVC-15):
+ * that moment is claimed once for its last paid day, the claim is given a public id, and in the same
+ * transaction the sequence `item.unitToClear` is started about that claim, anchored to the moment its
+ * clear-by day begins. The claim is the record of one clearing, so a holding renewed and later to be
+ * cleared again is a new claim and a new sequence.
  *
  * Which moment of which holding was announced, for which last paid day, is working state, kept in
  * `item_announcements`: claimed in the transaction that announces it, so a run started twice, or by
@@ -42,6 +51,9 @@ final readonly class RecurringItemMoments
     /** A holding with no unit that ended as its member asked. */
     private const string ENDED = 'ended';
 
+    /** A holding with a unit that stands expired or ended, its unit to be cleared. */
+    private const string TO_CLEAR = 'toClear';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each moment is announced in. Its default connection is asked at each call.
      * @param  RecurringItemReader  $reader  The holdings read whole.
@@ -50,6 +62,8 @@ final readonly class RecurringItemMoments
      * @param  Dispatcher  $jobs  Pushes each notice.
      * @param  SettingsReader  $settings  How many days ahead a holding is expiring.
      * @param  MembershipDays  $days  The moment now.
+     * @param  Sequences  $sequences  Starts the sequence that tells a holder to clear a unit.
+     * @param  PublicIdGenerator  $ids  The id a claim of a unit to clear is given.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -59,6 +73,8 @@ final readonly class RecurringItemMoments
         private Dispatcher $jobs,
         private SettingsReader $settings,
         private MembershipDays $days,
+        private Sequences $sequences,
+        private PublicIdGenerator $ids,
     ) {}
 
     /**
@@ -76,9 +92,10 @@ final readonly class RecurringItemMoments
             /** @var list<RecurringItem> $holdings */
             $holdings = array_values($chunk->all());
             foreach ($this->reader->views($holdings) as $view) {
-                $moment = $this->momentOf($view, $day, $ahead);
-                if ($moment !== null && $this->announceOnce($view, $moment)) {
-                    $announced++;
+                foreach ($this->momentsOf($view, $day, $ahead) as $moment) {
+                    if ($this->announceOnce($view, $moment, $day)) {
+                        $announced++;
+                    }
                 }
             }
         }
@@ -87,22 +104,47 @@ final readonly class RecurringItemMoments
     }
 
     /**
-     * The moment a holding is at on a day; null for none.
+     * The claim of a unit to be cleared, by the public id it was given: the holding's row key and the last
+     * paid day it was claimed for; null for an id no such claim has.
+     *
+     * @param  string  $publicId  The claim's public id.
+     * @return ?array{recurringItemKey: int, paidThrough: ?string}
+     */
+    public function toClearClaim(string $publicId): ?array
+    {
+        $row = $this->store->table(WorkingTable::ItemAnnouncements)->where('public_id', $publicId)->where('moment', self::TO_CLEAR)->first(['recurring_item_id', 'paid_through']);
+        if ($row === null) {
+            return null;
+        }
+        $row = (array) $row;
+
+        return ['recurringItemKey' => (int) $row['recurring_item_id'], 'paidThrough' => is_string($row['paid_through']) ? $row['paid_through'] : null];
+    }
+
+    /**
+     * The moments a holding is at on a day.
      *
      * @param  RecurringItemView  $view  The holding.
      * @param  string  $day  The day.
      * @param  string  $ahead  The last day a last paid day makes a holding expiring.
+     * @return list<string>
      */
-    private function momentOf(RecurringItemView $view, string $day, string $ahead): ?string
+    private function momentsOf(RecurringItemView $view, string $day, string $ahead): array
     {
         $paidThrough = $view->facts->paidThrough;
-
-        return match ($view->stateOn($day)) {
+        $state = $view->stateOn($day);
+        $moment = match ($state) {
             RecurringItemState::Active => $paidThrough !== null && $paidThrough <= $ahead && $view->facts->endingAsked ? self::EXPIRING : null,
             RecurringItemState::Expired => self::EXPIRED,
             RecurringItemState::Ended => $view->unit === null && $view->facts->endingAsked ? self::ENDED : null,
             RecurringItemState::Grace => null,
         };
+        $moments = $moment === null ? [] : [$moment];
+        if ($view->unit !== null && $view->facts->clearBy($day) !== null) {
+            $moments[] = self::TO_CLEAR;
+        }
+
+        return $moments;
     }
 
     /**
@@ -110,18 +152,26 @@ final readonly class RecurringItemMoments
      *
      * @param  RecurringItemView  $view  The holding.
      * @param  string  $moment  The moment.
+     * @param  string  $day  The day it is announced for.
      * @return bool Whether it was announced now; false where it was before.
      */
-    private function announceOnce(RecurringItemView $view, string $moment): bool
+    private function announceOnce(RecurringItemView $view, string $moment, string $day): bool
     {
-        return $this->connections->connection()->transaction(function () use ($view, $moment): bool {
+        return $this->connections->connection()->transaction(function () use ($view, $moment, $day): bool {
+            $claimId = $moment === self::TO_CLEAR ? $this->ids->next() : null;
             $claimed = $this->store->statement(
                 WorkingTable::ItemAnnouncements,
-                'INSERT INTO item_announcements (recurring_item_id, moment, paid_through, announced_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
-                [$view->holding->id, $moment, $view->facts->paidThrough, $this->days->now()->format('Y-m-d H:i:s.uP')],
+                'INSERT INTO item_announcements (recurring_item_id, moment, paid_through, announced_at, public_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+                [$view->holding->id, $moment, $view->facts->paidThrough, $this->days->now()->format('Y-m-d H:i:s.uP'), $claimId?->value],
             );
             if ($claimed === 0) {
                 return false;
+            }
+            if ($claimId instanceof PublicId) {
+                $clearBy = $view->facts->clearBy($day) ?? throw new \LogicException('A unit to be cleared has a clear-by day.');
+                $this->sequences->start(RecurringItemNotices::UNIT_TO_CLEAR, $claimId, $this->days->startOf($clearBy));
+
+                return true;
             }
             $about = ['recurringItemId' => $view->holding->public_id, 'itemId' => $view->item->public_id, 'personId' => $view->holder->public_id, 'paidThrough' => $view->facts->paidThrough, 'donation' => $view->item->donation];
             $this->hooks->announce(match ($moment) {

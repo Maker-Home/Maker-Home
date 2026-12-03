@@ -19,6 +19,7 @@ final readonly class CreateItemRequest
      * @param  int  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.
      * @param  string|null|Omitted  $description  What it is, in a sentence or two; left out or null for none.
      * @param  bool|Omitted  $donation  Whether it is a donation, toward a purpose or of any amount. It never changes once the item is made. A donation hands out no numbered units, or it is refused with malformed.
+     * @param  int|Omitted  $clearDays  How many days the holder of a unit has to clear it once the holding ends or expires: the unit is to be cleared by that many days after the first day the holding stands expired or ended. Left out, 30.
      * @param  bool|Omitted  $offered  Whether it may be taken once it is made; left out, it may.
      * @param  bool|Omitted  $shownInStore  Whether the Store shows it. One not shown is on no page of the Store and in no list or search of it, and is found where listItems is kept to a course or a general event that lists it, and by its own id; whoever may take it takes it there. Not showing an item is no protection. Left out, it is shown.
      * @param  list<CreateItemRequestIncludedUnits>|Omitted  $includedUnits  The units of the item included without charge, the whole list, at most 25 rows, each plan, role or certification once. Only an item with numbered units includes units; on any other, a record given twice, or a row that names its record by another type's field, it is refused with malformed, and a plan that does not exist, or a role or a certification that does not exist or is retired, with unknownReference. A plan's units are for the membership on it as a whole, however many people it covers: anyone on it may take one until all are taken. A role's units are for each person who holds it, everywhere or for one area, while they hold it, and a certification's for each person whose holding of it counts, current or due for renewal; a term given under one runs no later than the day before the role's holding ends, or the last day the certification is valid. A person covered by several rows has the room of each, tried plan first, then roles, then certifications. Lowering or leaving out a row refuses nothing: a holding already given a term under it keeps that term, and is covered again, or not, on its next due day. Where a row has fewer units than are held under it, the holdings included earliest under it keep theirs, by when each was first included under it, whatever their due days, and a holding a row still covers stays under it; the others are told once and are billed or end at their next due day. A row left out that a holding's term names is kept as no longer offered, gives no room, and is no longer listed here; the holding's includedWith still names what it was included with. Sending that record again makes a new row.
@@ -31,6 +32,7 @@ final readonly class CreateItemRequest
         public int $gracePeriodSeconds,
         public string|null|Omitted $description = Omitted::Field,
         public bool|Omitted $donation = Omitted::Field,
+        public int|Omitted $clearDays = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
         public bool|Omitted $shownInStore = Omitted::Field,
         public array|Omitted $includedUnits = Omitted::Field,
@@ -53,6 +55,7 @@ final readonly class CreateItemRequest
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             description: array_key_exists('description', $data) ? (($data['description']) === null ? null : Decode::asString($data['description'])) : Omitted::Field,
             donation: array_key_exists('donation', $data) ? (Decode::asBool($data['donation'])) : Omitted::Field,
+            clearDays: array_key_exists('clearDays', $data) ? (Decode::asInt($data['clearDays'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
             shownInStore: array_key_exists('shownInStore', $data) ? (Decode::asBool($data['shownInStore'])) : Omitted::Field,
             includedUnits: array_key_exists('includedUnits', $data) ? (array_map(static fn (mixed $item): CreateItemRequestIncludedUnits => CreateItemRequestIncludedUnits::fromArray(Decode::asObject($item)), Decode::asList($data['includedUnits']))) : Omitted::Field,
@@ -77,6 +80,9 @@ final readonly class CreateItemRequest
         }
         if ($this->donation !== Omitted::Field) {
             $fields['donation'] = $this->donation;
+        }
+        if ($this->clearDays !== Omitted::Field) {
+            $fields['clearDays'] = $this->clearDays;
         }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;

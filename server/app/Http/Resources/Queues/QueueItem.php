@@ -51,6 +51,7 @@ final readonly class QueueItem
      * @param  ?QueueItemInstructorEarning  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item. Derived.
      * @param  ?QueueItemEventListing  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item. Derived.
      * @param  ?QueueItemSourceRoll  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item. Derived.
+     * @param  ?QueueItemUnitToClear  $unitToClear  For an item of the queue of expired items, the unit still to be cleared, where it is and the day it was to be cleared by; null for any other item. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -70,6 +71,7 @@ final readonly class QueueItem
         #[Derived] public ?QueueItemInstructorEarning $instructorEarning,
         #[Derived] public ?QueueItemEventListing $eventListing,
         #[Derived] public ?QueueItemSourceRoll $sourceRoll,
+        #[Derived] public ?QueueItemUnitToClear $unitToClear,
     ) {}
 
     /**
@@ -104,6 +106,7 @@ final readonly class QueueItem
             $queueKey === QueueKey::InstructorPay && $fact->instructorEarning !== null ? QueueItemInstructorEarning::of($fact->instructorEarning) : null,
             $queueKey === QueueKey::ListingsToPost && $fact->eventListing !== null ? QueueItemEventListing::of($fact->eventListing) : null,
             $queueKey === QueueKey::SourceOutOfStep && $fact->sourceRoll !== null ? QueueItemSourceRoll::of($fact->sourceRoll) : null,
+            $queueKey === QueueKey::ExpiredItems && $fact->unitToClear !== null ? QueueItemUnitToClear::of($fact->unitToClear) : null,
         );
     }
 }

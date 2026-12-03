@@ -19,6 +19,7 @@ final readonly class ChangeItemRequest
      * @param  list<ChangeItemRequestPrices>|Omitted  $prices  The prices it is offered at from now, the whole list, a term more than once at different amounts. A price whose term and amount are both in the list keeps its id; one left out is taken off, and kept as not offered; one that is new gets an id of its own. The same term at the same amount twice, or with no amount twice, is refused with malformed. An item with numbered units is offered by the month or by the year, and only a donation at an amount the giver chooses; anything else is refused with malformed.
      * @param  ItemTakenBy|Omitted  $takenBy  Who may take it.
      * @param  int|Omitted  $gracePeriodSeconds  How long past the last paid day a recurring item of it is in grace, in seconds.
+     * @param  int|Omitted  $clearDays  How many days the holder of a unit has to clear it once the holding ends or expires: the unit is to be cleared by that many days after the first day the holding stands expired or ended. A unit to be cleared already is to be cleared by the day the new number gives.
      * @param  bool|Omitted  $offered  Whether it may be taken now. A recurring item of it already made is not ended by this.
      * @param  bool|Omitted  $shownInStore  Whether the Store shows it. One not shown is on no page of the Store and in no list or search of it, and is found where listItems is kept to a course or a general event that lists it, and by its own id; whoever may take it takes it there. Not showing an item is no protection.
      * @param  list<string>|Omitted  $pictureIds  The ids of its pictures, every one and each once, in the order to show; the first is the one the Store shows. Any other list is refused with malformed.
@@ -30,6 +31,7 @@ final readonly class ChangeItemRequest
         public array|Omitted $prices = Omitted::Field,
         public ItemTakenBy|Omitted $takenBy = Omitted::Field,
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
+        public int|Omitted $clearDays = Omitted::Field,
         public bool|Omitted $offered = Omitted::Field,
         public bool|Omitted $shownInStore = Omitted::Field,
         public array|Omitted $pictureIds = Omitted::Field,
@@ -51,6 +53,7 @@ final readonly class ChangeItemRequest
             prices: array_key_exists('prices', $data) ? (array_map(static fn (mixed $item): ChangeItemRequestPrices => ChangeItemRequestPrices::fromArray(Decode::asObject($item)), Decode::asList($data['prices']))) : Omitted::Field,
             takenBy: array_key_exists('takenBy', $data) ? (Decode::case(ItemTakenBy::class, Decode::asString($data['takenBy']))) : Omitted::Field,
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
+            clearDays: array_key_exists('clearDays', $data) ? (Decode::asInt($data['clearDays'])) : Omitted::Field,
             offered: array_key_exists('offered', $data) ? (Decode::asBool($data['offered'])) : Omitted::Field,
             shownInStore: array_key_exists('shownInStore', $data) ? (Decode::asBool($data['shownInStore'])) : Omitted::Field,
             pictureIds: array_key_exists('pictureIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['pictureIds']))) : Omitted::Field,
@@ -80,6 +83,9 @@ final readonly class ChangeItemRequest
         }
         if ($this->gracePeriodSeconds !== Omitted::Field) {
             $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
+        }
+        if ($this->clearDays !== Omitted::Field) {
+            $fields['clearDays'] = $this->clearDays;
         }
         if ($this->offered !== Omitted::Field) {
             $fields['offered'] = $this->offered;

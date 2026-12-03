@@ -76,7 +76,7 @@ final class MembershipTest extends PortalTestCase
         return ['id' => A::id('holding'), 'etag' => '"rf2017fcb86fcbb0598fbbcde75e18123"', 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'item' => ['id' => A::id('service'), 'etag' => '"rd2134842e1b3d3c8768be843c26bbdfe"', 'name' => 'Sample storage', 'donation' => false],
             'term' => 'monthly', 'amount' => ['amount' => 700, 'currency' => 'USD'], 'unit' => ['id' => A::id('unit'), 'etag' => '"rce2b458066db4f735b98ef96642eabef"', 'number' => 'T-12', 'location' => 'the sample rack'],
             'state' => 'active', 'startedOn' => self::day('-10 days'), 'paidThrough' => self::day('+20 days'), 'nextDueOn' => self::day('+21 days'),
-            'endingAskedAt' => null, 'unitReleasedAt' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
+            'endingAskedAt' => null, 'unitReleasedAt' => null, 'unitReleaseNote' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'includedWith' => null, 'graceEndsOn' => self::day('+34 days'), 'renewable' => false];
     }
 

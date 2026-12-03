@@ -40,6 +40,7 @@ use App\Services\Ledger\ReceiptSentences;
 use App\Support\Api\PathRecords;
 use App\Support\Items\RecurringItemSettings;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationSequences;
 use App\Support\Notifications\RecordNames;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
@@ -63,7 +64,7 @@ use Illuminate\Support\ServiceProvider;
  * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
- * six notices and how a notice to a role names a holding, declares the queue of expired items with its
+ * seven notices with the sequence that tells a holder to clear a unit (SVC-15), how a notice to a role names a holding, declares the queue of expired items with its
  * reader (QUE-3, SVC-6), runs `AnnounceItemMoments` daily, and runs `CoverIncludedItems` hourly, which
  * covers again the included holdings that fall due (SVC-11).
  */
@@ -108,6 +109,9 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (RecurringItemNotices::entries() as $entry) {
             $catalogue->declare($entry);
+        }
+        foreach (RecurringItemNotices::sequences() as $sequence) {
+            $this->app->make(NotificationSequences::class)->declare($sequence);
         }
         $this->app->make(RecordNames::class)->add('recurringItemId', function (string $id): ?string {
             $reader = $this->app->make(RecurringItemReader::class);

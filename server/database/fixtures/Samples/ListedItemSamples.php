@@ -65,7 +65,7 @@ final readonly class ListedItemSamples
         foreach (self::ITEMS as [$name, $description, $price, $shown]) {
             $item = $named[$name] ?? null;
             if ($item === null) {
-                $item = $this->items->create(new NewItem($name, [new ItemPriceInput(ItemPriceTerm::Once, $price)], false, ItemTakenBy::Anyone, 0, true, $description, shownInStore: $shown));
+                $item = $this->items->create(new NewItem($name, [new ItemPriceInput(ItemPriceTerm::Once, $price)], false, ItemTakenBy::Anyone, 0, true, 30, $description, shownInStore: $shown));
                 if ($item instanceof Refusal) {
                     throw new \LogicException('A sample item was refused: '.$item->message);
                 }

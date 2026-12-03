@@ -91,7 +91,7 @@ final class SourceOutOfStepQueueTest extends AdminTestCase
             'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
             // The hourly write of the roll has done nothing yet for the person, unless a test says what it did.
-            'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll],
+            'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll], 'unitToClear' => null,
         ];
     }
 }

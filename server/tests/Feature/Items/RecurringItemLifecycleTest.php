@@ -36,14 +36,14 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
 
         $this->travelTo(now()->addYears(2));
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersItemUnitView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $admin)->assertStatus(200)
-            ->assertJsonPath('unit.held', true)->assertJsonPath('holding.id', $holding->public_id)->assertJsonPath('paid', false);
+            ->assertJsonPath('unit.state', 'toClear')->assertJsonPath('holding.id', $holding->public_id);
         $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'), 'An ended holding keeps its unit until it is found empty.');
 
-        $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(200)->assertJsonPath('holding', null)->assertJsonPath('unit.held', false);
+        $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(200)->assertJsonPath('holding', null)->assertJsonPath('unit.state', 'free');
 
         $release = $this->stored(UnitRelease::class)->where('recurring_item_id', $holding->id)->sole();
         $this->assertSame($unit->id, $release->item_unit_id);
@@ -77,21 +77,22 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $this->callOperation('GET', '/api/v1/recurringItems?held=true', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['held']]]);
     }
 
-    public function test_a_unit_names_its_holder_only_to_a_caller_who_may_see_them(): void
+    public function test_a_unit_names_its_holder_and_its_holding_only_to_a_caller_who_may_read_the_holding(): void
     {
         $member = $this->member();
         $item = $this->items->item();
         $unit = $this->items->unit($item);
         $this->holdings->given($member, $this->yearly($item), $this->people->person());
-        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $accountsOnly] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemUnitView, Permission::ReportsReportRunExportPersonalData]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemUnitView->value, Permission::ReportsReportRunExportPersonalData->value]], $admin)
             ->assertStatus(201)->json('key');
 
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('holding.holder.id', $member->public_id)->assertJsonPath('holding.holder.name', $member->display_name)->assertJsonPath('paid', true);
+            ->assertJsonPath('holding.holder.id', $member->public_id)->assertJsonPath('holding.holder.name', $member->display_name)->assertJsonPath('unit.state', 'paid');
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: ['MH-Integration-Key' => (string) $key])->assertStatus(200)
-            ->assertJsonPath('holding', null)->assertJsonPath('unit.held', true);
+            ->assertJsonPath('holding', null)->assertJsonPath('unit.state', 'paid')->assertJsonPath('unit.holder', null);
         $this->callOperation('GET', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $viewer)->assertStatus(404);
     }
 

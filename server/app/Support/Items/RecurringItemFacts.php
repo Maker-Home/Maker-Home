@@ -20,6 +20,11 @@ use App\Support\Memberships\MembershipFacts;
  * has expired after that: its unit, where it has one, stays held until an admin finds it empty (SVC-8).
  * A donation stopped has ended at once, whatever it was paid through (PAY-18). In grace or expired, with
  * no line of it still open, it may be renewed, unless it is a donation.
+ *
+ * From the first day it stands expired or ended, but for a take undone or a unit found empty, its unit is
+ * to be cleared by its item's days to clear after that day (SVC-15): the day after its grace ends; where ending
+ * it was asked, the day after its last paid day, or the day ending was asked where that is later; or the day
+ * ending it was asked where nothing was paid.
  * Pure: it reads no clock and keeps nothing.
  */
 final readonly class RecurringItemFacts
@@ -33,6 +38,9 @@ final readonly class RecurringItemFacts
      * @param  bool  $donation  Whether it is a donation, which ends at once when it is stopped.
      * @param  ?int  $includedUnitKey  The row key of the included units its latest span was given under;
      *                                 null where that span was paid, given without charge or brought.
+     * @param  int  $clearDays  Its item's days to clear a unit once it ends or expires (SVC-15).
+     * @param  ?string  $endingAskedOn  The day ending it was asked, `Y-m-d` in the organization's time zone;
+     *                                  null where it was not.
      */
     public function __construct(
         public bool $undone,
@@ -42,6 +50,8 @@ final readonly class RecurringItemFacts
         public int $graceDays,
         public bool $donation = false,
         public ?int $includedUnitKey = null,
+        public int $clearDays = 0,
+        public ?string $endingAskedOn = null,
     ) {}
 
     /**
@@ -97,5 +107,45 @@ final readonly class RecurringItemFacts
         }
 
         return MembershipFacts::addDays($this->paidThrough, 1);
+    }
+
+    /**
+     * The first day it stands expired or ended, where it does so on a day and its unit is still to be
+     * cleared: the day after its grace ends; where ending it was asked, the day after its last paid day, or the
+     * day ending was asked where that is later, as when it was asked in grace; or the day ending it was asked
+     * where nothing was paid (SVC-15). Null while it runs, and once its take was
+     * undone or its unit found empty.
+     *
+     * @param  string  $day  The day, `Y-m-d` in the organization's time zone.
+     */
+    public function endedOn(string $day): ?string
+    {
+        if ($this->undone || $this->released || ! in_array($this->stateOn($day), [RecurringItemState::Expired, RecurringItemState::Ended], true)) {
+            return null;
+        }
+        if ($this->paidThrough === null || ($this->donation && $this->endingAsked)) {
+            return $this->endingAskedOn ?? $day;
+        }
+
+        if (! $this->endingAsked) {
+            return MembershipFacts::addDays($this->paidThrough, $this->graceDays + 1);
+        }
+        // Asked in grace, it stands ended only from the day it was asked.
+        $afterPaid = MembershipFacts::addDays($this->paidThrough, 1);
+
+        return $this->endingAskedOn !== null && $this->endingAskedOn > $afterPaid ? $this->endingAskedOn : $afterPaid;
+    }
+
+    /**
+     * The day its unit is to be cleared by: its item's days to clear after the first day it stands expired
+     * or ended (SVC-15). Null where {@see endedOn()} is.
+     *
+     * @param  string  $day  The day, `Y-m-d` in the organization's time zone.
+     */
+    public function clearBy(string $day): ?string
+    {
+        $ended = $this->endedOn($day);
+
+        return $ended === null ? null : MembershipFacts::addDays($ended, $this->clearDays);
     }
 }

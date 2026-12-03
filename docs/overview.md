@@ -98,8 +98,8 @@ Built: 10 of 13.
 | Look up who holds a unit | Launch | Hand | SVC-12 | ✓ |
 | A service that opens a door | Next | Useful | SVC-9 | |
 | An item says whether the Store shows it. One that is not shown is sold only with a course or an event that lists it, so some items are for the public, some for members and some only with a class | Launch | Asked | SVC-13 | ✓ |
-| A units board: one page of every numbered unit of every item, a tote or a pallet space, as tiles in the color of its state: paid, overdue, to clear, offered, free or out of use, with how many of each and how many people wait | Launch | Asked | SVC-14 | |
-| What is left in a unit: when a holding ends the holder has a set number of days to clear it and is told on a schedule, then the steward clears it, says what became of it and confirms it empty, and the next person waiting is offered it | Launch | Asked | SVC-15, SVC-8 | Part: confirming a unit empty and the Expired items queue are built; the clear-by day, the notices on a schedule and the line kept with a confirmation are not |
+| A units board: one page of every numbered unit of every item, a tote or a pallet space, as tiles in the color of its state: paid, overdue, to clear, offered, free or out of use, with how many of each and how many people wait | Launch | Asked | SVC-14 | ✓ |
+| What is left in a unit: when a holding ends the holder has a set number of days to clear it and is told on a schedule, then the steward clears it, says what became of it and confirms it empty, and the next person waiting is offered it | Launch | Asked | SVC-15, SVC-8 | ✓ |
 
 ### Payments
 Built: 27 of 29.

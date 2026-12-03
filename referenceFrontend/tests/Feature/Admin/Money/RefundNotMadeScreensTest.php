@@ -332,7 +332,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],
             'instructorEarning' => null,
-            'eventListing' => null, 'sourceRoll' => null,
+            'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
     }
 

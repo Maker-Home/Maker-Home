@@ -181,7 +181,7 @@ final class BillingAnswers
     {
         $item = [
             'id' => A::id('item'),
-            'etag' => '"r0bdde19c240f4a2d347413c68305955d"', 'name' => 'Sample Cubby', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
+            'etag' => '"r0bdde19c240f4a2d347413c68305955d"', 'name' => 'Sample Cubby', 'description' => null, 'donation' => false, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0, 'clearDays' => 30,
             'offered' => true, 'shownInStore' => true, 'prices' => [], 'pictures' => [], 'units' => 4, 'freeUnits' => 2, 'waitlistLength' => 0, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 

@@ -143,7 +143,9 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertSame([], $this->dueFor($member->public_id, $this->dayOf(35)));
         $this->assertFalse($notices->send(RecurringItemNotices::NO_LONGER_INCLUDED, $holding->public_id), 'Expired, the reason no longer holds.');
         $this->assertSame(RecurringItemState::Expired, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($this->dayOf(35)));
-        $this->assertNotNull($this->app->make(ExpiredItemsQueue::class)->find($holding->publicId()), 'It stands in the Expired items queue.');
+        $this->assertNull($this->app->make(ExpiredItemsQueue::class)->find($holding->publicId()), 'Not yet past its clear-by day.');
+        $this->onDay(66);
+        $this->assertNotNull($this->app->make(ExpiredItemsQueue::class)->find($holding->publicId()), 'Past its clear-by day, it stands in the Expired items queue.');
     }
 
     public function test_a_holder_on_the_plan_in_grace_is_told_nothing_and_is_covered_from_the_due_day_once_paid_again(): void

@@ -5,24 +5,22 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\Queues\QueueReader;
-use App\Enums\Items\RecurringItemState;
 use App\Enums\Queues\QueueRecordType;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Items\RecurringItemView;
-use App\Support\Memberships\MembershipFacts;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
+use App\Support\Queues\UnitToClearFacts;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The items of the queue of expired items (docs/design.md QUE-3, SVC-6, SVC-8, P13): each holding of an
- * extra item with a unit that has expired, or ended as its member asked, while its unit has not been
- * found empty, since something of the holder's may still be in the unit. It is about the holder, since the
- * day after its grace ran out, or after its last paid day for one ended as asked. It leaves the queue when
- * an admin finds the unit empty, or when it is paid for again and is active. A holding with no unit, or
- * whose take was undone, is never an item. Nothing is stored to say a holding is in the queue.
+ * The items of the queue of expired items (docs/design.md QUE-3, SVC-6, SVC-8, SVC-15, P13): each holding of
+ * an extra item with a unit past its clear-by day, the holding expired or ended and the unit not yet
+ * confirmed empty, since something of the holder's may still be in the unit. It is about the holder, since
+ * the day after the clear-by day, and says the unit, where it is and that day. It leaves the queue when an
+ * admin confirms the unit empty, or when it is paid for again and is active. A holding with no unit, or whose
+ * take was undone, is never an item. Nothing is stored to say a holding is in the queue.
  */
 final readonly class ExpiredItemsQueue implements QueueReader
 {
@@ -36,7 +34,7 @@ final readonly class ExpiredItemsQueue implements QueueReader
     ) {}
 
     /**
-     * Every holding expired or ended with its unit not found empty.
+     * Every holding whose unit is past its clear-by day.
      *
      * @return list<QueueFact>
      */
@@ -54,7 +52,7 @@ final readonly class ExpiredItemsQueue implements QueueReader
     }
 
     /**
-     * How many holdings are expired or ended with their unit not found empty.
+     * How many holdings have a unit past its clear-by day.
      */
     #[\Override]
     public function count(): int
@@ -63,7 +61,7 @@ final readonly class ExpiredItemsQueue implements QueueReader
     }
 
     /**
-     * One holding, while it is expired or ended with its unit not found empty.
+     * One holding, while its unit is past its clear-by day.
      *
      * @param  PublicId  $recordId  The holding's id.
      */
@@ -90,7 +88,7 @@ final readonly class ExpiredItemsQueue implements QueueReader
     }
 
     /**
-     * The items of those of some holdings that have expired or ended today.
+     * The items of those of some holdings whose unit is past its clear-by day today.
      *
      * @param  list<RecurringItem>  $holdings  The holdings, each holding its unit.
      * @return list<QueueFact>
@@ -100,32 +98,19 @@ final readonly class ExpiredItemsQueue implements QueueReader
         $today = $this->days->today();
         $items = [];
         foreach ($this->reader->views($holdings) as $view) {
-            $state = $view->stateOn($today);
-            if ($state !== RecurringItemState::Expired && $state !== RecurringItemState::Ended) {
+            $clearBy = $view->facts->clearBy($today);
+            if ($clearBy === null || $view->unit === null || $today <= $clearBy) {
                 continue;
             }
-            $items[] = new QueueFact(QueueRecordType::RecurringItem, $view->holding->publicId(), $view->holder, $this->since($view, $state));
+            $items[] = new QueueFact(
+                QueueRecordType::RecurringItem,
+                $view->holding->publicId(),
+                $view->holder,
+                $this->days->momentOf($clearBy)->modify('+1 microsecond'),
+                unitToClear: new UnitToClearFacts($view->unit->number, $view->unit->location, $clearBy),
+            );
         }
 
         return $items;
-    }
-
-    /**
-     * Since when a holding has been in the queue: the start of the day after its grace for one expired, of
-     * the day after its last paid day for one ended as asked, and the moment ending was asked for one asked
-     * to end before anything was paid.
-     *
-     * @param  RecurringItemView  $view  The holding.
-     * @param  RecurringItemState  $state  Where it stands today, expired or ended.
-     */
-    private function since(RecurringItemView $view, RecurringItemState $state): \DateTimeImmutable
-    {
-        $paidThrough = $view->facts->paidThrough;
-        if ($paidThrough === null) {
-            return ($view->holding->ending_asked_at ?? $view->holding->created_at)->toDateTimeImmutable();
-        }
-        $lastDay = $state === RecurringItemState::Expired ? MembershipFacts::addDays($paidThrough, $view->facts->graceDays) : $paidThrough;
-
-        return $this->days->momentOf($lastDay)->modify('+1 microsecond');
     }
 }

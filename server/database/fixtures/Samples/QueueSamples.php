@@ -19,6 +19,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Items\Items;
+use App\Services\Items\ItemUnits;
 use App\Services\Items\RecurringItems;
 use App\Services\Ledger\Ledger;
 use App\Services\Notifications\DoNotSendList;
@@ -32,6 +33,7 @@ use App\Support\Memberships\Money;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Database\ConnectionInterface;
 
@@ -39,8 +41,10 @@ use Illuminate\Database\ConnectionInterface;
  * The chapter of the sample set that leaves work in the queues an admin opens from the home page
  * (docs/design.md QUE-1 to QUE-4), each item made as the part itself makes one when the real event comes:
  *
- * - Expired services (SVC-4, SVC-6): lockers given by the sample admin without charge, two months before
- *   the real now or as the walk begins, and never paid for again, so each has expired with its unit held.
+ * - Expired services (SVC-4, SVC-6, SVC-15): lockers given by the sample admin without charge as the walk
+ *   begins, and never paid for again, so each has expired with its unit held; and lockers brought as an import
+ *   brings them, paid through eighty days before the real now, so each is past the day it was to be cleared
+ *   by and stands in the queue.
  * - Guardian missing (AGE-8): the member of seventeen who joined alone, and two young members of
  *   households whose guardian was taken off their record.
  * - Unreachable (NTF-6): people with no number whose email bounced for good, as the transport reports it.
@@ -58,8 +62,8 @@ use Illuminate\Database\ConnectionInterface;
  */
 final readonly class QueueSamples implements SampleChapterOfManyPayers
 {
-    /** The lockers given and left to expire, by roster number: when, as a share of the walk; null for two months before the real now. */
-    private const array LOCKERS = [2 => 0.0, 41 => 0.0, 15 => null, 16 => null];
+    /** The lockers given and left to expire, by roster number: when, as a share of the walk; null for one brought, paid through {@see self::BROUGHT_PAID_DAYS_AGO} days before the real now. */
+    private const array LOCKERS = [2 => null, 41 => 0.0, 15 => 0.0, 16 => null];
 
     /** The young members of households whose guardian was taken off their record, by roster number. */
     private const array UNGUARDED = [83, 89];
@@ -82,9 +86,13 @@ final readonly class QueueSamples implements SampleChapterOfManyPayers
     /** How many days ago the quiet keys were made. */
     private const int QUIET_FOR_DAYS = 10;
 
+    /** How many days before the real now a locker brought was last paid through: past its grace and its days to clear. */
+    private const int BROUGHT_PAID_DAYS_AGO = 80;
+
     /**
      * @param  Items  $items  Finds the lockers.
-     * @param  RecurringItems  $holdings  Gives each locker.
+     * @param  RecurringItems  $holdings  Gives or brings each locker.
+     * @param  ItemUnits  $units  The locker a holding brought holds.
      * @param  Guardianships  $guardianships  Takes a guardian off a young member's record.
      * @param  DeliveryReports  $deliveries  Takes the reports of the bounces.
      * @param  DoNotSendList  $doNotSend  Whether an address is listed already.
@@ -98,6 +106,7 @@ final readonly class QueueSamples implements SampleChapterOfManyPayers
     public function __construct(
         private Items $items,
         private RecurringItems $holdings,
+        private ItemUnits $units,
         private Guardianships $guardianships,
         private DeliveryReports $deliveries,
         private DoNotSendList $doNotSend,
@@ -152,13 +161,13 @@ final readonly class QueueSamples implements SampleChapterOfManyPayers
         foreach (SampleRoster::of($context->size) as $sample) {
             $inSet[$sample->number] = true;
         }
-        $twoMonths = $context->now->modify('-60 days');
         foreach (self::LOCKERS as $number => $share) {
             if (! isset($inSet[$number])) {
                 continue;
             }
-            $at = $share === null ? max($twoMonths, $context->at(0.0)) : $context->at($share);
-            $actions[] = new SampleAction($at->modify('+1 hour'), $this->key(), fn (): int => $this->giveLocker($context, $number));
+            $actions[] = $share === null
+                ? new SampleAction($context->now, $this->key(), fn (): int => $this->bringLocker($context, $number))
+                : new SampleAction($context->at($share)->modify('+1 hour'), $this->key(), fn (): int => $this->giveLocker($context, $number));
         }
         foreach (SampleSetWords::QUIET_KEYS as $name) {
             if ((new IntegrationKey)->newQuery()->where('name', $name)->whereNull('revoked_at')->exists()) {
@@ -228,6 +237,29 @@ final readonly class QueueSamples implements SampleChapterOfManyPayers
             return 0;
         }
         self::accepted($this->holdings->take(new ItemTake($person, $term, $context->admin(), RecurringItemFixture::shown($this->holdings, $person, $term, true, true), true, true, SampleSetWords::REASONS['lockerGiven'])));
+
+        return 1;
+    }
+
+    /**
+     * Bring a member a locker as an import brings one, paid through long enough ago that it is past the day it
+     * was to be cleared by, where they hold none yet and a locker is free.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  int  $number  The member's roster number.
+     * @return int How many holdings it made.
+     */
+    private function bringLocker(SampleContext $context, int $number): int
+    {
+        $person = $context->people[$number] ?? null;
+        $item = $this->lockers();
+        $term = $item === null ? null : ($this->items->termsOf([$item])[$item->id][0] ?? null);
+        $unit = $item === null ? null : ($this->units->free($item)[0] ?? null);
+        if ($person === null || $item === null || $term === null || $unit === null || (new RecurringItem)->newQuery()->where('item_id', $item->id)->where('holder_person_id', $person->id)->exists()) {
+            return 0;
+        }
+        $now = CarbonImmutable::instance($context->now);
+        self::accepted($this->holdings->bring($person, $term, $unit, $now->subDays(self::BROUGHT_PAID_DAYS_AGO + 30)->format('Y-m-d'), $now->subDays(self::BROUGHT_PAID_DAYS_AGO)->format('Y-m-d')));
 
         return 1;
     }

@@ -19,6 +19,7 @@ final readonly class NewItem
      * @param  ItemTakenBy  $takenBy  Who may take it.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.
      * @param  bool  $offered  Whether it may be taken once it is made.
+     * @param  int  $clearDays  How many days the holder of a unit has to clear it once the holding ends or expires (SVC-15).
      * @param  ?string  $description  What it is; null for none.
      * @param  bool  $donation  Whether it is a donation.
      * @param  list<IncludedUnitInput>  $includedUnits  The units of it included without charge, by plan (SVC-11).
@@ -31,6 +32,7 @@ final readonly class NewItem
         public ItemTakenBy $takenBy,
         public int $gracePeriodSeconds,
         public bool $offered,
+        public int $clearDays,
         public ?string $description = null,
         public bool $donation = false,
         public array $includedUnits = [],
