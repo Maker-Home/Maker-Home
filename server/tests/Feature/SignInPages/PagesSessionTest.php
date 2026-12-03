@@ -29,7 +29,7 @@ final class PagesSessionTest extends SignInPagesTestCase
 {
     public function test_the_pages_session_lives_its_setting_and_never_less_than_a_sign_in_sessions_greatest_age(): void
     {
-        $this->assertSame(intdiv(315_360_000, 60), $this->app->make('config')->get('session.lifetime'), 'The greatest age, ten years, is the longer of the two to start with.');
+        $this->assertSame(intdiv(31_536_000, 60), $this->app->make('config')->get('session.lifetime'), 'A year: the two are equal to start with.');
         $this->settings->set(SignInPagesSettings::SIGN_IN_PAGES_SESSION_SECONDS, 3_600);
         $this->app->forgetInstance('session');
 

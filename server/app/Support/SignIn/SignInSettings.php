@@ -14,8 +14,7 @@ use App\Support\Settings\SettingChecks;
  *
  * A token lasts a short time and is renewed. A renewal value lasts as long as a session may sit idle,
  * so the idle limit is its life: a year to start with, so a person stays signed in while they use the
- * site at all (SEC-21). A session also ends at its greatest age, ten years to start with, so in practice
- * only disuse ends one. A role's powers last a set time after the second factor, thirty days to start
+ * site at all (SEC-21). A session also ends at its greatest age, a year as well to start with. A role's powers last a set time after the second factor, thirty days to start
  * with, and a shorter time idle, seventy-two hours (SEC-21, R27). A personal token's life is read when it is made (R52). A recent
  * reauthentication is one given within its setting, an hour to start with (R423). A reauthentication for one call, which
  * an action that changes how the person signs in asks each time, is used within a few minutes of its own
@@ -55,7 +54,7 @@ final class SignInSettings
     private const array SECONDS = [
         self::TOKEN_SECONDS => [900, 60],
         self::IDLE_SECONDS => [31_536_000, 600],
-        self::GREATEST_AGE_SECONDS => [315_360_000, 3_600],
+        self::GREATEST_AGE_SECONDS => [31_536_000, 3_600],
         self::ROLE_POWERS_SECONDS => [2_592_000, 300],
         self::ROLE_POWERS_IDLE_SECONDS => [259_200, 60],
         self::PERSONAL_TOKEN_SECONDS => [7_776_000, 3_600],
