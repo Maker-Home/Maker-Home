@@ -186,8 +186,9 @@ final readonly class ItemUnits
     }
 
     /**
-     * A query of units put in the list's one stated order: by where each is, then by number as text, then
-     * as they were added, so the order is total.
+     * A query of units put in the list's one stated order: by where each is, then by number, then as they
+     * were added, so the order is total. The number column's collation orders a run of digits by its value,
+     * so 2 comes before 10 and A-9 before A-10.
      *
      * @param  Builder<ItemUnit>  $query  The units.
      * @return Builder<ItemUnit>

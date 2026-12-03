@@ -90,9 +90,13 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $second = $this->items->unit($item, 'B-2');
         $byNumber = $this->app->make(ItemUnits::class)->add($item, 'A-9', 'Rack two');
         $first = $this->app->make(ItemUnits::class)->add($item, 'Z-1', 'Rack one');
+        $ten = $this->app->make(ItemUnits::class)->add($item, '10', 'Rack one');
+        $two = $this->app->make(ItemUnits::class)->add($item, '2', 'Rack one');
         $last = $this->app->make(ItemUnits::class)->add($item, 'C-3', 'Rack two');
         $this->assertNotInstanceOf(Refusal::class, $byNumber);
         $this->assertNotInstanceOf(Refusal::class, $first);
+        $this->assertNotInstanceOf(Refusal::class, $ten);
+        $this->assertNotInstanceOf(Refusal::class, $two);
         $this->assertNotInstanceOf(Refusal::class, $last);
         $other = $this->items->unit($this->items->item());
         [, $manager] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
@@ -104,11 +108,11 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
         $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $items = collect((array) $page->json('items'));
-        $this->assertSame([$first->public_id, $byNumber->public_id, $last->public_id, $second->public_id], $items->pluck('id')->all(), 'By place, then by number as text.');
+        $this->assertSame([$two->public_id, $ten->public_id, $first->public_id, $byNumber->public_id, $last->public_id, $second->public_id], $items->pluck('id')->all(), 'By place, then by number, a run of digits by its value.');
         $this->assertNotContains($other->public_id, $items->pluck('id')->all());
-        $this->assertSame(['free', 'free', 'outOfUse', 'free'], $items->pluck('state')->all());
+        $this->assertSame(['free', 'free', 'free', 'free', 'outOfUse', 'free'], $items->pluck('state')->all());
         $this->assertArrayNotHasKey('held', $items[0]);
-        $this->assertNotNull($items[2]['retiredAt']);
+        $this->assertNotNull($items[4]['retiredAt']);
         $this->assertSame([$byNumber->public_id, $last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?location='.rawurlencode('Rack two'), headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
         $this->assertSame([$last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=outOfUse,overdue', headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=held', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
