@@ -815,7 +815,7 @@ final readonly class ImportEngine
             }
         }
         if ($events !== null) {
-            $this->events->placeAll($pluginId, $events, $tally);
+            $this->events->placeAll($pluginId, $plugin->name(), $events, $tally);
         }
 
         $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);

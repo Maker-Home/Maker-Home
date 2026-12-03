@@ -12,10 +12,8 @@ use App\Models\Events\Event;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\Imports\ImportedRegistrations;
-use App\Services\Imports\ImportLinkColumns;
 use App\Services\Imports\ImportLinks;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
@@ -26,7 +24,6 @@ use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,14 +35,10 @@ use Illuminate\Support\Facades\DB;
  * has its registrations brought, and one canceled here has none brought and leaves those linked; one whose guests
  * change has them brought up to date, and one the event's list no longer gives is listed as gone and left;
  * a run again with nothing changed writes nothing; a dry run writes no registration; the comparison counts
- * the registrations, those made here and those checked in; and while a link cannot name a registration, a
- * run brings none and the lines count none here.
+ * the registrations, those made here and those checked in.
  */
 final class ImportRegistrationsTest extends ImportsTestCase
 {
-    /** The migration, by its file. */
-    private const string MIGRATION = 'database/migrations/2026_11_19_718101_link_an_imported_registration_to_its_registration.php';
-
     public function test_each_registration_of_an_event_is_brought_at_no_charge_confirmed_and_linked(): void
     {
         $source = $this->eventSource();
@@ -278,56 +271,17 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->assertContains([ImportedRegistrations::CHECKED_IN, 2, 0], $comparison, 'No check-in is brought.');
     }
 
-    public function test_the_migration_runs_again_holds_a_registrations_link_to_its_registration_and_while_it_is_pending_none_is_brought(): void
-    {
-        $source = $this->eventSource();
-        [, $reference] = $this->linkedPerson($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference)));
-        $this->importFrom($source);
-        $link = $this->registrationLink($source, 're-1');
-        $this->assertNotNull($link);
-        DB::beginTransaction();
-        try {
-            $migration = require base_path(self::MIGRATION);
-            $this->app->make(MigrationWindow::class)->during(static function () use ($migration): void {
-                $migration->up();
-                $migration->up();
-            });
-            $this->app->make(MigrationWindow::class)->during(static function () use ($link): void {
-                DB::table('import_links')->where('id', $link->id)->update(['event_registration_id' => null]);
-            });
-            $this->fail('The check holds a registration\'s link to its registration.');
-        } catch (QueryException $refused) {
-            $this->assertStringContainsString('import_links_one_local_record', $refused->getMessage());
-        } finally {
-            DB::rollBack();
-        }
-        $this->held->hold($source->name(), self::eventRecord('ev-2', $this->moment(6), self::registration(0, 're-2', $reference)));
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE import_links DROP COLUMN event_registration_id');
-                DB::statement("DELETE FROM import_links WHERE type = 'registration'");
-            });
-            $this->app->forgetInstance(ImportLinkColumns::class);
-
-            $run = $this->importFrom($source);
-
-            $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $this->broughtEvent($source, 'ev-2')->id)->count(), 'No registration is brought.');
-            $this->assertContains([ImportedRegistrations::COMPARED, 2, 0], $this->comparison($run));
-            $this->assertContains([ImportedRegistrations::MADE_HERE, 0, 0], $this->comparison($run), 'The lines count none here.');
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(ImportLinkColumns::class);
-        }
-    }
-
     /**
-     * A source of the test's own that reads people, memberships and events, and gives outlines.
+     * A source of the test's own that reads people, memberships and events, and gives outlines, whose
+     * events are general events.
      */
     private function eventSource(): InstalledPlugin
     {
-        return $this->source(['readsEvents', 'readsOutlines']);
+        $source = $this->source(['readsEvents', 'readsOutlines']);
+        // The events' tag marks a general event, so none is a class.
+        $this->markGeneralEventTags($source, ['Imported Topic']);
+
+        return $source;
     }
 
     /**

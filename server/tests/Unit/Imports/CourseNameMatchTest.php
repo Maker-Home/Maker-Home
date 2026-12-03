@@ -13,6 +13,7 @@ use Tests\Support\EventGround\FakeCourseBook;
  * The rule that finds the course an imported event's title names (docs/design.md MIG-6): only the whole
  * title matches a course, compared normalized, among the courses in use alone; where it matches none, its
  * parts between separators are held to the same names, and the courses they hold are told apart from a match.
+ * Two names are the same words where their words as compared are the same in any order (MIG-2).
  */
 final class CourseNameMatchTest extends TestCase
 {
@@ -87,5 +88,28 @@ final class CourseNameMatchTest extends TestCase
 
         $this->assertSame(['whole' => [], 'inParts' => []], (new CourseNameMatch($book))->of('!!!'));
         $this->assertSame(['whole' => [], 'inParts' => []], (new CourseNameMatch($book))->of('Open Shop - !!!'));
+    }
+
+    /**
+     * Each case: two names, and whether they are the same words.
+     *
+     * @return array<string, array{0: string, 1: string, 2: bool}>
+     */
+    public static function wordCases(): array
+    {
+        return [
+            'a group name joined by a dash against a reordered title' => ['Orientation - Drill Press', 'Drill Press Orientation', true],
+            'case and punctuation' => ['METAL SHOP: Welding!', 'welding metal shop', true],
+            'a word more' => ['Wood Shop - Saw Stop', 'Saw Stop Sign-Off', false],
+            'a near miss by one word' => ['Orientation - Drill Press', 'Laser Engraver Orientation', false],
+            'a word twice on one side' => ['Laser Laser Orientation', 'Laser Orientation', false],
+            'nothing' => [' - ', '!!!', false],
+        ];
+    }
+
+    #[DataProvider('wordCases')]
+    public function test_two_names_are_the_same_words_in_any_order(string $a, string $b, bool $same): void
+    {
+        $this->assertSame($same, CourseNameMatch::sameWords($a, $b));
     }
 }

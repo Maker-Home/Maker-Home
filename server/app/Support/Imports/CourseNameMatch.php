@@ -101,6 +101,29 @@ final readonly class CourseNameMatch
     }
 
     /**
+     * Whether two names are the same words in any order, each as it is compared ({@see normalized()}): the
+     * dashes and punctuation that join a group's prefix to its rest are no words, so "Orientation - Drill
+     * Press" and "Drill Press Orientation" are the same words, and a word more or less on either side is
+     * not. A name that is nothing as it is compared is the same words as nothing.
+     *
+     * @param  string  $a  One name.
+     * @param  string  $b  The other.
+     */
+    public static function sameWords(string $a, string $b): bool
+    {
+        $words = static function (string $name): array {
+            $normal = self::normalized($name);
+            $list = $normal === '' ? [] : explode(' ', $normal);
+            sort($list);
+
+            return $list;
+        };
+        $first = $words($a);
+
+        return $first !== [] && $first === $words($b);
+    }
+
+    /**
      * A name as it is compared.
      *
      * @param  string  $name  The name.

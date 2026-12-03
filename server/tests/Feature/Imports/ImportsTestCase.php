@@ -233,6 +233,19 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
+     * Set the tags that mark a source's general events.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  list<string>  $tags  The tags.
+     */
+    protected function markGeneralEventTags(InstalledPlugin $source, array $tags): void
+    {
+        $listed = $this->settings->structured(ImportSettings::GENERAL_EVENT_TAGS);
+        $listed[$source->name()] = $tags;
+        $this->settings->set(ImportSettings::GENERAL_EVENT_TAGS, $listed);
+    }
+
+    /**
      * A person as a source holds them.
      *
      * @param  string  $outsideId  The source's id.

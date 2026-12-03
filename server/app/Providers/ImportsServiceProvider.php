@@ -16,6 +16,7 @@ use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Jobs\Imports\StartDueImportRuns;
 use App\Services\Certifications\Certifications;
+use App\Services\EventCategories\EventCategories;
 use App\Services\Imports\ImportedAccessPeople;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportedMembershipFreshness;
@@ -98,6 +99,13 @@ final class ImportsServiceProvider extends ServiceProvider
         $checks->add(ImportSettings::FULL_RUN_DAYS, SettingChecks::between(ImportSettings::LEAST_FULL_RUN_DAYS, ImportSettings::MOST_FULL_RUN_DAYS));
         $checks->add(ImportSettings::PLAN_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::planMapProblem($value, fn (string $planId): bool => $this->app->make(PlanService::class)->find($planId) !== null));
         $checks->add(ImportSettings::CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::certificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
+        $checks->add(ImportSettings::GENERAL_EVENT_TAGS, static fn (string|int|bool|array $value): ?string => ImportSettings::generalEventTagsProblem($value));
+        $checks->add(ImportSettings::COURSE_CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::courseCertificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
+        $checks->add(ImportSettings::UNTAGGED_EVENT_CATEGORY, fn (string|int|bool|array $value): ?string => ImportSettings::untaggedEventCategoryProblem($value, function (string $categoryId): bool {
+            $category = $this->app->make(EventCategories::class)->record($categoryId);
+
+            return $category !== null && $category->retired_at === null;
+        }));
 
         $this->app->make(PathRecords::class)->register('importRunId', fn (): PathRecordResolver => $this->app->make(ImportRunPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));

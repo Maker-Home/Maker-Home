@@ -46,8 +46,10 @@ use Psr\Clock\ClockInterface;
  *
  * For a whole run of a source that reads events, events are a type like the others, and one more line
  * counts the events that wait for a read in full that the run did not make, where they are read as
- * outlines (MIG-6), and two more count the events the run brought as general events because their titles
- * match no course, or more than one, each of which is listed by the event. An event is listed as gone by
+ * outlines (MIG-6); one counts the courses the run made from the source's events (MIG-2); one for each tag
+ * that marks a general event counts the linked general events read that carry it, and one those that carry
+ * no tag; and two more count the linked general events whose titles match more than one course the import
+ * did not make, or hold a course's name beside other words, each of which is listed by the event. An event is listed as gone by
  * nobody, since it is no person's. Three more compare the registrations of the events read, none listed
  * record by record: how many the source says are registered, summed, against the live registrations here
  * that the source's links name; the live registrations of those events made here, which no link names; and
@@ -76,10 +78,13 @@ final readonly class ImportComparison
     /** The line that counts the events that wait for a read in full, never listed one by one. */
     public const string EVENTS_TO_BRING = 'events still to bring';
 
-    /** The line that counts the linked general events a run read whose titles match no course. */
-    public const string EVENTS_MATCHING_NO_COURSE = 'events matching no course';
+    /** The line that counts the courses a run made from the source's events. */
+    public const string COURSES_MADE = 'courses made';
 
-    /** The line that counts the linked general events a run read whose titles match more than one course. */
+    /** The line that counts the linked general events a run read that carry no tag. */
+    public const string GENERAL_EVENTS_UNTAGGED = 'general events with no tag';
+
+    /** The line that counts the linked general events a run read whose titles match more than one course the import did not make. */
     public const string EVENTS_MATCHING_MANY_COURSES = 'events matching more than one course';
 
     /** The line that counts the linked general events a run read whose titles match no course whole but hold a course's name. */
@@ -144,8 +149,15 @@ final readonly class ImportComparison
                 $rows[] = ['measure' => self::EVENTS_TO_BRING, 'source' => $tally->eventsToBring(), 'here' => 0];
             }
             if ($linkType === ImportLinkType::Event) {
+                $rows[] = ['measure' => self::COURSES_MADE, 'source' => $tally->made()['courses'], 'here' => 0];
+                $general = $tally->generalEvents();
+                foreach ($general['byTag'] as $tag => $count) {
+                    $rows[] = ['measure' => self::generalEventsTagged((string) $tag), 'source' => $count, 'here' => 0];
+                }
+                if ($general['untagged'] > 0) {
+                    $rows[] = ['measure' => self::GENERAL_EVENTS_UNTAGGED, 'source' => $general['untagged'], 'here' => 0];
+                }
                 $matches = $tally->courseMatches();
-                $rows[] = ['measure' => self::EVENTS_MATCHING_NO_COURSE, 'source' => $matches['none'], 'here' => 0];
                 $rows[] = ['measure' => self::EVENTS_MATCHING_MANY_COURSES, 'source' => $matches['many'], 'here' => 0];
                 $rows[] = ['measure' => self::EVENTS_HOLDING_A_COURSE_NAME, 'source' => $matches['holdsName'], 'here' => 0];
                 $atSource = $tally->eventCountsAtSource();
@@ -412,6 +424,7 @@ final readonly class ImportComparison
             ImportLinkType::Registration => ImportedRegistrations::LINE_TYPE,
             ImportLinkType::Certification => ImportTally::GROUP_TYPE,
             ImportLinkType::Plan => ImportTally::PLAN_TYPE,
+            ImportLinkType::Course => ImportTally::COURSE_TYPE,
         };
         $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
         $memberships = $type === ImportLinkType::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
@@ -425,7 +438,7 @@ final readonly class ImportComparison
                 ImportLinkType::Person => $link->person_id,
                 ImportLinkType::Household => $payers[$link->localId()] ?? null,
                 ImportLinkType::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
-                ImportLinkType::Event, ImportLinkType::Registration, ImportLinkType::Certification, ImportLinkType::Plan => null,
+                ImportLinkType::Event, ImportLinkType::Registration, ImportLinkType::Certification, ImportLinkType::Plan, ImportLinkType::Course => null,
             };
             $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($type === ImportLinkType::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
         }
@@ -457,6 +470,16 @@ final readonly class ImportComparison
     }
 
     /**
+     * The line that counts the linked general events a run read that carry a tag marking a general event.
+     *
+     * @param  string  $tag  The tag, as the setting has it.
+     */
+    public static function generalEventsTagged(string $tag): string
+    {
+        return "general events tagged {$tag}";
+    }
+
+    /**
      * How a type is named in a line.
      *
      * @param  ImportLinkType  $type  The type.
@@ -471,6 +494,7 @@ final readonly class ImportComparison
             ImportLinkType::Registration => ImportedRegistrations::COMPARED,
             ImportLinkType::Certification => 'certifications made from groups',
             ImportLinkType::Plan => 'plans made from plans of the source',
+            ImportLinkType::Course => 'courses made from events of the source',
         };
     }
 }

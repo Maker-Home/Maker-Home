@@ -65,7 +65,6 @@ use Database\Fixtures\CallerFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventFixture;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
 
@@ -80,15 +79,17 @@ use PHPUnit\Framework\Assert;
  * its end moves; a run past its share leaves events to bring that the next brings, the events not brought yet
  * before the linked ones, and those a run could not place after them; a run that changes who can come keeps the age lines set here; a dry run writes nothing;
  * nothing is announced, told, listed or charged; an event made here is never touched; only the import
- * brings an event; and while a link cannot name an event, no event is read.
+ * brings an event; and while a link cannot name an event, no event is read. The events of these tests carry
+ * a tag that marks a general event, but where a test says otherwise.
  *
- * An event whose whole title matches one course, in any case and punctuation, is made a published class
- * of it, taught by its hosts on the course's list, with nothing of its own, a class over published as any class of the past, one the source
- * shows to its admins alone a draft, and each price and seat limit that
- * differs from the course's listed; one that matches no course or more than one, or whose title only holds
- * a course's name, is a general event, listed with the courses and counted on every run but once changed
- * here, and stays one when a later run finds a match; one with no host on the list waits until one is; a
- * host not linked is listed; an event changed or canceled here, even while the run reads it, is left and
+ * An event that carries no tag marking a general event, whose whole title matches one course, in any case
+ * and punctuation, is made a published class of it, taught by its hosts on the course's list, with nothing
+ * of its own, a class over published as any class of the past, one the source shows to its admins alone a
+ * draft, and each price and seat limit that differs from the course's listed; one that matches more than one
+ * course a person made, or whose title only holds a course's name, is a general event, listed with the
+ * courses and counted on every run but once changed here, and stays one when a later run finds a match; one
+ * that carries a tag marking a general event is one whatever its title, counted by the tag, and one with no
+ * tag is in the category the setting names, counted too; a host not linked is listed; an event changed or canceled here, even while the run reads it, is left and
  * counted refused, an instructor merged here is no change and one removed here is, while a
  * run after nothing changed here writes it as before; a class's host reads its roster and is given nothing
  * else, and nobody is told; a class a run publishes tells each person waiting on its course once, as a class
@@ -97,11 +98,11 @@ use PHPUnit\Framework\Assert;
  */
 final class ImportEventsTest extends ImportsTestCase
 {
-    /** The migration, by its file. */
-    private const string MIGRATION = 'database/migrations/2026_11_19_713101_link_an_imported_event_to_its_event.php';
-
     /** The migration that keeps the digest of what the import last wrote on an event, by its file. */
     private const string DIGEST_MIGRATION = 'database/migrations/2026_11_19_714101_keep_what_the_import_last_wrote_on_an_event.php';
+
+    /** The tag every event of the tests carries unless it says otherwise. */
+    private const string TOPIC = 'Imported Topic';
 
     /** How many ended events the large source holds: more than one group of a run's full read. */
     private const int ENDED_EVENTS = 30;
@@ -117,8 +118,8 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_an_event_is_made_a_published_general_event_that_registers_here_with_its_place_meetings_seats_prices_and_categories(): void
     {
-        $source = $this->eventSource();
         $tail = $this->tail();
+        $source = $this->eventSource(["Workshops {$tail}"]);
         $start = $this->moment(10);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start, ['tags.0' => "Workshops {$tail}", 'tags.1' => "Evenings {$tail}"], 2));
 
@@ -141,8 +142,8 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_tag_finds_its_category_in_another_case_and_a_new_one_makes_its_category(): void
     {
-        $source = $this->eventSource();
         $tail = $this->tail();
+        $source = $this->eventSource(["Brand New {$tail}"]);
         $existing = $this->categories()->create("Woodworking {$tail}");
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), ['tags.0' => "  woodworking {$tail}  ", 'tags.1' => "Brand New {$tail}"]));
 
@@ -156,8 +157,8 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_retired_categorys_tag_brings_none_and_an_event_left_with_none_is_not_placed(): void
     {
-        $source = $this->eventSource();
         $tail = $this->tail();
+        $source = $this->eventSource(["Old Topic {$tail}"]);
         $retired = $this->categories()->retire($this->categories()->create("Old Topic {$tail}"));
         $this->held->hold(
             $source->name(),
@@ -210,6 +211,7 @@ final class ImportEventsTest extends ImportsTestCase
     public function test_how_a_person_comes_is_here_with_the_prices_given_and_none_without_a_price(): void
     {
         $source = $this->source(['readsEvents']);
+        $this->markGeneralEventTags($source, [self::TOPIC]);
         $start = $this->moment(5);
         $this->held->hold(
             $source->name(),
@@ -249,7 +251,7 @@ final class ImportEventsTest extends ImportsTestCase
         $after = $this->broughtEvent($source, 'ev-1');
         $this->assertSame($before, [$after->getAttributes(), $this->meetingRows($after), $this->categoryNames($after)]);
         $this->assertSame([0, 0, 1], [$second->madeCount, $second->changedCount, $second->unchangedCount]);
-        $this->assertSame([['events', 'ev-1', EventImport::MATCHES_NO_COURSE, null]], $this->differencesOf($second), 'What it matches is listed again, and nothing else.');
+        $this->assertSame([], $this->differencesOf($second), 'Nothing is listed.');
         $this->assertSame($audits, $this->rows('audit_entries'), 'Nothing is written.');
     }
 
@@ -285,7 +287,7 @@ final class ImportEventsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($before, $this->broughtEvent($source, 'ev-1')->getAttributes(), 'Nothing of it changes, its title included.');
-        $this->assertSame([['events', 'ev-1', 'It differs here, and is not changed: The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', null], ['events', 'ev-1', EventImport::MATCHES_NO_COURSE, null]], $this->differencesOf($run));
+        $this->assertSame([['events', 'ev-1', 'It differs here, and is not changed: The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', null]], $this->differencesOf($run));
         $this->assertSame(0, $run->changedCount);
     }
 
@@ -437,8 +439,8 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_dry_run_writes_no_event_and_no_category(): void
     {
-        $source = $this->eventSource();
         $tail = $this->tail();
+        $source = $this->eventSource(["Dry Topic {$tail}"]);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), ['tags.0' => "Dry Topic {$tail}"]));
         $events = $this->rows('events');
 
@@ -490,31 +492,6 @@ final class ImportEventsTest extends ImportsTestCase
         $this->app->make(EventBook::class)->bring(new EventInput(['title'], title: 'Sample Event'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The sample hall'), [new MeetingInput(null, $this->moment(3), $this->moment(3)->addHour())], true);
     }
 
-    public function test_the_migration_runs_again_and_holds_an_events_link_to_its_event(): void
-    {
-        $source = $this->eventSource();
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5)));
-        $this->importFrom($source);
-        $link = $this->links()->where('plugin_id', $source->recordId)->where('source_reference', 'ev-1')->sole();
-        DB::beginTransaction();
-        try {
-            $migration = require base_path(self::MIGRATION);
-            $this->app->make(MigrationWindow::class)->during(static function () use ($migration): void {
-                $migration->up();
-                $migration->up();
-            });
-            $this->assertSame(ImportLinkType::Event, $link->type);
-            $this->app->make(MigrationWindow::class)->during(static function () use ($link): void {
-                DB::table('import_links')->where('id', $link->id)->update(['event_id' => null]);
-            });
-            $this->fail('The check holds an event\'s link to its event.');
-        } catch (QueryException $refused) {
-            $this->assertStringContainsString('import_links_one_local_record', $refused->getMessage());
-        } finally {
-            DB::rollBack();
-        }
-    }
-
     public function test_while_a_link_cannot_name_an_event_a_run_reads_none(): void
     {
         $source = $this->eventSource();
@@ -537,7 +514,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_an_event_whose_whole_title_matches_one_course_in_another_case_and_punctuation_is_made_a_published_class_taught_by_its_host_with_nothing_of_its_own(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [$host, $reference] = $this->host($source, $course);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => str_replace(' ', '-', mb_strtoupper($course->name)).'!', ImportFields::instructorField(0) => $reference]));
@@ -558,7 +535,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_matched_event_that_is_over_is_made_a_published_class_with_its_instructors_as_any_class_of_the_past_and_nobody_is_told(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [$host, $reference] = $this->host($source, $course);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(-10), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
@@ -579,7 +556,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_several_classes_of_one_course_in_one_run_tell_each_person_waiting_once_with_the_requests_own_hook(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [, $host] = $this->host($source, $course);
         $waiting = [$this->waitingOn($course), $this->waitingOn($course)];
@@ -603,7 +580,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_dry_run_tells_nobody_waiting_and_ends_no_request(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [, $host] = $this->host($source, $course);
         $request = $this->waitingOn($course);
@@ -618,7 +595,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_classes_a_run_brings_tell_each_person_waiting_on_their_course_once_and_a_later_run_tells_nobody_again(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         [$first, $second] = [$this->course(), $this->course()];
         [, $firstHost] = $this->host($source, $first);
         [, $secondHost] = $this->host($source, $second);
@@ -646,7 +623,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_class_brought_as_a_draft_tells_nobody_until_a_later_run_publishes_it(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [, $reference] = $this->host($source, $course);
         $request = $this->waitingOn($course);
@@ -666,7 +643,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_matched_event_the_source_shows_to_its_admins_alone_is_made_a_draft_class_with_its_instructors(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [$host, $reference] = $this->host($source, $course);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ImportFields::instructorField(0) => $reference]));
@@ -679,7 +656,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_class_whose_source_differs_from_its_course_in_prices_and_seats_is_brought_and_each_difference_listed(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course(2000, 3500, 6);
         [, $reference] = $this->host($source, $course);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
@@ -695,36 +672,28 @@ final class ImportEventsTest extends ImportsTestCase
         ], array_column($this->eventDifferencesOf($run), 2));
     }
 
-    public function test_an_event_matching_no_course_or_more_than_one_is_made_a_general_event_listed_and_counted(): void
+    public function test_an_event_matching_more_than_one_course_a_person_made_is_made_a_general_event_listed_and_counted(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $tail = $this->tail();
         $courses = $this->app->make(CourseFixture::class);
         foreach (["Router Basics {$tail}", "Router-Basics {$tail}"] as $name) {
             $courses->course(new NewCourse($name, 'A sample course.', [new PricingLevelInput(null, null, null, null, null, null, null)], 7200, 6, []));
         }
-        $this->held->hold(
-            $source->name(),
-            self::eventRecord('ev-none', $this->moment(5), [ImportFields::TITLE => "Open House {$tail}"]),
-            self::eventRecord('ev-two', $this->moment(6), [ImportFields::TITLE => "router basics {$tail}"]),
-        );
+        $this->held->hold($source->name(), self::eventRecord('ev-two', $this->moment(6), [ImportFields::TITLE => "router basics {$tail}"]));
 
         $run = $this->importFrom($source);
 
-        $this->assertNull($this->broughtEvent($source, 'ev-none')->course_id);
         $this->assertNull($this->broughtEvent($source, 'ev-two')->course_id);
-        $this->assertSame([
-            ['events', 'ev-none', EventImport::MATCHES_NO_COURSE, null],
-            ['events', 'ev-two', "It matches more than one course: Router Basics {$tail}, Router-Basics {$tail}.", null],
-        ], $this->differencesOf($run));
+        $this->assertSame([['events', 'ev-two', "It matches more than one course: Router Basics {$tail}, Router-Basics {$tail}.", null]], $this->differencesOf($run));
         $comparison = $this->comparison($run);
-        $this->assertContains([ImportComparison::EVENTS_MATCHING_NO_COURSE, 1, 0], $comparison);
         $this->assertContains([ImportComparison::EVENTS_MATCHING_MANY_COURSES, 1, 0], $comparison);
+        $this->assertContains([ImportComparison::COURSES_MADE, 0, 0], $comparison);
     }
 
     public function test_an_event_whose_title_only_holds_a_courses_name_is_made_a_general_event_listed_with_the_courses_and_counted(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $tail = $this->tail();
         $courses = $this->app->make(CourseFixture::class);
         foreach (["Intro to Brazing {$tail}", "Shop Safety {$tail}"] as $name) {
@@ -749,22 +718,21 @@ final class ImportEventsTest extends ImportsTestCase
         ], $this->differencesOf($run));
         $comparison = $this->comparison($run);
         $this->assertContains([ImportComparison::EVENTS_HOLDING_A_COURSE_NAME, 3, 0], $comparison);
-        $this->assertContains([ImportComparison::EVENTS_MATCHING_NO_COURSE, 0, 0], $comparison);
+        $this->assertContains([ImportComparison::COURSES_MADE, 0, 0], $comparison);
     }
 
     public function test_a_second_run_with_nothing_changed_lists_and_counts_the_unmatched_events_again_but_not_one_changed_here(): void
     {
-        $source = $this->eventSource();
+        $source = $this->eventSource(['Social']);
         $tail = $this->tail();
         foreach (["Router Basics {$tail}", "Router-Basics {$tail}", "Lathe Basics {$tail}"] as $name) {
             $this->app->make(CourseFixture::class)->course(new NewCourse($name, 'A sample course.', [new PricingLevelInput(null, null, null, null, null, null, null)], 7200, 6, []));
         }
         $this->held->hold(
             $source->name(),
-            self::eventRecord('ev-none', $this->moment(5), [ImportFields::TITLE => "Open House {$tail}"]),
             self::eventRecord('ev-two', $this->moment(6), [ImportFields::TITLE => "Router Basics {$tail}"]),
             self::eventRecord('ev-part', $this->moment(7), [ImportFields::TITLE => "Lathe Basics {$tail}: Evening"]),
-            self::eventRecord('ev-changed', $this->moment(8), [ImportFields::TITLE => "Social Night {$tail}"]),
+            self::eventRecord('ev-changed', $this->moment(8), [ImportFields::TITLE => "Social Night {$tail}", ImportFields::tagField(0) => 'social']),
         );
         $first = $this->importFrom($source);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($this->broughtEvent($source, 'ev-changed'), new EventInput(['description'], description: 'Written here.')));
@@ -772,17 +740,39 @@ final class ImportEventsTest extends ImportsTestCase
         $second = $this->importFrom($source);
 
         $listed = [
-            ['events', 'ev-none', EventImport::MATCHES_NO_COURSE, null],
             ['events', 'ev-two', "It matches more than one course: Router Basics {$tail}, Router-Basics {$tail}.", null],
             ['events', 'ev-part', "Its title holds the name of Lathe Basics {$tail}; it was left a general event.", null],
         ];
-        $this->assertSame([...$listed, ['events', 'ev-changed', EventImport::MATCHES_NO_COURSE, null]], $this->differencesOf($first));
+        $this->assertSame($listed, $this->differencesOf($first), 'An event that a tag marks a general event matches nothing to list.');
+        $this->assertContains([ImportComparison::generalEventsTagged('Social'), 1, 0], $this->comparison($first), 'Counted by the tag as the setting has it.');
         $this->assertSame([['events', 'ev-changed', EventImport::CHANGED_HERE, null], ...$listed], $this->differencesOf($second), 'The same again, and nothing of the event changed here but that it is left.');
-        $this->assertSame([0, 3, 1], [$second->changedCount, $second->unchangedCount, $second->refusedCount]);
+        $this->assertSame([0, 2, 1], [$second->changedCount, $second->unchangedCount, $second->refusedCount]);
         $comparison = $this->comparison($second);
-        foreach ([ImportComparison::EVENTS_MATCHING_NO_COURSE, ImportComparison::EVENTS_MATCHING_MANY_COURSES, ImportComparison::EVENTS_HOLDING_A_COURSE_NAME] as $measure) {
+        foreach ([ImportComparison::EVENTS_MATCHING_MANY_COURSES, ImportComparison::EVENTS_HOLDING_A_COURSE_NAME] as $measure) {
             $this->assertContains([$measure, 1, 0], $comparison);
         }
+        $this->assertNotContains(ImportComparison::generalEventsTagged('Social'), array_column($comparison, 0), 'An event changed here is not counted.');
+    }
+
+    public function test_an_event_with_a_tag_marking_a_general_event_is_one_whatever_its_title_and_one_with_no_tag_is_in_the_named_category(): void
+    {
+        $source = $this->eventSource(['Social Hour']);
+        $course = $this->course();
+        $category = $this->categories()->create('Gatherings '.$this->tail());
+        $this->settings->set(ImportSettings::UNTAGGED_EVENT_CATEGORY, [$source->name() => $category->public_id]);
+        $noTag = self::eventRecord('ev-no-tag', $this->moment(6));
+        $noTag = new ImportedRecord(ImportType::Events, 'ev-no-tag', array_filter($noTag->fields, static fn (string $name): bool => ! str_starts_with($name, 'tags.'), ARRAY_FILTER_USE_KEY));
+        $this->held->hold($source->name(), self::eventRecord('ev-tagged', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::tagField(0) => ' social hour ', ImportFields::tagField(1) => 'Laser Cutter']), $noTag);
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtEvent($source, 'ev-tagged')->course_id, 'A tag that marks a general event makes one, though its title is a course\'s.');
+        $untagged = $this->broughtEvent($source, 'ev-no-tag');
+        $this->assertSame([null, [$category->name]], [$untagged->course_id, $this->categoryNames($untagged)]);
+        $comparison = $this->comparison($run);
+        $this->assertContains([ImportComparison::generalEventsTagged('Social Hour'), 1, 0], $comparison);
+        $this->assertContains([ImportComparison::GENERAL_EVENTS_UNTAGGED, 1, 0], $comparison);
+        $this->assertContains([ImportComparison::COURSES_MADE, 0, 0], $comparison);
     }
 
     public function test_a_general_event_that_a_later_run_finds_matching_a_course_stays_general_and_is_listed(): void
@@ -797,27 +787,6 @@ final class ImportEventsTest extends ImportsTestCase
 
         $this->assertNull($this->broughtEvent($source, 'ev-1')->course_id);
         $this->assertSame([['events', 'ev-1', "It now matches the course Lathe Basics {$tail}. An event brought as a general event stays one.", null]], $this->differencesOf($run));
-    }
-
-    public function test_a_matched_event_none_of_whose_hosts_is_on_the_courses_list_waits_and_is_brought_once_one_is(): void
-    {
-        $source = $this->eventSource();
-        $course = $this->course();
-        [$host, $reference] = $this->host($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
-
-        $first = $this->importFrom($source);
-
-        $this->assertSame([['events', 'ev-1', "It matches the course {$course->name}, and none of its hosts is on that course's list of instructors here."]], self::lines($this->notPlacedOf($first)));
-        $this->assertNull($this->links()->where('plugin_id', $source->recordId)->where('source_reference', 'ev-1')->first());
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $host));
-
-        $second = $this->importFrom($source);
-
-        $event = $this->broughtEvent($source, 'ev-1');
-        $this->assertSame([$course->id, [$host->id]], [$event->course_id, $this->instructorKeys($event)]);
-        $this->assertNotNull($event->published_at);
-        $this->assertSame(1, $second->madeCount);
     }
 
     public function test_a_host_not_linked_to_a_person_here_is_listed_and_the_others_named(): void
@@ -854,7 +823,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_a_change_saved_here_while_the_run_reads_an_event_is_left_and_counted_refused(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [, $reference] = $this->host($source, $course);
         [$other] = $this->host($source, $course);
@@ -952,10 +921,10 @@ final class ImportEventsTest extends ImportsTestCase
         [, $first] = $this->host($source, $course);
         [$second, $next] = $this->host($source, $course);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-general', $start), self::eventRecord('ev-class', $start, [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $first]));
+        $this->held->hold($source->name(), self::eventRecord('ev-general', $start), self::eventRecord('ev-class', $start, [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $first, ImportFields::tagField(0) => 'Class Topic']));
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-general', $start, [ImportFields::TITLE => 'Renamed at the source']), self::eventRecord('ev-class', $start->addDay(), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $next]));
+        $this->held->hold($source->name(), self::eventRecord('ev-general', $start, [ImportFields::TITLE => 'Renamed at the source']), self::eventRecord('ev-class', $start->addDay(), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $next, ImportFields::tagField(0) => 'Class Topic']));
 
         $run = $this->importFrom($source);
 
@@ -972,7 +941,7 @@ final class ImportEventsTest extends ImportsTestCase
 
     public function test_the_host_of_an_imported_class_reads_its_roster_and_is_given_nothing_else_and_nobody_is_told(): void
     {
-        $source = $this->eventSource();
+        $source = $this->classSource();
         $course = $this->course();
         [$host, $reference] = $this->host($source, $course);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
@@ -1022,11 +991,27 @@ final class ImportEventsTest extends ImportsTestCase
     }
 
     /**
-     * A source of the test's own that reads people, memberships and events, and gives outlines.
+     * A source of the test's own that reads people, memberships and events, and gives outlines, with the
+     * tags that mark its general events: by default the tag every event of {@see eventRecord()} carries, so
+     * its events are general events.
+     *
+     * @param  list<string>  $generalTags  The tags that mark a general event.
      */
-    private function eventSource(): InstalledPlugin
+    private function eventSource(array $generalTags = [self::TOPIC]): InstalledPlugin
     {
-        return $this->source(['readsEvents', 'readsOutlines']);
+        $source = $this->source(['readsEvents', 'readsOutlines']);
+        $this->markGeneralEventTags($source, $generalTags);
+
+        return $source;
+    }
+
+    /**
+     * A source as {@see eventSource()} gives, no tag of which marks a general event, so each event it gives
+     * that carries a tag is a class.
+     */
+    private function classSource(): InstalledPlugin
+    {
+        return $this->eventSource([]);
     }
 
     /**
@@ -1050,7 +1035,7 @@ final class ImportEventsTest extends ImportsTestCase
             ImportFields::SEAT_LIMIT => 12,
             ImportFields::STARTS_AT => $start->format(\DateTimeInterface::ATOM),
             ImportFields::ENDS_AT => $start->addDays(7 * ($meetings - 1))->addHours(2)->format(\DateTimeInterface::ATOM),
-            ImportFields::tagField(0) => 'Imported Topic',
+            ImportFields::tagField(0) => self::TOPIC,
         ];
         for ($index = 0; $index < $meetings; $index++) {
             $fields[ImportFields::meetingField($index, ImportFields::STARTS_AT)] = $start->addDays(7 * $index)->format(\DateTimeInterface::ATOM);

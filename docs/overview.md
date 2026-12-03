@@ -228,7 +228,7 @@ Built: 32 of 40.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: categories, courses and events for admins, the public list of events and the page of one event. A class takes its prices, materials fee, length and seats from its course and states none of its own | Launch | Asked | EVT-1, EVT-2, `design.md` section 18 | ✓ |
+| Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: categories, courses and events for admins, the public list of events and the page of one event. A class takes its prices, materials fee, length and seats from its course and states none of its own, and a course may be made by the import from an import source's events (MIG-2) | Launch | Asked | EVT-1, EVT-2, `design.md` section 18 | ✓ |
 | A course has a roster type, which chooses the page its classes' instructors use for their people: Standard roster, or Onboarding, whose roster says who is already onboarded and opens a person's onboarding steps. Everything else is as for any class, and a plugin may declare another type | Launch | Asked | EVT-1, POR-12, MEM-22 | ✓ |
 | A course says whom its instructors see: the people registered for their classes, or members who have not completed the course. Every instructor sees and searches their students, by name and photo, and nothing else of the member roll. A course lists the personal fields its instructors may set for their students: the private photo, date of birth, emergency contact and the organization's own fields; an instructor reads and sets only those, for their students | Launch | Asked | EVT-1, POR-12, PRM-5, PRM-15, MEM-13 | ✓ |
 | A course has one picture, shown for every class of it on its page and the calendar and handed to each place it is posted; a general event has its own | Launch | Asked | EVT-1, EVT-38 | ✓ |
@@ -495,7 +495,7 @@ Built: 16 of 16.
 | An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
-Built: 19 of 28.
+Built: 20 of 29.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -505,6 +505,7 @@ Built: 19 of 28.
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | ✓ |
 | The mirror keeps itself current: every few minutes an incremental run brings what changed at Wild Apricot since the last run, and every few days a full run reads everything again and compares, each paced to Wild Apricot's limit on requests a minute. Both intervals are settings, and the schedule runs for every import source that is on | Launch | Asked | MIG-6, MIG-3, MIG-29 | ✓ |
 | The import sets up what it needs from Wild Apricot on a fresh install: a plan for each membership level that has none here, not offered to the public until an admin says so; a certification for each member group that has none; and the one chat transport in use for the Slack ids, where no setting names one. A hand-drawn map still wins, and each thing made is a line of the run and a notice to the Membership role | Launch | Asked | MIG-2, CERT-12, SLK-2 | ✓ |
+| Every class at Wild Apricot comes across as a class of a course here: the import makes the course from the event's title, description, prices, seats, tags and hosts where none exists, ties it to the certification whose name is the same words, and leaves what it cannot tie for an admin. Which tags mark a general event, which certification a title grants and which category an untagged event gets are settings of the source | Launch | Asked | MIG-2, MIG-6, CERT-11 | ✓ |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Past terms are rebuilt from paid membership invoices, and from PayPal's record for a legacy subscriber, each marked so; the first day joined is kept as Wild Apricot's word | Launch | Asked | MIG-2, MEM-17 | ✓ |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 | ✓ |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 | ✓ |

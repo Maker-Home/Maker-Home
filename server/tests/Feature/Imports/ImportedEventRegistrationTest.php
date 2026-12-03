@@ -31,6 +31,7 @@ use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Imports\ImportEventsRead;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationSettings;
@@ -315,8 +316,10 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
             ...$more,
         ]);
         $tally = new ImportTally;
+        // The event's tag marks a general event, so it is never a class.
+        $this->settings->set(ImportSettings::GENERAL_EVENT_TAGS, [$this->plugin->name() => [$this->category->name]]);
         $this->asImport(function () use ($record, $tally): void {
-            $this->app->make(EventImport::class)->placeAll($this->pluginId(), new ImportEventsRead([$record], [$record->outsideId => $record], [], false, CarbonImmutable::now()), $tally);
+            $this->app->make(EventImport::class)->placeAll($this->pluginId(), $this->plugin->name(), new ImportEventsRead([$record], [$record->outsideId => $record], [], false, CarbonImmutable::now()), $tally);
         });
         $this->tally = $tally;
         $link = $this->stored(ImportLink::class)->where('plugin_id', $this->pluginId())->where('type', ImportLinkType::Event->value)->where('source_reference', $record->outsideId)->sole();

@@ -312,6 +312,7 @@ final readonly class ImportLinks
             ...($type === ImportLinkType::Registration ? ['event_registration_id' => $localId] : []),
             ...($type === ImportLinkType::Certification ? ['certification_id' => $localId] : []),
             ...($type === ImportLinkType::Plan ? ['plan_id' => $localId] : []),
+            ...($type === ImportLinkType::Course ? ['course_id' => $localId] : []),
         ]);
         $this->keepPerson($link, $personReference);
         $link->save();

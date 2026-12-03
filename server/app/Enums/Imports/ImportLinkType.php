@@ -6,8 +6,9 @@ namespace App\Enums\Imports;
 
 /**
  * What type of local record an import link joins a source's record to (docs/design.md MIG-3, D179):
- * the types the mirror holds after phase 1, events, the registrations of events, and the plans and the
- * certifications a run made from the source's plans and groups (MIG-2, CERT-12).
+ * the types the mirror holds after phase 1, events, the registrations of events, the plans and the
+ * certifications a run made from the source's plans and groups (MIG-2, CERT-12), and the courses a run made
+ * from the source's events, each linked from its title as it is compared.
  */
 enum ImportLinkType: string
 {
@@ -18,6 +19,7 @@ enum ImportLinkType: string
     case Registration = 'registration';
     case Certification = 'certification';
     case Plan = 'plan';
+    case Course = 'course';
 
     /**
      * The column of `import_links` that holds the local record of this type.
@@ -32,6 +34,7 @@ enum ImportLinkType: string
             self::Registration => 'event_registration_id',
             self::Certification => 'certification_id',
             self::Plan => 'plan_id',
+            self::Course => 'course_id',
         };
     }
 }

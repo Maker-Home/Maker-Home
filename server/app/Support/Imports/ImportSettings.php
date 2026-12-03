@@ -23,6 +23,25 @@ use App\Support\SettingDeclaration;
  * name, and that no run made a certification for, gets a certification made and linked by the next run that
  * reads it. An entry that names something that is no certification here is refused when the map is set.
  *
+ * Which of a source's events are general events, and which are classes (MIG-2, MIG-6): the tags that mark a
+ * general event, by this list kept by source, `{"<source's name>": ["<tag>", ...]}`, each compared with an
+ * event's tags trimmed and without regard to case. An event that carries any of them is a general event, and
+ * so is an event with no tag; every other event is a class of the course its whole title names, made from
+ * the event where none exists. A tag that is empty, or given twice, is refused when the list is set.
+ *
+ * Which certifications a course the import makes from a title grants (MIG-2, CERT-3), by this map kept by
+ * source and by the title as it is compared ({@see CourseNameMatch::normalized()}), `{"<source's name>":
+ * {"<title>": ["<certification's public id>", ...]}}`, each title kept as the admin typed it and compared
+ * as a title is. An entry that is an empty list says the course grants nothing; an entry wins over the
+ * certification whose name is the same words as the title; a title the map does not name grants that one
+ * certification where there is exactly one. An entry that names something that is no certification here,
+ * or a title named twice, is refused when the map is set.
+ *
+ * Which category an event of a source that carries no tag is given (MIG-2), `{"<source's name>":
+ * "<category's public id>"}`: such an event is a general event in that category, and where the setting
+ * names none for the source it is listed as not placed. An entry that names no category in use is refused
+ * when it is set.
+ *
  * Which chat transport the chat accounts a source's people carry are at, `{"<source's name>": "<the chat
  * transport's plugin id>"}`: the import ties a person to the account the source names for them at the
  * transport this map names for that source; for a source it does not name, at the one chat transport in use
@@ -51,6 +70,15 @@ final readonly class ImportSettings
 
     /** The map of each source's groups to certifications here. */
     public const string CERTIFICATION_MAP = 'importCertificationMap';
+
+    /** The tags that mark each source's general events. */
+    public const string GENERAL_EVENT_TAGS = 'importGeneralEventTags';
+
+    /** The map of each source's class titles to the certifications the course made from each grants. */
+    public const string COURSE_CERTIFICATION_MAP = 'importCourseCertificationMap';
+
+    /** The category each source's events with no tag are given. */
+    public const string UNTAGGED_EVENT_CATEGORY = 'importUntaggedEventCategory';
 
     /** The chat transport of each source's chat accounts. */
     public const string CHAT_TRANSPORT = 'importChatTransport';
@@ -141,6 +169,9 @@ final readonly class ImportSettings
         return [
             new SettingDeclaration(self::PLAN_MAP, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::CERTIFICATION_MAP, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::GENERAL_EVENT_TAGS, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::COURSE_CERTIFICATION_MAP, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::UNTAGGED_EVENT_CATEGORY, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::RUN_SECONDS, SettingType::Integer, self::DEFAULT_RUN_SECONDS),
             new SettingDeclaration(self::KEEP_DAYS, SettingType::Integer, self::DEFAULT_KEEP_DAYS),
@@ -206,6 +237,111 @@ final readonly class ImportSettings
                         return "The certification map's entry for {$source}'s group {$group} names no certification here.";
                     }
                 }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What is wrong with a value of the tags that mark a general event, or null when it is one: an object of
+     * sources, each a list of tags, none empty and none given twice, trimmed and without regard to case.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
+     */
+    public static function generalEventTagsProblem(string|int|bool|array $value): ?string
+    {
+        if (! is_array($value) || (array_is_list($value) && $value !== [])) {
+            return 'The tags that mark a general event are an object of import sources by name.';
+        }
+        foreach ($value as $source => $tags) {
+            if (! is_array($tags) || ! array_is_list($tags)) {
+                return "The entry for {$source} is a list of tags.";
+            }
+            $seen = [];
+            foreach ($tags as $tag) {
+                if (! is_string($tag) || self::tagCompared($tag) === '') {
+                    return "The entry for {$source} has a tag that is empty.";
+                }
+                $compared = self::tagCompared($tag);
+                if (isset($seen[$compared])) {
+                    return "The entry for {$source} names the tag ".trim($tag).' twice.';
+                }
+                $seen[$compared] = true;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A tag as the setting and an event's tags are compared: trimmed, in lower case.
+     *
+     * @param  string  $tag  The tag.
+     */
+    public static function tagCompared(string $tag): string
+    {
+        return mb_strtolower(trim($tag));
+    }
+
+    /**
+     * What is wrong with a value of the course certification map, or null when it is one: an object of
+     * sources, each an object of class titles, each a list of public ids of certifications here, or an
+     * empty list, which says the course made from the title grants nothing. A title that is nothing as it is
+     * compared, or that is named twice as it is compared, is refused, and so is an entry that names
+     * something that is no certification here.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
+     * @param  \Closure(string): bool  $isCertification  Whether a public id names a certification here.
+     */
+    public static function courseCertificationMapProblem(string|int|bool|array $value, \Closure $isCertification): ?string
+    {
+        if (! is_array($value) || (array_is_list($value) && $value !== [])) {
+            return 'The course certification map is an object of import sources by name.';
+        }
+        foreach ($value as $source => $titles) {
+            if (! is_array($titles) || (array_is_list($titles) && $titles !== [])) {
+                return "The course certification map's entry for {$source} is an object of class titles.";
+            }
+            $seen = [];
+            foreach ($titles as $title => $certifications) {
+                $compared = CourseNameMatch::normalized((string) $title);
+                if ($compared === '') {
+                    return "The course certification map's entry for {$source} has a title that is empty.";
+                }
+                if (isset($seen[$compared])) {
+                    return "The course certification map's entry for {$source} names the title {$title} twice.";
+                }
+                $seen[$compared] = true;
+                if (! is_array($certifications) || ! array_is_list($certifications)) {
+                    return "The course certification map's entry for {$source}'s title {$title} is a list of certifications, empty for a course that grants none.";
+                }
+                foreach ($certifications as $certificationId) {
+                    if (! is_string($certificationId) || ! $isCertification($certificationId)) {
+                        return "The course certification map's entry for {$source}'s title {$title} names no certification here.";
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What is wrong with a value of the category of events with no tag, or null when it is one: an object
+     * of sources, each the public id of a category in use.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
+     * @param  \Closure(string): bool  $isCategoryInUse  Whether a public id names a category in use here.
+     */
+    public static function untaggedEventCategoryProblem(string|int|bool|array $value, \Closure $isCategoryInUse): ?string
+    {
+        if (! is_array($value) || (array_is_list($value) && $value !== [])) {
+            return 'The category of events with no tag is an object of import sources by name.';
+        }
+        foreach ($value as $source => $categoryId) {
+            if (! is_string($categoryId) || ! $isCategoryInUse($categoryId)) {
+                return "The entry for {$source} names no category in use here.";
             }
         }
 
