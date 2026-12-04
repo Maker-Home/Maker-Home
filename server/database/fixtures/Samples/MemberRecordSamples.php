@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Enums\Notifications\AdminMessageSentAs;
+use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
@@ -12,10 +14,13 @@ use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\Notifications\AdminMessage;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWalkInCode;
+use App\Models\Registrations\Registration;
+use App\Models\Registrations\RegistrationMessage;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Notifications\AdminMessages;
 use App\Services\Registrations\EventWalkInCodes;
+use App\Services\Registrations\RegistrationMessages;
 use App\Support\ActedBy;
 use App\Support\Registrations\MadeEventWalkInCode;
 
@@ -24,12 +29,14 @@ use App\Support\Registrations\MadeEventWalkInCode;
  * person's own that a member gathers over time, three of each, so the pages that list them show more than
  * one. The first sample member who signs in has set up the badge on three phones (docs/design.md ACC-5),
  * and has had their ID checked three times at the front desk by the sample admin, once with each type of
- * document a person shows (MEM-18), and has been written one message by the sample admin from their page,
- * which the Messages section shows with its deliveries once the queue is worked (ADM-2); and the sample member who teaches the class after next
+ * document a person shows (MEM-18), and has been written two messages by the sample admin from their page,
+ * one sent as the organization's general sender and one under the admin's own name, which the Messages
+ * section lists once the queue is worked (ADM-2, MSG-8); and the sample member who teaches the class after next
  * ({@see InstructorSamples}) has made three walk-in codes for the first class they teach that takes them,
- * one after another, as an instructor does at the door when a code runs out (EVT-40). A person who has
- * three already is given no more, and one written to already is written no more, so a second load adds
- * nothing.
+ * one after another, as an instructor does at the door when a code runs out (EVT-40), and has been asked a
+ * question by a student of a class of theirs, in its registration's thread (EVT-46). A person who has three
+ * already is given no more, one written to already is written no more, and a class's thread written in already
+ * is written in no more, so a second load adds nothing.
  */
 final readonly class MemberRecordSamples implements SampleChapter
 {
@@ -42,8 +49,14 @@ final readonly class MemberRecordSamples implements SampleChapter
     /** How many of each record the chapter gives. */
     private const int EACH = 3;
 
-    /** What the sample admin wrote to the member. */
+    /** What the sample admin wrote to the member as the organization. */
     private const string ADMIN_MESSAGE = 'Your locker is ready. Come by the front desk for the key, and bring a padlock of your own.';
+
+    /** What the sample admin wrote to the member under their own name. */
+    private const string ADMIN_OWN_MESSAGE = 'Thanks for helping at the open house on Saturday. The pizza is on me next time.';
+
+    /** What a student asked the teacher in a class's thread. */
+    private const string STUDENT_QUESTION = 'Do I need to bring my own safety glasses, or are there some to borrow?';
 
     /** The names the member gave the phones they set the badge up on. */
     private const array PHONES = ['My phone', 'Work phone', 'Old phone in the shop'];
@@ -55,13 +68,15 @@ final readonly class MemberRecordSamples implements SampleChapter
      * @param  BadgeEnrollments  $badges  Enrolls each phone.
      * @param  IdentityChecks  $checks  Records each ID check.
      * @param  EventWalkInCodes  $walkInCodes  Makes each walk-in code.
-     * @param  AdminMessages  $adminMessages  Writes the sample admin's message.
+     * @param  AdminMessages  $adminMessages  Writes the sample admin's messages.
+     * @param  RegistrationMessages  $registrationMessages  Writes the student's question.
      */
     public function __construct(
         private BadgeEnrollments $badges,
         private IdentityChecks $checks,
         private EventWalkInCodes $walkInCodes,
         private AdminMessages $adminMessages,
+        private RegistrationMessages $registrationMessages,
     ) {}
 
     /**
@@ -79,7 +94,7 @@ final readonly class MemberRecordSamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'a member\'s phones for the badge, ID checks and a message from an admin, and an instructor\'s walk-in codes';
+        return 'a member\'s phones for the badge, ID checks and messages from an admin, and an instructor\'s walk-in codes and a question from a student';
     }
 
     /**
@@ -120,7 +135,7 @@ final readonly class MemberRecordSamples implements SampleChapter
         }
         $teacher = $context->people[self::TEACHER] ?? null;
 
-        return $made + ($teacher === null ? 0 : $this->walkInCodes($teacher));
+        return $made + ($teacher === null ? 0 : $this->walkInCodes($teacher) + $this->asked($teacher));
     }
 
     /**
@@ -172,8 +187,33 @@ final readonly class MemberRecordSamples implements SampleChapter
         if ((new AdminMessage)->newQuery()->where('person_id', $member->id)->exists()) {
             return 0;
         }
+        $made = $this->adminMessages->write($member, ActedBy::person($admin), self::ADMIN_MESSAGE, AdminMessageSentAs::Organization) instanceof AdminMessage ? 1 : 0;
 
-        return $this->adminMessages->write($member, ActedBy::person($admin), self::ADMIN_MESSAGE) instanceof AdminMessage ? 1 : 0;
+        return $made + ($this->adminMessages->write($member, ActedBy::person($admin), self::ADMIN_OWN_MESSAGE, AdminMessageSentAs::Admin) instanceof AdminMessage ? 1 : 0);
+    }
+
+    /**
+     * Have a student of the first class of the teacher's that takes a message ask the teacher a question in its
+     * registration's thread, where no student of the teacher's has written yet.
+     *
+     * @param  Person  $teacher  The instructor.
+     * @return int How many were written.
+     */
+    private function asked(Person $teacher): int
+    {
+        $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
+        $registrations = (new Registration)->newQuery()->whereIn('event_id', $taught)->where('person_id', '<>', $teacher->id)->orderBy('id');
+        if ((new RegistrationMessage)->newQuery()->whereIn('registration_id', (clone $registrations)->select('id'))->exists()) {
+            return 0;
+        }
+        foreach ($registrations->limit(20)->get() as $registration) {
+            $student = (new Person)->newQuery()->whereKey($registration->person_id)->first();
+            if ($student !== null && $this->registrationMessages->write($registration, ActedBy::person($student), RegistrationMessageWrittenAs::Student, self::STUDENT_QUESTION) instanceof RegistrationMessage) {
+                return 1;
+            }
+        }
+
+        return 0;
     }
 
     /**

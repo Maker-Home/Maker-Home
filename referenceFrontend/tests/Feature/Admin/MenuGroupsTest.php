@@ -38,7 +38,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
-        $this->assertSame(['Notifications', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
+        $this->assertSame(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
         $this->assertSame(['Reports', 'Audit trail'], $in(AdminMenuGroup::ReportsAndRecords));
     }
 
@@ -53,7 +53,7 @@ final class MenuGroupsTest extends TestCase
             array_fill_keys(['Events', 'Closures', 'Courses', 'Class demand', 'No-shows'], AdminMenuGroup::Events),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
-            array_fill_keys(['Notifications', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
+            array_fill_keys(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
             array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
             array_fill_keys(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Proof types', 'Documents', 'Hardware', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], AdminMenuGroup::System),

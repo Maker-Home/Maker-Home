@@ -153,7 +153,6 @@ return [
     'App\\Http\\Resources\\Payments\\PaymentsCharge' => null,
     'App\\Http\\Resources\\Payments\\PaymentsSavedMethod' => null,
     'App\\Http\\Resources\\Payments\\PaymentsSettings' => null,
-    'App\\Http\\Resources\\People\\AdminMessage' => null,
     'App\\Http\\Resources\\People\\Household' => null,
     'App\\Http\\Resources\\People\\Person' => null,
     'App\\Http\\Resources\\People\\ProfileField' => null,

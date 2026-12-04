@@ -30,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
+use Tests\Support\TableText;
 
 /**
  * Messaging the instructor (docs/design.md EVT-46, W-136): one thread on a registration between its person's
@@ -157,6 +158,27 @@ final class RegistrationMessagesTest extends AttendanceTestCase
 
         $this->assertSame($first, $again);
         $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count());
+    }
+
+    public function test_the_same_words_twice_in_a_day_are_both_delivered_and_no_kept_text_holds_a_reply_token(): void
+    {
+        $outbox = $this->recordingTransport();
+        [$registration, , $teacher, $asPerson] = $this->taughtClass();
+
+        $first = $this->send($registration, $asPerson, 'May I bring a friend to watch?')->assertStatus(201)->json('id');
+        $this->noticesOf($first);
+        $second = $this->send($registration, $asPerson, 'May I bring a friend to watch?')->assertStatus(201)->json('id');
+        $this->noticesOf($second);
+
+        $told = $this->stored(Message::class)->where('origin', $first)->where('person_id', $teacher->id)->count();
+        $this->assertNotSame(0, $told);
+        $this->assertSame($told, $this->stored(Message::class)->where('origin', $second)->where('person_id', $teacher->id)->count(), 'The second, alike to the first, is delivered as well.');
+        $this->assertTrue(TableText::anyHolds(['messages'], 'May I bring a friend to watch?'), 'The kept text is where a token would be.');
+        $tokens = array_values(array_filter(array_map(static fn (array $one): ?string => $one['message']->replyToken, $outbox->carried)));
+        $this->assertNotSame([], $tokens, 'The notices carried reply tokens.');
+        foreach ($tokens as $token) {
+            $this->assertFalse(TableText::anyHolds(['messages', 'audit_sensitive_values'], $token), 'No kept text holds a reply token.');
+        }
     }
 
     public function test_an_instructor_past_the_roster_s_reach_writes_until_the_window_closes_and_a_general_event_has_none(): void

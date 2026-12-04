@@ -7,11 +7,11 @@ namespace App\Services\Items;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Items\RecurringItem;
 use App\Models\Notifications\Message;
-use App\Models\People\Person;
+use App\Services\Notifications\MessageAnswers;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -39,9 +39,13 @@ final readonly class RecurringItemMessages
     private const string HOLDING_ID = "((parameters::jsonb) ->> 'recurringItemId')";
 
     /**
+     * @param  MessageAnswers  $answers  The answers of a page's messages.
      * @param  CursorPager  $pager  Pages a holding's messages.
      */
-    public function __construct(private CursorPager $pager) {}
+    public function __construct(
+        private CursorPager $pager,
+        private MessageAnswers $answers,
+    ) {}
 
     /**
      * One page of the messages about a holding, the newest first, each with whom it went to. A message that
@@ -49,11 +53,10 @@ final readonly class RecurringItemMessages
      *
      * @param  RecurringItem  $holding  The holding.
      * @param  PageRequest  $page  The page asked for.
+     * @param  Caller  $caller  Who is calling.
      * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     *
-     * @throws \LogicException When a message's person is not on file, which its foreign key never allows.
      */
-    public function page(RecurringItem $holding, PageRequest $page): Page|Refusal
+    public function page(RecurringItem $holding, PageRequest $page, Caller $caller): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Message::query()->whereIn('notification_key', self::NOTICES)->whereRaw(self::HOLDING_ID.' = ?', [$holding->public_id])->whereNotNull('person_id')->orderByDesc('id');
@@ -62,15 +65,7 @@ final readonly class RecurringItemMessages
         if ($messages instanceof Refusal) {
             return $messages;
         }
-        $personKey = static fn (Message $message): int => $message->person_id ?? throw new \LogicException('The query keeps messages to a person.');
-        $keys = array_values(array_unique(array_map($personKey, $messages->items)));
-        $people = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->pluck('public_id', 'id')->all();
-        $records = [];
-        foreach ($messages->items as $message) {
-            $person = PublicId::fromText((string) ($people[$personKey($message)] ?? ''));
-            $records[] = MessageRecord::of($message, $person instanceof PublicId ? $person : throw new \LogicException('A message\'s person is always on file.'));
-        }
 
-        return $messages->withItems($records);
+        return $messages->withItems($this->answers->rows($messages->items, $caller));
     }
 }

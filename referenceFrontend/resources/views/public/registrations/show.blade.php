@@ -15,7 +15,7 @@
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
     (`page`), and the page is drawn again with what it did. Then Messages (EVT-46), a part of its own
     (ShowManagedRegistration::MESSAGES) where the registration has a thread or may start one ($messagesShown):
-    the thread newest first ($messages, portal.registrations.messageRows), "Your message" and Send, which acts in
+    the thread newest first ($messages, <x-message-thread>), "Your message" and Send, which acts in
     place on the part ($messageOpen, its key $messageKey), or "Messages closed {day}." once the class's time for
     messages has passed (portal.registrations.messagesClosed).
 --}}
@@ -89,7 +89,7 @@
         </x-card>
         @if ($messagesShown)
             <x-card title="Messages" id="manageMessagesTitle" part="manageMessages" testid="manageMessages" class="mt-3">
-                @include('portal.registrations.messageRows', ['rows' => $messages])
+                <x-message-thread :rows="$messages" />
                 @if ($messageOpen)
                     @if ($faults->refusalFor(ShowManagedRegistration::MESSAGE_FORM) !== null)
                         <div data-testid="manageMessageRefused"><x-refusal :refusal="$faults->refusalFor(ShowManagedRegistration::MESSAGE_FORM)" /></div>

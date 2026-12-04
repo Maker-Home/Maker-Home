@@ -9,36 +9,31 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Support\Api\CursorPager;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Notifications\Destination;
+use App\Support\Notifications\KeptContent;
 use App\Support\Notifications\Recipient;
 use App\Support\People\PersonMerge;
-use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
 
 /**
  * The record of every message (docs/design.md MSG-8, NTF-8, R42): the one place a {@see Message} is made
  * or changed. Each write is one transaction, joined to the caller's when one is open, and needs somebody
- * known to be acting. What is written is the plain parameters, never a body.
+ * known to be acting. What is written is the plain parameters and, once a transport was handed it, what the
+ * message said as {@see KeptContent} makes it, which holds no secret.
  */
 final readonly class MessageRecords
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time of each change.
-     * @param  CursorPager  $pager  Pages a person's messages.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
-        private CursorPager $pager,
     ) {}
 
     /**
@@ -172,12 +167,15 @@ final readonly class MessageRecords
      * @param  Message  $message  The message.
      * @param  int  $pluginRecordId  The transport's row key.
      * @param  SentMessage  $sent  What the transport answered.
+     * @param  KeptContent  $kept  What it said, as it was handed over, each secret parameter as its name.
      * @param  ?string  $replyToken  The reply token it carried, kept only as its fingerprint; null for none.
      */
-    public function markSent(Message $message, int $pluginRecordId, SentMessage $sent, #[\SensitiveParameter] ?string $replyToken = null): void
+    public function markSent(Message $message, int $pluginRecordId, SentMessage $sent, KeptContent $kept, #[\SensitiveParameter] ?string $replyToken = null): void
     {
-        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId, $sent, $replyToken): void {
+        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId, $sent, $kept, $replyToken): void {
             $message->fill([
+                'subject' => $kept->subject,
+                'body' => $kept->body,
                 'reply_token_fingerprint' => $replyToken === null ? null : self::replyTokenFingerprint($replyToken),
                 'plugin_id' => $pluginRecordId,
                 'outside_message_ref' => $sent->outsideMessageId,
@@ -240,11 +238,15 @@ final readonly class MessageRecords
      *
      * @param  Message  $message  The message.
      * @param  ?int  $pluginRecordId  The transport that refused it; null when none was there to try.
+     * @param  ?KeptContent  $kept  What it said, where a transport was handed it and refused it; null where none was.
      */
-    public function markFailed(Message $message, ?int $pluginRecordId): void
+    public function markFailed(Message $message, ?int $pluginRecordId, ?KeptContent $kept = null): void
     {
-        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId): void {
+        $this->connections->connection()->transaction(function () use ($message, $pluginRecordId, $kept): void {
             $message->fill(['plugin_id' => $pluginRecordId ?? $message->plugin_id, 'state' => MessageState::Failed, 'state_changed_at' => $this->now()]);
+            if ($kept !== null) {
+                $message->fill(['subject' => $kept->subject, 'body' => $kept->body]);
+            }
             $message->save();
         });
     }
@@ -269,22 +271,6 @@ final readonly class MessageRecords
     {
         $message->fill(['state' => $state, 'state_changed_at' => $this->now()]);
         $message->save();
-    }
-
-    /**
-     * One page of a person's messages, the newest first.
-     *
-     * @param  Person  $person  The person.
-     * @param  PageRequest  $page  The page asked for.
-     * @return Page<Message>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     */
-    public function pageFor(Person $person, PageRequest $page): Page|Refusal
-    {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Message::query()->where('person_id', $person->id)->orderByDesc('id');
-
-        /** @var Page<Message>|Refusal */
-        return $this->pager->page($query, $page);
     }
 
     /**

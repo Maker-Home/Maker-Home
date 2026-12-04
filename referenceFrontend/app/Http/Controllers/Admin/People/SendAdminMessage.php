@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\ApiClient\AdminMessageSentAs;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SendAdminMessageRequest;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/adminMessages`: send an admin's message to a person (docs/design.md ADM-2,
- * `sendAdminMessage`), from Message ({@see ShowSendAdminMessage}), as typed, with the key the form carries,
+ * `sendAdminMessage`), from Message ({@see ShowSendAdminMessage}), as typed and as the sender chosen, with the key the form carries,
  * so a second press sends once (API-4). Sent, the browser goes to the Messages section of the person's page,
  * whose Messages card shows it. A refusal, a person no channel reaches among them, goes back to the form in
  * the server's words, what was typed kept. A person known not to be allowed the press is answered as its
@@ -56,7 +57,7 @@ final readonly class SendAdminMessage
         if ($this->access->knownNotPermitted('sendAdminMessage')) {
             return $this->outcome->notPermitted($request, ShowSendAdminMessage::FORM, $backTo);
         }
-        $sent = $this->api->sendAdminMessage($personId, new SendAdminMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
+        $sent = $this->api->sendAdminMessage($personId, new SendAdminMessageRequest(FormInput::text($request, 'text'), AdminMessageSentAs::tryFrom(FormInput::text($request, 'sentAs')) ?? AdminMessageSentAs::Organization), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendAdminMessage', ShowSendAdminMessage::FORM, $backTo);
         }

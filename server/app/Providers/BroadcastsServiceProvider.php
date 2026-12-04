@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -12,8 +13,10 @@ use App\Http\Resources\Broadcasts\Broadcast as BroadcastAnswer;
 use App\Jobs\Broadcasts\SendDueBroadcasts;
 use App\Models\Broadcasts\Broadcast;
 use App\Services\Broadcasts\BroadcastAnswers;
+use App\Services\Broadcasts\BroadcastBook;
 use App\Services\Broadcasts\BroadcastPathResolver;
 use App\Services\Broadcasts\BroadcastReferenceHolder;
+use App\Services\Notifications\MessageOrigins;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -48,6 +51,8 @@ final class BroadcastsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Who each message of a broadcast is from, for the one list of messages (MSG-8).
+        $this->app->make(MessageOrigins::class)->addForBroadcasts(fn (): MessageOriginReader => $this->app->make(BroadcastBook::class));
         $paths = $this->app->make(PathRecords::class);
         $paths->register('broadcastId', fn (): PathRecordResolver => $this->app->make(BroadcastPathResolver::class));
         $paths->registerAnswer('broadcastId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'broadcastId', Broadcast::class, ReadBroadcast::class, fn (Broadcast $broadcast, Caller $caller): BroadcastAnswer => $this->app->make(BroadcastAnswers::class)->one($broadcast, $caller)));

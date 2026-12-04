@@ -16,7 +16,7 @@ use App\Enums\Catalogue\Permission;
 final class PersonMessagesTest extends NotificationsTestCase
 {
     /** The fields of a message, in their order. */
-    private const array FIELDS = ['id', 'etag', 'notificationKey', 'channel', 'sentAt', 'state', 'test', 'broadcast'];
+    private const array FIELDS = ['id', 'etag', 'person', 'source', 'from', 'fromIntegrationKey', 'sender', 'notificationKey', 'channel', 'subject', 'createdAt', 'sentAt', 'state', 'test', 'broadcast', 'eventRegistrationId'];
 
     public function test_a_person_reads_their_own_messages_newest_first_and_paged(): void
     {
@@ -66,7 +66,7 @@ final class PersonMessagesTest extends NotificationsTestCase
 
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $path, headers: $plain)->assertStatus(200);
-        $this->callOperation('GET', $path.'?state=sent', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
+        $this->callOperation('GET', $path.'?state=lost', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', $path.'?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', $path.'?limit=201', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);
     }

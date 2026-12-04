@@ -110,6 +110,7 @@ final class PathCensus
         'recordOutsidePayment' => ['path' => '/invoices/{invoiceId}/payments', 'reason' => 'It makes a payment made outside, read at /payments.'],
         'recordOutsideRefund' => ['path' => '/payments/{paymentId}/refunds', 'reason' => 'It makes a refund made outside, read with its payment.'],
         'orderRefund' => ['path' => '/payments/{paymentId}/refundOrders', 'reason' => 'It makes a refund order, read at /refundOrders.'],
+        'sendAdminMessage' => ['path' => '/people/{personId}/adminMessages', 'reason' => 'It makes an admin\'s message to the person, whose deliveries are read at /messages, each naming its writer.'],
     ];
 
     /**

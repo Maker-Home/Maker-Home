@@ -40,13 +40,18 @@
     `saveDisabled` is the few words of a Save the person may not press, where the server has said they may
     not: Save is then drawn disabled with them (<x-permitted-action>), shown by `saveShownWhen` as a Save to
     press is; null, the default, draws it to press.
+
+    `readOnly` draws a record to read in place of a form, as a message as it was sent, or a call the
+    development bar kept: no form element, no Save, the slot as it is, and Close, a link back to `back`, in
+    place of Cancel. It takes no `action` and no `save`, and `testid` names the box. A class given is added to
+    the box's own, as a part of the page that styles what the box holds.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null])
+@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null])
 @php
     $verb = strtoupper($method);
     $boxWidth = \App\Enums\PageWidth::from($width);
 @endphp
-<section class="{{ $boxWidth->modalClasses() }}" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
+<section {{ $attributes->only('class')->class([$boxWidth->modalClasses()]) }} data-mh-modal-body data-mh-modal-title="{{ $title }}"@if ($readOnly && $testid !== null) data-testid="{{ $testid }}"@endif data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
     <x-notices :drawn="$refusal" />
     <header class="mh-modal__header">
         <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
@@ -59,30 +64,39 @@
             <x-refusal :refusal="$refusal" />
         </div>
     @endif
-    <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($files) enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}"@endif{!! $shownOnce ? ' data-mh-shown-once' : '' !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>
-        @csrf
-        @if ($etag !== null)
-            <x-record-tag :etag="$etag" />
-        @endif
-        @if ($verb !== 'POST')
-            @method($verb)
-        @endif
-        @if (str_contains((string) $slot, 'data-mh-repeater'))
-            <button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
-        @endif
-        <div class="mh-modal__fields">
+    @if ($readOnly)
+        <div class="mh-modal__answer">
             {{ $slot }}
         </div>
         <footer class="mh-modal__actions">
-            <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
-            @if ($actions !== null && trim((string) $actions) !== '')
-                {{ $actions }}
-            @endif
-            @if ($saveDisabled !== null)
-                <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" :data-mh-shown-when="$saveShownWhen" />
-            @else
-                <x-button variant="primary" :data-mh-shown-when="$saveShownWhen">{{ $save }}</x-button>
-            @endif
+            <x-button variant="primary" :href="$back" data-mh-modal-close testid="modalClose">Close</x-button>
         </footer>
-    </form>
+    @else
+        <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($files) enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}"@endif{!! $shownOnce ? ' data-mh-shown-once' : '' !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>
+            @csrf
+            @if ($etag !== null)
+                <x-record-tag :etag="$etag" />
+            @endif
+            @if ($verb !== 'POST')
+                @method($verb)
+            @endif
+            @if (str_contains((string) $slot, 'data-mh-repeater'))
+                <button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
+            @endif
+            <div class="mh-modal__fields">
+                {{ $slot }}
+            </div>
+            <footer class="mh-modal__actions">
+                <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
+                @if ($actions !== null && trim((string) $actions) !== '')
+                    {{ $actions }}
+                @endif
+                @if ($saveDisabled !== null)
+                    <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" :data-mh-shown-when="$saveShownWhen" />
+                @else
+                    <x-button variant="primary" :data-mh-shown-when="$saveShownWhen">{{ $save }}</x-button>
+                @endif
+            </footer>
+        </form>
+    @endif
 </section>

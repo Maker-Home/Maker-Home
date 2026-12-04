@@ -32,6 +32,7 @@ use App\Services\Notifications\TextHours;
 use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\Broadcasts\OneClickAddresses;
 use App\Support\Notifications\Destination;
+use App\Support\Notifications\KeptContent;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
@@ -220,6 +221,10 @@ final readonly class BroadcastHandOver
         }
         // A test of the short version by a direct message reads as a post does.
         $text = $this->words->message($channel ?? BroadcastChannel::ChatChannel, $version->hasSubject() ? $broadcast->subject : null, $body, $managePage);
+        // The record keeps the same text with the words that stand for the recipient's own link in place of the
+        // link to manage their subscriptions, which is built from their single-purpose secret (MSG-5, MSG-8).
+        $keptText = $this->words->message($channel ?? BroadcastChannel::ChatChannel, $version->hasSubject() ? $broadcast->subject : null, $body, null);
+        $kept = new KeptContent($keptText->subject, $keptText->text);
         $recipient = $message->place !== null ? MessageRecipient::place($message->place) : MessageRecipient::person((string) $message->address);
         $sent = $handed->transport->send(new OutgoingMessage($message->public_id, $message->channel->carriedAs(), $recipient, $text->subject, $text->text, null, $unsubscribe));
         $recordId = (int) $handed->plugin->recordId;
@@ -230,14 +235,14 @@ final readonly class BroadcastHandOver
 
                 return new MessageNotYetSent('A transport could not take the message now.');
             }
-            $this->records->markFailed($message, $recordId);
+            $this->records->markFailed($message, $recordId, $kept);
             $this->log->warning('A transport refused a message of a broadcast', $context);
 
             return $sent->code === RefusalCode::Unavailable
                 ? $sent
                 : new Refusal(RefusalCode::NoWorkingChannel, 'The transport refused the recipient.', 'The message transport refused the recipient.');
         }
-        $this->records->markSent($message, $recordId, $sent);
+        $this->records->markSent($message, $recordId, $sent, $kept);
         $this->log->info('Message of a broadcast sent', [...$context, 'pluginId' => $handed->plugin->id->value]);
 
         return true;

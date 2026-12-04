@@ -8,6 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Recovery\RecoveryCaseMessages;
+use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -34,6 +35,6 @@ final readonly class ListRecoveryCaseMessages
      */
     public function __invoke(PagedListRequest $request, RecoveryCase $recoveryCaseId): Page|Refusal
     {
-        return $this->messages->page($recoveryCaseId, $request->page());
+        return $this->messages->page($recoveryCaseId, $request->page(), Caller::of($request));
     }
 }

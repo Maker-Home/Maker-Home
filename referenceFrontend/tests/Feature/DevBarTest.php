@@ -33,7 +33,7 @@ use Tests\TestCase;
 final class DevBarTest extends TestCase
 {
     /** The organization the public home reads. */
-    private const array ORGANIZATION = ['etag' => '"r04a6e322c9783cce3bd4d2ed6af06105"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true];
+    private const array ORGANIZATION = ['etag' => '"r04a6e322c9783cce3bd4d2ed6af06105"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'];
 
     /** The scripted API. */
     private ScriptedApi $api;

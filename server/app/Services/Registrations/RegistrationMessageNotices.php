@@ -9,6 +9,7 @@ use App\Contracts\People\Guardianships;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\MessageSource;
 use App\Enums\Notifications\Timing;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Models\Events\Event;
@@ -85,10 +86,10 @@ final readonly class RegistrationMessageNotices
     public static function entries(): array
     {
         return [
-            self::entry(self::FROM_STUDENT, '{sender} wrote about {class}',
+            self::entry(self::FROM_STUDENT, MessageSource::Student, '{sender} wrote about {class}',
                 "Hello {name}. {sender} wrote about the registration of {person} for {class}, which starts {when}:\n\n{message}\n\nRead it and reply: {link}",
                 [], ['message' => 'A message is waiting on the roster of a class you teach.']),
-            self::entry(self::FROM_INSTRUCTOR, '{sender} wrote about {class}',
+            self::entry(self::FROM_INSTRUCTOR, MessageSource::Instructor, '{sender} wrote about {class}',
                 "Hello {name}. {sender}, an instructor of {class}, which starts {when}, wrote:\n\n{message}\n\nRead it and reply: {link}{manage}",
                 [self::MANAGE], ['message' => 'A message is waiting on your registration\'s page.']),
         ];
@@ -190,15 +191,17 @@ final readonly class RegistrationMessageNotices
 
     /**
      * One of the two entries: to a person, by email and chat direct message, not to be switched off, a reply to
-     * it taken into the thread.
+     * it taken into the thread, and sent each time it is written, since the same words twice in a thread are
+     * two messages (NTF-7).
      *
      * @param  string  $key  Its key.
+     * @param  MessageSource  $source  Who wrote what it carries: a student or an instructor (MSG-8).
      * @param  string  $subject  The long version's subject.
      * @param  string  $body  The body of both versions.
      * @param  list<string>  $secret  Its secret parameters.
      * @param  array<string, string>  $typed  The plain parameters a person typed beyond the names, each with its neutral text.
      */
-    private static function entry(string $key, string $subject, string $body, array $secret, array $typed): NotificationEntry
+    private static function entry(string $key, MessageSource $source, string $subject, string $body, array $secret, array $typed): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -218,6 +221,8 @@ final readonly class RegistrationMessageNotices
             typedParameters: array_intersect_key(['name' => 'there', 'sender' => 'Someone', 'person' => 'the person registered', ...$typed], array_flip($named[1])),
             alwaysCarried: ['link', ...$secret],
             takesReplies: true,
+            source: $source,
+            sentEachTime: true,
         );
     }
 }

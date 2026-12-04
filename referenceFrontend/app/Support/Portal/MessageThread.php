@@ -25,13 +25,14 @@ final readonly class MessageThread
      * @param  list<RegistrationMessage>  $messages  The messages, newest first, as the server lists them.
      * @param  ?string  $readerId  The id of the person reading; null for the link that manages a registration.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return list<array{id: string, who: string, when: string, text: string, dropped: ?string, deliveries: list<string>}>
+     * @return list<array{id: string, who: string, as: string, when: string, text: string, dropped: ?string, deliveries: list<string>}>
      */
     public static function rows(array $messages, ?string $readerId, \DateTimeZone $zone): array
     {
         return array_map(static fn (RegistrationMessage $message): array => [
             'id' => $message->id,
             'who' => self::who($message, $readerId),
+            'as' => self::writtenAs($message->writtenAs),
             'when' => $message->createdAt->setTimezone($zone)->format('D j M, g:i a'),
             'text' => $message->text,
             'dropped' => self::dropped($message->attachmentsDropped),
@@ -93,7 +94,18 @@ final readonly class MessageThread
             return $message->writtenBy->name;
         }
 
-        return match ($message->writtenAs) {
+        return self::writtenAs($message->writtenAs);
+    }
+
+    /**
+     * What the writer of a message was to the registration: "Instructor", "Student", "Guardian", "Registered
+     * by" or "Admin".
+     *
+     * @param  RegistrationMessageWrittenAs|string  $writtenAs  What they wrote as.
+     */
+    public static function writtenAs(RegistrationMessageWrittenAs|string $writtenAs): string
+    {
+        return match ($writtenAs) {
             RegistrationMessageWrittenAs::Instructor => 'Instructor',
             RegistrationMessageWrittenAs::Student => 'Student',
             RegistrationMessageWrittenAs::Guardian => 'Guardian',

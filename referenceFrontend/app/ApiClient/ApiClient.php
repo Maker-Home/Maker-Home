@@ -193,38 +193,6 @@ final readonly class ApiClient
     }
 
     /**
-     * List the messages admins wrote to a person, the newest first.
-     *
-     * `GET /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPersonAdminMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AdminMessageList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/adminMessages', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AdminMessageList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Write to one person from their page.
      *
      * `POST /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.create.
@@ -12796,6 +12764,88 @@ final readonly class ApiClient
     }
 
     /**
+     * List every message sent to a person.
+     *
+     * `GET /api/v1/messages`, permission messages.message.view.
+     *
+     * @param  string|null  $source  Only messages from these sources, by their values with a comma between, as `instructor,student`.
+     * @param  string|null  $channel  Only messages on these channels, by their values with a comma between.
+     * @param  string|null  $state  Only messages that stand one of these ways now, by their values with a comma between, as `bounced,complained,failed`.
+     * @param  \DateTimeImmutable|null  $createdFrom  Only messages recorded at or after this time.
+     * @param  \DateTimeImmutable|null  $createdBefore  Only messages recorded before this time.
+     * @param  string|null  $createdPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $personId  Only messages to this person.
+     * @param  string|null  $search  Words each found in the display name of the person a message went to.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listMessages(?string $source = null, ?string $channel = null, ?string $state = null, ?\DateTimeImmutable $createdFrom = null, ?\DateTimeImmutable $createdBefore = null, ?string $createdPreset = null, ?string $personId = null, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageRecordList|Refusal
+    {
+        $query = [];
+        if ($source !== null) {
+            $query['source'] = $source;
+        }
+        if ($channel !== null) {
+            $query['channel'] = $channel;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($createdFrom !== null) {
+            $query['createdFrom'] = Decode::moment($createdFrom);
+        }
+        if ($createdBefore !== null) {
+            $query['createdBefore'] = Decode::moment($createdBefore);
+        }
+        if ($createdPreset !== null) {
+            $query['createdPreset'] = $createdPreset;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/messages', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MessageRecordList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one message to a person, as it was sent.
+     *
+     * `GET /api/v1/messages/{messageId}`, permission messages.message.view.
+     *
+     * @param  string  $messageId  The message's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readMessage(string $messageId): MessageRecord|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/messages/{messageId}', ['{messageId}' => rawurlencode((string) $messageId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MessageRecord::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the catalogue of notifications.
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
@@ -12938,15 +12988,39 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}/messages`, permission messages.message.view.
      *
      * @param  string  $personId  The person's id.
+     * @param  string|null  $source  Only messages from these sources, by their values with a comma between, as `instructor,student`.
+     * @param  string|null  $channel  Only messages on these channels, by their values with a comma between.
+     * @param  string|null  $state  Only messages that stand one of these ways now, by their values with a comma between, as `bounced,complained,failed`.
+     * @param  \DateTimeImmutable|null  $createdFrom  Only messages recorded at or after this time.
+     * @param  \DateTimeImmutable|null  $createdBefore  Only messages recorded before this time.
+     * @param  string|null  $createdPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageRecordList|Refusal
+    public function listPersonMessages(string $personId, ?string $source = null, ?string $channel = null, ?string $state = null, ?\DateTimeImmutable $createdFrom = null, ?\DateTimeImmutable $createdBefore = null, ?string $createdPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MessageRecordList|Refusal
     {
         $query = [];
+        if ($source !== null) {
+            $query['source'] = $source;
+        }
+        if ($channel !== null) {
+            $query['channel'] = $channel;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($createdFrom !== null) {
+            $query['createdFrom'] = Decode::moment($createdFrom);
+        }
+        if ($createdBefore !== null) {
+            $query['createdBefore'] = Decode::moment($createdBefore);
+        }
+        if ($createdPreset !== null) {
+            $query['createdPreset'] = $createdPreset;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }

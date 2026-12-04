@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Notifications\TextConsents;
@@ -37,7 +38,7 @@ use App\Services\Activity\ActivitySources;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\AdminMessageNotices;
-use App\Services\Notifications\AdminMessagesInclude;
+use App\Services\Notifications\AdminMessages;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountPoints;
@@ -45,6 +46,8 @@ use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\DeliveryReportService;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\MessageActivitySource;
+use App\Services\Notifications\MessageOrigins;
+use App\Services\Notifications\MessagePathResolver;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationPathResolver;
@@ -65,6 +68,7 @@ use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Notifications\AdminMessageSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSequences;
@@ -99,7 +103,8 @@ use Illuminate\Support\ServiceProvider;
  *     $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(...));
  *
  * Here the security notices, the merge notice and the notice of a message an admin wrote to a person
- * ({@see AdminMessageNotices}) are declared, with the include of those messages on the person's read, the part's contracts bound (the taker of
+ * ({@see AdminMessageNotices}) are declared, with that message's two settings and the reader of who wrote each
+ * of its deliveries ({@see MessageOrigins}), `messageId` resolved for the read of one message, the part's contracts bound (the taker of
  * delivery reports in place of the stand-in the integrations part leaves, and the people part's reader of
  * chat accounts in place of its stand-in), the cap declared,
  * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
@@ -149,7 +154,6 @@ final class NotificationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Messages, fn (): RecordInclude => $this->app->make(PersonMessagesInclude::class));
-        $this->app->make(RecordIncludes::class)->add(PersonInclude::AdminMessages, fn (): RecordInclude => $this->app->make(AdminMessagesInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Message, fn (): ActivitySource => $this->app->make(MessageActivitySource::class, ['caller' => function (): Caller {
             try {
                 return Caller::of($this->app->make(Request::class));
@@ -165,6 +169,13 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(NotificationSettings::UNCONFIRMED_PER_DAY, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, fn (string|int|bool|array $value): ?string => NotificationSettings::emailTransportProblem($value)
             ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email) : null));
+        foreach (AdminMessageSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        foreach (AdminMessageSettings::checks() as $name => $check) {
+            $this->app->make(SettingChecks::class)->add($name, $check);
+        }
+        $this->app->make(MessageOrigins::class)->add([AdminMessageNotices::KEY], fn (): MessageOriginReader => $this->app->make(AdminMessages::class));
         $settings->declare(ChatAccountMatches::declaration());
         $this->app->make(SettingChecks::class)->add(ChatAccountMatches::PER_RUN_SETTING, SettingChecks::between(1, ChatAccountMatches::MOST_PER_RUN));
         $this->app->make(SchedulableJobs::class)->register(MatchChatAccounts::class);
@@ -176,6 +187,7 @@ final class NotificationsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
+        $paths->register('messageId', fn (): PathRecordResolver => $this->app->make(MessagePathResolver::class));
         $paths->registerAnswer(NotificationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(NotificationRecordAnswer::class));
         $paths->registerAnswer(TextConsentAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TextConsentAnswer::class));
         $paths->registerAnswer(NotificationPreferenceAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(NotificationPreferenceAnswer::class));

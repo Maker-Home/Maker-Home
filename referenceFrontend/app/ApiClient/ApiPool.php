@@ -146,34 +146,6 @@ final class ApiPool
     }
 
     /**
-     * List the messages admins wrote to a person, the newest first.
-     *
-     * `GET /api/v1/people/{personId}/adminMessages`, permission members.adminMessage.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<AdminMessageList>
-     */
-    public function listPersonAdminMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listPersonAdminMessages', strtr('/api/v1/people/{personId}/adminMessages', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): AdminMessageList => AdminMessageList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * Read a run that brought one person up to date, under the permission that starts one, so whoever asked for a refresh can see whether it finished or failed, and why.
      *
      * `GET /api/v1/people/{personId}/importRefreshes/{importRunId}`, permission members.importRefresh.view.
@@ -5230,6 +5202,79 @@ final class ApiPool
     }
 
     /**
+     * List every message sent to a person.
+     *
+     * `GET /api/v1/messages`, permission messages.message.view.
+     *
+     * @param  string|null  $source  Only messages from these sources, by their values with a comma between, as `instructor,student`.
+     * @param  string|null  $channel  Only messages on these channels, by their values with a comma between.
+     * @param  string|null  $state  Only messages that stand one of these ways now, by their values with a comma between, as `bounced,complained,failed`.
+     * @param  \DateTimeImmutable|null  $createdFrom  Only messages recorded at or after this time.
+     * @param  \DateTimeImmutable|null  $createdBefore  Only messages recorded before this time.
+     * @param  string|null  $createdPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $personId  Only messages to this person.
+     * @param  string|null  $search  Words each found in the display name of the person a message went to.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<MessageRecordList>
+     */
+    public function listMessages(?string $source = null, ?string $channel = null, ?string $state = null, ?\DateTimeImmutable $createdFrom = null, ?\DateTimeImmutable $createdBefore = null, ?string $createdPreset = null, ?string $personId = null, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($source !== null) {
+            $query['source'] = $source;
+        }
+        if ($channel !== null) {
+            $query['channel'] = $channel;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($createdFrom !== null) {
+            $query['createdFrom'] = Decode::moment($createdFrom);
+        }
+        if ($createdBefore !== null) {
+            $query['createdBefore'] = Decode::moment($createdBefore);
+        }
+        if ($createdPreset !== null) {
+            $query['createdPreset'] = $createdPreset;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listMessages', '/api/v1/messages', $query, [],
+            static fn (Response $response): MessageRecordList => MessageRecordList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read one message to a person, as it was sent.
+     *
+     * `GET /api/v1/messages/{messageId}`, permission messages.message.view.
+     *
+     * @param  string  $messageId  The message's id.
+     * @return PendingCall<MessageRecord>
+     */
+    public function readMessage(string $messageId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readMessage', strtr('/api/v1/messages/{messageId}', ['{messageId}' => rawurlencode((string) $messageId)]), [], [],
+            static fn (Response $response): MessageRecord => MessageRecord::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the catalogue of notifications.
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
@@ -5290,14 +5335,38 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/messages`, permission messages.message.view.
      *
      * @param  string  $personId  The person's id.
+     * @param  string|null  $source  Only messages from these sources, by their values with a comma between, as `instructor,student`.
+     * @param  string|null  $channel  Only messages on these channels, by their values with a comma between.
+     * @param  string|null  $state  Only messages that stand one of these ways now, by their values with a comma between, as `bounced,complained,failed`.
+     * @param  \DateTimeImmutable|null  $createdFrom  Only messages recorded at or after this time.
+     * @param  \DateTimeImmutable|null  $createdBefore  Only messages recorded before this time.
+     * @param  string|null  $createdPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MessageRecordList>
      */
-    public function listPersonMessages(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonMessages(string $personId, ?string $source = null, ?string $channel = null, ?string $state = null, ?\DateTimeImmutable $createdFrom = null, ?\DateTimeImmutable $createdBefore = null, ?string $createdPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
+        if ($source !== null) {
+            $query['source'] = $source;
+        }
+        if ($channel !== null) {
+            $query['channel'] = $channel;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($createdFrom !== null) {
+            $query['createdFrom'] = Decode::moment($createdFrom);
+        }
+        if ($createdBefore !== null) {
+            $query['createdBefore'] = Decode::moment($createdBefore);
+        }
+        if ($createdPreset !== null) {
+            $query['createdPreset'] = $createdPreset;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }

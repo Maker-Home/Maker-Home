@@ -530,9 +530,6 @@ enum Permission: string
     /** Message a person. */
     case MembersAdminMessageCreate = 'members.adminMessage.create';
 
-    /** View messages to a person. */
-    case MembersAdminMessageView = 'members.adminMessage.view';
-
     /** Attach the scan of a paper agreement. */
     case MembersAgreementSignatureEdit = 'members.agreementSignature.edit';
 

@@ -5,25 +5,25 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Http\Resources\Messages\MessageRecord;
-use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Broadcasts\BroadcastBook;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Notifications\MessageFilter;
 use App\Support\Refusal;
 
 /**
  * A person's messages as an include of their read (docs/design.md API-25, R577, MSG-8, NTF-8): the first
- * page of the list of their messages, newest first, ten to a page, which listPersonMessages goes on
- * from. Both build their page here, so a page and its cursor are the same wherever they are read.
+ * page of the list of their messages, newest first, ten to a page, with no filter, which listPersonMessages
+ * goes on from. Both build their page here, through the one query of the lists of messages
+ * ({@see MessageQuery}) and the one maker of their answers ({@see MessageAnswers}), so a page and its cursor
+ * are the same wherever they are read.
  */
 final readonly class PersonMessagesInclude implements RecordInclude
 {
@@ -31,38 +31,33 @@ final readonly class PersonMessagesInclude implements RecordInclude
     private const int SIZE = 10;
 
     /**
-     * @param  MessageRecords  $records  The messages.
-     * @param  BroadcastBook  $broadcasts  The broadcasts the page's messages were of.
-     * @param  PermissionAnswer  $permissions  Whether the caller may read broadcasts, and so which broadcast a message was of.
+     * @param  MessageQuery  $query  The messages.
+     * @param  MessageAnswers  $answers  Their answers.
      */
     public function __construct(
-        private MessageRecords $records,
-        private BroadcastBook $broadcasts,
-        private PermissionAnswer $permissions,
+        private MessageQuery $query,
+        private MessageAnswers $answers,
     ) {}
 
     /**
-     * One page of the person's messages, newest first. Which broadcast a message was of, whose name is the
-     * admins' own, is told only to a caller who may read broadcasts; to anyone else, the person themselves
-     * among them, it is null.
+     * One page of the person's messages a filter keeps, newest first. Which broadcast a message was of, whose
+     * name is the admins' own, is told only to a caller who may read broadcasts; to anyone else, the person
+     * themselves among them, it is null.
      *
      * @param  Person  $person  The person.
+     * @param  MessageFilter  $filter  What to keep to, beside the person.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
      * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(Person $person, PageRequest $page, Caller $caller): Page|Refusal
+    public function page(Person $person, MessageFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $messages = $this->records->pageFor($person, $page);
+        $messages = $this->query->page($filter->forPerson($person->id), $page);
         if ($messages instanceof Refusal) {
             return $messages;
         }
-        $owner = $person->publicId();
-        $broadcastKeys = array_values(array_filter(array_map(static fn (Message $message): ?int => $message->broadcast_id, $messages->items)));
-        $seesBroadcasts = $broadcastKeys !== [] && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastView) === true;
-        $broadcasts = $seesBroadcasts ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
 
-        return $messages->withItems(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->broadcast_id === null ? null : ($broadcasts[$message->broadcast_id] ?? null)), $messages->items));
+        return $messages->withItems($this->answers->rows($messages->items, $caller));
     }
 
     /**
@@ -115,13 +110,13 @@ final readonly class PersonMessagesInclude implements RecordInclude
     }
 
     /**
-     * One statement reads the page, the messages, one more than the size; and, where any was of a broadcast,
-     * one may note the caller's use of the permission to read broadcasts and one reads the broadcasts. Two more count the list's total.
+     * One statement reads the page, the messages, one more than the size, and two more count the list's total;
+     * then the answers' own ({@see MessageAnswers::statements()}).
      */
     #[\Override]
     public function statements(): int
     {
-        return 5;
+        return 3 + $this->answers->statements();
     }
 
     /**
@@ -167,6 +162,6 @@ final readonly class PersonMessagesInclude implements RecordInclude
             throw new \LogicException('The messages are an include of a person.');
         }
 
-        return $this->page($record, new PageRequest(null, self::SIZE, returnTotalSize: true), $caller);
+        return $this->page($record, new MessageFilter, new PageRequest(null, self::SIZE, returnTotalSize: true), $caller);
     }
 }

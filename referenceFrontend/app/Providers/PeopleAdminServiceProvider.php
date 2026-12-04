@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\People\PeopleList;
 use App\Http\Controllers\Admin\People\PersonAccessReader;
 use App\Http\Controllers\Admin\People\PersonActivityReader;
 use App\Http\Controllers\Admin\People\PersonDetailsReader;
+use App\Http\Controllers\Admin\People\PersonMessagesList;
 use App\Http\Controllers\Admin\People\PersonMessagesReader;
 use App\Http\Controllers\Admin\People\PersonOverviewReader;
 use App\Http\Controllers\Admin\People\PersonPageRecord;
@@ -31,7 +32,8 @@ use Illuminate\View\View as BladeView;
  * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14): the list of people, a new
  * person, a person's page with its forms, and merging two records, in routes/web/adminPeople.php. The
  * menu offers the list to a person who may list people, and the list registers its declaration
- * ({@see PeopleList}), so its bar is drawn from it and a person's page steps through it. Each page is given
+ * ({@see PeopleList}), so its bar is drawn from it and a person's page steps through it, as the list of a
+ * person's messages on their page does ({@see PersonMessagesList}). Each page is given
  * what its last form left ({@see FormFaults}).
  */
 final class PeopleAdminServiceProvider extends ServiceProvider
@@ -60,6 +62,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(PeopleList::declaration());
+            $lists->add(PersonMessagesList::declaration());
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
             $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, 'listPeople', 'search'));

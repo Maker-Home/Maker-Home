@@ -172,7 +172,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_where_the_organization_looks_up_no_gravatars_the_edit_form_draws_no_box(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['gravatarEnabled' => false] + A::organization('UTC'));
+        $this->api->answer('GET', '/api/v1/organization', 200, ['gravatarEnabled' => false, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization('UTC'));
         $this->signInAsMember(['useGravatar' => true]);
 
         $group = $this->photoGroup((string) $this->get('/portal/profile')->assertOk()->getContent());

@@ -29,6 +29,7 @@ final class SettingWords
 
     /** @var array<string, string> The line under a setting's name, by key. */
     private const array HINTS = [
+        'adminMessageSentAs' => 'admin, to start an admin\'s message under their own name, or organization, to start it as the general sender.',
         'classDemandCountsExpiring' => 'Turn this on when more certifications expire.',
         'eventEarlyCheckInMinutes' => 'A check-in or Start class earlier than this asks the instructor to confirm.',
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',

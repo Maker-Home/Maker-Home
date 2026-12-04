@@ -170,7 +170,6 @@ events.waitlistPurchase.create
 events.waitlistPurchase.mine.create		
 members.activity.view	yes	
 members.adminMessage.create		
-members.adminMessage.view	yes	
 members.agreementSignature.edit		
 members.agreementSignature.mine.create		
 members.agreementSignature.mine.view		

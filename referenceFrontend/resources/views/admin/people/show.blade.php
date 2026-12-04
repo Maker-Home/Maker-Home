@@ -243,7 +243,7 @@
                 <div id="messagesList" data-mh-part hidden></div>
                 <div id="personChannels" data-mh-part hidden></div>
             @else
-                @include('admin.people.messagesCard', ['cursor' => $messagesCursor])
+                @include('admin.people.messagesCard')
                 @include('admin.people.channelsCard')
             @endif
         </x-record-section>

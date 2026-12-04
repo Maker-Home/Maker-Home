@@ -8,6 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Items\RecurringItem;
 use App\Services\Items\RecurringItemMessages;
+use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -34,6 +35,6 @@ final readonly class ListRecurringItemMessages
      */
     public function __invoke(PagedListRequest $request, RecurringItem $recurringItemId): Page|Refusal
     {
-        return $this->messages->page($recurringItemId, $request->page());
+        return $this->messages->page($recurringItemId, $request->page(), Caller::of($request));
     }
 }

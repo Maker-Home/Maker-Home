@@ -116,6 +116,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-60 | Slack accounts matched, and directory syncs | System, admins |
 | W-61 | Addressing a notification to a Slack channel | System admin |
 | W-141 | An admin messages a person | Admin |
+| W-142 | An admin reads what was sent | Admin |
 | **Sign-in, website directory and pages** | | |
 | W-107 | Signing in | Member, admin |
 | W-108 | An action that asks for a reauthentication | Member, admin |
@@ -1038,6 +1039,8 @@ Built. The code's pages ask no sign-in, so a person registered without one pays 
 
 **Ends with:** a question answered, with neither side given the other's address, and every message on the registration's record.
 **Goes wrong:** the registration was canceled, or the class ended longer ago than the set time (the page says so and offers no message); the person has sent too many in the hour (the page says when they can send again); a reply comes from an address the message did not go to, or outside the thread in Slack (it is not placed, and in Slack the person is told to reply in the thread); an instructor's chosen channel fails (the next one they allow is tried, NTF-6).
+An admin who manages events reads the thread whole from any of its messages in the one list of messages (W-142).
+
 **Needs:** EVT-46, EVT-11, NTF-1, NTF-2, NTF-3, NTF-6, MSG-1, MSG-8.
 
 ### W-44 Canceling a registration
@@ -1360,13 +1363,24 @@ A course's own channel is named in W-34 and filled in W-95.
 ### W-141 An admin messages a person
 **Who:** an admin who may message people, as the Membership and Board member roles may. **Starts when:** they need to tell one person something.
 1. They open the person's page and, in the Messages section, press Message on the Messages card.
-2. They type the message, as plain text, and press Send.
-3. The person is told on the channels they chose, by email or a Slack direct message. The message names the admin who wrote it and carries no address of either side.
-4. The message stands on the person's page under From admins, with who wrote it, its text and when, and its delivery on each channel stands among the messages sent to the person.
+2. They type the message, as plain text, choose whether it is sent under their own name or as the organization's general sender, where the form starts on the choice the organization set, and press Send.
+3. The person is told on the channels they chose, by email or a Slack direct message, each time an admin sends. The message names the sender chosen, the admin by display name or the organization's general sender, and carries no address of either side.
+4. The message stands in the Messages card of the person's page as a row of the one list of messages, one row for each channel, naming who it is from, and opens with its text as it was sent.
 
-**Ends with:** the person told, and the message kept on their record with who wrote it.
-**Goes wrong:** the person has no email address or chat account that works (the form says so, and nothing is kept); the same words were sent to the same person earlier that day (the message is kept and the person is not told again); the admin does not hold the permission (Message is drawn disabled).
+**Ends with:** the person told, and the message kept on their record with who wrote it and the sender shown.
+**Goes wrong:** the person has no email address or chat account that works (the form says so, and nothing is kept); the admin does not hold the permission (Message is drawn disabled).
 **Needs:** ADM-2, MSG-8, NTF-1, NTF-3, NTF-6, NTF-7, PRM-3.
+
+### W-142 An admin reads what was sent
+**Who:** an admin who may read every person's messages, as the Board member, Membership, Events and Communications roles may. **Starts when:** they need to see what a person was told, or what went out.
+1. They open Messages under Communications. Every message sent to a person is listed, newest first, with whom it went to, who it is from, its subject, its channel, when it was sent and how its delivery stands.
+2. They narrow the list by source (system, instructor, student, admin or broadcast), channel, status, days, a person or the recipient's name, or open a built-in view: Not delivered, From admins or Class messages.
+3. They open a row. The message opens as it was sent, its subject and its text, with every secret it carried replaced by its name, or "Not kept." for a message sent before content was kept or never handed to a transport.
+4. A message of a class's thread opens with its whole conversation under it, each message with its writer, what they were to the registration, its text and when.
+
+**Ends with:** the admin has read what was sent, as it was sent.
+**Goes wrong:** the admin may not read the thread (the message opens without it, and says so); the admin does not hold the permission (Messages is drawn disabled in the menu).
+**Needs:** MSG-8, ADM-2, EVT-46, ADM-1, SEC-10.
 
 ## Sign-in, website directory and pages
 

@@ -41,8 +41,8 @@ use Illuminate\Http\Response;
  *
  * The record is read with the includes its cards draw: where the person stands in each agreement with each
  * signature (AGR-2, AGR-7), their ID checks (MEM-18), their certification holdings, for the card What they
- * can do and the Access section, the first page of their messages and of the messages admins wrote to
- * them, their extra items, their sign-in
+ * can do and the Access section, the first page of their messages, which the Messages card's list goes on
+ * from under its bar ({@see PersonMessagesList}), their extra items, their sign-in
  * sessions and personal tokens, their access cards, their badge's phones, their registrations and their
  * no-shows; each of which the answer says whether this caller may be given. A card that pages names its
  * include only for the first page, and asks its list for a later one. The account is read with the first
@@ -125,8 +125,7 @@ final readonly class ShowPerson
         PersonAccessReader::PHONES_CURSOR,
         PersonRegistrationsReader::CURSOR,
         NoShowHistory::CURSOR,
-        PersonMessagesReader::CURSOR,
-        PersonMessagesReader::ADMIN_CURSOR,
+        ...PersonMessagesReader::FIELDS,
         PersonActivityReader::TYPES,
         PersonActivityReader::CURSOR,
     ];
@@ -251,13 +250,13 @@ final readonly class ShowPerson
         // Round 1: the person with the includes the cards draw, and the organization. A card that pages
         // names its include for its first page alone, as each reader's opening says.
         $this->record->open($personId);
-        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::Proofs, PersonInclude::Messages, PersonInclude::AdminMessages);
+        $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::Proofs, PersonInclude::Messages);
         $this->details->open();
         $this->overview->open($request, $personId);
         $this->billing->open();
         $this->accessCards->open($request);
         $this->registrations->open($request);
-        $this->messages->open($request);
+        $this->messages->open($request, $personId);
         $this->activity->open($request);
         $this->record->ask();
         $this->time->ask();
@@ -328,8 +327,8 @@ final readonly class ShowPerson
             ...($sections->opens(PersonSections::REGISTRATIONS) ? $this->registrations->shown() : ['registrations' => null, 'noShowHistory' => null]),
             'mayDecide' => $this->access->mayCall('excuseNoShow'),
             'messages' => $sections->opens(PersonSections::MESSAGES) ? $this->messages->messages() : null,
-            'messagesCursor' => $this->messages->cursor(),
-            'adminMessages' => $sections->opens(PersonSections::MESSAGES) ? $this->messages->adminMessages() : null,
+            'messagesBar' => $sections->opens(PersonSections::MESSAGES) ? $this->messages->bar() : null,
+            'messagesKept' => $this->messages->kept(),
             'activity' => $sections->opens(PersonSections::ACTIVITY) ? $this->activity->activity() : null,
             'types' => $this->activity->types(),
             'confirmRefused' => $confirmed,

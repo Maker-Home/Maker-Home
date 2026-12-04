@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Calendar;
 
+use App\ApiClient\AdminMessageSentAs;
 use App\ApiClient\Organization;
 use App\ApiClient\WaitlistMode;
 use App\Support\Calendar\CalendarHeadline;
@@ -19,7 +20,7 @@ final class CalendarHeadlineTest extends TestCase
      */
     private static function organization(string $headline, string $introduction): Organization
     {
-        return new Organization('"r8e475d73c182428158f3ca09bf020f83"', 'Sample organization', 'UTC', 'USD', null, $headline, $introduction, null, null, [], [0, 16, 18], WaitlistMode::Everyone, 'https://server.example.org/api/v1/calendarFeed', false, false, false, 28800, true, null);
+        return new Organization('"r8e475d73c182428158f3ca09bf020f83"', 'Sample organization', 'UTC', 'USD', null, $headline, $introduction, null, null, [], [0, 16, 18], WaitlistMode::Everyone, 'https://server.example.org/api/v1/calendarFeed', false, false, false, 28800, true, 'The admins', AdminMessageSentAs::Organization, null);
     }
 
     public function test_the_organizations_own_words_are_the_headline_and_the_line(): void

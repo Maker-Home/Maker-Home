@@ -95,7 +95,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles');
 
-        $page->assertSeeInOrder(['System admin', 'data-testid="roleAll">All</span>', 'data-label="Members">All</td>', 'Employee', 'data-label="Members">1 of 73</td>', 'data-label="Reports">1 of 8</td>'], false);
+        $page->assertSeeInOrder(['System admin', 'data-testid="roleAll">All</span>', 'data-label="Members">All</td>', 'Employee', 'data-label="Members">1 of 72</td>', 'data-label="Reports">1 of 8</td>'], false);
     }
 
     /**

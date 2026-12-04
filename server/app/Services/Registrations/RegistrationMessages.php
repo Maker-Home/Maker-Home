@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
@@ -28,6 +29,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Notifications\MessageWriter;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Registrations\MessageWindow;
@@ -58,9 +60,11 @@ use Psr\Log\LoggerInterface;
  * A message written by a person is counted at the door as well ({@see MadeLimit}).
  *
  * Who is told is decided when its notice is sent ({@see RegistrationMessageNotices}), by a job pushed in the
- * transaction that wrote the message, so a message rolled back tells nobody.
+ * transaction that wrote the message, so a message rolled back tells nobody. Each notice's origin is the
+ * message's public id, so the row answers who wrote each delivery, and the registration whose thread it is
+ * of, for the one list of messages ({@see MessageOriginReader}, MSG-8).
  */
-final readonly class RegistrationMessages
+final readonly class RegistrationMessages implements MessageOriginReader
 {
     /** An hour, in seconds. */
     private const int HOUR = 3_600;
@@ -234,11 +238,38 @@ final readonly class RegistrationMessages
      * @param  list<RegistrationMessage>  $messages  The messages.
      * @return array<int, Person> By the writers' row keys.
      */
-    public function writersOf(array $messages): array
+    public function peopleWhoWrote(array $messages): array
     {
         $keys = array_values(array_unique(array_filter(array_map(static fn (RegistrationMessage $message): ?int => $message->written_by_person_id, $messages), static fn (?int $key): bool => $key !== null)));
 
         return $keys === [] ? [] : Person::query()->whereIn('id', $keys)->get()->keyBy('id')->all();
+    }
+
+    /**
+     * Who wrote the messages some notices of a thread sent, each such message by its public id, read in one
+     * statement with the registration whose thread it is of: the person or the key that wrote it.
+     *
+     * @param  list<string>  $origins  The origins, each a message of a thread by its public id.
+     * @return array<string, MessageWriter> By origin; one that is no message of a thread is left out.
+     */
+    #[\Override]
+    public function writersOf(array $origins): array
+    {
+        if ($origins === []) {
+            return [];
+        }
+        $writers = [];
+        $rows = RegistrationMessage::query()->join('event_registrations', 'event_registrations.id', '=', 'registration_messages.registration_id')
+            ->whereIn('registration_messages.public_id', array_values(array_unique($origins)))
+            ->select(['registration_messages.public_id', 'registration_messages.written_by_person_id', 'registration_messages.written_by_integration_key_id', 'event_registrations.public_id as registration_public_id'])
+            ->toBase()->get();
+        foreach ($rows as $row) {
+            $person = $row->written_by_person_id;
+            $key = $row->written_by_integration_key_id;
+            $writers[(string) $row->public_id] = new MessageWriter($person === null ? null : (int) $person, $key === null ? null : (int) $key, null, (string) $row->registration_public_id);
+        }
+
+        return $writers;
     }
 
     /**

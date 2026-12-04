@@ -30,9 +30,10 @@ use Illuminate\Database\Eloquent\Model;
  * One message the system sent, or tried to (docs/design.md MSG-8, NTF-8, R42): who it was for, the
  * notification it was, the channel, the address or the shared place, the transport that took it and its
  * own id for it, its state and when that last changed, when it was sent, and the plain parameters its
- * wording was filled with. Never its body, which can carry a link's secret or a code (LOG-3, SEC-32):
- * the body is made again from the wording and the parameters when it is needed, and a secret parameter
- * is never kept. Made and changed only through {@see MessageRecords}.
+ * wording was filled with, and the subject and the text as they were handed to the transport. The kept
+ * text is filled in a second time from masked values, each secret parameter written as its name, so no
+ * kept subject or body carries a link's secret or a code (LOG-3, SEC-32); a message no transport was handed
+ * keeps none. Made and changed only through {@see MessageRecords}.
  *
  * A test an admin sent themselves is marked as one: it is shown as a test and counts toward no cap.
  *
@@ -58,11 +59,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $broadcast_id The broadcast it is a message of (MSG-4); null for a notification.
  * @property ?string $origin What caused it, as the notification's origin; null for one recorded before it was kept, and for a broadcast's.
  * @property ?string $reply_token_fingerprint The fingerprint of the token a reply to it carries back, for one sent through a transport that receives replies; null otherwise.
+ * @property ?string $subject The subject as it was handed to the transport, each secret parameter as its name; null for a short version, one never handed over, and one recorded before content was kept.
+ * @property ?string $body The text as it was handed to the transport, each secret parameter as its name; null for one never handed over, and one recorded before content was kept.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('messages')]
-#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id', 'origin', 'reply_token_fingerprint'])]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id', 'origin', 'reply_token_fingerprint', 'subject', 'body'])]
 final class Message extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -70,7 +73,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
     use WritesMoments;
 
     /**
-     * Each column's audit class: the address and the parameters are a person's details (AUD-9).
+     * Each column's audit class: the address, the parameters and what it said are a person's details (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -95,6 +98,8 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'broadcast_id' => AuditClass::Ordinary,
             'origin' => AuditClass::Ordinary,
             'reply_token_fingerprint' => AuditClass::Ordinary,
+            'subject' => AuditClass::Sensitive,
+            'body' => AuditClass::Sensitive,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -117,14 +122,19 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
 
     /**
      * The address a message went to is one of the ways to reach the person it was for, read in the trail
-     * by whoever may see both their messages and their contact details today (AUD-7, AUD-9). Its
+     * by whoever may see both their messages and their contact details today (AUD-7, AUD-9). Its subject
+     * and its text are read by whoever may see their messages, as the message's own answer gives them. Its
      * parameters are no field of theirs any answer carries, and nobody reads them.
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
         return new PersonFields(
-            ['address' => [new PersonField(MessageRecord::class, 'channel'), new PersonField(PersonAnswer::class, 'contactPoints')]],
+            [
+                'address' => [new PersonField(MessageRecord::class, 'channel'), new PersonField(PersonAnswer::class, 'contactPoints')],
+                'subject' => [new PersonField(MessageRecord::class, 'subject')],
+                'body' => [new PersonField(MessageRecord::class, 'body')],
+            ],
             'person_id',
         );
     }

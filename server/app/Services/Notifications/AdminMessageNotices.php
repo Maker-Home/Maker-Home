@@ -8,8 +8,8 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\MessageSource;
 use App\Enums\Notifications\Timing;
-use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -20,19 +20,16 @@ use App\Support\System\SystemSettings;
  * The notice of a message an admin wrote to a person (docs/design.md ADM-2, MSG-8, NTF-3, SEC-14):
  * `person.messageFromAdmin`, to the person, by email and chat direct message, on the channels they chose. It
  * may not be switched off, so at least one channel stays on (NTF-3). The message's words are a value a person
- * typed, so an address nobody confirmed is given the neutral line in their place. It names the sender by
- * display name, "An admin" for an integration key, and carries no link, no secret and no address of either.
- * Its origin is the message's public id, so the notifier sends once for it and its deliveries are read by
- * it (MSG-8). A notice alike to one sent to the same address the same day is dropped by the notifier (NTF-7),
- * so a second message of the same words in a day tells the person once.
+ * typed, so an address nobody confirmed is given the neutral line in their place. It names the sender the
+ * message keeps, the admin by display name or the organization's general sender, and carries no link, no
+ * secret and no address of either. Its origin is the message's public id, so the notifier sends once for it
+ * and its deliveries are read by it (MSG-8). It is a message a person wrote, so it is sent each time one is
+ * written, the same words twice in a day included (NTF-7), and its messages are an admin's (MSG-8).
  */
 final readonly class AdminMessageNotices
 {
     /** The notification's key. */
     public const string KEY = 'person.messageFromAdmin';
-
-    /** Who a message an integration key wrote is from. */
-    private const string AN_ADMIN = 'An admin';
 
     /** The made-up values the previews are filled with. */
     private const array SAMPLES = ['name' => 'Sample Person', 'sender' => 'Sample Admin', 'organization' => 'Organization name', 'message' => 'Your locker is ready. Come by the front desk for the key.'];
@@ -73,6 +70,8 @@ final readonly class AdminMessageNotices
             typedParameters: ['name' => 'there', 'sender' => 'Someone', 'message' => 'A message from an admin is waiting.'],
             alwaysCarried: [],
             takesReplies: false,
+            source: MessageSource::Admin,
+            sentEachTime: true,
         )];
     }
 
@@ -89,10 +88,9 @@ final readonly class AdminMessageNotices
             return false;
         }
         $to = $this->messages->personOf($message);
-        $writer = $message->written_by_person_id === null ? null : Person::query()->whereKey($message->written_by_person_id)->first();
         $this->notifier->send(self::KEY, new NotificationTarget(Recipient::person($to), [
             'name' => $to->display_name,
-            'sender' => $writer->display_name ?? self::AN_ADMIN,
+            'sender' => $message->sender_shown,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'message' => $message->text,
         ]), $message->public_id);

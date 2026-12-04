@@ -9,6 +9,7 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\MessageSource;
 use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 
@@ -34,8 +35,10 @@ use App\Enums\Notifications\WordingVersion;
  * handed over now (R249); whether its sender hands the same cause over again on a schedule; for a
  * notification to a role, the names of the starting roles it tells, as a queue
  * names its roles (NTF-5), and the id of its hook that names the record it is about, which it names so
- * that two such notices are two messages and say which record each is about; and the facts of its hook it
- * is sent for, where it is not sent for every hook of its name.
+ * that two such notices are two messages and say which record each is about; the facts of its hook it
+ * is sent for, where it is not sent for every hook of its name; the source its messages are of (MSG-8); and
+ * whether it is a message a person wrote, which is sent each time it is written and never dropped as a
+ * repeat (NTF-7).
  *
  * The long version has a subject that is not blank and the short one has none, and no subject names a
  * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
@@ -93,6 +96,11 @@ final readonly class NotificationEntry
      * @param  bool  $takesReplies  Whether a reply to it is taken into the thread it is a notice of
      *                              (EVT-46): through a transport that receives replies, its message
      *                              carries a reply token.
+     * @param  MessageSource  $source  The source its messages are of (MSG-8): the system's, unless the part
+     *                                 that owns it says a person wrote it.
+     * @param  bool  $sentEachTime  Whether it carries a message a person wrote, an admin's to a person or one
+     *                              of a registration's thread, which is sent each time it is written, the same
+     *                              words twice in a day included (NTF-7, ADM-2, EVT-46).
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
@@ -126,6 +134,8 @@ final readonly class NotificationEntry
         public array $alwaysCarried = [],
         public bool $security = false,
         public bool $takesReplies = false,
+        public MessageSource $source = MessageSource::System,
+        public bool $sentEachTime = false,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");
@@ -303,6 +313,24 @@ final readonly class NotificationEntry
             if (array_key_exists($name, $values)) {
                 $values[$name] = $neutral;
             }
+        }
+
+        return $values;
+    }
+
+    /**
+     * The values the record of a message keeps its content from: each secret parameter (a link that carries a
+     * secret, a code) written as its name in brackets in the value's place, `[link]`, so the wording filled in
+     * from them holds no secret (MSG-8, LOG-3, SEC-32). A secret parameter left empty, as a link not given,
+     * stays empty, since the message carried nothing there. Every other value is as given.
+     *
+     * @param  array<string, string>  $values  The values the message is filled with.
+     * @return array<string, string>
+     */
+    public function forRecord(#[\SensitiveParameter] array $values): array
+    {
+        foreach ($this->secretParameters as $name) {
+            $values[$name] = ($values[$name] ?? '') === '' ? '' : '['.$name.']';
         }
 
         return $values;

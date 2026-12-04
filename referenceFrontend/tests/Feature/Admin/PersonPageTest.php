@@ -56,7 +56,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/registrationBlocks',
             'GET /api/v1/people/'.self::OTHER.'/activity',
         ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and every list a card draws comes with the person or the account.');
-        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,adminMessages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
@@ -343,18 +343,18 @@ final class PersonPageTest extends AdminTestCase
                 self::chatPoint(),
             ],
             ...self::included(['messages' => self::page([
-                ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
-                ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'broadcast' => null, 'notificationKey' => 'membership.renewed', 'channel' => 'chatDirectMessage', 'sentAt' => self::at('-3 days'), 'state' => 'failed', 'test' => false],
+                ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => true],
+                ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'broadcast' => null, 'notificationKey' => 'membership.renewed', 'channel' => 'chatDirectMessage', 'sentAt' => self::at('-3 days'), 'state' => 'failed', 'test' => false],
             ], 'pageTwo')]),
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,adminMessages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"'], false);
-        $page->assertSeeInOrder(['data-testid="messages"', 'Notification', 'Channel', 'Sent', 'Status', 'Membership lapsed', 'Test', 'Email', 'Sent', 'Membership renewed', 'Chat message', 'Failed'], false);
-        $page->assertSee('messagesCursor=pageTwo', false)->assertDontSee('Sent by');
+        $page->assertSeeInOrder(['data-testid="messages"', 'From', 'Message', 'Channel', 'Sent', 'Status', 'System', 'Membership lapsed', 'Test', 'Email', 'Sent', 'System', 'Membership renewed', 'Chat message', 'Failed'], false);
+        $page->assertSee('cursor=pageTwo', false)->assertDontSee('Sent by');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="testMessage"'));
         $page->assertSeeInOrder(['data-testid="channels"', 'Link chat account', 'Email: sample@example.org', 'Not working: bounced', 'Sample chat: U0SAMPLE01', 'Working', 'Linked by an admin', 'Unlink'], false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/chatAccounts/new" data-mh-modal data-mh-target="'.PersonMessagesReader::CHANNELS.'" data-testid="linkChatAccount"', false);
@@ -368,9 +368,9 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([])])));
-        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
+        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'sent', 'test' => false]]));
 
-        $this->get(self::PAGE.'?messagesCursor=pageTwo')->assertOk()->assertSee('Membership lapsed');
+        $this->get(self::PAGE.'?cursor=pageTwo')->assertOk()->assertSee('Membership lapsed');
 
         $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
     }
@@ -381,8 +381,8 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesBroadcastView);
         $broadcastId = 'BroadcastBroadcastBroadcastBroadcast01';
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([
-            ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'broadcast' => ['id' => $broadcastId, 'etag' => '"r60f6fa42b92d807511e65af18c15b8e3"', 'name' => 'Open house <night>'], 'notificationKey' => null, 'channel' => 'email', 'sentAt' => self::at('-1 day'), 'state' => 'sent', 'test' => false],
-            ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-2 days'), 'state' => 'sent', 'test' => false],
+            ['id' => 'MessageMessageMessag01', 'etag' => '"ra6b9b61048505b015dd6ea3aa6111696"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'broadcast' => ['id' => $broadcastId, 'etag' => '"r60f6fa42b92d807511e65af18c15b8e3"', 'name' => 'Open house <night>'], 'notificationKey' => null, 'channel' => 'email', 'sentAt' => self::at('-1 day'), 'state' => 'sent', 'test' => false],
+            ['id' => 'MessageMessageMessag02', 'etag' => '"rd8059466b450a75253ec63a566d25c4a"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'broadcast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-2 days'), 'state' => 'sent', 'test' => false],
         ])])));
 
         $page = $this->get(self::PAGE)->assertOk();

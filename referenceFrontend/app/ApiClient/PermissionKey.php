@@ -182,7 +182,6 @@ enum PermissionKey: string
     case EventsWaitlistPurchaseMineCreate = 'events.waitlistPurchase.mine.create';
     case MembersActivityView = 'members.activity.view';
     case MembersAdminMessageCreate = 'members.adminMessage.create';
-    case MembersAdminMessageView = 'members.adminMessage.view';
     case MembersAgreementSignatureEdit = 'members.agreementSignature.edit';
     case MembersAgreementSignatureMineCreate = 'members.agreementSignature.mine.create';
     case MembersAgreementSignatureMineView = 'members.agreementSignature.mine.view';

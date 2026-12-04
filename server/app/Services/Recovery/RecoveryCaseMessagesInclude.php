@@ -134,6 +134,6 @@ final readonly class RecoveryCaseMessagesInclude implements RecordInclude
             throw new \LogicException('The messages are an include of a recovery case.');
         }
 
-        return $this->messages->page($record, new PageRequest(null, self::SIZE, returnTotalSize: true));
+        return $this->messages->page($record, new PageRequest(null, self::SIZE, returnTotalSize: true), $caller);
     }
 }

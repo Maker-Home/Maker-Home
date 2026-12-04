@@ -96,7 +96,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
     private function answers(Registration $registration, array $messages, Caller $caller): array
     {
         $given = $this->mentions->givenTo($caller);
-        $writers = array_filter($this->messages->writersOf($messages), $given);
+        $writers = array_filter($this->messages->peopleWhoWrote($messages), $given);
         $keys = $this->integrationKeys->referencesOf(array_map(static fn (RegistrationMessage $message): ?int => $message->written_by_integration_key_id, $messages));
         $sent = $this->records->ofOrigins(array_map(static fn (RegistrationMessage $message): string => $message->public_id, $messages));
         $recipientKeys = [];

@@ -17,6 +17,7 @@ use App\Notifications\Notifications\CatalogueNotification;
 use App\Services\JobQueue\QueuePayloads;
 use App\Services\Queues\Facts\SystemFaults;
 use App\Support\Notifications\Destination;
+use App\Support\Notifications\KeptContent;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Recipient;
@@ -41,11 +42,13 @@ use Psr\Log\LoggerInterface;
  * that a transport took is not sent again; one that failed is not tried again, and the next channel is.
  * A message alike in every way to one the same address had today is a repeat, and is not sent at all,
  * but for a link a person asked for on the sign-in pages, which answers their own press and carries a
- * new link each time (SEC-20), a link that works for days among them (NTF-7); a shared place is not an address a person reads, and is posted each cause once, as the parts that
+ * new link each time (SEC-20), a link that works for days among them, and for a message a person wrote,
+ * which is sent each time it is written (NTF-7); a shared place is not an address a person reads, and is posted each cause once, as the parts that
  * post there send it (a queue's new items each have one).
  * To an address not known to be the person's, every value a person typed is replaced by its neutral
- * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in only for the transport, so the body,
- * and any secret in it, is never stored and never logged. The record keeps what caused the message, its
+ * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in for the transport, and filled in a
+ * second time for the record from the same values with each secret one written as its name, so what the
+ * record keeps of the message holds no secret, and the message as it went is never stored or logged. The record keeps what caused the message, its
  * origin, so the messages of one cause are read by it (MSG-8). A notice that may be answered, handed to a
  * transport that receives replies, carries a reply token, 128 random bits kept only as a fingerprint on the
  * record once the transport took it (EVT-46, SEC-32).
@@ -138,7 +141,7 @@ final readonly class MessageDelivery
         $dedupeKey = self::dedupeKey($notification->origin, $entry->key, $recipient, $channel);
         $message = $this->records->findByDedupe($dedupeKey);
         if ($message === null) {
-            if (! $notification->isTest && ! $entry->askedFor && $destination->address !== null && $this->records->sentAlikeToday($entry->key, $destination, $recorded)) {
+            if (! $notification->isTest && ! $entry->askedFor && ! $entry->sentEachTime && $destination->address !== null && $this->records->sentAlikeToday($entry->key, $destination, $recorded)) {
                 $this->log->info('A repeat of a message sent today is not sent', ['notificationKey' => $entry->key, 'channel' => $channel->value, 'personId' => $recipient->person?->public_id]);
 
                 return;
@@ -202,7 +205,10 @@ final readonly class MessageDelivery
 
             return;
         }
-        $rendered = $this->renderer->render($entry->carrying($this->wordings->wordingOf($entry, $channel->carries())), $values);
+        $wording = $entry->carrying($this->wordings->wordingOf($entry, $channel->carries()));
+        $rendered = $this->renderer->render($wording, $values);
+        // What the record keeps is the same wording filled in again, every secret value as its name (MSG-8).
+        $kept = KeptContent::of($this->renderer->render($wording, $entry->forRecord($values)));
         // A notice that may be answered carries a reply token through a transport that receives replies (EVT-46).
         $replyToken = $entry->takesReplies && ! $notification->isTest && $handed->plugin->can(MessageTransportAbility::ReceivesReplies)
             ? rtrim(strtr(base64_encode($this->random->bytes(self::REPLY_TOKEN_BYTES)), '+/', '-_'), '=')
@@ -221,20 +227,20 @@ final readonly class MessageDelivery
             $context = [...$context, 'pluginId' => $handed->plugin->id->value, 'code' => $sent->code->value];
             if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! self::failsAtOnce($entry) && ! $this->givenUp($message, $entry)) {
                 if ($entry->lastingLink) {
-                    $this->records->markFailed($message, $recordId);
+                    $this->records->markFailed($message, $recordId, $kept);
                     $this->log->warning('A transport could not take a link now; the link is never handed over, and the job that sends it makes a new one when it is tried again', $context);
                 } else {
                     $this->log->warning('A transport could not take the message now; it waits to be tried again', $context);
                 }
                 throw new MessageNotYetSent('A transport could not take the message now.');
             }
-            $this->records->markFailed($message, $recordId);
+            $this->records->markFailed($message, $recordId, $kept);
             $this->logFailed('A transport refused the message', $context, $notification, $sent->code === RefusalCode::Unavailable);
             $this->fallBack($channel, $recipient, $notification);
 
             return;
         }
-        $this->records->markSent($message, $recordId, $sent, $replyToken);
+        $this->records->markSent($message, $recordId, $sent, $kept, $replyToken);
         $this->log->info('Message sent', [...$context, 'pluginId' => $handed->plugin->id->value]);
     }
 

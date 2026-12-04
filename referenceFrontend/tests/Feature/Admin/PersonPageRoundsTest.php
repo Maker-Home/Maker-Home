@@ -37,7 +37,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const string RUN = 'RunRunRunRunRunRunRun01';
 
     /** The includes the person is read with, in the order the page names them. */
-    private const string INCLUDES = 'agreements,identityChecks,proofs,messages,adminMessages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
+    private const string INCLUDES = 'agreements,identityChecks,proofs,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
 
     /** The rounds of the Overview's reads of a person whose record says there is something on every card. */
     private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh'];
@@ -71,7 +71,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->scriptEverySection();
 
-        $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&refreshRun='.self::RUN.'&messagesCursor=pageTwo')->assertOk();
+        $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&refreshRun='.self::RUN.'&cursor=pageTwo')->assertOk();
 
         $this->assertSame([
             'GET /api/v1/tokens/current include',
@@ -156,7 +156,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->scriptEverySection(without: $messages ? ['contactPoints'] : []);
 
         // The address carries every section's own fields, so a closed section's cursors are held to read nothing too.
-        $this->get(self::PAGE.'?memberships=all&refreshRun='.self::RUN.'&messagesCursor=pageTwo&types=scan&activityCursor=old&accessCardsCursor=two'
+        $this->get(self::PAGE.'?memberships=all&refreshRun='.self::RUN.'&cursor=pageTwo&types=scan&activityCursor=old&accessCardsCursor=two'
             .'&phonesCursor=two&registrationsCursor=two&noShowsCursor=two&confirmActivity=1')->assertOk();
 
         foreach ($paths as $path) {
@@ -213,7 +213,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 404, self::refusal('notFound', 'There is no such person.'));
 
-        $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&messagesCursor=pageTwo')->assertNotFound();
+        $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&cursor=pageTwo')->assertNotFound();
 
         $this->assertSame(['GET /api/v1/tokens/current include', 'GET /api/v1/organization', 'GET '.self::PERSON.' include'], $this->made(), 'Nothing about a person is read before the person is given.');
         $this->assertSame([['readOrganization', 'readPerson']], $this->api->sentTogether);
@@ -225,7 +225,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON.'/account', 404, self::refusal('notFound', 'There is no such account.'));
         $this->scriptEverySection();
 
-        $html = (string) $this->get(self::PAGE.'?memberships=all&refreshRun='.self::RUN.'&messagesCursor=pageTwo')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'?memberships=all&refreshRun='.self::RUN.'&cursor=pageTwo')->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Nothing that waits on the account is read.');
         $this->assertSame([['readOrganization', 'readPerson'], [...self::OVERVIEW, ...self::BILLING, ...self::ACCESS, ...self::REGISTRATIONS, 'listPersonMessages', 'listPersonActivity']], $this->api->sentTogether);
@@ -282,7 +282,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => [], 'includeWaiting' => []]));
 
-        $this->get(self::PAGE.'?messagesCursor=pageTwo')->assertOk();
+        $this->get(self::PAGE.'?cursor=pageTwo')->assertOk();
 
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/messages'));
     }

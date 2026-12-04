@@ -191,6 +191,11 @@ final readonly class CatalogueNotifier implements Notifier
             throw new \LogicException("The notification {$key} is sent outside any transaction, since a transport is called before the send returns.");
         }
         $entry = $this->catalogue->find($key) ?? throw new \LogicException("No notification has the key {$key}.");
+        // A secret handed under a name the entry does not call secret would be kept unmasked (MSG-8, LOG-3).
+        $undeclared = array_values(array_diff(array_keys($target->secrets), $entry->secretParameters));
+        if ($undeclared !== []) {
+            throw new \LogicException("The notification {$key} is handed secrets it does not declare secret: ".implode(', ', $undeclared).'.');
+        }
         if (($target->recipient->place !== null) === $entry->audience->isPersonal()) {
             throw new \LogicException("The notification {$key}: a notice to people never goes to a shared place, and a post to a shared place never to a person (SLK-9).");
         }

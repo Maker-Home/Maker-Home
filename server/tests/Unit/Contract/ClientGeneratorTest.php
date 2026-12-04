@@ -408,7 +408,7 @@ use Illuminate\\Http\\Client\\Response;
 \$lifted = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
 \$transport->answers[] = \$answer(404, ['error' => ['code' => 'notFound', 'message' => 'Not found.', 'devMessage' => 'No such block.', 'fields' => []]]);
 \$refused = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
-\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state, 'test' => false, 'broadcast' => null];
+\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'person' => ['id' => 'Pq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdee"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'notificationKey' => null, 'channel' => \$channel, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'sentAt' => null, 'state' => \$state, 'test' => false, 'broadcast' => null, 'eventRegistrationId' => null];
 \$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
 \$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
 \$pool = new App\\ApiClient\\ApiPool(\$transport);

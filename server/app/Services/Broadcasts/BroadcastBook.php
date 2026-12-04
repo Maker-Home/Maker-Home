@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Broadcasts;
 
+use App\Contracts\Notifications\MessageOriginReader;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\RefusalCode;
@@ -24,6 +25,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Broadcasts\BroadcastChange;
 use App\Support\Broadcasts\BroadcastWriting;
+use App\Support\Notifications\MessageWriter;
 use App\Support\Notifications\SharedPlace;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -45,7 +47,7 @@ use Psr\Clock\ClockInterface;
  * canceled, which stops what was not handed over yet. A broadcast is removed only while no message of it is on
  * record, a test included, and no send of it started.
  */
-final readonly class BroadcastBook
+final readonly class BroadcastBook implements MessageOriginReader
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
@@ -341,6 +343,32 @@ final readonly class BroadcastBook
         }
 
         return $found;
+    }
+
+    /**
+     * Who the messages of some broadcasts are from, read in one statement: the person or the key that ordered
+     * each one's send, or, for a broadcast only tested so far, the one that made it, so an instructor's message
+     * to everyone registered for their class reads as from the instructor (MSG-8, EVT-11).
+     *
+     * @param  list<string>  $origins  The broadcasts' row keys, as text.
+     * @return array<int, MessageWriter> By the broadcast's row key.
+     */
+    #[\Override]
+    public function writersOf(array $origins): array
+    {
+        $keys = array_values(array_unique(array_map(intval(...), $origins)));
+        if ($keys === []) {
+            return [];
+        }
+        $writers = [];
+        foreach (Broadcast::query()->whereIn('id', $keys)->get(['id', 'made_by_person_id', 'made_by_integration_key_id', 'ordered_by_person_id', 'ordered_by_integration_key_id', 'send_at']) as $broadcast) {
+            $ordered = $broadcast->ordered_by_person_id !== null || $broadcast->ordered_by_integration_key_id !== null;
+            $writers[$broadcast->id] = $ordered
+                ? new MessageWriter($broadcast->ordered_by_person_id, $broadcast->ordered_by_integration_key_id, null, null)
+                : new MessageWriter($broadcast->made_by_person_id, $broadcast->made_by_integration_key_id, null, null);
+        }
+
+        return $writers;
     }
 
     /**

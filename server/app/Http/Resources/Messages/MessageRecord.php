@@ -7,54 +7,63 @@ namespace App\Http\Resources\Messages;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\MessageSource;
 use App\Enums\Notifications\MessageState;
 use App\Http\Resources\Reference;
-use App\Models\Broadcasts\Broadcast;
-use App\Models\Notifications\Message;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * One message to a person, as the API gives it (docs/design.md MSG-8, NTF-8): the notification, the
- * channel, when it was sent, its delivery state, whether it was a test an admin sent themselves, and the
- * broadcast it was a message of, for a caller who may read broadcasts. The body is not kept, so it is not here.
+ * One message to a person, as the API gives it, a row of a list and its read alike (docs/design.md MSG-8,
+ * NTF-8): to whom, where it came from, who it is from, the notification, the channel, its subject as it was
+ * sent, when it was sent, its delivery state, whether it was a test an admin sent themselves, the broadcast it
+ * was a message of, for a caller who may read broadcasts, and the registration whose thread it is of. Its read
+ * gives its text as it was sent as well. It never gives the address it went to.
  */
 final readonly class MessageRecord implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $personId  Whose message it is; not a field.
      * @param  PublicId  $id  The message's id.
+     * @param  Reference  $person  The person it was sent to, given as every person is named (SEC-10).
+     * @param  MessageSource  $source  Where it came from, worked out from its notification and its broadcast.
+     * @param  ?Reference  $from  The person who wrote it under their own name, or who ordered the send of its broadcast; null for the system, an integration key, the organization's general sender, and a caller not given the writer's name.
+     * @param  ?Reference  $fromIntegrationKey  The integration key that wrote it, or that ordered the send of its broadcast; null otherwise.
+     * @param  ?string  $sender  The words shown as its sender where it names nobody, as a message an admin sent as the organization's general sender does; null otherwise.
      * @param  ?string  $notificationKey  The notification it was, where it was one.
      * @param  Channel  $channel  The channel.
+     * @param  ?string  $subject  Its subject as it was sent, each secret it carried written as its name in brackets; null for a short version, which has none, and for a message whose content is not kept.
+     * @param  \DateTimeInterface  $createdAt  When it was recorded, as it was about to be handed over: the moment a span of days filters by.
      * @param  ?\DateTimeInterface  $sentAt  When a transport took it; null when none did.
      * @param  MessageState  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
      * @param  ?Reference  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
+     * @param  ?PublicId  $eventRegistrationId  The registration whose thread it is of (EVT-46), from which the thread is read whole; null for any other message.
+     * @param  ?string  $body  Given by the read alone.
      */
     public function __construct(
         private PublicId $personId,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] #[References('person')] public Reference $person,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public MessageSource $source,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] #[References('person')] public ?Reference $from,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] #[References('integrationKey')] public ?Reference $fromIntegrationKey,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?string $sender,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?string $notificationKey,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public Channel $channel,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?string $subject,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?\DateTimeInterface $sentAt,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public MessageState $state,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public bool $test,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] #[References('broadcast')] public ?Reference $broadcast,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?PublicId $eventRegistrationId,
+        /** @var ?string Its text as it was sent, plain text, each secret it carried written as its name in brackets; null for a message whose content is not kept: one recorded before content was kept, and one no transport was handed. Given by the read alone. */
+        #[Visibility(VisibilityClass::Messages)] #[ReadAlone] public ?string $body = null,
     ) {}
-
-    /**
-     * The answer for a message.
-     *
-     * @param  Message  $message  The message.
-     * @param  PublicId  $personId  Whose it is.
-     * @param  ?Broadcast  $broadcast  The broadcast it was a message of; null for a notification.
-     */
-    public static function of(Message $message, PublicId $personId, ?Broadcast $broadcast = null): self
-    {
-        return new self($personId, $message->publicId(), $message->notification_key, $message->channel, $message->sent_at, $message->state, $message->test, $broadcast === null ? null : Reference::of($broadcast));
-    }
 
     /**
      * The person the message was for.

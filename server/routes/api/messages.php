@@ -2,8 +2,8 @@
 
 /*
  * The operations of the messages tag (docs/design.md section 14, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
- * catalogue of notifications with its wording, previews and test sends, the record of a person's
- * messages, what a person chose for each notification, confirming their phone number by a texted code (SEC-14), and the message transports a broadcast or
+ * catalogue of notifications with its wording, previews and test sends, the record of every message to a
+ * person, listed and read with what it said, what a person chose for each notification, confirming their phone number by a texted code (SEC-14), and the message transports a broadcast or
  * an announcement can go by with the shared places a post may go to (MSG-12). Loaded under /api/v1 in
  * the api group.
  */
@@ -21,12 +21,14 @@ use App\Http\Controllers\Api\Messages\BeginPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
 use App\Http\Controllers\Api\Messages\ChangePersonNotificationPreference;
 use App\Http\Controllers\Api\Messages\ListChatTransports;
+use App\Http\Controllers\Api\Messages\ListMessages;
 use App\Http\Controllers\Api\Messages\ListMessageTransports;
 use App\Http\Controllers\Api\Messages\ListNotifications;
 use App\Http\Controllers\Api\Messages\ListPersonMessages;
 use App\Http\Controllers\Api\Messages\ListPersonNotificationPreferences;
 use App\Http\Controllers\Api\Messages\ListSharedPlaces;
 use App\Http\Controllers\Api\Messages\PreviewNotification;
+use App\Http\Controllers\Api\Messages\ReadMessage;
 use App\Http\Controllers\Api\Messages\ReadNotification;
 use App\Http\Controllers\Api\Messages\ReadNotificationNeighbors;
 use App\Http\Controllers\Api\Messages\SendNotificationTest;
@@ -90,6 +92,20 @@ Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// Every message to a person (MSG-8), for whoever may read every person's messages; one person's are listed
+// under the person, and a message is read with its text under its own collection.
+Route::get('/messages', [ListMessages::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/messages/{messageId}', [ReadMessage::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

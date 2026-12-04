@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges;
 use App\Http\Controllers\Admin\Clients\ShowClient;
 use App\Http\Controllers\Admin\InstructorPay\ShowInstructorPayments;
 use App\Http\Controllers\Admin\Log\ListLogEntries;
+use App\Http\Controllers\Admin\Messages\ListMessages;
 use App\Http\Controllers\Admin\Money\Billing\ListBillingRuns;
 use App\Http\Controllers\Admin\Money\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Admin\Money\Recovery\ListRecoveryCases;
@@ -56,6 +57,7 @@ final class ReadsSentTogetherWalkTest extends TestCase
         ShowStoreCharge::class => 'It reads the charge again, a moment apart, until the charge settles: each read waits on the answer before it.',
         ListShadowCharges::class => self::AFTER_THE_BAR,
         ListRecoveryCases::class => self::AFTER_THE_BAR,
+        ListMessages::class => self::AFTER_THE_BAR,
         ShowInstructorPayments::class => self::AFTER_THE_BAR,
         ShowSignInSecurity::class => 'Both of its reads are made only by a first-party frontend, which the request\'s pool does not send, so each goes alone through the client.',
     ];

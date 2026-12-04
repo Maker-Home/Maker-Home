@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Services\Settings\SettingsStore;
 use App\Support\Access\AccessSettings;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
+use App\Support\Notifications\AdminMessageSettings;
 use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -47,6 +48,8 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::ORGANIZATION_ABOUT_TEACHING => "Members teach the classes.\nPick a course below.",
             PeopleSettings::AGE_BANDS => [0, 13, 21],
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
+            AdminMessageSettings::SENDER_NAME => 'The front desk',
+            AdminMessageSettings::SENT_AS => 'admin',
         ]));
 
         $response = $this->callOperation('GET', '/api/v1/organization');
@@ -64,6 +67,8 @@ final class ReadOrganizationTest extends SystemTestCase
             'referralsOn' => false,
             'doorUnlockMaxSeconds' => 27000,
             'gravatarEnabled' => true,
+            'adminMessageSender' => 'The front desk',
+            'adminMessageSentAs' => 'admin',
         ], ApiTestCase::withoutTags($answer));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

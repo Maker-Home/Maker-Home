@@ -6,12 +6,12 @@ namespace App\Services\Recovery;
 
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Notifications\Message;
-use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\Notifications\MessageAnswers;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,9 +34,13 @@ final readonly class RecoveryCaseMessages
     private const string CASE_ID = "((parameters::jsonb) ->> 'caseId')";
 
     /**
+     * @param  MessageAnswers  $answers  The answers of a page's messages.
      * @param  CursorPager  $pager  Pages a case's messages.
      */
-    public function __construct(private CursorPager $pager) {}
+    public function __construct(
+        private CursorPager $pager,
+        private MessageAnswers $answers,
+    ) {}
 
     /**
      * One page of the messages about a case, the newest first, each with whom it went to. A message that
@@ -44,11 +48,10 @@ final readonly class RecoveryCaseMessages
      *
      * @param  RecoveryCase  $case  The case.
      * @param  PageRequest  $page  The page asked for.
+     * @param  Caller  $caller  Who is calling.
      * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
-     *
-     * @throws \LogicException When a message's person is not on file, which its foreign key never allows.
      */
-    public function page(RecoveryCase $case, PageRequest $page): Page|Refusal
+    public function page(RecoveryCase $case, PageRequest $page, Caller $caller): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Message::query()->whereIn('notification_key', self::NOTICES)->whereRaw(self::CASE_ID.' = ?', [$case->public_id])->whereNotNull('person_id')->orderByDesc('id');
@@ -57,16 +60,8 @@ final readonly class RecoveryCaseMessages
         if ($messages instanceof Refusal) {
             return $messages;
         }
-        $personKey = static fn (Message $message): int => $message->person_id ?? throw new \LogicException('The query keeps messages to a person.');
-        $keys = array_values(array_unique(array_map($personKey, $messages->items)));
-        $people = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->pluck('public_id', 'id')->all();
-        $records = [];
-        foreach ($messages->items as $message) {
-            $person = PublicId::fromText((string) ($people[$personKey($message)] ?? ''));
-            $records[] = MessageRecord::of($message, $person instanceof PublicId ? $person : throw new \LogicException('A message\'s person is always on file.'));
-        }
 
-        return $messages->withItems($records);
+        return $messages->withItems($this->answers->rows($messages->items, $caller));
     }
 
     /**

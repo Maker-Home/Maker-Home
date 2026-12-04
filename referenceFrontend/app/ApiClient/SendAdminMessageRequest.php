@@ -13,9 +13,11 @@ final readonly class SendAdminMessageRequest
      * The fields, as the contract names them.
      *
      * @param  string  $text  What to say, as plain text, from 1 to 4,000 characters. It is sent as written: nothing in it is read as markup.
+     * @param  AdminMessageSentAs  $sentAs  Whom it is sent as: `admin`, the writer by display name ("An admin" for an integration key), or `organization`, the organization's general sender in the words of the setting `adminMessageSenderName`. The setting `adminMessageSentAs` says which a form starts on.
      */
     public function __construct(
         public string $text,
+        public AdminMessageSentAs $sentAs,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SendAdminMessageRequest
     {
         return new self(
             text: Decode::asString(Decode::field($data, 'text')),
+            sentAs: Decode::case(AdminMessageSentAs::class, Decode::asString(Decode::field($data, 'sentAs'))),
         );
     }
 
@@ -41,6 +44,7 @@ final readonly class SendAdminMessageRequest
     {
         $fields = [];
         $fields['text'] = $this->text;
+        $fields['sentAs'] = $this->sentAs->value;
 
         return $fields;
     }

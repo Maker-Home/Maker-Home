@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\NamedLock;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
+use App\Support\Notifications\KeptContent;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -54,7 +55,7 @@ final readonly class SentByAnotherRunLock implements NamedLock
         if (str_starts_with($name, MessageDelivery::LOCK)) {
             $message = $this->records->find(substr($name, strlen(MessageDelivery::LOCK)));
             if ($message !== null) {
-                $this->records->markSent($message, $this->pluginRecordId, new SentMessage('sent-by-another-run', new \DateTimeImmutable));
+                $this->records->markSent($message, $this->pluginRecordId, new SentMessage('sent-by-another-run', new \DateTimeImmutable), new KeptContent(null, 'Sent by another run.'));
             }
         }
 

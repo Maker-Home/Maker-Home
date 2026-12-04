@@ -23,7 +23,6 @@ use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\IdentifyPerson;
 use App\Http\Controllers\Api\People\ListPeople;
-use App\Http\Controllers\Api\People\ListPersonAdminMessages;
 use App\Http\Controllers\Api\People\ListPersonRequirements;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
 use App\Http\Controllers\Api\People\MergePeople;
@@ -190,14 +189,8 @@ Route::post('/people/{personId}/sendEmailConfirmationLink', [SendEmailConfirmati
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// The messages admins wrote to a person from their page (ADM-2, MSG-8), an admin's record: no relationship gives
-// either permission, the person themselves among them, who was told by the notice.
-Route::get('/people/{personId}/adminMessages', [ListPersonAdminMessages::class, '__invoke'])->middleware([
-    CheckPermission::byPath(addressesPerson: []),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
+// A message an admin writes to a person from their page (ADM-2, MSG-8), an admin's act: no relationship gives
+// its permission. The message is read in the one list of messages, as every message is.
 Route::post('/people/{personId}/adminMessages', [SendAdminMessage::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
