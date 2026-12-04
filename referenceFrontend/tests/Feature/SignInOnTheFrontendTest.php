@@ -562,7 +562,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->assertSame('newRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'The token was renewed with the renewal value held.');
     }
 
-    public function test_a_person_who_comes_back_eight_days_on_is_sent_to_the_sign_in_form(): void
+    public function test_a_person_who_comes_back_more_than_a_year_on_is_sent_to_the_sign_in_form(): void
     {
         $this->overHttp();
         $this->fakeRenewalAndHealth();
@@ -570,7 +570,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->app->instance(ApiTransport::class, $this->api);
         $this->api->answer('POST', self::CODES, 401, self::refusal('signInNeeded', 'Sign in first.'));
 
-        $this->travel(8)->days();
+        $this->travel(366)->days();
 
         $this->asANewProcess()->withCookie('__Host-mhSession', $id)->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get($this->aSignedInPage())
             ->assertHeader('Location', '/signIn?returnTo=%2FaSignedInPage');
