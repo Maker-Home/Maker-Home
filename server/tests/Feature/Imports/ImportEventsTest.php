@@ -775,6 +775,24 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertContains([ImportComparison::COURSES_MADE, 0, 0], $comparison);
     }
 
+    public function test_an_event_whose_title_is_listed_is_a_general_event_whatever_its_subject_tag_makes_no_course_and_is_counted_by_its_title(): void
+    {
+        $source = $this->classSource();
+        $title = 'Repair Cafe '.$this->tail();
+        $this->settings->set(ImportSettings::GENERAL_EVENT_TITLES, [$source->name() => [mb_strtoupper($title).'!']]);
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title, ImportFields::tagField(0) => 'Electronics']));
+
+        $first = $this->importFrom($source);
+
+        $this->assertNull($this->broughtEvent($source, 'ev-1')->course_id, 'A general event.');
+        $this->assertSame(0, $this->links()->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Course->value)->count(), 'No course is made.');
+        $this->assertContains([ImportComparison::COURSES_MADE, 0, 0], $this->comparison($first));
+
+        $second = $this->importFrom($source);
+
+        $this->assertContains([ImportComparison::GENERAL_EVENTS_BY_TITLE, 1, 0], $this->comparison($second), 'Counted by its title, on a run that finds it linked.');
+    }
+
     public function test_a_general_event_that_a_later_run_finds_matching_a_course_stays_general_and_is_listed(): void
     {
         $source = $this->eventSource();

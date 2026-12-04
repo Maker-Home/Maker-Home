@@ -29,6 +29,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Certifications\Certifications;
 use App\Services\ClassRequests\ClassRequests;
 use App\Services\Courses\CourseInstructors;
+use App\Services\EventCategories\EventCategories;
 use App\Services\Events\EventInstructors;
 use App\Services\Imports\CourseImport;
 use App\Services\Imports\EventImport;
@@ -371,11 +372,13 @@ final class ImportCoursesTest extends ImportsTestCase
     {
         $tail = $this->tail();
         $certification = $this->certification("Checked {$tail}");
-        $category = $this->stored(EventCategory::class)->whereNull('retired_at')->first() ?? throw new \LogicException('A category in use is on record.');
+        $category = $this->app->make(EventCategories::class)->create("Gatherings {$tail}");
         $checks = $this->app->make(SettingChecks::class);
 
         $this->assertNull($checks->problem(ImportSettings::GENERAL_EVENT_TAGS, ['Source' => ['Social Hour', 'Workday']]));
         $this->assertSame('The entry for Source names the tag workday twice.', $checks->problem(ImportSettings::GENERAL_EVENT_TAGS, ['Source' => ['Workday', ' workday']]));
+        $this->assertNull($checks->problem(ImportSettings::GENERAL_EVENT_TITLES, ['Source' => ['Repair Night', 'Swap Meet']]));
+        $this->assertSame('The entry for Source names the title repair-night! twice.', $checks->problem(ImportSettings::GENERAL_EVENT_TITLES, ['Source' => ['Repair Night', 'repair-night!']]));
         $this->assertNull($checks->problem(ImportSettings::COURSE_CERTIFICATION_MAP, ['Source' => ['Laser Class' => [$certification->public_id], 'Social' => []]]));
         $this->assertSame("The course certification map's entry for Source's title Laser names no certification here.", $checks->problem(ImportSettings::COURSE_CERTIFICATION_MAP, ['Source' => ['Laser' => ['AAAAAAAAAAAAAAAAAAAAAA']]]));
         $this->assertNull($checks->problem(ImportSettings::UNTAGGED_EVENT_CATEGORY, ['Source' => $category->public_id]));

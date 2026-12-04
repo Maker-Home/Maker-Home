@@ -119,6 +119,9 @@ final class ImportTally
     /** How many linked general events of the source this run read carry no tag. */
     private int $untaggedGeneralEvents = 0;
 
+    /** How many linked general events of the source this run read have a title the setting lists as a general event's. */
+    private int $generalEventsByTitle = 0;
+
     /** How many the source says are registered for the events this run read, summed. */
     private int $registeredAtSource = 0;
 
@@ -721,13 +724,23 @@ final class ImportTally
     }
 
     /**
+     * Count a linked general event of the source this run read whose title the setting lists as a general
+     * event's, counted by its title alone, whatever its tags.
+     */
+    public function generalEventByTitle(): void
+    {
+        $this->generalEventsByTitle++;
+    }
+
+    /**
      * How many linked general events of the source this run read carry each tag that marks a general event,
-     * by the tag in the order first met, and how many carry no tag.
+     * by the tag in the order first met, how many carry no tag, and how many are general events by their
+     * title, which are counted there alone.
      *
-     * @return array{byTag: array<string, int>, untagged: int}
+     * @return array{byTag: array<string, int>, untagged: int, byTitle: int}
      */
     public function generalEvents(): array
     {
-        return ['byTag' => $this->generalEventsByTag, 'untagged' => $this->untaggedGeneralEvents];
+        return ['byTag' => $this->generalEventsByTag, 'untagged' => $this->untaggedGeneralEvents, 'byTitle' => $this->generalEventsByTitle];
     }
 }

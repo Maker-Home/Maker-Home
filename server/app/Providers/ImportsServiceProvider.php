@@ -100,6 +100,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $checks->add(ImportSettings::PLAN_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::planMapProblem($value, fn (string $planId): bool => $this->app->make(PlanService::class)->find($planId) !== null));
         $checks->add(ImportSettings::CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::certificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
         $checks->add(ImportSettings::GENERAL_EVENT_TAGS, static fn (string|int|bool|array $value): ?string => ImportSettings::generalEventTagsProblem($value));
+        $checks->add(ImportSettings::GENERAL_EVENT_TITLES, static fn (string|int|bool|array $value): ?string => ImportSettings::generalEventTitlesProblem($value));
         $checks->add(ImportSettings::COURSE_CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::courseCertificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
         $checks->add(ImportSettings::UNTAGGED_EVENT_CATEGORY, fn (string|int|bool|array $value): ?string => ImportSettings::untaggedEventCategoryProblem($value, function (string $categoryId): bool {
             $category = $this->app->make(EventCategories::class)->record($categoryId);

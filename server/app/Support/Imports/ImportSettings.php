@@ -29,6 +29,13 @@ use App\Support\SettingDeclaration;
  * so is an event with no tag; every other event is a class of the course its whole title names, made from
  * the event where none exists. A tag that is empty, or given twice, is refused when the list is set.
  *
+ * Which titles of a source's events are general events whatever their tags (MIG-2), by this list kept by
+ * source, `{"<source's name>": ["<title>", ...]}`, each compared as a title is
+ * ({@see CourseNameMatch::normalized()}): an event whose title is listed is a general event, makes no course
+ * and is a class of none, so an admin marks here a gathering the source tags as a subject. A title that is
+ * nothing as it is compared, one given twice, or more than {@see MOST_GENERAL_EVENT_TITLES} for a source, is
+ * refused when the list is set.
+ *
  * Which certifications a course the import makes from a title grants (MIG-2, CERT-3), by this map kept by
  * source and by the title as it is compared ({@see CourseNameMatch::normalized()}), `{"<source's name>":
  * {"<title>": ["<certification's public id>", ...]}}`, each title kept as the admin typed it and compared
@@ -73,6 +80,12 @@ final readonly class ImportSettings
 
     /** The tags that mark each source's general events. */
     public const string GENERAL_EVENT_TAGS = 'importGeneralEventTags';
+
+    /** The titles of each source's events that are general events whatever their tags. */
+    public const string GENERAL_EVENT_TITLES = 'importGeneralEventTitles';
+
+    /** The most titles the setting lists for one source. */
+    public const int MOST_GENERAL_EVENT_TITLES = 200;
 
     /** The map of each source's class titles to the certifications the course made from each grants. */
     public const string COURSE_CERTIFICATION_MAP = 'importCourseCertificationMap';
@@ -170,6 +183,7 @@ final readonly class ImportSettings
             new SettingDeclaration(self::PLAN_MAP, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::CERTIFICATION_MAP, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::GENERAL_EVENT_TAGS, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::GENERAL_EVENT_TITLES, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::COURSE_CERTIFICATION_MAP, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::UNTAGGED_EVENT_CATEGORY, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, [], keyed: true),
@@ -266,6 +280,41 @@ final readonly class ImportSettings
                 $compared = self::tagCompared($tag);
                 if (isset($seen[$compared])) {
                     return "The entry for {$source} names the tag ".trim($tag).' twice.';
+                }
+                $seen[$compared] = true;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What is wrong with a value of the titles that mark a general event, or null when it is one: an object
+     * of sources, each a list of at most {@see MOST_GENERAL_EVENT_TITLES} titles, none nothing and none given
+     * twice as they are compared.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
+     */
+    public static function generalEventTitlesProblem(string|int|bool|array $value): ?string
+    {
+        if (! is_array($value) || (array_is_list($value) && $value !== [])) {
+            return 'The titles of general events are an object of import sources by name.';
+        }
+        foreach ($value as $source => $titles) {
+            if (! is_array($titles) || ! array_is_list($titles)) {
+                return "The entry for {$source} is a list of titles.";
+            }
+            if (count($titles) > self::MOST_GENERAL_EVENT_TITLES) {
+                return "The entry for {$source} lists more than ".self::MOST_GENERAL_EVENT_TITLES.' titles.';
+            }
+            $seen = [];
+            foreach ($titles as $title) {
+                if (! is_string($title) || CourseNameMatch::normalized($title) === '') {
+                    return "The entry for {$source} has a title that is empty.";
+                }
+                $compared = CourseNameMatch::normalized($title);
+                if (isset($seen[$compared])) {
+                    return "The entry for {$source} names the title ".trim($title).' twice.';
                 }
                 $seen[$compared] = true;
             }

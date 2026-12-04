@@ -43,6 +43,7 @@ use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
+use App\Support\Imports\GeneralEventMarks;
 use App\Support\Imports\ImportEventsRead;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
@@ -61,11 +62,11 @@ use Illuminate\Database\ConnectionResolverInterface;
  * linked already, through the events part's writer, {@see EventBook}, and nowhere else. A person registers
  * and pays here, while the source may still take registrations for the same event.
  *
- * Which events are classes is the source's setting ({@see ImportSettings::GENERAL_EVENT_TAGS}, MIG-2): an
- * event that carries a tag it lists as marking a general event, or no tag at all, is a general event; every
- * other is a class of the course {@see CourseImport::courseFor()} finds by its whole title, or makes from the
- * event first, in a transaction of its own, where no course in use has the title, so the event is a class in
- * the run that makes its course. Of the source's fields a class takes its meetings, its place and whether it
+ * Which events are classes is the source's settings ({@see GeneralEventMarks}, MIG-2): an event whose
+ * title is listed as a general event's, one that carries a tag listed as marking one, or no tag at all, is a
+ * general event; every other is a class of the course {@see CourseImport::courseFor()} finds by its whole
+ * title, or makes from the event first, in a transaction of its own, where no course in use has the title,
+ * so the event is a class in the run that makes its course. Of the source's fields a class takes its meetings, its place and whether it
  * is published: its title, categories, who can come, whether agreements are asked, prices, materials fee and
  * seats are its course's, read from the course at each moment, and its tags bring no category of its own.
  * Where the source's member's price, nonmember's price or seat limit differs from the course's, each
@@ -182,7 +183,7 @@ final readonly class EventImport
      * @param  ImportedDocuments  $documents  What is kept of each event read in full.
      * @param  EventBook  $book  The events part's writer.
      * @param  ImportedEventCategories  $categories  The categories a general event's tags bring.
-     * @param  SettingsReader  $settings  The organization's currency, the tags that mark a general event and the category of an event with no tag.
+     * @param  SettingsReader  $settings  The organization's currency, the titles and tags that mark a general event and the category of an event with no tag.
      * @param  ValidationFactory  $validation  Holds what is read to the operation's own limits.
      * @param  TellRegistrationsOfMovedEvent  $moves  Tells the people who registered here for an event a run moves.
      * @param  PublicIdGenerator  $ids  Tells one move from another, so each person is told of it once.
@@ -287,7 +288,7 @@ final readonly class EventImport
     public function placeAll(int $pluginId, string $sourceName, ImportEventsRead $read, ImportTally $tally): void
     {
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
-        $general = $this->generalTags($sourceName);
+        $general = $this->generalMarks($sourceName);
         $untagged = $this->untaggedCategory($sourceName);
         $toBring = 0;
         $kept = $read->fromOutlines ? $this->documents->keptRowsOf($pluginId, ImportType::Events) : [];
@@ -360,10 +361,10 @@ final readonly class EventImport
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportEventsRead  $read  What was read of the source's events.
-     * @param  array<string, string>  $general  The tags that mark a general event, by the tag as it is compared.
+     * @param  GeneralEventMarks  $general  What marks the source's events general events.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function listUnmatched(int $pluginId, ImportEventsRead $read, array $general, ImportTally $tally): void
+    private function listUnmatched(int $pluginId, ImportEventsRead $read, GeneralEventMarks $general, ImportTally $tally): void
     {
         $titles = [];
         $tags = [];
@@ -394,8 +395,10 @@ final readonly class EventImport
                 continue;
             }
             $reference = (string) $outsideId;
-            $carried = self::generalTagsOf($tags[$outsideId] ?? [], $general);
-            if ($carried !== [] || ($tags[$outsideId] ?? []) === []) {
+            $carried = $general->tagsOf($tags[$outsideId] ?? []);
+            if ($general->byTitle($titles[$outsideId] ?? null)) {
+                $tally->generalEventByTitle();
+            } elseif ($carried !== [] || ($tags[$outsideId] ?? []) === []) {
                 $tally->generalEvent($carried);
             }
             $whole = $match['whole'];
@@ -430,20 +433,20 @@ final readonly class EventImport
 
     /**
      * Place one event read in full: make it where it is not linked, change it where it is, and leave it
-     * where it was changed here. One not linked that carries a tag marking a general event, or no tag, is
-     * made a general event; any other is made a class of the course {@see CourseImport::courseFor()} finds
+     * where it was changed here. One not linked whose title or a tag marks it a general event, or that has no
+     * tag, is made a general event; any other is made a class of the course {@see CourseImport::courseFor()} finds
      * or makes first, in a transaction of its own, or a general event where that says it is one after all.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $sourceName  The source's name.
      * @param  ImportedRecord  $record  The event in full.
      * @param  string  $currency  The organization's currency.
-     * @param  array<string, string>  $general  The tags that mark a general event, as the setting has them, by the tag as it is compared.
+     * @param  GeneralEventMarks  $general  What marks the source's events general events.
      * @param  ?EventCategory  $untagged  The category an event with no tag is given; null for none.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether the event is linked here once it is placed.
      */
-    private function place(int $pluginId, string $sourceName, ImportedRecord $record, string $currency, array $general, ?EventCategory $untagged, ImportTally $tally): bool
+    private function place(int $pluginId, string $sourceName, ImportedRecord $record, string $currency, GeneralEventMarks $general, ?EventCategory $untagged, ImportTally $tally): bool
     {
         $wanted = $this->wanted($record, $currency);
         $link = $this->links->find($pluginId, ImportLinkType::Event, $record->outsideId);
@@ -460,7 +463,7 @@ final readonly class EventImport
         }
         $event = $link === null ? null : Event::query()->whereKey($link->localId())->first();
         if ($event === null) {
-            if (self::generalTagsOf($wanted['tags'], $general) !== [] || $wanted['tags'] === []) {
+            if ($general->isGeneral($wanted['title'], $wanted['tags'])) {
                 return $this->bring($pluginId, $record, $wanted, $untagged, $tally);
             }
             [$hosts] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
@@ -1115,42 +1118,13 @@ final readonly class EventImport
     }
 
     /**
-     * The tags that mark a general event of a source, as the setting has them, by the tag as it is compared.
+     * What marks a source's events general events: the titles and the tags its settings list.
      *
      * @param  string  $sourceName  The source's name.
-     * @return array<string, string>
      */
-    private function generalTags(string $sourceName): array
+    private function generalMarks(string $sourceName): GeneralEventMarks
     {
-        $listed = $this->settings->structured(ImportSettings::GENERAL_EVENT_TAGS)[$sourceName] ?? [];
-        $tags = [];
-        foreach (is_array($listed) ? $listed : [] as $tag) {
-            if (is_string($tag) && ImportSettings::tagCompared($tag) !== '') {
-                $tags[ImportSettings::tagCompared($tag)] ??= trim($tag);
-            }
-        }
-
-        return $tags;
-    }
-
-    /**
-     * Of an event's tags, those that mark a general event, as the setting has them, each once.
-     *
-     * @param  list<string>  $tags  The event's tags.
-     * @param  array<string, string>  $general  The tags that mark a general event, by the tag as it is compared.
-     * @return list<string>
-     */
-    private static function generalTagsOf(array $tags, array $general): array
-    {
-        $carried = [];
-        foreach ($tags as $tag) {
-            $compared = ImportSettings::tagCompared($tag);
-            if (isset($general[$compared])) {
-                $carried[$compared] = $general[$compared];
-            }
-        }
-
-        return array_values($carried);
+        return GeneralEventMarks::of($this->settings->structured(ImportSettings::GENERAL_EVENT_TAGS), $this->settings->structured(ImportSettings::GENERAL_EVENT_TITLES), $sourceName);
     }
 
     /**

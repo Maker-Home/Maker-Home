@@ -21,6 +21,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
+use App\Support\Imports\GeneralEventMarks;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Ledger\LedgerAmounts;
@@ -31,8 +32,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The course a source's event is a class of, made from the event where none exists (docs/design.md MIG-2,
- * MIG-6, CERT-3, CERT-11). It is asked only of an event not linked yet that carries a tag and none of the
- * tags that mark a general event ({@see ImportSettings::GENERAL_EVENT_TAGS}).
+ * MIG-6, CERT-3, CERT-11). It is asked only of an event not linked yet that nothing marks a general event
+ * ({@see GeneralEventMarks}): its title is not listed, and it carries a tag and none of the listed tags.
  *
  * The courses in use whose name is the event's whole title, as it is compared ({@see CourseNameMatch}),
  * come first: exactly one is the course, whoever made it. Of several, those no link of the import names are

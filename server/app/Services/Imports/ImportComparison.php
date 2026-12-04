@@ -47,8 +47,8 @@ use Psr\Clock\ClockInterface;
  * For a whole run of a source that reads events, events are a type like the others, and one more line
  * counts the events that wait for a read in full that the run did not make, where they are read as
  * outlines (MIG-6); one counts the courses the run made from the source's events (MIG-2); one for each tag
- * that marks a general event counts the linked general events read that carry it, and one those that carry
- * no tag; and two more count the linked general events whose titles match more than one course the import
+ * that marks a general event counts the linked general events read that carry it, one those whose title
+ * the setting lists as a general event's, and one those that carry no tag; and two more count the linked general events whose titles match more than one course the import
  * did not make, or hold a course's name beside other words, each of which is listed by the event. An event is listed as gone by
  * nobody, since it is no person's. Three more compare the registrations of the events read, none listed
  * record by record: how many the source says are registered, summed, against the live registrations here
@@ -80,6 +80,9 @@ final readonly class ImportComparison
 
     /** The line that counts the courses a run made from the source's events. */
     public const string COURSES_MADE = 'courses made';
+
+    /** The line that counts the linked general events a run read whose title the setting lists as a general event's. */
+    public const string GENERAL_EVENTS_BY_TITLE = 'general events by their title';
 
     /** The line that counts the linked general events a run read that carry no tag. */
     public const string GENERAL_EVENTS_UNTAGGED = 'general events with no tag';
@@ -153,6 +156,9 @@ final readonly class ImportComparison
                 $general = $tally->generalEvents();
                 foreach ($general['byTag'] as $tag => $count) {
                     $rows[] = ['measure' => self::generalEventsTagged((string) $tag), 'source' => $count, 'here' => 0];
+                }
+                if ($general['byTitle'] > 0) {
+                    $rows[] = ['measure' => self::GENERAL_EVENTS_BY_TITLE, 'source' => $general['byTitle'], 'here' => 0];
                 }
                 if ($general['untagged'] > 0) {
                     $rows[] = ['measure' => self::GENERAL_EVENTS_UNTAGGED, 'source' => $general['untagged'], 'here' => 0];

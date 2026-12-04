@@ -575,6 +575,8 @@ The setting `importGeneralEventTags`, keyed by the source's name, lists the tags
 | anniversary party, challenge, cosplay, event, games, gaming, member meeting, open make night, potluck, public event, trivia, workday | a general event |
 | 3d modeling, 3d printing, ceramics, clay, electronics, entrepreneur, fiber laser, hand building, laser cutter, machine shop, metal shop, sewing and textiles, sign-off, welding, woodshop | a subject: the event is a class, and the tag is its course's category |
 
+The setting `importGeneralEventTitles`, keyed by the source's name, lists the titles of events that are general events whatever their tags. Its first entries are the account's five gatherings that carry a subject tag: Entrepreneur Meetup, Teardown Tuesday!, FreeCAD Study Room, Spin It to Win It: Carbide Woodturning Demo Night, and Teach The World To Sew Day.
+
 The setting `importCourseCertificationMap`, keyed by the source's name, each class title as it is compared to the certifications it grants, is drawn for the titles whose words do not find their certification, after the dry run lists them. The setting `importUntaggedEventCategory`, keyed by the source's name, names the category the account's untagged events are given.
 
 ### 9.5 The rest
