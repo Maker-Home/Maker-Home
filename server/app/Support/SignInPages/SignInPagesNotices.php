@@ -19,10 +19,9 @@ use App\Support\Notifications\Wording;
  * W-4). Each goes by email only, at once, to the one address it is about, and none can be switched off,
  * since each is asked for by the person or for them. Each but the set-up link is sent to an address on
  * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). The set-up
- * link is sent by the system, not asked for on the pages, so a listed address is not sent it. To an
- * address nobody confirmed, the person's name is left out (SEC-14); the undo's link and the link that
- * confirms an address for messages carry no name at all, since the address the first goes to may be
- * nobody's now and the second's may be somebody else's (R242). Those two links work for days, so each
+ * link is sent by the system, not asked for on the pages, so a listed address is not sent it. The undo's
+ * link and the link that confirms an address for messages carry no name at all, since the address the
+ * first goes to may be nobody's now and the second's may be somebody else's (R242). Those two links work for days, so each
  * is tried again when it cannot be handed over at once (R249). The link is a secret parameter, so
  * it is put in the message and kept in no record of it, no log line and no audit entry; the message's
  * record keeps the person's name, the organization's name and the minutes the link lives.
@@ -82,10 +81,10 @@ final readonly class SignInPagesNotices
                 'Hello {name}. Open this link in the browser you are signed in on, to confirm it is you for a change to how you sign in to {organization}: {link} It works once, within {minutes} minutes. If you did not ask for it, change your password and tell an admin.'),
             self::notice(self::UNDO_LINK, 'Your sign-in address was changed',
                 'The address you sign in to {organization} with was changed from this one. If you did not change it, open this link to put this address back and sign out everywhere: {link} It works once, within {days} days.',
-                typed: [], lasting: true),
+                lasting: true),
             self::notice(self::MESSAGE_ADDRESS_LINK, 'Confirm the address for your messages',
                 'Messages about a member\'s record at {organization} are to come to this address. If you agree, open this link and press the button there: {link} It works once, within {days} days. If you do not know why you got this, you can ignore it: nothing is sent here until it is confirmed.',
-                typed: [], lasting: true),
+                lasting: true),
             self::notice(self::SET_UP_LINK, 'Set up how you sign in',
                 'Hello {name}. Open this link to choose a password and sign in to {organization}: {link} It works once, within {days} days. If you did not expect it, you can ignore this message.',
                 askedFor: false),
@@ -98,12 +97,11 @@ final readonly class SignInPagesNotices
      * @param  string  $key  Its key.
      * @param  string  $subject  Its subject.
      * @param  string  $body  Its body.
-     * @param  array<string, string>  $typed  The parameters a person typed, with their neutral text.
      * @param  bool  $lasting  Whether its link works for days, so it is tried again when it cannot be handed over now (R249).
      * @param  bool  $askedFor  Whether it is a link a person asks for on the pages, which goes to an address
      *                          on the do-not-send list as well (MSG-6, R79).
      */
-    private static function notice(string $key, string $subject, string $body, array $typed = ['name' => 'there'], bool $lasting = false, bool $askedFor = true): NotificationEntry
+    private static function notice(string $key, string $subject, string $body, bool $lasting = false, bool $askedFor = true): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -117,7 +115,6 @@ final readonly class SignInPagesNotices
             defaults: [Wording::long($subject, $body)],
             samples: self::SAMPLES,
             secretParameters: ['link'],
-            typedParameters: $typed,
             askedFor: $askedFor,
             lastingLink: $lasting,
         );

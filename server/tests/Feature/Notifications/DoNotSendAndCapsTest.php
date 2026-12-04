@@ -23,8 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
  * sent (docs/design.md MSG-6, NTF-7, NTF-9, SEC-14, R79, R80): an address listed for a complaint still
  * gets the notices that go everywhere and one listed for failing gets none; a link a person asks for on
  * the sign-in pages goes to a listed address, and using it takes the address off the list; an address
- * nobody confirmed is sent a set number of messages a day whatever the notice, and none of what a person
- * typed; and a message alike to one the same address had today is not sent again.
+ * nobody confirmed is sent a set number of messages a day whatever the notice; and a message alike to one the same address had today is not sent again.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -114,19 +113,6 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
         $this->assertCount(1, $this->outbox->to($this->emailOf($unconfirmed)), 'The message the cap let through is not counted against itself on its retry.');
         $this->listen($this->hook(HookName::SignInNewDevice, ['personId' => $unconfirmed->public_id]));
         $this->assertCount(1, $this->outbox->to($this->emailOf($unconfirmed)), 'The cap still holds for a new message.');
-    }
-
-    public function test_an_address_nobody_confirmed_is_sent_nothing_a_person_typed_and_its_record_keeps_the_same(): void
-    {
-        $this->transport();
-        $person = $this->people->person(name: 'Sample <Typed> Name');
-
-        $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
-
-        $carried = $this->outbox->to($this->emailOf($person))[0];
-        $this->assertStringStartsWith('Hello there.', $carried->text);
-        $this->assertStringNotContainsString('Typed', $carried->text.$carried->html.$carried->subject);
-        $this->assertSame('there', $this->messagesOf($person)[0]->parameterValues()['name']);
     }
 
     public function test_a_message_alike_to_one_the_address_had_today_is_not_sent_again(): void

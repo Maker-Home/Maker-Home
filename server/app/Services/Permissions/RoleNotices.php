@@ -51,7 +51,6 @@ final class RoleNotices
                 NeededCertificationStoppedReceivers::STANDING => 'has run out',
             ],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::BOARD) ?? throw new \LogicException('The board is a starting role with a key.')],
-            typedParameters: [...NoticeValues::TYPED, NeededCertificationStoppedReceivers::PERSON => 'Someone'],
         )];
     }
 }

@@ -19,8 +19,7 @@ use App\Support\Notifications\Wording;
  * renewed or ends soon, and when one has expired, by email or a chat direct message; the last two name
  * the refresher course and its next class, and the grant names the documents the certification carries that they
  * read, with a link to each. Each is about their own certifications, so none may be
- * switched off. The certification's name is an admin's, and the person's name is typed, so an address
- * nobody confirmed is greeted with a neutral word. Every system admin is told when what a certification
+ * switched off. Every system admin is told when what a certification
  * carries, or how one that carries permissions lasts or is earned, changes (PRM-7); that may not be
  * switched off either.
  */
@@ -99,7 +98,6 @@ final class CertificationNotices
                 PermissionsChangedToSystemAdmins::CERTIFICATION => 'Sample certification',
                 PermissionsChangedToSystemAdmins::HOLDERS => '12',
             ],
-            typedParameters: [...NoticeValues::TYPED, PermissionsChangedToSystemAdmins::BY => 'Someone'],
         );
     }
 
@@ -125,7 +123,6 @@ final class CertificationNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
-            typedParameters: NoticeValues::TYPED,
         );
     }
 }

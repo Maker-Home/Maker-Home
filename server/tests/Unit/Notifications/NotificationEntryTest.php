@@ -57,9 +57,6 @@ final class NotificationEntryTest extends TestCase
             'a long version with a blank subject' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long(' ', 'x'), Wording::short('x')])],
             'a short version with a subject' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long('S', 'x'), new Wording(WordingVersion::Short, 'S', 'x')])],
             'a subject naming a secret' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], defaults: [Wording::long('Your {code}', 'x'), Wording::short('x')])],
-            'a typed value that is a secret one' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], typedParameters: ['code' => 'a code'])],
-            'a typed value with no neutral text' => [static fn (): NotificationEntry => self::entry(typedParameters: ['name' => ' '])],
-            'a typed value that is not a parameter' => [static fn (): NotificationEntry => self::entry(typedParameters: ['nickname' => 'there'])],
             'a timing nothing carries out' => [static fn (): NotificationEntry => self::entry(timing: Timing::DecentHour)],
             'a value always carried with no made-up value' => [static fn (): NotificationEntry => self::entry(alwaysCarried: ['pass'])],
         ];
@@ -128,11 +125,10 @@ final class NotificationEntryTest extends TestCase
         $emailOnly->defaultWording(WordingVersion::Short);
     }
 
-    public function test_a_typed_value_is_replaced_by_its_neutral_text_and_the_facts_choose_the_hooks(): void
+    public function test_the_facts_choose_the_hooks(): void
     {
-        $entry = self::entry(samples: ['name' => 'N', 'when' => 'W'], typedParameters: ['name' => 'there'], onlyWhen: ['carriesGlobalAdmin' => true]);
+        $entry = self::entry(samples: ['name' => 'N', 'when' => 'W'], onlyWhen: ['carriesGlobalAdmin' => true]);
 
-        $this->assertSame(['name' => 'there', 'when' => 'at noon'], $entry->neutralized(['name' => '<Typed>', 'when' => 'at noon']));
         $this->assertTrue($entry->isFor(['carriesGlobalAdmin' => true, 'other' => 'x']));
         $this->assertFalse($entry->isFor(['carriesGlobalAdmin' => false]));
         $this->assertFalse($entry->isFor([]));
@@ -167,7 +163,6 @@ final class NotificationEntryTest extends TestCase
         foreach ($entries as $entry) {
             $this->assertSame([], $entry->secretParameters, "{$entry->key} carries no link.");
             $this->assertSame(str_starts_with($entry->key, 'board.') ? Audience::Role : Audience::Person, $entry->audience);
-            $this->assertArrayHasKey('name', $entry->typedParameters, "{$entry->key} sends no name to an address nobody confirmed.");
         }
     }
 
@@ -182,7 +177,6 @@ final class NotificationEntryTest extends TestCase
      * @param  ?list<Wording>  $defaults  Its wording; null for a long and a short version.
      * @param  array<string, string>  $samples  Its made-up values.
      * @param  list<string>  $secretParameters  Its secret parameters.
-     * @param  array<string, string>  $typedParameters  Its typed parameters, with their neutral text.
      * @param  array<string, string|int|bool>  $onlyWhen  The facts it is sent for.
      * @param  Timing  $timing  When it goes.
      * @param  list<string>  $alwaysCarried  The values every message of it carries.
@@ -196,7 +190,6 @@ final class NotificationEntryTest extends TestCase
         ?array $defaults = null,
         array $samples = ['name' => 'Sample Person'],
         array $secretParameters = [],
-        array $typedParameters = [],
         array $onlyWhen = [],
         Timing $timing = Timing::AtOnce,
         array $alwaysCarried = [],
@@ -213,7 +206,6 @@ final class NotificationEntryTest extends TestCase
             defaults: $defaults ?? [Wording::long('S {name}', 'B {name}'), Wording::short('B {name}')],
             samples: $samples,
             secretParameters: $secretParameters,
-            typedParameters: $typedParameters,
             onlyWhen: $onlyWhen,
             alwaysCarried: $alwaysCarried,
         );

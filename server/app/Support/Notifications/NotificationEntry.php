@@ -27,8 +27,7 @@ use App\Enums\Notifications\WordingVersion;
  * carry (D201: email carries the long version, a chat message the short one, so a notice by email alone
  * has no short version and one by chat alone no long one); a made-up value for each parameter, which a preview and a test send are filled with; which parameters
  * are secret (a link that carries a secret, a code), so are put in the message and kept nowhere else
- * (R42, LOG-3); which parameters hold a value a person typed, each with the fixed neutral text a
- * message to an address nobody confirmed carries in its place (SEC-14, R80); for a notification sent
+ * (R42, LOG-3); for a notification sent
  * later than what caused it, the check that its reason still holds (NTF-4); whether it is a link a
  * person asked for on the sign-in pages, which goes to an address on the do-not-send list as well
  * (MSG-6, R79), and of those whether its link works for days, so is tried again when it cannot be
@@ -70,9 +69,6 @@ final readonly class NotificationEntry
      * @param  list<string>  $startingRoleKeys  The starting keys of the roles told, for a notification to a
      *                                          role (NTF-5, R108): a role is found by its key, which a
      *                                          rename does not change.
-     * @param  array<string, string>  $typedParameters  The plain parameters whose value a person typed, by
-     *                                                  name, each with the neutral text put in its place
-     *                                                  for an address nobody confirmed.
      * @param  bool  $askedFor  Whether it is a link a person asked for on the sign-in pages (R79).
      * @param  array<string, string|int|bool>  $onlyWhen  The facts its hook must carry for it to be sent;
      *                                                    empty for every hook of its name.
@@ -107,9 +103,8 @@ final readonly class NotificationEntry
      *                                   default of a version none of them carries, a version worded
      *                                   twice, wording naming a parameter it has no value for or with a
      *                                   subject its version does not take, a
-     *                                   personal notice on a shared place, a hook with no receivers, a
-     *                                   typed parameter that is not a plain one or has no neutral text,
-     *                                   or a timing nothing carries out, which is a decent hour.
+     *                                   personal notice on a shared place, a hook with no receivers, or a
+     *                                   timing nothing carries out, which is a decent hour.
      */
     public function __construct(
         public string $key,
@@ -125,7 +120,6 @@ final readonly class NotificationEntry
         public array $secretParameters = [],
         public ?string $reason = null,
         public array $startingRoleKeys = [],
-        public array $typedParameters = [],
         public bool $askedFor = false,
         public array $onlyWhen = [],
         public ?string $namesRecord = null,
@@ -169,11 +163,6 @@ final readonly class NotificationEntry
             $subjectProblem = $this->subjectProblem($wording);
             if ($subjectProblem !== null) {
                 throw new \InvalidArgumentException("The notification {$key}: {$subjectProblem}");
-            }
-        }
-        foreach ($typedParameters as $name => $neutral) {
-            if (! in_array($name, $this->plainParameters(), true) || trim($neutral) === '' || preg_match(Wording::PARAMETER_PATTERN, $neutral) === 1) {
-                throw new \InvalidArgumentException("The notification {$key}: a parameter a person typed is a plain one, with a neutral text that names no parameter.");
             }
         }
         if (array_diff($alwaysCarried, array_keys($samples)) !== []) {
@@ -298,24 +287,6 @@ final readonly class NotificationEntry
         $secret = array_values(array_intersect($named[1], $this->secretParameters));
 
         return $secret === [] ? null : 'A subject never names a secret value: '.implode(', ', $secret).'.';
-    }
-
-    /**
-     * The values a message to an address nobody confirmed is filled with: each value a person typed
-     * replaced by its neutral text (SEC-14, R80).
-     *
-     * @param  array<string, string>  $values  The values.
-     * @return array<string, string>
-     */
-    public function neutralized(#[\SensitiveParameter] array $values): array
-    {
-        foreach ($this->typedParameters as $name => $neutral) {
-            if (array_key_exists($name, $values)) {
-                $values[$name] = $neutral;
-            }
-        }
-
-        return $values;
     }
 
     /**

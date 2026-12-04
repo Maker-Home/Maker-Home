@@ -11,18 +11,14 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * The values every notice about a person is filled with (docs/design.md MSG-2, OPS-9, SEC-14): the
+ * The values every notice about a person is filled with (docs/design.md MSG-2, OPS-9): the
  * person's name, what the organization calls itself, and when it happened, in the organization's time
- * zone. The name is a value a person typed, so a message to an address nobody confirmed carries a
- * neutral word in its place (R80).
+ * zone.
  */
 final readonly class NoticeValues
 {
     /** The parameters, with the made-up value a preview shows for each. */
     public const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'when' => 'the day and time it happened'];
-
-    /** The parameters a person typed, with the neutral text put in their place for an address nobody confirmed. */
-    public const array TYPED = ['name' => 'there'];
 
     /**
      * @param  SettingsReader  $settings  The organization's name and time zone.

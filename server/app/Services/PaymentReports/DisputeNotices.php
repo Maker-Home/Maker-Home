@@ -52,7 +52,6 @@ final readonly class DisputeNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('A payment of yours to {organization} was disputed', $body), Wording::short($body)],
                 samples: self::SAMPLES,
-                typedParameters: NoticeValues::TYPED,
             ),
         ];
     }

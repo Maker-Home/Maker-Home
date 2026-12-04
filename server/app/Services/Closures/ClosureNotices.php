@@ -16,7 +16,6 @@ use App\Models\Events\EventMeeting;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRules;
-use App\Services\Notifications\NoticeValues;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -101,7 +100,6 @@ final readonly class ClosureNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('{class} on {day} falls in a closure', $asked), Wording::short($asked)],
                 samples: self::INSTRUCTOR_SAMPLES,
-                typedParameters: NoticeValues::TYPED,
             ),
         ];
     }

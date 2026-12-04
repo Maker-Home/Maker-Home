@@ -90,7 +90,6 @@ final readonly class ClassRequestNotices
                 ],
                 samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
-                typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person'],
                 onlyWhen: ['suggestion' => true],
                 namesRecord: 'classRequestId',
             ),

@@ -22,8 +22,7 @@ use App\Support\Notifications\Wording;
  * ahead, with a link to sign it again, while the agreements part's setting says so (AGR-10): an adult, a
  * person under 18 and each guardian on record of theirs, each with words of their own and only for the
  * part that runs out. Each is about a person's own agreement, so none can be turned
- * off. The agreement's name is an admin's, and the people's names are typed, so an address nobody
- * confirmed is greeted with a neutral word.
+ * off.
  */
 final class AgreementNotices
 {
@@ -80,7 +79,6 @@ final class AgreementNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Please sign the new version of {agreement} by {signAgainBy}', $body), Wording::short($body)],
                 samples: self::SAMPLES,
-                typedParameters: NoticeValues::TYPED,
             ),
             new NotificationEntry(
                 key: self::SIGN_AGAIN_DUE_GUARDIAN,
@@ -93,7 +91,6 @@ final class AgreementNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Please sign the new version of {agreement} for {child} by {signAgainBy}', $guardian), Wording::short($guardian)],
                 samples: [...self::SAMPLES, GuardiansOfSignAgainDue::CHILD => 'Sample Child', SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2'],
-                typedParameters: [...NoticeValues::TYPED, GuardiansOfSignAgainDue::CHILD => 'the person you are on record for'],
             ),
             new NotificationEntry(
                 key: self::SIGN_AGAIN_DUE_MINOR,
@@ -106,7 +103,6 @@ final class AgreementNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Please sign the new version of {agreement} by {signAgainBy}', $under18), Wording::short($under18)],
                 samples: [...self::SAMPLES, PersonUnder18OfSignAgainDue::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS],
-                typedParameters: NoticeValues::TYPED,
             ),
             new NotificationEntry(
                 key: self::SIGNATURE_EXPIRING,
@@ -119,7 +115,6 @@ final class AgreementNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Your signature of {agreement} runs out on {expiresOn}', $expiring), Wording::short($expiring)],
                 samples: $expiringSamples,
-                typedParameters: NoticeValues::TYPED,
             ),
             new NotificationEntry(
                 key: self::SIGNATURE_EXPIRING_MINOR,
@@ -132,7 +127,6 @@ final class AgreementNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Your signature of {agreement} runs out on {expiresOn}', $expiringUnder18), Wording::short($expiringUnder18)],
                 samples: [...$expiringSamples, PersonUnder18OfSignAgainDue::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS],
-                typedParameters: NoticeValues::TYPED,
             ),
             new NotificationEntry(
                 key: self::SIGNATURE_EXPIRING_GUARDIAN,
@@ -145,7 +139,6 @@ final class AgreementNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('The signature of {agreement} for {child} runs out on {expiresOn}', $expiringGuardian), Wording::short($expiringGuardian)],
                 samples: [...$expiringSamples, GuardiansOfSignAgainDue::CHILD => 'Sample Child', SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2'],
-                typedParameters: [...NoticeValues::TYPED, GuardiansOfSignAgainDue::CHILD => 'the person you are on record for'],
             ),
         ];
     }

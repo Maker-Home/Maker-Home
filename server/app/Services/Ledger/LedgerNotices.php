@@ -305,7 +305,6 @@ final readonly class LedgerNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: $samples,
-            typedParameters: ['name' => 'there'],
             alwaysCarried: $carried,
         );
     }

@@ -17,10 +17,9 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notice of a message an admin wrote to a person (docs/design.md ADM-2, MSG-8, NTF-3, SEC-14):
+ * The notice of a message an admin wrote to a person (docs/design.md ADM-2, MSG-8, NTF-3):
  * `person.messageFromAdmin`, to the person, by email and chat direct message, on the channels they chose. It
- * may not be switched off, so at least one channel stays on (NTF-3). The message's words are a value a person
- * typed, so an address nobody confirmed is given the neutral line in their place. It names the sender the
+ * may not be switched off, so at least one channel stays on (NTF-3). It names the sender the
  * message keeps, the admin by display name or the organization's general sender, and carries no link, no
  * secret and no address of either. Its origin is the message's public id, so the notifier sends once for it
  * and its deliveries are read by it (MSG-8). It is a message a person wrote, so it is sent each time one is
@@ -67,7 +66,6 @@ final readonly class AdminMessageNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
             secretParameters: [],
-            typedParameters: ['name' => 'there', 'sender' => 'Someone', 'message' => 'A message from an admin is waiting.'],
             alwaysCarried: [],
             takesReplies: false,
             source: MessageSource::Admin,

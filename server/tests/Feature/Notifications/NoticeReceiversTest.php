@@ -39,7 +39,6 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SecurityNotices;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\People\DetailsChange;
@@ -435,22 +434,6 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
         $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' was given the role', $this->outbox->to($this->emailOf($boardMember))[0]->text);
         $this->assertContains('The person a notice to a role is about cannot be found; the notice names nobody', array_column(array_filter($this->log->entries(), static fn (array $line): bool => $line['level'] === 'warning'), 'message'));
-    }
-
-    public function test_a_board_notice_to_an_address_nobody_confirmed_carries_no_typed_name_of_its_record(): void
-    {
-        $this->transport();
-        $unconfirmed = $this->people->person();
-        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($unconfirmed, $board, null, ActedBy::system()));
-        $name = 'Sample keyholders '.bin2hex(random_bytes(3));
-        $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, [])));
-
-        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id, 'roleId' => $role->public_id, 'carriesGlobalAdmin' => true]));
-
-        $text = $this->outbox->to($this->emailOf($unconfirmed))[0]->text;
-        $this->assertStringNotContainsString($name, $text);
-        $this->assertStringContainsString('given the role '.SecurityNotices::TYPED_RECORD.', which makes them', $text);
     }
 
     #[Group('slow')]

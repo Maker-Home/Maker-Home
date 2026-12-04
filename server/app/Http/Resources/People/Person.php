@@ -76,7 +76,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)]
     public ?string $email;
 
-    /** @var bool Whether `email` is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false a new link can be asked for (sendEmailConfirmationLink, SEC-14). For a person who signs in, the address is sent only that link meanwhile, and their messages go to their sign-in address; for a person with no sign-in, messages to it leave out what the person typed and are capped for the day. */
+    /** @var bool Whether `email` is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false a new link can be asked for (sendEmailConfirmationLink, SEC-14). For a person who signs in, the address is sent only that link meanwhile, and their messages go to their sign-in address; for a person with no sign-in, messages to it are capped for the day. */
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $emailConfirmed;
 

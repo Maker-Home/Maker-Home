@@ -89,7 +89,6 @@ final readonly class ImportRecordsMadeNotices
                 self::MADE_COURSES => '9',
                 self::RUN_PAGE => 'https://members.example.org/admin/plugins/3vQ8mW2pK7rT1xY5zB9nC4/runs/7kD2fH9sL4qW8eR1tY6uP3',
             ],
-            typedParameters: NoticeValues::TYPED,
         )];
     }
 

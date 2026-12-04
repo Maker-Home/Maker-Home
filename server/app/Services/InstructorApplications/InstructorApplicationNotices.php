@@ -63,7 +63,6 @@ final readonly class InstructorApplicationNotices
                 ],
                 samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample course (h4Tq9ZsLw2RxK7nVb5McJp)'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
-                typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A member'],
                 namesRecord: 'instructorApplicationId',
             ),
             self::toPerson(self::ACCEPTED, HookName::InstructorApplicationAccepted, 'You can teach {course}', 'Hello {name}. Your application to teach {course} was accepted. You are one of its instructors now: {link}'),
@@ -96,7 +95,6 @@ final readonly class InstructorApplicationNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
-            typedParameters: array_intersect_key(NoticeValues::TYPED, array_flip($named[1])),
         );
     }
 }

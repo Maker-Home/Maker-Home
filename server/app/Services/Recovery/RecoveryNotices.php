@@ -249,7 +249,6 @@ final readonly class RecoveryNotices
             samples: $samples,
             secretParameters: $secrets,
             reason: $reason,
-            typedParameters: ['name' => 'there'],
         );
     }
 }

@@ -14,7 +14,6 @@ use App\Enums\Notifications\Timing;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
-use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Notifications\MessageNotYetSent;
@@ -91,7 +90,6 @@ final readonly class ClassScheduledNotice
             defaults: [Wording::long('{person} scheduled {class}', 'Hello {name}. '.$body), Wording::short($body)],
             samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample course', 'when' => 'Saturday 4 May at 6:00 pm', 'until' => 'Saturday 4 May at 9:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/events/h4Tq9ZsLw2RxK7nVb5McJp'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
-            typedParameters: [...NoticeValues::TYPED, 'person' => 'An instructor'],
         );
     }
 

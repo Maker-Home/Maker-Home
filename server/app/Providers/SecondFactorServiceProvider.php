@@ -138,7 +138,6 @@ final class SecondFactorServiceProvider extends ServiceProvider
             timing: Timing::AtOnce,
             defaults: [Wording::long('A second factor was reset', $body), Wording::short($body)],
             samples: [...NoticeValues::SAMPLES, 'person' => 'Another Person'],
-            typedParameters: [...NoticeValues::TYPED, 'person' => 'a person'],
         );
     }
 }

@@ -18,7 +18,6 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\PersonFixture;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use PHPUnit\Framework\Attributes\Group;
@@ -221,33 +220,6 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->assertContains('Another key', explode(', ', (string) $parameters['madeNames']));
         $this->assertSame('0', $parameters['replacedCount']);
         $this->assertSame(KeySummaries::NONE, $parameters['replaced']);
-    }
-
-    #[Group('slow')]
-    public function test_an_address_nobody_confirmed_is_told_the_short_ids_and_counts_and_no_name(): void
-    {
-        $admin = $this->admin();
-        // A person who signs in is written to at their sign-in address or one they confirmed (MEM-21), so
-        // the address nobody confirmed is that of a system admin with no sign-in.
-        $unconfirmed = $this->app->make(PersonFixture::class)->person();
-        $this->app->make(SystemAdmins::class)->make($unconfirmed);
-        $made = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['name' => 'Typed by its maker '.$this->ids->next()->value]);
-        $shortId = $this->shortIdsOf([$made['id']])[$made['id']];
-
-        $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));
-        $this->runJob();
-
-        $sent = $this->summariesOf($unconfirmed->id);
-        $this->assertCount(1, $sent);
-        $parameters = json_decode($sent[0]->parameters, true);
-        $this->assertIsArray($parameters);
-        $this->assertContains($shortId, explode(', ', (string) $parameters['made']));
-        $this->assertSame((string) count(explode(', ', (string) $parameters['made'])), $parameters['madeCount']);
-        $this->assertSame('0', $parameters['replacedCount'], 'Nothing was replaced, and the count says so whatever the names say.');
-        $this->assertSame(KeySummaries::NONE, $parameters['replaced']);
-        $this->assertStringNotContainsString('Typed by its maker', (string) json_encode($parameters));
-        $this->assertNotSame(KeySummaries::NONE, $parameters['madeNames']);
-        $this->assertSame($parameters['madeNames'], $parameters['replacedNames'], 'Both lists of names are the same neutral words.');
     }
 
     #[Group('slow')]

@@ -16,8 +16,7 @@ use App\Support\Notifications\Wording;
  * The notice that a class's attendance is due (docs/design.md EVT-24, NTF-1, NTF-3): each instructor of
  * an event whose attendance came due and was not submitted is told so once, caused by the hook
  * `event.attendanceDue`, with the class by its title and day and the address of its roster, where it is
- * submitted. It goes by the person's choice of channels, and may not be switched off entirely. The
- * person's name is typed, so an address nobody confirmed is greeted with a neutral word.
+ * submitted. It goes by the person's choice of channels, and may not be switched off entirely.
  */
 final class AttendanceDueNotices
 {
@@ -53,7 +52,6 @@ final class AttendanceDueNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
-            typedParameters: NoticeValues::TYPED,
         )];
     }
 }

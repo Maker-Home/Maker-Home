@@ -226,7 +226,6 @@ final readonly class RecurringItemNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample service, by the year, unit T-12 (h4Tq9ZsLw2RxK7nVb5McJp)'],
             startingRoleKeys: [StartingRoles::keyOf(QueueKey::ExpiredItems->startingRole()) ?? throw new \LogicException('The role that works the queue of expired services is a starting role with a key.')],
-            typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => 'holding named on its page'],
             namesRecord: 'recurringItemId',
             // A donation that expires holds no unit to find empty.
             onlyWhen: ['donation' => false],
@@ -261,7 +260,6 @@ final readonly class RecurringItemNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
             reason: $reason,
-            typedParameters: ['name' => 'there'],
             alwaysCarried: $carried,
         );
     }

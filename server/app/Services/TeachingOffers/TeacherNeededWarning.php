@@ -14,7 +14,6 @@ use App\Models\People\Person;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\Notifications\ChannelChoice;
-use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Notifications\MessageNotYetSent;
@@ -87,7 +86,6 @@ final readonly class TeacherNeededWarning
             defaults: [Wording::long('{class} has no instructor yet', 'Hello {name}. '.$body), Wording::short($body)],
             samples: ['name' => 'Sample Person', 'class' => 'Sample class', 'start' => 'Saturday 4 May at 6:00 pm', 'link' => 'https://members.example.org/admin/events/h4Tq9ZsLw2RxK7nVb5McJp'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
-            typedParameters: NoticeValues::TYPED,
         );
     }
 

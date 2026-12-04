@@ -13,7 +13,7 @@ use App\Models\People\Person;
  * confirmed yet, as the code that confirms it is sent; an email address that is no person's, as the email
  * that asks the owner of an address a stranger typed to confirm a mailing list sign-up is (MSG-3, SEC-14),
  * which goes by email alone, is never known to be anyone's, and so is held to the day's cap of an address
- * nobody confirmed and carries no value a person typed; or a shared place. It is what Laravel's
+ * nobody confirmed; or a shared place. It is what Laravel's
  * notification system calls the notifiable.
  */
 final readonly class Recipient

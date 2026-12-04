@@ -69,16 +69,15 @@ final class ImportedMembersNotices
         $identity = 'Hello {name}. {organization} checks every member\'s ID once, in person. Bring a photo ID the next time you are at the space and ask for your ID check.';
 
         return [
-            self::entry(self::AGREEMENTS_ASKED, [Wording::long('Please sign the agreements', $agreements), Wording::short($agreements)], self::SAMPLES, NoticeValues::TYPED, [self::TO_SIGN]),
-            self::entry(self::AGREEMENTS_ASKED_MINOR, [Wording::long('Please sign the agreements with a parent or guardian', $under18), Wording::short($under18)], [...self::SAMPLES, self::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS], NoticeValues::TYPED, [self::TO_SIGN]),
+            self::entry(self::AGREEMENTS_ASKED, [Wording::long('Please sign the agreements', $agreements), Wording::short($agreements)], self::SAMPLES, [self::TO_SIGN]),
+            self::entry(self::AGREEMENTS_ASKED_MINOR, [Wording::long('Please sign the agreements with a parent or guardian', $under18), Wording::short($under18)], [...self::SAMPLES, self::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS], [self::TO_SIGN]),
             self::entry(
                 self::AGREEMENTS_ASKED_GUARDIAN,
                 [Wording::long('Please sign the agreements for {child}', $guardian), Wording::short($guardian)],
                 [...self::SAMPLES, self::CHILD => 'Sample Child', self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2\nCode of conduct: https://members.example.org/portal/profile/children/sampleChild/agreements/7kD2fH9sL4qW8eR1tY6uP3/versions/1"],
-                [...NoticeValues::TYPED, self::CHILD => 'the person you are on record for'],
                 [self::TO_SIGN],
             ),
-            self::entry(self::IDENTITY_CHECK_ASKED, [Wording::long('Please bring a photo ID for your ID check', $identity), Wording::short($identity)], NoticeValues::SAMPLES, NoticeValues::TYPED),
+            self::entry(self::IDENTITY_CHECK_ASKED, [Wording::long('Please bring a photo ID for your ID check', $identity), Wording::short($identity)], NoticeValues::SAMPLES),
         ];
     }
 
@@ -88,12 +87,11 @@ final class ImportedMembersNotices
      * @param  string  $key  Its key.
      * @param  list<Wording>  $defaults  Its wording.
      * @param  array<string, string>  $samples  Its made-up values.
-     * @param  array<string, string>  $typed  Its parameters a person typed, with their neutral text.
      * @param  list<string>  $carried  The parameters every message of it carries whatever its wording: the list
      *                                 of what is left to sign, so a wording an admin saved without it still
      *                                 names each agreement with its link.
      */
-    private static function entry(string $key, array $defaults, array $samples, array $typed, array $carried = []): NotificationEntry
+    private static function entry(string $key, array $defaults, array $samples, array $carried = []): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -106,7 +104,6 @@ final class ImportedMembersNotices
             timing: Timing::AtOnce,
             defaults: $defaults,
             samples: $samples,
-            typedParameters: $typed,
             alwaysCarried: $carried,
         );
     }

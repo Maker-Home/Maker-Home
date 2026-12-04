@@ -23,7 +23,7 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The notices of a message about a registration (docs/design.md EVT-46, NTF-3, SEC-14): a message from the
+ * The notices of a message about a registration (docs/design.md EVT-46, NTF-3): a message from the
  * person's side tells each instructor named on the class now, `registration.messageFromStudent`, with the
  * link to the thread under Teaching; a message from an instructor tells the person registered, while they are
  * under 18 each of their guardians of today as the registration's notices go, and each other person who
@@ -33,9 +33,7 @@ use App\Support\System\SystemSettings;
  * message.
  *
  * Each goes by email and chat direct message, on the channels the recipient chose, and may not be switched
- * off, as it is about a registration (NTF-3). The message's own words are a value a person typed, so an
- * address nobody confirmed is given the neutral line in their place, and no address or number of either
- * side is ever in a notice. The origin of each is the message's public id, so the messages a message sent
+ * off, as it is about a registration (NTF-3). No address or number of either side is ever in a notice. The origin of each is the message's public id, so the messages a message sent
  * are read by it (MSG-8), and the notifier sends nothing twice for it. A reply to either is taken into the
  * thread through a transport that receives replies.
  */
@@ -88,10 +86,10 @@ final readonly class RegistrationMessageNotices
         return [
             self::entry(self::FROM_STUDENT, MessageSource::Student, '{sender} wrote about {class}',
                 "Hello {name}. {sender} wrote about the registration of {person} for {class}, which starts {when}:\n\n{message}\n\nRead it and reply: {link}",
-                [], ['message' => 'A message is waiting on the roster of a class you teach.']),
+                []),
             self::entry(self::FROM_INSTRUCTOR, MessageSource::Instructor, '{sender} wrote about {class}',
                 "Hello {name}. {sender}, an instructor of {class}, which starts {when}, wrote:\n\n{message}\n\nRead it and reply: {link}{manage}",
-                [self::MANAGE], ['message' => 'A message is waiting on your registration\'s page.']),
+                [self::MANAGE]),
         ];
     }
 
@@ -199,9 +197,8 @@ final readonly class RegistrationMessageNotices
      * @param  string  $subject  The long version's subject.
      * @param  string  $body  The body of both versions.
      * @param  list<string>  $secret  Its secret parameters.
-     * @param  array<string, string>  $typed  The plain parameters a person typed beyond the names, each with its neutral text.
      */
-    private static function entry(string $key, MessageSource $source, string $subject, string $body, array $secret, array $typed): NotificationEntry
+    private static function entry(string $key, MessageSource $source, string $subject, string $body, array $secret): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -218,7 +215,6 @@ final readonly class RegistrationMessageNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
             secretParameters: $secret,
-            typedParameters: array_intersect_key(['name' => 'there', 'sender' => 'Someone', 'person' => 'the person registered', ...$typed], array_flip($named[1])),
             alwaysCarried: ['link', ...$secret],
             takesReplies: true,
             source: $source,

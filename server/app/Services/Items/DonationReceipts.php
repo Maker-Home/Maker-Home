@@ -29,7 +29,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
 
 /**
- * The receipt of a donation (docs/design.md PAY-18, MSG-2, SEC-14): `donation.received`, sent to the payer
+ * The receipt of a donation (docs/design.md PAY-18, MSG-2): `donation.received`, sent to the payer
  * for each line of a donation paid in full, whether it was given with a saved method, through a purchase
  * where a card was entered, as a line added to another purchase, or as a month of a monthly donation. Its
  * starting words give the organization's name, the amount, what it went toward, the day, and that nothing
@@ -38,8 +38,7 @@ use Psr\Log\LoggerInterface;
  * {@see RecurringItemStopSentences}, true for whoever pays it. That sentence is carried at the end of a
  * wording that leaves it out, and it holds no link that signs anybody in. It is the donation's one notice: no notice
  * of an item taken goes with it. It may not be switched off, since it is about the person's own money
- * (NTF-3), and the notifier sends nothing twice for one line. Nothing a person typed goes to an address
- * nobody confirmed: a visitor's name gives way to a neutral word there.
+ * (NTF-3), and the notifier sends nothing twice for one line.
  */
 final readonly class DonationReceipts
 {
@@ -107,7 +106,6 @@ final readonly class DonationReceipts
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
-            typedParameters: ['name' => 'there'],
             alwaysCarried: [self::STOP],
         )];
     }

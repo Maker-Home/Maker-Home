@@ -88,7 +88,6 @@ final readonly class TeachingOfferNotices
                 ],
                 samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample course (h4Tq9ZsLw2RxK7nVb5McJp)'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
-                typedParameters: [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'An instructor'],
                 namesRecord: 'teachingOfferId',
             ),
             self::toInstructor(self::ACCEPTED, HookName::TeachingOfferAccepted, InstructorOfTeachingOffer::class, false, 'Your offer to teach {course} was accepted', 'Hello {name}. Your offer to teach {course} was accepted. You teach {class}, starting {start}.'),
@@ -122,7 +121,6 @@ final readonly class TeachingOfferNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
-            typedParameters: array_intersect_key(NoticeValues::TYPED, array_flip($named[1])),
         );
     }
 
@@ -150,7 +148,6 @@ final readonly class TeachingOfferNotices
             timing: Timing::AtOnce,
             defaults: [Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
-            typedParameters: array_intersect_key(NoticeValues::TYPED, array_flip($named[1])),
         );
     }
 }

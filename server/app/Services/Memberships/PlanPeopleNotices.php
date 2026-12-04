@@ -192,7 +192,6 @@ final readonly class PlanPeopleNotices
             defaults: $channels === [Channel::Email] ? [Wording::long($subject, $body)] : [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
             secretParameters: in_array('link', $named[1], true) ? ['link'] : [],
-            typedParameters: $typed,
         );
     }
 }

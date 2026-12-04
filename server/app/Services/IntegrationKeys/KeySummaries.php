@@ -41,8 +41,7 @@ use Psr\Log\LoggerInterface;
  *
  * A key is named by its short id, which nobody typed and which never changes (API-22), and each count is
  * a number of its own, so no name a key's maker chose, or changed since, can make a list read as none or
- * as another key. A key's name is what an admin typed, so the names are a parameter apart, which an
- * address nobody confirmed is sent a neutral word in place of (R80). A day is handed only to a system
+ * as another key. The names a key's maker chose are a parameter apart. A day is handed only to a system
  * admin whose holding of the role began before the day ended, so a person made one is not handed the
  * days before.
  */
@@ -59,9 +58,6 @@ final readonly class KeySummaries
 
     /** What a list says when it names no key. */
     public const string NONE = 'none';
-
-    /** The neutral text of a list of names, for an address nobody confirmed. */
-    private const string NAMES_NOT_SHOWN = 'shown on the API keys page';
 
     /**
      * @param  AuditReader  $audit  Which keys were given a new secret.
@@ -99,7 +95,6 @@ final readonly class KeySummaries
             timing: Timing::DailySummary,
             defaults: [Wording::long('API keys created and replaced', $body), Wording::short($body)],
             samples: ['name' => 'Sample Person', 'organization' => 'Organization name', 'day' => 'the day before', 'madeCount' => '1', 'made' => 'k3yShortId01', 'madeNames' => 'Sample door reader', 'replacedCount' => '0', 'replaced' => self::NONE, 'replacedNames' => self::NONE],
-            typedParameters: ['name' => 'there', 'madeNames' => self::NAMES_NOT_SHOWN, 'replacedNames' => self::NAMES_NOT_SHOWN],
             handedAgainOnSchedule: true,
         );
     }

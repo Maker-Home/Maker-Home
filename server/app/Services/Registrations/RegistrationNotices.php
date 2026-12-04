@@ -230,11 +230,11 @@ final readonly class RegistrationNotices
             self::entry(self::NOT_EARNED, '{event} needs {certification}',
                 'Hello {name}. The attendance of {earlier} with {organization}, on {earlierDay}, was submitted, and {person} did not complete it. The registration of {person} for {event}, which starts {when}, needs {certification} by the time it starts.'),
             self::entry(self::STILL_TO_SIGN, 'Still to sign for {event}',
-                "Hello {name}. {registrant} registered {person} for {event} with {organization}. It starts {when}, at {where}.\n\n{toSign}", carried: [self::TO_SIGN], typed: ['registrant' => 'someone']),
+                "Hello {name}. {registrant} registered {person} for {event} with {organization}. It starts {when}, at {where}.\n\n{toSign}", carried: [self::TO_SIGN]),
             self::entry(self::SIGN_REMINDER, 'Still to sign before {event}',
                 "Hello {name}. {event} with {organization} starts {when}, at {where}. Something still needs to be signed for {person}.\n\n{toSign}", carried: [self::TO_SIGN], handedAgainOnSchedule: true),
             self::entry(self::LEVEL_CHANGED, 'Your option for {event} was changed',
-                'Hello {name}. {changedBy} changed the option of the registration of {person} for {event} with {organization} to {level}. It starts {when}, at {where}. What it cost or gave back is on your billing.', typed: ['changedBy' => 'An admin']),
+                'Hello {name}. {changedBy} changed the option of the registration of {person} for {event} with {organization} to {level}. It starts {when}, at {where}. What it cost or gave back is on your billing.'),
             self::entry(self::LEVEL_CHANGE_FAILED, 'Your option for {event} has not changed',
                 'Hello {name}. The payment to change the option of the registration of {person} for {event} with {organization} to {level} did not go through. {why} The option has not changed, and nothing is owed for it.'),
         ];
@@ -619,11 +619,10 @@ final readonly class RegistrationNotices
      * @param  string  $body  Its words.
      * @param  list<string>  $secret  The parameters that are secret, each carried by a wording that leaves it out.
      * @param  list<string>  $carried  The plain parameters carried, as the secret ones are, by a wording that leaves them out.
-     * @param  array<string, string>  $typed  More plain parameters a person typed than the names, each with its neutral text.
      * @param  array<string, string>  $samples  The made-up values of its own, in place of the shared ones.
      * @param  bool  $handedAgainOnSchedule  Whether a scheduled run hands the same cause over again, so a message that waits is never given up by its age.
      */
-    private static function entry(string $key, string $subject, string $body, array $secret = [], array $carried = [], array $typed = [], array $samples = [], bool $handedAgainOnSchedule = false): NotificationEntry
+    private static function entry(string $key, string $subject, string $body, array $secret = [], array $carried = [], array $samples = [], bool $handedAgainOnSchedule = false): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -640,7 +639,6 @@ final readonly class RegistrationNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key([...self::SAMPLES, ...$samples], array_flip($named[1])),
             secretParameters: $secret,
-            typedParameters: ['name' => 'there', 'person' => 'the person you registered', ...$typed],
             alwaysCarried: [...$secret, ...$carried],
             handedAgainOnSchedule: $handedAgainOnSchedule,
         );

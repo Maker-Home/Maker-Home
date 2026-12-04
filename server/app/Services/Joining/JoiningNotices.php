@@ -56,7 +56,6 @@ final readonly class JoiningNotices
                 timing: Timing::AtOnce,
                 defaults: [Wording::long('Welcome to {organization}', $welcome), Wording::short($welcome)],
                 samples: NoticeValues::SAMPLES,
-                typedParameters: NoticeValues::TYPED,
             ),
             new NotificationEntry(
                 key: self::WELCOME_TO_CHANNEL,
@@ -82,7 +81,6 @@ final readonly class JoiningNotices
                 defaults: [Wording::long('A new member to invite to {chatService}', $invite), Wording::short($invite)],
                 samples: ['name' => 'Sample Person', 'chatService' => 'Chat service', 'emailAddress' => 'sample.person@example.org', 'link' => 'https://members.example.org/admin/people/h4Tq9ZsLw2RxK7nVb5McJp'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::MEMBERSHIP) ?? throw new \LogicException('The membership role is a starting role with a key.')],
-                typedParameters: ['name' => 'A new member', 'emailAddress' => 'the address on their page'],
             ),
         ];
     }

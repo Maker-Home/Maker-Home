@@ -90,7 +90,6 @@ final readonly class ProofNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
             reason: ExpiringProofReason::class,
-            typedParameters: ['name' => 'there'],
         )];
     }
 

@@ -19,7 +19,6 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\Notifications\ChannelChoice;
-use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Notifications\MessageNotYetSent;
@@ -198,7 +197,6 @@ final readonly class ClassChangedByInstructorNotice
             defaults: [Wording::long($subject, 'Hello {name}. '.$body), Wording::short($body)],
             samples: self::SAMPLES,
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
-            typedParameters: [...NoticeValues::TYPED, 'person' => 'An instructor'],
         );
     }
 }

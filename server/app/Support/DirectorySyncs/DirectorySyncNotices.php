@@ -96,7 +96,6 @@ final class DirectorySyncNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: [...self::SAMPLES, self::PERSON => 'Sample Person', 'link' => self::SAMPLE_LINK],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::MEMBERSHIP) ?? throw new \LogicException('The membership role is a starting role with a key.')],
-            typedParameters: [self::PERSON => 'A person'],
         );
     }
 }

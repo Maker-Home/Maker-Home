@@ -146,7 +146,6 @@ final readonly class ItemWaitlistNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
-            typedParameters: ['name' => 'there'],
         );
     }
 }

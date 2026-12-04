@@ -30,8 +30,8 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one notification on one channel (docs/design.md MSG-1, MSG-8, NTF-6, NTF-7, SEC-14, SLK-11, R42,
- * R80): what every channel class does.
+ * Sends one notification on one channel (docs/design.md MSG-1, MSG-8, NTF-6, NTF-7, SLK-11, R42): what
+ * every channel class does.
  *
  * The message is recorded first, waiting, with its plain parameters; its public id is the idempotency
  * key the transport is given. It is handed over once (R101): under a lock of its own, taken without
@@ -45,8 +45,8 @@ use Psr\Log\LoggerInterface;
  * new link each time (SEC-20), a link that works for days among them, and for a message a person wrote,
  * which is sent each time it is written (NTF-7); a shared place is not an address a person reads, and is posted each cause once, as the parts that
  * post there send it (a queue's new items each have one).
- * To an address not known to be the person's, every value a person typed is replaced by its neutral
- * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in for the transport, and filled in a
+ * Every message carries its values whole, to an address known to be the person's and to one not known
+ * alike; a test send carries only made-up values, and keeps them. The wording is filled in for the transport, and filled in a
  * second time for the record from the same values with each secret one written as its name, so what the
  * record keeps of the message holds no secret, and the message as it went is never stored or logged. The record keeps what caused the message, its
  * origin, so the messages of one cause are read by it (MSG-8). A notice that may be answered, handed to a
@@ -134,10 +134,6 @@ final readonly class MessageDelivery
         }
         $values = $notification->target->values();
         $recorded = $entry->recordedParameters($notification->target);
-        if (! $destination->confirmed && ! $notification->isTest) {
-            $values = $entry->neutralized($values);
-            $recorded = $entry->neutralized($recorded);
-        }
         $dedupeKey = self::dedupeKey($notification->origin, $entry->key, $recipient, $channel);
         $message = $this->records->findByDedupe($dedupeKey);
         if ($message === null) {

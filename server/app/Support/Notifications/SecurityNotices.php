@@ -45,15 +45,6 @@ use App\Support\Permissions\StartingRoles;
  */
 final readonly class SecurityNotices
 {
-    /** What a notice to the board names its record by, at an address nobody confirmed. */
-    public const string TYPED_RECORD = 'named on its page';
-
-    /**
-     * The parameters a person typed in a notice to the board, with their neutral text: the name of the
-     * person, and the name of the role, key, plugin or webhook, which an admin typed.
-     */
-    private const array TYPED_FOR_ROLES = [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => self::TYPED_RECORD];
-
     /**
      * Every entry.
      *
@@ -146,7 +137,6 @@ final readonly class SecurityNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: NoticeValues::SAMPLES,
-            typedParameters: NoticeValues::TYPED,
             onlyWhen: $onlyWhen,
             security: true,
         );
@@ -176,7 +166,6 @@ final readonly class SecurityNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::BOARD) ?? throw new \LogicException('The board is a starting role with a key.')],
-            typedParameters: self::TYPED_FOR_ROLES,
             onlyWhen: $onlyWhen,
             namesRecord: $namesRecord,
         );
