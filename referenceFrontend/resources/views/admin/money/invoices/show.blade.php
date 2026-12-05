@@ -15,11 +15,11 @@
     raised for ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person"
     where the answer does not give it) and who owes it now, or paid it, with a link to that person; and the
     line that says the invoice was imported. Then the part #invoiceFacts holds the page's two sections, which
-    the head links to. Invoice: the summary, with Billed to and the legal name the invoice keeps where the
-    answer gives it (MEM-13), beside the lines, each with its price, its taxes, what voids and amounts waived
+    the head links to. Invoice: the lines, the whole width, each with its price, its taxes, what voids and amounts waived
     took off it, what was paid and given back of it and what is owed, each line's corrections under it, and
     Adjust (drawn disabled where the person may not adjust it) opening its form in a modal. Payments: the
-    payments that paid it, each leading to its page.
+    payments that paid it, each leading to its page. Beside the sections, the At a glance column
+    (admin.money.invoices.glance): the status with the amount due, and the Summary.
 
     Every press acts in place (public/assets/parts.js) and names every part, the part it is made in first:
     Record a payment by ShowInvoice::HEAD, Charge the saved card by ShowInvoice::CHARGE, Adjust by
@@ -97,26 +97,6 @@
         </div>
         <div id="invoiceFacts" data-mh-part>
             <x-record-section id="invoiceSummary" title="Invoice" testid="sectionInvoice">
-                <x-slot:side>
-                    <x-card title="Summary" id="summaryTitle" testid="summary" :level="3">
-                        <dl class="mb-0">
-                            <dt>Paid by</dt><dd><x-person-link :id="$invoice->payer->id" :name="$invoice->payer->name" data-testid="payer" /></dd>
-                            @if ($invoice->raisedFor !== null)
-                                <dt>Billed to</dt><dd data-testid="billedTo">{{ $invoice->raisedFor->legalName }}</dd>
-                            @endif
-                            <dt>Type</dt><dd>{{ MoneyWords::invoiceType($invoice->type) }}</dd>
-                            @if ($invoice->reason !== null)
-                                <dt>Reason</dt><dd data-testid="reason">{{ $invoice->reason }}</dd>
-                            @endif
-                            <dt>Created</dt><dd><x-moment :at="$invoice->raisedAt" /></dd>
-                            <dt>Due</dt><dd>{{ MembershipWords::day($invoice->dueOn) }}</dd>
-                            <dt>Total</dt><dd data-testid="total">{{ MoneyWords::money($invoice->total) }}</dd>
-                            <dt>Of which tax</dt><dd>{{ MoneyWords::money($invoice->tax) }}</dd>
-                            <dt>Paid</dt><dd data-testid="paid">{{ MoneyWords::money($invoice->paid) }}</dd>
-                            <dt>Owed</dt><dd class="mb-0" data-testid="owed">{{ MoneyWords::money($invoice->owed) }}</dd>
-                        </dl>
-                    </x-card>
-                </x-slot:side>
                 <x-card title="Lines" id="linesTitle" flush testid="lines" :level="3">
                     <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="true">
                         @foreach ($invoice->lines as $line)
@@ -170,5 +150,6 @@
                 </x-card>
             </x-record-section>
         </div>
+        @include('admin.money.invoices.glance')
     </div>
 </x-layouts.admin>

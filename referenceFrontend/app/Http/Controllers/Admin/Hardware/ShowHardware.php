@@ -87,12 +87,15 @@ final readonly class ShowHardware
     /** The part that holds the form. */
     public const string FORM_PART = 'hardwareDetails';
 
+    /** The cards of the page's At a glance column, each a part of it (admin.hardware.glance). */
+    public const string GLANCE = 'hardwareGlance hardwareGlanceSummary';
+
     /**
      * The parts Save, Discard and every act in More redraw (public/assets/parts.js): the head, whose title and
-     * More they change, and the part that holds the form, drawn again from the piece as it stands with its new
-     * version tag; where it holds changes not saved, the page asks first.
+     * More they change, the part that holds the form, drawn again from the piece as it stands with its new
+     * version tag, and the At a glance column; where it holds changes not saved, the page asks first.
      */
-    public const string DETAILS = self::HEAD.' '.self::FORM_PART;
+    public const string DETAILS = self::HEAD.' '.self::FORM_PART.' '.self::GLANCE;
 
     /** The name Set up, Replace key and Delete carry as a form, so their refusal is said on the page. */
     public const string ACT_FORM = 'hardwareAct';

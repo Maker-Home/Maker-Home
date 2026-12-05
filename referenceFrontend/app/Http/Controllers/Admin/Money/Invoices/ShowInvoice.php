@@ -41,13 +41,13 @@ final readonly class ShowInvoice
     public const string CHARGE_FORM = 'charge';
 
     /** The parts a modal opened from the head redraws once it is saved (public/assets/parts.js): every part, the head first. */
-    public const string HEAD = 'invoiceHead invoiceActs invoiceFacts';
+    public const string HEAD = 'invoiceHead invoiceActs invoiceFacts invoiceGlance invoiceGlanceSummary';
 
     /** The parts the charge of the saved card redraws: every part, the notices under the head first, where its refusal stands when its box is no longer drawn. */
-    public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts';
+    public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts invoiceGlance invoiceGlanceSummary';
 
     /** The parts a line's Adjust redraws once it is saved: every part, the lines' first. */
-    public const string FACTS = 'invoiceFacts invoiceHead invoiceActs';
+    public const string FACTS = 'invoiceFacts invoiceHead invoiceActs invoiceGlance invoiceGlanceSummary';
 
     /** What Back says where the page leads back to the list. */
     public const string BACK_TO = 'Invoices';

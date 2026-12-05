@@ -9,6 +9,7 @@ use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The card Recent activity of a piece of hardware's page (docs/design.md ADM-16, HW-7, ACC-13), with the
@@ -49,6 +50,35 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?hardwareId='.A::id('front').'"', $html);
     }
 
+    public function test_the_at_a_glance_column_leads_with_whether_it_is_in_service_and_when_it_was_seen_each_line_a_link_to_its_tab(): void
+    {
+        $piece = [
+            'state' => 'offline', 'inService' => false, 'outOfServiceReason' => 'Latch replaced', 'lastSeenAt' => self::at('-3 hours'),
+            'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'],
+            'software' => ['name' => 'reader', 'version' => '0.4.0'], 'releaseNotTaken' => ['version' => '0.5.0', 'orderedAt' => self::at('-2 days'), 'fault' => null],
+            'faults' => [['code' => 'latchStuck', 'part' => 'latch', 'text' => 'Latch stuck']], 'faultsReportedAt' => self::at('-1 hour'),
+            'addedBy' => ['id' => A::id('admin'), 'etag' => '"r059a5252f6c78a5eaf10c09f9f11ab7f"', 'name' => 'Sample Admin'],
+        ] + self::piece();
+        $this->api->fallback('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
+        $this->api->fallback('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
+        $this->signInHolding(self::READER);
+        $this->api->answer('GET', '/api/v1/accessRecords', 200, A::list([self::record('one', true, null), self::record('two', false, 'certificationMissing')]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'Both cards stand in the lead, above the section on a phone.');
+        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Out of service</span>\s*<p class="text-danger[^"]*" data-testid="glanceOutOfService">Latch replaced</p>\s*<p class="mh-record-aside__figure text-warning" data-testid="glanceFigure">Seen 3 hours ago</p>\s*<p class="text-secondary mb-0" data-testid="glanceUnder">Wood shop</p>#', InPlace::part($html, 'hardwareGlance'), 'Seen long ago is drawn in the warning tone while the server counts it offline.');
+        $summary = InPlace::part($html, 'hardwareGlanceSummary');
+        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
+        $this->assertSame(['Type', 'Reads', 'Release', 'Faults', 'Unlocked', 'Last scan', 'Added'], $terms[1]);
+        foreach (['glanceType' => 'Reader', 'glanceReads' => 'Badge', 'glanceRelease' => 'reader 0.4.0', 'glanceFaults' => '1 fault', 'glanceUnlocked' => 'No'] as $testid => $words) {
+            $this->assertStringContainsString('data-testid="'.$testid.'"><a href="#hardwareDetailsSection">'.$words.'</a>', $summary, $testid.' links to the Details tab.');
+        }
+        $this->assertStringContainsString('data-testid="glanceReleaseNotTaken">0.5.0 not taken</span>', $summary);
+        $this->assertMatchesRegularExpression('#data-testid="glanceLastScan">.*?</a> ·\s*<span class="badge[^"]*">Allowed</span>#s', $summary, 'The last scan is the newest line the access record read.');
+        $this->assertStringContainsString('Sample Admin', $summary);
+    }
+
     public function test_each_list_empty_says_so(): void
     {
         $this->signInHolding(self::READER);
@@ -70,6 +100,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="recordsNoPermission"', $html);
         $this->assertStringContainsString(NoPermission::WORDS, $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/accessRecords'), 'Nothing is read.');
+        $this->assertStringNotContainsString('Last scan', InPlace::part($html, 'hardwareGlanceSummary'), 'The At a glance column leaves out the last scan.');
         $this->assertMatchesRegularExpression('#data-testid="recordsAll"[^>]*disabled|disabled[^>]*data-testid="recordsAll"#', $html);
     }
 

@@ -6320,6 +6320,15 @@ dialog.mh-badge-dialog::backdrop {
     overflow-wrap: anywhere;
 }
 
+/* The one big line of an aside's lead card: the fact a person checks first, as an event's time or an invoice's amount due. */
+.mh-record-aside__figure {
+    margin: 0.5rem 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
 .mh-record:has(> .mh-record-aside) {
     display: flex;
     flex-direction: column;

@@ -53,6 +53,9 @@
     directory sync, its channel's name a link to its page, with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
     to the page that adds a directory sync; "You can't see directory syncs." where the admin may not see them).
 
+    Beside the sections, on a course that exists, the At a glance column (admin.courses.glance): whether a
+    class of it is scheduled with the next one's day, and the Summary.
+
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
     everything under it (#courseBody), which holds the form, the instructors (#instructorsList) and its
     directory syncs (#courseDirectorySync). Save, Discard and Delete redraw the head and the body
@@ -367,6 +370,7 @@
                 </x-card>
             </x-slot:side>
         </x-record-section>
+        @include('admin.courses.glance')
         @endunless
     </div>
 </x-layouts.admin>

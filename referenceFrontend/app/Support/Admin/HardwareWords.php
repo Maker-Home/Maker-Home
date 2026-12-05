@@ -258,6 +258,29 @@ final readonly class HardwareWords
     }
 
     /**
+     * When a piece was last seen, as the big line of its page's At a glance column says it: "Seen 5 minutes
+     * ago", or "Never seen".
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  \DateTimeInterface  $now  The moment it is seen from.
+     */
+    public static function seen(Hardware $hardware, \DateTimeInterface $now): string
+    {
+        return $hardware->lastSeenAt === null ? 'Never seen' : 'Seen '.self::ago($hardware->lastSeenAt, $now);
+    }
+
+    /**
+     * Until when a piece is unlocked, "Until 3:00 PM", where the organization is; null while it is locked.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function unlockedUntil(Hardware $hardware, \DateTimeZone $zone): ?string
+    {
+        return $hardware->unlockedUntil === null ? null : 'Until '.\DateTimeImmutable::createFromInterface($hardware->unlockedUntil)->setTimezone($zone)->format(self::TIME);
+    }
+
+    /**
      * The software a piece runs and its version, in words, or that it is not known.
      *
      * @param  Hardware  $hardware  The piece.

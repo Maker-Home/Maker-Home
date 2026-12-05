@@ -80,35 +80,38 @@ final readonly class ShowEvent
     /** The part after the form that holds its people, and a canceled event's picture. */
     public const string PEOPLE = 'eventPeople';
 
+    /** The cards of the page's At a glance column, each a part of it (admin.events.glance). */
+    public const string GLANCE = 'eventGlance eventGlanceSummary eventGlanceAccess';
+
     /**
      * The parts Save, Book anyway, Discard and Cancel the event redraw (public/assets/parts.js): the head,
-     * the notices, the form and everything after it.
+     * the notices, the form, everything after it and the At a glance column.
      */
-    public const string SAVED = 'eventHead eventNotices eventDetails eventPeople';
+    public const string SAVED = 'eventHead eventNotices eventDetails eventPeople '.self::GLANCE;
 
-    /** The parts Publish redraws: the head, the notices and the form, whose fields a published event draws otherwise. */
-    public const string PUBLISHED = 'eventHead eventNotices eventDetails';
+    /** The parts Publish redraws: the head, the notices, the form, whose fields a published event draws otherwise, and the At a glance column. */
+    public const string PUBLISHED = 'eventHead eventNotices eventDetails '.self::GLANCE;
 
-    /** The parts a registration's Cancel and Edit option, and a person registered from Add a person, redraw: who is registered, the seats, who is waiting, and the seats held. */
-    public const string REGISTRATIONS = 'registrantsList eventSeats eventWaitlist eventHolds';
+    /** The parts a registration's Cancel and Edit option, and a person registered from Add a person, redraw: who is registered, the seats, who is waiting, the seats held, and the At a glance column's Summary, which counts them. */
+    public const string REGISTRATIONS = 'registrantsList eventSeats eventWaitlist eventHolds eventGlanceSummary';
 
-    /** The parts Release of seats held redraws: the seats held, and the seats. */
-    public const string HOLDS = 'eventHolds eventSeats';
+    /** The parts Release of seats held redraws: the seats held, the seats, and the At a glance column's Summary, which counts the seats taken. */
+    public const string HOLDS = 'eventHolds eventSeats eventGlanceSummary';
 
     /** The part that says where the event is posted. */
     public const string LISTINGS = 'eventListings';
 
-    /** The parts a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where it is posted, and the head with the event's new tag. */
-    public const string LISTING_MARKS = 'eventListings eventHead';
+    /** The parts a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where it is posted, the head with the event's new tag, and the At a glance column's Summary, which counts where it is posted. */
+    public const string LISTING_MARKS = 'eventListings eventHead eventGlanceSummary';
 
-    /** The parts the instructors' Add and Remove redraw where the form draws no Instructor pay: who teaches it, and the head with the event's new tag. */
-    public const string INSTRUCTORS = 'eventInstructors eventHead';
+    /** The parts the instructors' Add and Remove redraw where the form draws no Instructor pay: who teaches it, the head with the event's new tag, and the At a glance column's Summary, which counts them. */
+    public const string INSTRUCTORS = 'eventInstructors eventHead eventGlanceSummary';
 
     /**
      * The parts they redraw where the form draws Instructor pay, whose shares are fields the change adds or
      * removes: the form with them, so the page asks first where it holds a change.
      */
-    public const string INSTRUCTORS_AND_PAY = 'eventInstructors eventHead eventDetails';
+    public const string INSTRUCTORS_AND_PAY = 'eventInstructors eventHead eventDetails eventGlanceSummary';
 
     /** The parts Remove the picture of a canceled event redraws. */
     public const string PICTURE = 'eventHead eventPeople';

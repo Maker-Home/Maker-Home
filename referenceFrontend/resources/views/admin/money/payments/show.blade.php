@@ -15,15 +15,15 @@
     longer waits, so its box is not drawn; $disputes, the disputes that stop a refund, say why no refund
     is offered and lead to each; a payment that waits for the decision says so, with what it paid for and
     why that was not given. Then the part #paymentFacts holds the page's two sections, which the head links
-    to. Payment: the summary (Billed to with the legal name the payment keeps, where the answer gives it,
-    MEM-13; the charge that took it and the dispute of that charge, where the read gives one) beside the
-    receipt, each line it paid on its invoice. Refunds: for a payment the import brought
+    to. Payment: the receipt, the whole width, each line it paid on its invoice. Refunds: for a payment the import brought
     ($asksCompanyReference), the card Refund from here, which asks for its charge's id at the payment company
     until one is given and matched, its field drawn disabled for a person who may not set it; Check this
     charge is its act, on the card, and once an id matches, while nothing is refunded, Check another charge
     opens the form again; a refusal of the id is the server's sentence, with the way to refund it at the
     company and record that here. Then Refunds waiting, each refund ordered and not yet settled leading to
     its own page, and the refunds, each with the dispute it answers and what of it nothing could take.
+    Beside the sections, the At a glance column (admin.money.payments.glance): the status with the amount,
+    and the Summary of what became of the money.
 
     Every press acts in place (public/assets/parts.js) and redraws every part, the part it is made in
     first: Keep it as credit and Check this charge by ShowPayment::ACTS, the modals of More by
@@ -125,40 +125,6 @@
                         </x-table>
                     @endif
                 </x-card>
-                <x-slot:side>
-                    <x-card title="Summary" id="summaryTitle" testid="summary" :level="3">
-                        <dl class="mb-0">
-                            <dt>Amount</dt><dd data-testid="amount">{{ MoneyWords::money($payment->amount) }}</dd>
-                            <dt>Paid by</dt><dd><x-person-link :id="$payment->payer->id" :name="$payment->payer->name" data-testid="payer" /></dd>
-                            @if ($payment->payerLegalName !== null)
-                                <dt>Billed to</dt><dd data-testid="billedTo">{{ $payment->payerLegalName }}</dd>
-                            @endif
-                            <dt>Received</dt><dd>{{ MembershipWords::day($payment->receivedOn) }}</dd>
-                            <dt>Method</dt><dd data-testid="method">{{ MoneyWords::method($payment->method) }}</dd>
-                            @if ($payment->chargeId !== null)
-                                <dt>Charge</dt><dd><a href="{{ route('admin.charges.show', ['chargeId' => $payment->chargeId]) }}" data-testid="chargeLink">The charge</a></dd>
-                            @endif
-                            @if ($payment->dispute !== null)
-                                <dt>Dispute</dt><dd><a href="{{ route('admin.disputes.show', ['disputeId' => $payment->dispute->id]) }}" data-testid="disputeOfCharge">The dispute</a> <x-status :tone="MoneyWords::disputeTone($payment->dispute->state)" data-testid="disputeState">{{ MoneyWords::disputeState($payment->dispute->state) }}</x-status></dd>
-                            @endif
-                            <dt>Refunded</dt><dd data-testid="refunded">{{ MoneyWords::money($payment->refunded) }}</dd>
-                            <dt>Left to refund</dt><dd data-testid="left">{{ MoneyWords::money($left) }}</dd>
-                            <dt>Kept as credit</dt><dd @class(['mb-0' => $payment->note === null && ! $payment->broughtByImport && $payment->recordedByPersonId === null]) data-testid="credit">{{ MoneyWords::money($payment->leftAsCredit) }}</dd>
-                            @if ($payment->recordedByPersonId !== null)
-                                <dt>Recorded manually</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->recordedByPersonId]) }}">Who recorded it</a></dd>
-                            @endif
-                            @if ($payment->purchase !== null)
-                                <dt>Paid for</dt><dd data-testid="purchase">{{ MoneyWords::purchaseType($payment->purchase->type) }}: {{ $payment->purchase->subject->name }}<div class="text-secondary small">{{ MoneyWords::purchaseState($payment->purchase->state) }}</div></dd>
-                            @endif
-                            @if ($payment->broughtByImport)
-                                <dt>Where it came from</dt><dd>Imported</dd>
-                            @endif
-                            @if ($payment->note !== null)
-                                <dt>Note</dt><dd class="mb-0" data-testid="note">{{ $payment->note }}</dd>
-                            @endif
-                        </dl>
-                    </x-card>
-                </x-slot:side>
             </x-record-section>
 
             <x-record-section id="paymentRefunds" title="Refunds" testid="sectionRefunds">
@@ -234,5 +200,6 @@
                 </x-card>
             </x-record-section>
         </div>
+        @include('admin.money.payments.glance')
     </div>
 </x-layouts.admin>

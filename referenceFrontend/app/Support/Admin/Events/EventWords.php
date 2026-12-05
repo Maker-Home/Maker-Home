@@ -17,11 +17,14 @@ use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
 use App\ApiClient\MeetingArea;
+use App\ApiClient\Money;
+use App\ApiClient\PricingLevel;
 use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanComeLine;
 use App\Enums\Tone;
+use App\Support\Admin\MoneyWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Admin\Words;
 
@@ -233,6 +236,70 @@ final class EventWords
             EventSeatsStanding::Few, EventSeatsStanding::Many => (int) $seats->left.' left of '.(int) $seats->limit,
             default => Words::of($seats->standing),
         };
+    }
+
+    /**
+     * The lowest price of a course's or an event's pricing levels, as a record page's At a glance column
+     * says it: the lowest nonmember's price, "$40.00", with "members free" where a member pays nothing,
+     * "Free" where nobody pays, and null where no level that is not retired has a price.
+     *
+     * @param  list<PricingLevel>  $levels  The pricing levels, as the API answered them.
+     */
+    public static function lowestPrice(array $levels): ?string
+    {
+        $open = array_filter($levels, static fn (PricingLevel $level): bool => ! $level->retired);
+        $nonmember = array_values(array_filter(array_map(static fn (PricingLevel $level): ?Money => $level->nonmemberPrice, $open)));
+        $member = array_values(array_filter(array_map(static fn (PricingLevel $level): ?Money => $level->memberPrice, $open)));
+        if ($nonmember === [] && $member === []) {
+            return null;
+        }
+        $lowest = static function (array $prices): Money {
+            $least = $prices[0];
+            foreach ($prices as $price) {
+                $least = $price->amount < $least->amount ? $price : $least;
+            }
+
+            return $least;
+        };
+        $membersFree = $member !== [] && MoneyWords::isNothing($lowest($member));
+        $price = $nonmember !== [] ? $lowest($nonmember) : $lowest($member);
+        if (MoneyWords::isNothing($price)) {
+            return 'Free';
+        }
+
+        return MoneyWords::money($price).($membersFree ? ', members free' : '');
+    }
+
+    /**
+     * A moment's day as a record page's At a glance column says it, where the organization is: "Sat 14 Feb",
+     * with its year where it falls in another year than now, "Sat 14 Feb 2026".
+     *
+     * @param  \DateTimeInterface  $moment  The moment.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @param  \DateTimeInterface  $now  The moment it is seen from.
+     */
+    public static function glanceDay(\DateTimeInterface $moment, \DateTimeZone $zone, \DateTimeInterface $now): string
+    {
+        $day = \DateTimeImmutable::createFromInterface($moment)->setTimezone($zone);
+
+        return $day->format($day->format('Y') === \DateTimeImmutable::createFromInterface($now)->setTimezone($zone)->format('Y') ? 'D j M' : 'D j M Y');
+    }
+
+    /**
+     * A meeting's day and times, where the organization is, as the big line of an event's At a glance
+     * column says it: "Sat 14 Feb, 10:00 am to 1:00 pm".
+     *
+     * @param  CalendarMeeting  $meeting  The meeting.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @param  \DateTimeInterface  $now  The moment it is seen from.
+     */
+    public static function meetingWhen(CalendarMeeting $meeting, \DateTimeZone $zone, \DateTimeInterface $now): string
+    {
+        $from = $meeting->startsAt->setTimezone($zone);
+        $until = $meeting->endsAt->setTimezone($zone);
+        $times = $from->format('a') === $until->format('a') ? $from->format('g:i').' to '.$until->format('g:i a') : $from->format('g:i a').' to '.$until->format('g:i a');
+
+        return self::glanceDay($from, $zone, $now).', '.$times;
     }
 
     /** The weekdays as the calendar standard writes them, Monday first, with their names. */

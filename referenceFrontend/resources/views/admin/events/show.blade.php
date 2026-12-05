@@ -53,6 +53,9 @@
     their presses, and each form a press opens, keeps the list's address the page was opened from, so a head
     it draws again still steps.
 
+    Beside the sections, the At a glance column (admin.events.glance): the status with the first meeting's
+    day and times, the Summary, and what it opens where it opens doors or tools.
+
     With $event null it is the page that makes an event (App\Http\Controllers\Admin\Events\ShowNewEvent):
     New event, Duplicate ($from, the event it starts from), Book an area ($hold) or Schedule a class ($course),
     under the same head with Back alone ($steps) to where it was opened from, its button, Create or Book the
@@ -641,6 +644,7 @@
                 @include('hardware.tablet.card', ['tablets' => $tablets])
             </x-record-section>
         </div>
+        @include('admin.events.glance')
         @endunless
     </div>
 </x-layouts.admin>

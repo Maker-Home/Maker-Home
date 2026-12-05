@@ -113,6 +113,45 @@ final class EventPagesTest extends EventsScreenTestCase
         $page->assertSee('value="'.self::typed(self::at('+2 days')).'"', false)->assertSee('value="'.self::typed(self::at('+2 days +2 hours')).'"', false);
     }
 
+    public function test_the_at_a_glance_column_leads_with_the_status_and_first_meeting_and_sums_up_the_event_each_line_a_link_to_its_tab(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([
+            'state' => 'published', 'private' => true, 'instructorsNotCertified' => ['Avery Example'],
+            'access' => ['areas' => [['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
+            'listings' => [['publisher' => ['id' => A::id('board'), 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board'], 'posted' => true, 'status' => 'posted', 'due' => null, 'address' => null, 'postedAt' => null, 'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null]],
+        ], [
+            'registeredCount' => 4, 'registeredGuestCount' => 1, 'seats' => ['limit' => 6, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'hasPhoto' => false]],
+            'agreements' => [['documentId' => A::id('rules'), 'versionNumber' => 1, 'title' => 'Shop rules']],
+        ]));
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $starts = (new \DateTimeImmutable(self::at('+2 days')))->setTimezone(new \DateTimeZone(self::ZONE));
+        $ends = (new \DateTimeImmutable(self::at('+2 days +2 hours')))->setTimezone(new \DateTimeZone(self::ZONE));
+        $times = $starts->format('a') === $ends->format('a') ? $starts->format('g:i').' to '.$ends->format('g:i a') : $starts->format('g:i a').' to '.$ends->format('g:i a');
+        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'The cards stand in the lead, above the tabs on a phone.');
+        $lead = InPlace::part($html, 'eventGlance');
+        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Published</span>\s*<span class="badge[^"]*" data-testid="glancePrivate">Private</span>#', $lead);
+        $day = $starts->format($starts->format('Y') === (new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE)))->format('Y') ? 'D j M' : 'D j M Y');
+        $this->assertStringContainsString('data-testid="glanceFigure">'.$day.', '.$times.'</p>', $lead, 'The day leaves out its year within this year.');
+        $this->assertStringContainsString('data-testid="glanceUnder">Area one · <a href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="glanceCourse">Sample course</a></p>', $lead);
+        $summary = InPlace::part($html, 'eventGlanceSummary');
+        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
+        $this->assertSame(['Seats', 'Guests', 'Instructors', 'Price', 'Attendance', 'Posted', 'Agreements asked'], $terms[1], 'Waitlist is left out for a caller who may not read the waiting list.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries'), 'Nothing is read for it.');
+        foreach ([
+            'glanceSeats' => ['#eventRegistrationSection', '4 of 6 taken'], 'glancePrice' => ['#eventRegistrationSection', '$35.00'],
+            'glanceGuests' => ['#eventPeopleSection', '1'], 'glanceInstructors' => ['#eventPeopleSection', '1'], 'glanceAttendance' => ['#eventPeopleSection', 'Not taken'],
+            'glancePosted' => ['#eventLinksSection', '1 place'], 'glanceAgreements' => ['#eventAttendSection', 'Shop rules'],
+        ] as $testid => [$tab, $words]) {
+            $this->assertStringContainsString('data-testid="'.$testid.'"><a href="'.$tab.'">'.$words.'</a>', $summary, $testid.' links to its tab.');
+        }
+        $this->assertStringContainsString('data-testid="glanceNotCertified">1 not certified</span>', $summary);
+        $this->assertStringContainsString('Wood shop</a>, from 15 min before to the end of each meeting', InPlace::part($html, 'eventGlanceAccess'));
+    }
+
     public function test_a_published_event_is_saved_or_canceled_and_never_published_again(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);

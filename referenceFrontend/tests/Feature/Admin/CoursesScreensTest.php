@@ -936,6 +936,32 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="alone" checked', $html, 'The row is drawn as it was sent.');
     }
 
+    public function test_the_at_a_glance_column_leads_with_the_next_class_and_sums_up_the_course_each_line_a_link_to_its_tab(): void
+    {
+        $this->signInHolding([self::VIEW, 'events.event.view']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
+            'nextClass' => ['id' => A::id('next'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'title' => 'Safety class one', 'startsAt' => '2030-02-14T15:00:00Z'],
+            'lastClass' => ['id' => A::id('last'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'title' => 'Safety class one', 'startsAt' => '2030-01-10T15:00:00Z'],
+            'instructorCount' => 1, 'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null),
+            'grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter']],
+        ]));
+        $this->api->answer('GET', $this->coursePath('members').'/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'Both cards stand in the lead, above the tabs on a phone.');
+        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Scheduled</span>.*data-testid="glanceFigure">Next class Thu 14 Feb 2030</p>.*data-testid="glanceUnder">Last class Thu 10 Jan 2030 · 1 coming</p>#s', InPlace::part($html, 'courseGlance'));
+        $summary = InPlace::part($html, 'courseGlanceSummary');
+        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
+        $this->assertSame(['Coming classes', 'Instructors', 'Seats', 'Price', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
+        $this->assertStringNotContainsString('Laser cutter', $html);
+        $this->assertStringContainsString('data-testid="glanceComing"><a href="#courseClasses">1</a>', $summary);
+        $this->assertMatchesRegularExpression('#data-testid="glanceInstructors"><a href="\#courseClasses"><span class="badge [^"]*warning[^"]*" title="One instructor or none">1</span></a>#', $summary, 'One instructor is drawn in the warning tone.');
+        $this->assertStringContainsString('data-testid="glanceSeats"><a href="#coursePrices">6 a class</a>', $summary);
+        $this->assertStringContainsString('data-testid="glancePrice"><a href="#coursePrices">$35.00, members free</a>', $summary);
+        $this->assertStringContainsString('data-testid="glanceDocuments"><a href="#courseRoster">None</a>', $summary);
+    }
+
     public function test_the_course_page_lists_its_coming_classes_and_schedule_a_class_leads_to_the_new_events_page_with_the_course_chosen(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'events.event.view', 'events.eventPublisher.view', 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.edit', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']);

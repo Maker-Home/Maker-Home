@@ -44,20 +44,22 @@
     Location also where no $places were read, the place then said in words, so nothing of it is sent. Drawn
     after a refusal of Save, each field holds what was typed.
 
-    Beside it, the card About it, text: its type; its status, the state the server worked out, with "In use
-    until" the end of the tool session its key holds open, a door unlocked for an event, its location out of
-    service with the reason, when it was last seen ($now is the moment seen from) and each fault it reports,
-    escaped on one line and cut short; its key, by its name as a link to the key's page, with the networks it
-    may be used from, where the piece holds a working key the person may see; its version, with an update
-    pending or not taken; and its hooks, the address its own subscription delivers to and when one was last
-    taken. The head and the status say until when it
-    is unlocked, and by whom or for which event. A legacy piece's status carries a red Plain HTTP (SEC-68), and
-    where $plainHttpOn, the setting as read, is false, HardwareWords::PLAIN_HTTP_OFF. Under it, for a piece whose
+    Beside it, the card About it, text, with only what the At a glance column does not show: in Status, "In
+    use until" the end of the tool session its key holds open, each fault it reports, escaped on one line and
+    cut short, and for a legacy piece a red Plain HTTP (SEC-68), with HardwareWords::PLAIN_HTTP_OFF where
+    $plainHttpOn, the setting as read, is false, Status left out where there is none of these; the networks
+    its key may be used from, where it holds a key the person may see, and otherwise whether it is set up;
+    an update pending, with when it was ordered, or one not taken, with its fault; and its hooks, the address
+    its own subscription delivers to and when one was last taken. The head says until when it is unlocked,
+    and by whom or for which event. Under it, for a piece whose
     type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
     The card Settings draws each setting its type states (App\Support\Admin\HardwareSettingFields). A setting
     used only with some choices of another stands in a fieldset marked data-mh-enabled-when
     (public/assets/formFits.js), drawn disabled while that other holds another choice, with words in its hint
     that say when it is used; disabled, it is not sent, and the server takes it as left out.
+
+    Beside the section, the At a glance column (admin.hardware.glance): whether it is in service and when it
+    was last seen, and the Summary.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -313,54 +315,38 @@
                         </x-card>
                     @endif
                     <x-slot:side>
+                        @php($session = HardwareWords::session($piece, $moments->zone()))
                         <x-card title="About it" id="hardwareFactsTitle" testid="hardwareFacts" :level="3">
                             <dl class="mb-0">
-                                <dt>Type</dt><dd data-testid="hardwareType">{{ HardwareWords::type($piece->type) }}</dd>
-                                <dt>Status</dt>
-                                <dd data-testid="hardwareStatus">
-                                    {{ HardwareWords::status($piece) }}
-                                    @php($session = HardwareWords::session($piece, $moments->zone()))
-                                    @if ($session !== null)
-                                        <div data-testid="hardwareSession">{{ $session }}</div>
-                                    @endif
-                                    @if ($piece->unlockedUntil !== null)
-                                        <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ HardwareWords::unlocked($piece, $moments->zone()) }}</x-status></div>
-                                    @endif
-                                    @if (! $piece->inService)
-                                        <div data-testid="hardwareOutOfService"><x-status tone="danger">Out of service</x-status> {{ $piece->outOfServiceReason }}</div>
-                                    @endif
-                                    @if ($lastSeen !== null)
-                                        <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
-                                    @endif
-                                    @foreach ($piece->faults as $fault)
-                                        <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
-                                    @endforeach
-                                    @if (HardwareWords::plainHttp($piece))
-                                        <div data-testid="hardwarePlainHttp"><x-status tone="danger">Plain HTTP</x-status>@if ($plainHttpOn === false) {{ HardwareWords::PLAIN_HTTP_OFF }}@endif</div>
-                                    @endif
-                                </dd>
-                                <dt>Key</dt>
-                                <dd data-testid="hardwareKey">
-                                    @if ($piece->key !== null)
-                                        <a href="{{ route('admin.keys.show', ['integrationKeyId' => $piece->key->id]) }}" data-testid="hardwareKeyName">{{ $piece->key->name }}</a>
-                                        <div class="form-hint" data-testid="hardwareKeyNetworks">{{ KeyNetworks::of($piece->key->allowedNetworks)->words() }}</div>
-                                    @elseif ($setUp)
-                                        Set up
-                                    @else
-                                        None
-                                    @endif
-                                </dd>
-                                <dt>Version</dt>
-                                <dd data-testid="hardwareVersion">
-                                    {{ HardwareWords::version($piece) }}
-                                    @if ($piece->release !== null)
-                                        <div data-testid="hardwareUpdatePending"><x-status tone="info">Update pending</x-status> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</div>
-                                    @elseif ($piece->releaseNotTaken !== null)
-                                        <div data-testid="hardwareUpdateNotTaken"><x-status tone="warning">Update to {{ $piece->releaseNotTaken->version }} not taken</x-status>@if ($piece->releaseNotTaken->fault !== null)
-                                            <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
-                                        @endif</div>
-                                    @endif
-                                </dd>
+                                @if ($session !== null || $piece->faults !== [] || HardwareWords::plainHttp($piece))
+                                    <dt>Status</dt>
+                                    <dd data-testid="hardwareStatus">
+                                        @if ($session !== null)
+                                            <div data-testid="hardwareSession">{{ $session }}</div>
+                                        @endif
+                                        @foreach ($piece->faults as $fault)
+                                            <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
+                                        @endforeach
+                                        @if (HardwareWords::plainHttp($piece))
+                                            <div data-testid="hardwarePlainHttp"><x-status tone="danger">Plain HTTP</x-status>@if ($plainHttpOn === false) {{ HardwareWords::PLAIN_HTTP_OFF }}@endif</div>
+                                        @endif
+                                    </dd>
+                                @endif
+                                @if ($piece->key !== null)
+                                    <dt>Key used from</dt>
+                                    <dd data-testid="hardwareKeyNetworks">{{ KeyNetworks::of($piece->key->allowedNetworks)->words() }}</dd>
+                                @else
+                                    <dt>Key</dt>
+                                    <dd data-testid="hardwareKey">{{ $setUp ? 'Set up' : 'None' }}</dd>
+                                @endif
+                                @if ($piece->release !== null)
+                                    <dt>Update</dt>
+                                    <dd data-testid="hardwareUpdatePending"><x-status tone="info">Update pending</x-status> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</dd>
+                                @elseif ($piece->releaseNotTaken?->fault !== null)
+                                    <dt>Update</dt>
+                                    <dd data-testid="hardwareUpdateNotTaken"><x-status tone="warning">Update to {{ $piece->releaseNotTaken->version }} not taken</x-status>
+                                        <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div></dd>
+                                @endif
                                 <dt>Hooks</dt>
                                 <dd class="mb-0" data-testid="hardwareHooks">
                                     @if ($piece->webhookSubscription === null)
@@ -380,5 +366,6 @@
                 </x-record-section>
             </form>
         </div>
+        @include('admin.hardware.glance')
     </div>
 </x-layouts.admin>
