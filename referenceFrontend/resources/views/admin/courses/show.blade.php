@@ -29,15 +29,15 @@
     picture's alone and the line that the other changes were saved ($othersSaved):
     1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
        certifications with what it refreshes, which each certification sets on its own page and is read
-       here, and Agreements required, then when it was created, last updated and deleted) beside Picture
-       and Who can attend (its Audience, the age bands, and whether its classes ask the place's agreements).
+       here, and Agreements required, then when it was created, last updated and deleted), then Picture
+       and Who can attend, one column (its Audience, the age bands, and whether its classes ask the place's agreements).
     2. Prices and seats, the whole width: its pricing levels, each with its Seats at this level, the time
        for changing one, the materials fee kept, the tax classes of its lines ($taxChoices), its duration
        and its seats.
     3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
        of pills, with the minutes around each meeting once one is added ($accessChoices).
     4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can
-       edit, $editableFields) beside Documents and store items (admin.documents.carriedFields from
+       edit, $editableFields), then Documents and store items (admin.documents.carriedFields from
        $documentRows and $documentsCarried, admin.store.listedFields from $itemRows, $itemsListed and
        $itemsWhyOff).
     5. Instructor pay (admin.instructorPay.fields), where $pay is given; otherwise the kit's sentence.
@@ -48,7 +48,7 @@
     own and act in place apart from Save: Upcoming classes ($classes: the list, a ShownRefusal, or null for
     a person who may not see every event) with Schedule a class, which opens the event form in a modal and
     goes on to the new event's page, drawn disabled where the person may not call createEvent, and Demand
-    (admin/courses/demand.blade.php) where the API gives it; beside them Instructors ($instructors,
+    (admin/courses/demand.blade.php) where the API gives it; then Instructors ($instructors,
     CourseInstructorCard: each name a link where the card gives one, its Status, Mark not active or Mark
     active, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
     the card but on a retired course, each drawn disabled where the admin may not make its call; "No
@@ -193,14 +193,12 @@
                         </dl>
                         @endunless
                     </x-card>
-                    <x-slot:side>
                         <x-card title="Picture" id="pictureTitle" testid="pictureCard" :level="3">
                             @include('admin.courses.pictureFields', ['form' => 'course', 'pictureAddress' => $pictureAddress])
                         </x-card>
                         <x-card title="Who can attend" id="attendTitle" testid="attend" :level="3">
                             @include('admin.courses.fields', ['only' => 'attend'])
                         </x-card>
-                    </x-slot:side>
                 </x-record-section>
                 <x-record-section id="coursePrices" title="Prices and seats" card testid="defaults">
                     @include('admin.courses.fields', ['only' => 'prices'])
@@ -215,12 +213,10 @@
                         @include('admin.courses.fields', ['only' => 'roster'])
                     </x-card>
                     @unless ($new)
-                    <x-slot:side>
                         <x-card title="Documents and store items" id="courseDocumentsTitle" testid="courseDocuments" :level="3">
                             @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
                             @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'course', 'whyOff' => $itemsWhyOff])
                         </x-card>
-                    </x-slot:side>
                     @endunless
                 </x-record-section>
             </fieldset>
@@ -260,7 +256,6 @@
             @if ($course->demand !== null)
                 @include('admin.courses.demand', ['demand' => $course->demand, 'lastClass' => $course->lastClass])
             @endif
-            <x-slot:side>
                 <x-card title="Instructors" id="instructorsTitle" :level="3" part="instructorsList" testid="instructors" flush>
                     @if ($course->retiredAt === null)
                         <x-slot:actions>
@@ -359,7 +354,6 @@
                         </x-table>
                     @endif
                 </x-card>
-            </x-slot:side>
         </x-record-section>
         @include('admin.courses.glance')
         @endunless
