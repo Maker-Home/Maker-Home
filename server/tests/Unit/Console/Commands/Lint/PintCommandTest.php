@@ -11,25 +11,25 @@ use Tests\TestCase;
 
 final class PintCommandTest extends TestCase
 {
-    public function test_pint_checks_the_code_and_then_the_entry_points_with_no_suffix_in_the_servers_folder(): void
+    public function test_pint_checks_the_code_and_then_the_entry_points_with_no_suffix_in_the_servers_folder_in_four_processes(): void
     {
         Process::fake();
 
         [$exitCode] = $this->runCommand('mh:lint:pint');
 
         $this->assertSame(0, $exitCode);
-        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test'] && $process->path === base_path(), 1);
-        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', 'artisan', '../mh'] && $process->path === base_path(), 1);
+        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', '--parallel', '--max-processes', '4'] && $process->path === base_path(), 1);
+        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', '--parallel', '--max-processes', '4', 'artisan', '../mh'] && $process->path === base_path(), 1);
     }
 
-    public function test_told_to_fix_pint_rewrites_and_does_not_only_report(): void
+    public function test_told_to_fix_pint_rewrites_in_four_processes_and_does_not_only_report(): void
     {
         Process::fake();
 
         $this->runCommand('mh:lint:pint', ['--fix' => true]);
 
-        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint']);
-        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', 'artisan', '../mh']);
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--parallel', '--max-processes', '4']);
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--parallel', '--max-processes', '4', 'artisan', '../mh']);
         Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && in_array('--test', $process->command, true));
     }
 

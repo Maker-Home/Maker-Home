@@ -21,8 +21,8 @@ final class FrontendLintTest extends TestCase
         [$exitCode] = $this->runCommand('mh:lint:pint');
 
         $this->assertSame(0, $exitCode);
-        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test'] && $process->path === $this->frontend, 1);
-        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', 'artisan'] && $process->path === $this->frontend, 1);
+        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', '--parallel', '--max-processes', '4'] && $process->path === $this->frontend, 1);
+        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', '--parallel', '--max-processes', '4', 'artisan'] && $process->path === $this->frontend, 1);
         Process::assertRanTimes(fn (PendingProcess $process): bool => $process->path === base_path(), 2);
         Process::assertDidntRun(fn (PendingProcess $process): bool => isset($process->environment['LARAVEL_STORAGE_PATH']));
     }

@@ -13,12 +13,17 @@ use Illuminate\Process\Factory;
  * `declare(strict_types=1)`), and then over the two entry points with no suffix, `artisan` and the
  * repository's `mh`, which its own search for `*.php` files never finds. Then the frontend's own Pint
  * over the frontend with its own pint.json, and over its `artisan`. It only reports, unless told to fix,
- * and fails when any pass does.
+ * and fails when any pass does. Every pass, the fixing one too, runs in Pint's parallel mode, in at most
+ * {@see MOST_PROCESSES} processes, as `phpstan.neon` caps the code checker's workers, so that copies checked
+ * at once do not take the whole machine.
  */
 #[Signature('mh:lint:pint {--fix : Rewrite the files instead of only reporting}')]
 #[Description('Check the formatting with Pint')]
 final class PintCommand extends ToolCommand
 {
+    /** The most processes a pass of Pint runs at once. */
+    public const int MOST_PROCESSES = 4;
+
     /** The entry points with no suffix, from the server's folder. */
     public const array ENTRY_POINTS = ['artisan', '../mh'];
 
@@ -33,7 +38,7 @@ final class PintCommand extends ToolCommand
      */
     public function handle(Factory $processes, FrontendCheckout $frontend): int
     {
-        $pint = $this->option('fix') === true ? ['vendor/bin/pint'] : ['vendor/bin/pint', '--test'];
+        $pint = ['vendor/bin/pint', ...($this->option('fix') === true ? [] : ['--test']), '--parallel', '--max-processes', (string) self::MOST_PROCESSES];
         $exitCodes = [
             $this->runTool($processes, $pint),
             $this->runTool($processes, [...$pint, ...self::ENTRY_POINTS]),

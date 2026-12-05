@@ -136,6 +136,8 @@ use PhpParser\PrettyPrinter\Standard;
  *   before `parent::setUp()` is returned to its moment. A test that calls `travelBack()`, where its class
  *   or a base case of it leaves the clock stopped at the end of its `setUp()` after `parent::setUp()`,
  *   finds `travelBack()` overridden in that class or below it, to return to that class's moment.
+ *
+ * @phpstan-import-type Facts from StandardsCache
  */
 final class StandardsChecker
 {
@@ -196,6 +198,9 @@ final class StandardsChecker
     /** The two Laravel apps, whose folders are classified alike. */
     private const array APPS = ['server/', 'referenceFrontend/'];
 
+    /** The folder, from the repository's root, of what the last run found in each file ({@see StandardsCache}). */
+    private const string CACHE_FOLDER = 'server/storage/framework/cache/standards';
+
     /** Folders and files whose text is read for the words. */
     private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'production', 'referenceReader', 'tests', 'api', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
 
@@ -222,22 +227,75 @@ final class StandardsChecker
     ) {}
 
     /**
-     * Check the whole repository.
+     * Check the whole repository. What each file was found to hold is kept in {@see StandardsCache}, so a
+     * file that is as it was when last read is not parsed again; the rules across files still run over every
+     * file's facts.
      *
      * @return list<Finding>
      */
     public function check(): array
     {
-        $sources = [];
+        $cache = StandardsCache::open($this->root.'/'.self::CACHE_FOLDER, $this->cacheKey(), $this->root);
+        $contents = [];
+        $hashes = [];
         foreach ($this->phpFiles() as $relative) {
-            $sources[$relative] = (string) file_get_contents($this->root.'/'.$relative);
+            $contents[$relative] = (string) file_get_contents($this->root.'/'.$relative);
+            $hashes[$relative] = StandardsCache::hash($contents[$relative]);
         }
-        $findings = [...$this->checkSources($sources), ...self::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()))];
+        $facts = [];
+        foreach ($contents as $relative => $code) {
+            $relative = (string) $relative;
+            $facts[] = $cache->php($relative, $hashes[$relative], $hashes) ?? $this->factsKept($cache, $relative, $code, $hashes);
+        }
+        $findings = [...$this->acrossFiles($facts), ...self::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()))];
         foreach ($this->textFiles() as $relative) {
-            array_push($findings, ...$this->checkText((string) file_get_contents($this->root.'/'.$relative), $relative));
+            $text = $contents[$relative] ?? (string) file_get_contents($this->root.'/'.$relative);
+            $hash = $hashes[$relative] ?? StandardsCache::hash($text);
+            $found = $cache->text($relative, $hash);
+            if ($found === null) {
+                $found = $this->checkText($text, $relative);
+                $cache->keepText($relative, $hash, $found);
+            }
+            array_push($findings, ...$found);
         }
+        $cache->save();
 
         return $findings;
+    }
+
+    /**
+     * What one PHP file holds, kept in the cache with what the rules read for it beyond the file.
+     *
+     * @param  StandardsCache  $cache  The cache.
+     * @param  string  $relative  The file's path from the repository's root.
+     * @param  string  $code  Its contents.
+     * @param  array<string, string>  $hashes  The hash of each PHP file read this run, by its path.
+     * @return Facts
+     */
+    private function factsKept(StandardsCache $cache, string $relative, string $code, array $hashes): array
+    {
+        $asked = new ClassesAsked;
+        $facts = $this->factsOf($relative, $code, $asked);
+        $cache->keepPhp($relative, $hashes[$relative], $hashes, $facts, $asked->take($this->root));
+
+        return $facts;
+    }
+
+    /**
+     * What the whole cache is good for: the checker's own source files, the lock files of the packages the
+     * rules ask about, PHP's version and the lists of words this checker was given. Any change to one of them
+     * is a change to what a rule may find, and leaves nothing of the cache to answer from.
+     */
+    private function cacheKey(): string
+    {
+        $parts = [PHP_VERSION, serialize([$this->wordHashes, $this->productHashes, $this->productWordHashes])];
+        $sources = glob(__DIR__.'/*.php') ?: [];
+        sort($sources);
+        foreach ([...$sources, $this->root.'/server/composer.lock', $this->root.'/referenceFrontend/composer.lock'] as $file) {
+            $parts[] = basename($file).':'.StandardsCache::hash((string) @file_get_contents($file));
+        }
+
+        return StandardsCache::hash(implode("\n", $parts));
     }
 
     /**
@@ -279,53 +337,87 @@ final class StandardsChecker
      */
     public function checkSources(array $sources): array
     {
+        $facts = [];
+        $asked = new ClassesAsked;
+        foreach ($sources as $relative => $code) {
+            $facts[] = $this->factsOf((string) $relative, $code, $asked);
+        }
+
+        return $this->acrossFiles($facts);
+    }
+
+    /**
+     * Every file's own findings, in the order given, then those of the rules across files: the trait rule and
+     * the clock rule, over every file's facts.
+     *
+     * @param  list<Facts>  $facts  What each file holds.
+     * @return list<Finding>
+     */
+    private function acrossFiles(array $facts): array
+    {
         $findings = [];
         $traits = [];
         $traitUsers = [];
         $clocks = [];
-        foreach ($sources as $relative => $code) {
-            $relative = (string) $relative;
-            try {
-                $statements = (new ParserFactory)->createForNewestSupportedVersion()->parse($code) ?? [];
-            } catch (Error $failure) {
-                $findings[] = new Finding($relative, '-', 'parse', $failure->getMessage());
-
-                continue;
-            }
-            $visitor = new StandardsVisitor($relative, $this->classifyPath($relative));
-            $traverser = new NodeTraverser(new NameResolver, $visitor);
-            $traverser->traverse($statements);
-            if (! str_ends_with($relative, '.blade.php') && ! self::declaresStrictTypes($statements)) {
-                $findings[] = new Finding($relative, '-', 'strictTypes', 'the file does not declare strict_types=1');
-            }
-            array_push($findings, ...$visitor->findings());
-            if (self::isProductFree($relative)) {
-                array_push($findings, ...$this->productWordsInCode($statements, $relative));
-            }
-            if (str_starts_with($relative, 'server/app/')) {
-                array_push($findings, ...self::keptConnections($statements, $relative));
-            }
-            if (! in_array($relative, self::PAGERS, true)) {
-                array_push($findings, ...self::cursorPaginations($statements, $relative));
-            }
-            if (MoneyArithmeticAllowlist::reads($relative)) {
-                array_push($findings, ...self::moneyArithmetic($statements, $relative));
-            }
-            if ((str_starts_with($relative, 'server/app/') || str_starts_with($relative, 'server/plugins/')) && ! str_starts_with($relative, self::SHARED_PAGERS)) {
-                array_push($findings, ...self::cursors($statements, $relative));
-                if (! str_contains($relative, '/Tests/')) {
-                    array_push($findings, ...self::listCursors($statements, $relative));
-                }
-            }
-            if (str_starts_with($relative, 'server/tests/')) {
-                $clocks = [...$clocks, ...self::clockFacts($statements, $relative)];
-            }
-            $traits = [...$traits, ...$visitor->traits()];
-            array_push($traitUsers, ...$visitor->traitUsers());
+        foreach ($facts as $file) {
+            array_push($findings, ...$file['findings']);
+            $clocks = [...$clocks, ...$file['clocks']];
+            $traits = [...$traits, ...$file['traits']];
+            array_push($traitUsers, ...$file['traitUsers']);
         }
         array_push($findings, ...self::traitOverrides($traits, $traitUsers), ...self::stoppedClocks($clocks));
 
         return $findings;
+    }
+
+    /**
+     * What one PHP file holds: its own findings, and the facts the rules across files take from it.
+     *
+     * @param  string  $relative  The file's path from the repository's root, which decides what is wiring.
+     * @param  string  $code  Its contents.
+     * @param  ClassesAsked  $asked  Where each class a rule asks about is noted.
+     * @return Facts
+     */
+    private function factsOf(string $relative, string $code, ClassesAsked $asked): array
+    {
+        $findings = [];
+        try {
+            $statements = (new ParserFactory)->createForNewestSupportedVersion()->parse($code) ?? [];
+        } catch (Error $failure) {
+            return ['findings' => [new Finding($relative, '-', 'parse', $failure->getMessage())], 'traits' => [], 'traitUsers' => [], 'clocks' => []];
+        }
+        $visitor = new StandardsVisitor($relative, $this->classifyPath($relative), $asked);
+        $traverser = new NodeTraverser(new NameResolver, $visitor);
+        $traverser->traverse($statements);
+        if (! str_ends_with($relative, '.blade.php') && ! self::declaresStrictTypes($statements)) {
+            $findings[] = new Finding($relative, '-', 'strictTypes', 'the file does not declare strict_types=1');
+        }
+        array_push($findings, ...$visitor->findings());
+        if (self::isProductFree($relative)) {
+            array_push($findings, ...$this->productWordsInCode($statements, $relative));
+        }
+        if (str_starts_with($relative, 'server/app/')) {
+            array_push($findings, ...self::keptConnections($statements, $relative, $asked));
+        }
+        if (! in_array($relative, self::PAGERS, true)) {
+            array_push($findings, ...self::cursorPaginations($statements, $relative));
+        }
+        if (MoneyArithmeticAllowlist::reads($relative)) {
+            array_push($findings, ...self::moneyArithmetic($statements, $relative));
+        }
+        if ((str_starts_with($relative, 'server/app/') || str_starts_with($relative, 'server/plugins/')) && ! str_starts_with($relative, self::SHARED_PAGERS)) {
+            array_push($findings, ...self::cursors($statements, $relative));
+            if (! str_contains($relative, '/Tests/')) {
+                array_push($findings, ...self::listCursors($statements, $relative));
+            }
+        }
+
+        return [
+            'findings' => $findings,
+            'traits' => $visitor->traits(),
+            'traitUsers' => $visitor->traitUsers(),
+            'clocks' => str_starts_with($relative, 'server/tests/') ? self::clockFacts($statements, $relative) : [],
+        ];
     }
 
     /**
@@ -955,9 +1047,10 @@ final class StandardsChecker
      *
      * @param  array<Node\Stmt>  $statements  The parsed file, its names resolved.
      * @param  string  $relative  Its path from the repository's root.
+     * @param  ClassesAsked  $asked  Where each class asked about is noted.
      * @return list<Finding>
      */
-    private static function keptConnections(array $statements, string $relative): array
+    private static function keptConnections(array $statements, string $relative, ClassesAsked $asked): array
     {
         $findings = [];
         $finder = new NodeFinder;
@@ -972,7 +1065,7 @@ final class StandardsChecker
                 }
             }
             foreach ($types as [$type, $name]) {
-                $connection = $type === null ? null : $finder->findFirst([$type], static fn (Node $node): bool => $node instanceof Node\Name && self::isConnection($node->toString()));
+                $connection = $type === null ? null : $finder->findFirst([$type], static fn (Node $node): bool => $node instanceof Node\Name && self::isConnection($node->toString(), $asked));
                 if ($connection instanceof Node\Name) {
                     $findings[] = new Finding($relative, (string) $class->name, 'keptConnection', $name.' keeps a '.$connection->toString().'; the class keeps a ConnectionResolverInterface and asks it for the connection at each call');
                 }
@@ -1075,12 +1168,13 @@ final class StandardsChecker
      * or a class that extends it.
      *
      * @param  string  $type  The type's resolved name.
+     * @param  ClassesAsked  $asked  Where each class asked about is noted.
      */
-    private static function isConnection(string $type): bool
+    private static function isConnection(string $type, ClassesAsked $asked): bool
     {
         $connections = ['Illuminate\Database\ConnectionInterface', 'Illuminate\Database\Connection', 'Illuminate\Database\PostgresConnection'];
 
         return in_array(ltrim($type, '\\'), $connections, true)
-            || (class_exists($type) && is_subclass_of($type, 'Illuminate\Database\ConnectionInterface'));
+            || ($asked->exists($type) && is_subclass_of($type, 'Illuminate\Database\ConnectionInterface'));
     }
 }

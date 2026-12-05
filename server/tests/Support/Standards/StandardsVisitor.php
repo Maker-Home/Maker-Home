@@ -140,10 +140,13 @@ final class StandardsVisitor extends NodeVisitorAbstract
     /**
      * @param  string  $relative  The file's path from the repository's root.
      * @param  PathType  $type  What type of place the file is.
+     * @param  ClassesAsked  $asked  Where each class a rule asks about is noted, since a finding that rests on
+     *                               another class's file is kept only while that file is as it was.
      */
     public function __construct(
         private readonly string $relative,
         private readonly PathType $type,
+        private readonly ClassesAsked $asked = new ClassesAsked,
     ) {}
 
     /**
@@ -419,7 +422,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
         $parent = end($this->parents) ?: null;
         foreach ($property->props as $declared) {
             $name = $declared->name->toString();
-            $attribute = self::attributeFor($parent, $name);
+            $attribute = $this->attributeFor($parent, $name);
             if ($attribute !== null) {
                 $this->report('propertyType', '$'.$name.' has no type; use #['.$attribute.'] on the class in its place');
             } elseif ($parent === null || ! $this->parentHasUntypedProperty($parent, $name)) {
@@ -437,13 +440,13 @@ final class StandardsVisitor extends NodeVisitorAbstract
      * @param  string  $property  The property's name.
      * @return ?string The attribute's class, or null when Laravel offers none.
      */
-    public static function attributeFor(?string $parent, string $property): ?string
+    public function attributeFor(?string $parent, string $property): ?string
     {
         foreach (self::ATTRIBUTES as $base => $attributes) {
             if ($base === '*' || ! array_key_exists($property, $attributes)) {
                 continue;
             }
-            if ($parent !== null && ($parent === $base || (class_exists($parent) && is_subclass_of($parent, $base)))) {
+            if ($parent !== null && ($parent === $base || ($this->asked->exists($parent) && is_subclass_of($parent, $base)))) {
                 return $attributes[$property];
             }
         }
@@ -548,7 +551,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
         if (in_array($class, ['self', 'static', 'parent'], true) || $this->type === PathType::Services) {
             return;
         }
-        if (class_exists($class) && is_subclass_of($class, Model::class)) {
+        if ($this->asked->exists($class) && is_subclass_of($class, Model::class)) {
             $this->report('modelQuery', $class.'::'.$method.'() is called under app/Services/ only');
         }
     }
@@ -716,7 +719,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
      */
     private function parentHasUntypedProperty(string $parent, string $property): bool
     {
-        if (! class_exists($parent)) {
+        if (! $this->asked->exists($parent)) {
             return false;
         }
         $reflection = new \ReflectionClass($parent);

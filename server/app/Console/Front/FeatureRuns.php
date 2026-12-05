@@ -9,7 +9,9 @@ namespace App\Console\Front;
  * (docs/codingStandards.md, How tests are run).
  *
  * The classes the arguments choose are dealt out across the runs by the time each took in the last run
- * ({@see TestDealer}), from the timing record kept at {@see TIMING_RECORD}. Each run is a PHPUnit process
+ * ({@see TestDealer}), from the timing record kept at {@see TIMING_RECORD}, and each test of a slow class whose
+ * tests run apart is dealt as a unit of its own; a run that holds such a test runs its classes' files with a
+ * filter that names each class it runs whole and each test dealt apart ({@see filterOf()}). Each run is a PHPUnit process
  * with a configuration written for it in {@see FOLDER} and removed after ({@see RunConfiguration}), and a
  * world of its own, its database among them, as `tests/bootstrap.php` gives every run. Each run's whole
  * output is kept in {@see RUNS_FOLDER}, `<n>.log`, and its result line said as it ends; then one total, and
@@ -184,17 +186,18 @@ final readonly class FeatureRuns
         }
         $server = $this->workplace->root.'/server';
         $record = is_file($server.'/'.self::TIMING_RECORD) ? TestTimings::fromJunit((string) file_get_contents($server.'/'.self::TIMING_RECORD)) : TestTimings::none();
-        $dealt = TestDealer::deal($tests, $record, $runs);
+        $dealt = TestDealer::deal($tests, $record, $runs, self::chooses($passedOn) ? [] : $this->testsApart($tests));
         $base = (string) file_get_contents($server.'/phpunit.xml');
         $stamp = getmypid().'-'.bin2hex(random_bytes(3));
         $programs = [];
         $configurations = [];
-        foreach ($dealt as $place => $files) {
+        foreach ($dealt as $place => $units) {
             $number = $place + 1;
             $configuration = self::FOLDER."/phpunit.{$stamp}.{$number}.xml";
+            $files = array_values(array_unique(array_map(static fn (string $unit): string => explode('::', $unit, 2)[0], $units)));
             file_put_contents($server.'/'.$configuration, RunConfiguration::write($base, $files, self::BACK));
             $configurations[] = $server.'/'.$configuration;
-            $command = ['php', 'vendor/bin/phpunit', '--configuration', $configuration, '--no-progress', '--log-junit', self::RUNS_FOLDER."/{$number}.xml"];
+            $command = ['php', 'vendor/bin/phpunit', '--configuration', $configuration, '--no-progress', ...self::filterOf($units), '--log-junit', self::RUNS_FOLDER."/{$number}.xml"];
             if ($coverage) {
                 array_push($command, '--coverage-php', self::RUNS_FOLDER."/{$number}.cov");
             }
@@ -283,6 +286,66 @@ final readonly class FeatureRuns
         }
 
         return $tests;
+    }
+
+    /**
+     * Whether the options passed on to every run already choose tests by name, which a run's own filter
+     * would replace.
+     *
+     * @param  list<string>  $passedOn  The options passed on to every run.
+     */
+    private static function chooses(array $passedOn): bool
+    {
+        foreach ($passedOn as $option) {
+            if (in_array(explode('=', $option, 2)[0], ['--filter', '--exclude-filter'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Each chosen slow class whose tests are dealt one by one, to those tests' methods
+     * ({@see TestDealer::testsRunAlone()}).
+     *
+     * @param  array<string, list<string>>  $tests  Each chosen class's file, from the server's folder, to its tests.
+     * @return array<string, list<string>>
+     */
+    private function testsApart(array $tests): array
+    {
+        $apart = [];
+        foreach (array_keys($tests) as $file) {
+            $alone = TestDealer::testsRunAlone((string) @file_get_contents($this->workplace->root.'/server/'.$file));
+            if ($alone !== []) {
+                $apart[$file] = $alone;
+            }
+        }
+
+        return $apart;
+    }
+
+    /**
+     * The PHPUnit filter of a run that holds a test dealt apart: each class it runs whole by its name, and each
+     * test dealt apart by its class and method, so that one configuration of the run's files runs each whole
+     * class and only its own tests of a class dealt apart. None where the run holds whole classes alone.
+     *
+     * @param  list<string>  $units  The run's units: a file, or `file::method`.
+     * @return list<string>
+     */
+    public static function filterOf(array $units): array
+    {
+        if (array_filter($units, static fn (string $unit): bool => str_contains($unit, '::')) === []) {
+            return [];
+        }
+        $names = array_map(static function (string $unit): string {
+            [$file, $method] = [...explode('::', $unit, 2), null];
+            $class = 'Tests\\'.str_replace('/', '\\', substr((string) $file, strlen('tests/'), -strlen('.php')));
+
+            return preg_quote($class.'::', '/').($method === null ? '' : $method.'\\b');
+        }, $units);
+
+        return ['--filter', '/^(?:'.implode('|', $names).')/'];
     }
 
     /**

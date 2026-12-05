@@ -26,8 +26,8 @@ namespace App\Console\Front;
  * never in a container, stopping at the first failure. `e2e` hands over to the browser stage, and `all`
  * runs PHPUnit, then the Go tests, then the browser tests, stopping at the first failure. `rules` runs the
  * rule tests, the group `rules` of both projects, each test class as a run of its own, or each test of a
- * slow class where none depends on another, the runs beside each other, says each one's lines whole and its time as it ends, and ends with one line: that all hold,
- * or which failed.
+ * slow class where none depends on another, the runs beside each other, says one line of each as it ends, its result and time, with a failed one's lines whole
+ * before it, and ends with one line: that all hold, or which failed.
  */
 final readonly class TestCommand
 {
@@ -481,11 +481,11 @@ final readonly class TestCommand
 
     /**
      * The rule tests of each project, each test class a run of its own, and each test of a slow class a run
-     * of its own where no test of the class depends on another ({@see testsRunAlone()}), the runs beside each
+     * of its own where no test of the class depends on another ({@see TestDealer::testsRunAlone()}), the runs beside each
      * other, as many at once as the machine has processors. Each run is a PHPUnit run with its own world, its
      * database among them (`tests/bootstrap.php`), so no two share anything. The server's slow tests that use
-     * a database start first, then its other tests that use one, since they are the long ones. As each run ends its lines are written whole, then its
-     * result and time, so one run's lines never mix with another's; every one is run whatever an earlier
+     * a database start first, then its other tests that use one, since they are the long ones. As each run ends its result and time are
+     * written on one line, after its lines whole where it failed, so one run's lines never mix with another's; every one is run whatever an earlier
      * one did, and one line at the end says whether all hold.
      *
      * @return int Success when every rule test holds, Error otherwise.
@@ -509,9 +509,9 @@ final readonly class TestCommand
             $environment = $project === 'server' ? $this->workplace->operator() : [];
             foreach ($files as $file) {
                 $source = (string) @file_get_contents($this->workplace->root.'/'.$project.'/'.$file);
-                $slow = str_contains($source, "#[Group('slow')]");
+                $slow = TestDealer::isSlow($source);
                 $place = $project !== self::PROJECTS[0] || ! str_starts_with($file, 'tests/Feature/') ? 2 : ($slow ? 0 : 1);
-                $tests = $slow ? self::testsRunAlone($source) : [];
+                $tests = TestDealer::testsRunAlone($source);
                 foreach ($tests === [] ? [null] : $tests as $test) {
                     $only = $test === null ? [] : ['--filter', '/::'.$test.'\b/'];
                     $programs[$place][] = ['command' => ['php', 'vendor/bin/phpunit', '--no-progress', ...self::RULES, ...$only, $file], 'folder' => $project, 'environment' => $environment];
@@ -540,27 +540,9 @@ final readonly class TestCommand
     }
 
     /**
-     * The tests of a slow rule test class that are each run as a run of their own, by their methods' names:
-     * every `test_` method of a class that has two or more and where no test depends on another, since a
-     * test that depends on another is given what the other returned only in the same run. None for any
-     * other class, which is run whole.
-     *
-     * @param  string  $source  The class's file, as written.
-     * @return list<string>
-     */
-    private static function testsRunAlone(string $source): array
-    {
-        if (str_contains($source, '#[Depends')) {
-            return [];
-        }
-        preg_match_all('/^\s*public function (test_\w+)\(/m', $source, $matches);
-
-        return count($matches[1]) < 2 ? [] : $matches[1];
-    }
-
-    /**
      * Run the rule tests' runs beside each other, as many at once as the machine has processors, and write
-     * each one's lines whole, then its result and time, as it ends.
+     * one line for each as it ends, its result and time; a run that fails has its lines written whole before
+     * that line, and one that holds has nothing more.
      *
      * @param  list<array{command: list<string>, folder: string, environment: array<string, string>}>  $programs  Each run's PHPUnit command.
      * @param  list<string>  $names  Each run's class file, from the checkout's root, with `::` and its test where it runs one test, in the same order.
@@ -574,9 +556,8 @@ final readonly class TestCommand
         $this->terminal->line(sprintf('Running %d rule test runs, %d at once.', count($programs), $atOnce));
         $began = hrtime(true);
         $this->workplace->captureEach($programs, $atOnce, function (int $place, ProcessOutput $result, float $seconds) use ($names, &$failed): void {
-            $this->terminal->line("Rule test {$names[$place]}");
             $output = rtrim($result->output);
-            if ($output !== '') {
+            if ($result->exitCode !== 0 && $output !== '') {
                 $this->terminal->line($output);
             }
             $this->terminal->line(sprintf('%s: %s in %.1fs', $names[$place], $result->exitCode === 0 ? 'holds' : 'failed', $seconds));
