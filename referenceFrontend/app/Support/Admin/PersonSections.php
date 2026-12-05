@@ -9,22 +9,24 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
 
 /**
- * The sections of the admin's page of one person (docs/design.md ADM-2, PAY-32), each a link of the page's
- * head (<x-record-head>) and a section under it (<x-record-section>), in order. Details comes first: the
- * person's own fields, which are the page's form, saved by the head's Save, and their two photos. Details and
- * Overview are open to every caller who reads the person. Billing is the payer's billing, closed to a caller who may not see a
- * person's account, and, where the caller may open it, flagged "Overdue" while the person's balance has
- * an amount past its due day.
- * Access is what lets the person in and onto machines (their certifications, access cards and badge, and
- * the way to their scans), closed to a caller who may see none of them. Registrations is the events the
- * person registered for and their no-shows, closed to a caller who may read neither. Messages is the
- * messages sent to the person and the channels that reach them, closed where the read gave the caller
+ * The sections of the admin's page of one person (docs/design.md ADM-2, PAY-32), each a tab of the page's
+ * head (<x-record-head>) and a section under it (<x-record-section>), in the order an admin opens them.
+ * Overview comes first and is open by default: the person's memberships, agreements and recurring items.
+ * Billing is the payer's billing, closed to a caller who may not see a person's account, and, where the
+ * caller may open it, flagged "Overdue" while the person's balance has an amount past its due day. Access
+ * is what lets the person in and onto machines (their certifications, access cards and badge, and the way
+ * to their scans), closed to a caller who may see none of them. Events is the events the person registered
+ * for and their no-shows, closed to a caller who may read neither; its id stays registrations. Messages is
+ * the messages sent to the person and the channels that reach them, closed where the read gave the caller
  * neither: the contact points, of the profile class, nor the chat accounts untied by hand, which the read
- * gives exactly where the caller may see the record of the person's messages. Activity is one list in
- * time order of what the person did and what happened to them, with the ways to their history in the
- * audit trail under it, closed to a caller who may read neither. A section is open to whoever the reads
- * it stands on are built in for (the person themselves, their guardian or payer, an adult of their
- * household) as the record shows them.
+ * gives exactly where the caller may see the record of the person's messages. Details is the person's own
+ * fields, which are the page's form, saved by the head's Save, and their two photos. Account is how the
+ * person signs in, their sign-ins and tokens, and their import, each card keeping its own permission.
+ * Activity is one list in time order of what the person did and what happened to them, with the ways to
+ * their history in the audit trail under it, closed to a caller who may read neither. Overview, Details
+ * and Account are open to every caller who reads the person. A section is open to whoever the reads it
+ * stands on are built in for (the person themselves, their guardian or payer, an adult of their household)
+ * as the record shows them.
  *
  * A closed section still stands on the page with its heading and the kit's sentence for a part the
  * person lacks the permission for, and none of its reads is made. The sections are made from the
@@ -33,10 +35,7 @@ use App\Support\Kit\NoPermission;
  */
 final readonly class PersonSections
 {
-    /** The Details section's id, the fragment of its link: the section the page's form wraps. */
-    public const string DETAILS = 'details';
-
-    /** The Overview section's id. */
+    /** The Overview section's id, the fragment of its tab, open by default. */
     public const string OVERVIEW = 'overview';
 
     /** The Billing section's id. */
@@ -45,11 +44,17 @@ final readonly class PersonSections
     /** The Access section's id. */
     public const string ACCESS = 'access';
 
-    /** The Registrations section's id. */
+    /** The Events section's id, which keeps the word registrations. */
     public const string REGISTRATIONS = 'registrations';
 
     /** The Messages section's id. */
     public const string MESSAGES = 'messages';
+
+    /** The Details section's id: the section the page's form wraps. */
+    public const string DETAILS = 'details';
+
+    /** The Account section's id: the Sign-in, Sign-ins and tokens, and Import cards. */
+    public const string ACCOUNT = 'account';
 
     /** The Activity section's id. */
     public const string ACTIVITY = 'activity';
@@ -63,7 +68,7 @@ final readonly class PersonSections
     /** The reads of what the Access section shows, by their ids: the caller may open it where they may make any one. */
     private const array ACCESS_OPERATIONS = ['listPersonCertificationHoldings', 'listAccessCards', 'listBadgeEnrollments', 'listAccessRecords'];
 
-    /** The reads of what the Registrations section shows: the caller may open it where they may make either. */
+    /** The reads of what the Events section shows: the caller may open it where they may make either. */
     private const array REGISTRATIONS_OPERATIONS = ['listPersonEventRegistrations', 'listPersonNoShows'];
 
     /** The reads of what the Activity section shows, the activity and the ways to the audit trail: the caller may open it where they may make either. */
@@ -71,7 +76,7 @@ final readonly class PersonSections
 
     /**
      * @param  array<string, string>  $sections  Each section's id and its heading, in order, as `<x-record-head :sections>` takes them.
-     * @param  array<string, string>  $flags  The word drawn beside a section's link that needs attention, by its id.
+     * @param  array<string, string>  $flags  The word drawn beside a section's tab that needs attention, by its id.
      * @param  array<string, true>  $closed  Each section the caller may not open, by its id.
      */
     private function __construct(
@@ -107,19 +112,20 @@ final readonly class PersonSections
             $closed[self::ACTIVITY] = true;
         }
 
-        // A closed section shows its heading and why, and nothing else of it: no flag beside its link.
+        // A closed section shows its heading and why, and nothing else of it: no flag beside its tab.
         $flags = [];
         if (! isset($closed[self::BILLING]) && $person->balance !== null && $person->balance->overdue->amount > 0) {
             $flags[self::BILLING] = self::OVERDUE;
         }
 
         return new self([
-            self::DETAILS => 'Details',
             self::OVERVIEW => 'Overview',
             self::BILLING => 'Billing',
             self::ACCESS => 'Access',
-            self::REGISTRATIONS => 'Registrations',
+            self::REGISTRATIONS => 'Events',
             self::MESSAGES => 'Messages',
+            self::DETAILS => 'Details',
+            self::ACCOUNT => 'Account',
             self::ACTIVITY => 'Activity',
         ], $flags, $closed);
     }

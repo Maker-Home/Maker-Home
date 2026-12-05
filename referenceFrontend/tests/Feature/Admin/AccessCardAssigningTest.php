@@ -57,7 +57,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard(self::OLD_CARD, 'Lost fob', ['unassignedAt' => self::at('-1 day')])]));
 
-        $card = InPlace::part((string) $this->get(self::ACCESS)->assertOk()->getContent(), PersonAccessReader::CARDS);
+        $card = InPlace::part((string) $this->get(self::ACCESS)->assertOk()->getContent(), 'personAccessCards');
 
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/new" data-mh-modal="" data-mh-target="'.PersonAccessReader::CARDS.'" data-testid="assignAccessCard">Assign card</a>', $card);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/accessCards/'.self::CARD.'/replacement" data-mh-modal="" data-mh-target="'.PersonAccessReader::CARDS.'" data-testid="replaceAccessCard">Replace</a>', $card);
@@ -120,7 +120,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $sent = $this->api->callsTo('POST', self::PERSON.'/accessCards');
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Blue fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
-        $this->assertStringContainsString('Blue fob', InPlace::part($after, PersonAccessReader::CARDS));
+        $this->assertStringContainsString('Blue fob', InPlace::part($after, 'personAccessCards'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was assigned.</div>', $after);
         $this->assertNumberKeptNowhere(self::NUMBER, $after);
         $this->assertNumberKeptNowhere('ab12CD');

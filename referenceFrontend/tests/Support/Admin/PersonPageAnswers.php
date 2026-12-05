@@ -46,7 +46,8 @@ final class PersonPageAnswers
     }
 
     /**
-     * One section of a drawn page of a person, from its own opening to the next section's or the page's
+     * One section of a drawn page of a person, from its own opening to the next section's, the At a glance
+     * column's or the page's
      * end, so a test reads what that section draws and nothing of another's.
      *
      * @param  string  $html  The page.
@@ -58,7 +59,8 @@ final class PersonPageAnswers
         if ($start === false) {
             return '';
         }
-        $next = strpos($html, '<section class="mh-record-section"', $start + 1);
+        $ends = array_filter([strpos($html, '<section class="mh-record-section"', $start + 1), strpos($html, '<aside class="mh-record-aside"', $start + 1)], is_int(...));
+        $next = $ends === [] ? false : min($ends);
 
         return $next === false ? substr($html, $start) : substr($html, $start, $next - $start);
     }

@@ -31,7 +31,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page).toHaveURL(/\/admin\/invoices\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2Finvoices/);
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
-        await expect(page.getByTestId('sectionLinks').getByRole('link')).toHaveText(['Invoice', 'Payments']);
+        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Invoice', 'Payments']);
         await expect(page.getByTestId('recordHead').getByTestId('recordPayment')).toBeVisible();
         await page.getByTestId('more').locator(':scope > summary').click();
         await page.getByTestId('chargeForm').locator('summary').click();

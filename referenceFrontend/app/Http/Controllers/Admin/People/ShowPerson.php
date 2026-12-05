@@ -147,9 +147,10 @@ final readonly class ShowPerson
      * that redraws the head redraws the refusals under it too, so a refusal never outlives the next press;
      * and each such press goes back to the page with the list it was opened from (ChangeCourse::listOf()),
      * so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
-     * memberships, with their refusal under the head, and the activity, which records the change.
+     * memberships and the Summary of the At a glance column, with their refusal under the head, and the
+     * activity, which records the change.
      */
-    public const string STANDING = 'personHead personActs membershipsList personDetails personActivity';
+    public const string STANDING = 'personHead personActs personSummary membershipsList personDetails personActivity';
 
     /**
      * Reset second factor: the head, the Sign-in card's line, and the Sign-ins and tokens card, since a
@@ -163,8 +164,8 @@ final readonly class ShowPerson
     /** The part that holds the page's form: the Details section. */
     public const string FORM_PART = 'personDetails';
 
-    /** Save and Discard: the head, with the names, the refusals under it, and the form. */
-    public const string DETAILS = 'personHead personActs personDetails';
+    /** Save and Discard: the head, with the names, the refusals under it, the contact card of the At a glance column, and the form. */
+    public const string DETAILS = 'personHead personActs personGlance personDetails';
 
     /** Resend confirmation email, in More: the head, which draws it again with a new key, and its refusal under it. */
     public const string EMAIL = 'personHead personActs';
@@ -175,15 +176,15 @@ final readonly class ShowPerson
     /** What recording or ending an affiliation for a lower price redraws: the Affiliations card (MEM-23). */
     public const string AFFILIATIONS = 'affiliations';
 
-    /** Attach the scan: the Agreements card. Record a paper signature is a page of its own, which leads back to the person's page. */
-    public const string AGREEMENTS = 'personAgreements';
+    /** Attach the scan: the Agreements card, and the Summary, which counts the agreements not signed. Record a paper signature is a page of its own, which leads back to the person's page. */
+    public const string AGREEMENTS = 'personAgreements personSummary';
 
     /**
      * Add sign-in email and Change email: the Sign-in card, and the Sign-ins and tokens card, since
-     * a change ends the person's other sign-ins; and the form, whose tag it moves, its email being the
+     * a change ends the person's other sign-ins; the contact card of the At a glance column; and the form, whose tag it moves, its email being the
      * address for messages beside the one they sign in with.
      */
-    public const string SIGN_IN = 'personSignIn personSignIns personDetails';
+    public const string SIGN_IN = 'personSignIn personSignIns personGlance personDetails';
 
     /** End, Revoke and Sign out everywhere: the Sign-ins and tokens card. */
     public const string SIGN_INS = 'personSignIns';

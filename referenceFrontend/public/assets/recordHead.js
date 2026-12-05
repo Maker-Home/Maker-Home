@@ -4,22 +4,33 @@
 // and sends that form by its form attribute. The page's sections are marked data-mh-record-section, and
 // each link of the head names its section in data-mh-record-link.
 //
-// On every such page the link of the section in view, the last whose top has passed under the head, is
-// underlined (aria-current); at the foot of the page it is the last section's, and on a narrow screen the
-// line of links scrolls sideways to keep it in view. The head's height is kept in the page's style as
-// --mh-record-head, so a section a link jumps to stands below it. More itself opens and closes as the
-// kit's other menus do (public/assets/menu.js).
+// On every such page the head's links are tabs (the WAI-ARIA tabs pattern): one section is shown at a
+// time, the open tab's, and every other section a tab names is hidden; the open one is the tab panel
+// (role tabpanel), labelled by its tab, and its tab is marked selected and is the one the Tab key stops on,
+// kept in view in its line on a narrow screen. A press of a tab opens its section where the page is,
+// scrolled up to the section's top only where the page stands below it, and writes the tab into the
+// address's fragment (history.replaceState), so a reload or a link opens it again. The arrow keys move
+// between the tabs and open the one they reach, Home and End to the first and the last. On load, and when
+// the fragment changes (a link on the page to #billing), the fragment names the tab to open: a section's
+// id opens it, an element inside a section opens that section and scrolls to the element, and otherwise
+// the first tab is open. A press of a link on the page to a section, or to an element inside one, does
+// the same. With script off every section stands on the page and each tab jumps to it. The head's height
+// is kept in the page's style as --mh-record-head, so a section a link jumps to stands below it. More
+// itself opens and closes as the kit's other menus do (public/assets/menu.js).
 //
 // Where the head names a form, as the page is drawn and each time public/assets/parts.js redraws a part
 // (mh:parts), this reads what each section's fields hold. A section whose fields hold anything else since
-// is changed: its link shows its dot, whose words a screen reader hears, and while any section is changed
+// is changed: its tab shows its dot, whose words a screen reader hears, and while any section is changed
 // Save can be pressed (where the head draws Discard: a new record's page and an act's page draw none, and
 // their button can be pressed from the start), every Save of a head that draws several (a form saved in
 // several ways) held back and let go together, "Unsaved changes" is written into its live region, Discard shows and Discard
 // changes, its entry in the head's More on a narrow screen, can be pressed; until then that entry is drawn
 // disabled and a press of it does nothing. A head drawn over a form sent back refused
-// (data-mh-record-changed) starts changed, the first field at fault, or else the form's refusal, is
-// scrolled to, and the link of each section that holds a fault shows its dot with words that say so.
+// (data-mh-record-changed) starts changed, the tab of the first field at fault, or else of the form's
+// refusal, is opened and the fault scrolled to, and the tab of each section that holds a fault shows its
+// dot with words that say so. A field the browser finds at fault as Save is pressed (its own checks: a
+// field asked for left empty) is on a tab that may not be open: its tab is opened as the browser says so,
+// before it puts the focus on the field.
 // Discard is a link to the page itself that parts.js reads in place, so every field is drawn again as the
 // record stands. Save's twin for the keyboard (data-mh-record-enter, marked as Save is) is switched with
 // Save, and Enter in a field of the form, which presses it, presses Save, or nothing while Save is off.
@@ -27,7 +38,7 @@
 // While a section is changed, leaving the page asks first: the browser's own question as the page is
 // left, and the same question before a press that parts.js would answer by redrawing the part that holds
 // the form, Discard and the form's own Save excepted. With script off Save sends the form, Discard and its
-// entry are not shown, and each link jumps to its section.
+// entry are not shown, and each tab jumps to its section.
 //
 // A head marked data-mh-record-renews (a document's page, an event's) keeps the form as typed across a press on an
 // attached record, which names its own parts and not the part that holds the form. Before such a press's
@@ -63,7 +74,7 @@
     /** The question asked before a press in the page would draw the form again with its changes. */
     const LEAVE = 'Leave this page? Changes you made are not saved.';
 
-    /** How far under the head a section's top may be and still be the one in view, in pixels. */
+    /** How far from the edge of its line a tab is kept as it is scrolled into view, in pixels. */
     const MARGIN = 24;
 
     /** The name of the field of a form that holds the record's version tag (<x-record-tag>). */
@@ -93,8 +104,8 @@
     /** Whether the form was sent as a page, to its review, so a second press sends it no more. */
     let sentAsPage = false;
 
-    /** Whether a redraw of the section in view is already asked for the next frame. */
-    let framed = false;
+    /** The id of the open tab's section; null before one is opened. */
+    let open = null;
 
     /**
      * The page's record head.
@@ -218,47 +229,141 @@
         }
     };
 
-    /** Mark the link of the section in view, and keep it in view in its line. */
-    const markInView = () => {
-        framed = false;
+    /**
+     * The head's tabs.
+     *
+     * @returns {HTMLAnchorElement[]}
+     */
+    const tabsOf = () => {
         const head = headOf();
-        if (head === null) {
-            return;
+        return head === null ? [] : Array.from(head.querySelectorAll('a[data-mh-record-link]')).filter((tab) => tab instanceof HTMLAnchorElement);
+    };
+
+    /**
+     * The section a tab names.
+     *
+     * @param {Element} tab
+     * @returns {HTMLElement|null}
+     */
+    const panelOf = (tab) => {
+        const panel = document.getElementById(tab.getAttribute('data-mh-record-link') || '');
+        return panel instanceof HTMLElement && panel.hasAttribute('data-mh-record-section') ? panel : null;
+    };
+
+    /**
+     * The id of the section a tab names that holds an element, the section itself among them; null where none does.
+     *
+     * @param {Element|null} element
+     * @returns {string|null}
+     */
+    const sectionHolding = (element) => {
+        if (element === null) {
+            return null;
         }
-        const sections = Array.from(document.querySelectorAll('[data-mh-record-section]'));
-        if (sections.length === 0) {
-            return;
-        }
-        const line = head.getBoundingClientRect().bottom + MARGIN;
-        let inView = sections[0];
-        for (const section of sections) {
-            if (section.getBoundingClientRect().top <= line) {
-                inView = section;
+        for (const tab of tabsOf()) {
+            const panel = panelOf(tab);
+            if (panel !== null && panel.contains(element)) {
+                return panel.id;
             }
         }
-        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-            inView = sections[sections.length - 1];
+        return null;
+    };
+
+    /**
+     * Show one section and hide the others the tabs name, and mark its tab.
+     *
+     * @param {string|null} id The section's id; null, or one no tab names, opens the first.
+     */
+    const show = (id) => {
+        const tabs = tabsOf();
+        if (tabs.length === 0) {
+            open = null;
+            return;
         }
-        for (const link of head.querySelectorAll('[data-mh-record-link]')) {
-            const here = link.getAttribute('data-mh-record-link') === inView.id;
-            if (here && link.getAttribute('aria-current') !== 'location') {
-                link.setAttribute('aria-current', 'location');
-                const strip = link.closest('.mh-record-head__links');
-                if (strip instanceof HTMLElement && link instanceof HTMLElement
-                    && (link.offsetLeft < strip.scrollLeft || link.offsetLeft + link.offsetWidth > strip.scrollLeft + strip.clientWidth)) {
-                    strip.scrollLeft = Math.max(0, link.offsetLeft - MARGIN);
-                }
-            } else if (!here) {
-                link.removeAttribute('aria-current');
+        const chosen = tabs.find((tab) => tab.getAttribute('data-mh-record-link') === id && panelOf(tab) !== null) || tabs[0];
+        open = chosen.getAttribute('data-mh-record-link');
+        for (const tab of tabs) {
+            const here = tab === chosen;
+            tab.setAttribute('aria-selected', here ? 'true' : 'false');
+            tab.tabIndex = here ? 0 : -1;
+            const panel = panelOf(tab);
+            if (panel !== null) {
+                panel.hidden = !here;
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', tab.id);
             }
+        }
+        const strip = chosen.closest('.mh-record-head__links');
+        if (strip instanceof HTMLElement
+            && (chosen.offsetLeft < strip.scrollLeft || chosen.offsetLeft + chosen.offsetWidth > strip.scrollLeft + strip.clientWidth)) {
+            strip.scrollLeft = Math.max(0, chosen.offsetLeft - MARGIN);
         }
     };
 
-    /** Ask for the link of the section in view to be marked at the next frame. */
-    const frame = () => {
-        if (!framed) {
-            framed = true;
-            window.requestAnimationFrame(markInView);
+    /**
+     * Write the open tab into the address's fragment, without a jump.
+     *
+     * @param {string} fragment
+     */
+    const remember = (fragment) => {
+        if (window.location.hash !== `#${fragment}`) {
+            window.history.replaceState(window.history.state, '', `#${fragment}`);
+        }
+    };
+
+    /**
+     * Scroll up to the open section's top where the page stands below it, so a tab opened from far down
+     * its neighbour starts at its own top.
+     */
+    const toTopOfOpen = () => {
+        const head = headOf();
+        const panel = open === null ? null : document.getElementById(open);
+        if (head !== null && panel !== null && panel.getBoundingClientRect().top < head.getBoundingClientRect().bottom) {
+            panel.scrollIntoView({ block: 'start' });
+        }
+    };
+
+    /**
+     * Open what a fragment names: a section, or the section that holds the element it names, which is then
+     * scrolled to. A fragment that names neither opens the open tab again, or the first.
+     *
+     * @param {string} fragment The fragment, without its #.
+     * @param {boolean} scroll Whether to scroll to what it names.
+     * @returns {boolean} Whether the fragment named a section or an element inside one.
+     */
+    const openFragment = (fragment, scroll) => {
+        let named = null;
+        try {
+            named = fragment === '' ? null : document.getElementById(decodeURIComponent(fragment));
+        } catch {
+            named = null;
+        }
+        const section = sectionHolding(named);
+        if (section === null) {
+            show(open);
+            return false;
+        }
+        show(section);
+        if (scroll && named !== null) {
+            named.scrollIntoView({ block: 'start' });
+        }
+        return true;
+    };
+
+    /**
+     * Open a tab pressed or reached by a key.
+     *
+     * @param {HTMLAnchorElement} tab
+     * @param {boolean} focus Whether to put the focus on it.
+     */
+    const choose = (tab, focus) => {
+        show(tab.getAttribute('data-mh-record-link'));
+        if (open !== null) {
+            remember(open);
+        }
+        toTopOfOpen();
+        if (focus) {
+            tab.focus();
         }
     };
 
@@ -280,6 +385,10 @@
         if (!(fault instanceof HTMLElement)) {
             return;
         }
+        const section = sectionHolding(fault);
+        if (section !== null) {
+            show(section);
+        }
         fault.scrollIntoView({ block: 'center' });
         const field = fault.matches('input, select, textarea') ? fault : fault.closest('.mb-3, fieldset')?.querySelector('input:not([type="hidden"]), select, textarea');
         if (field instanceof HTMLElement && !field.matches(':disabled')) {
@@ -294,8 +403,12 @@
         drawn = new Map(form === null ? [] : sectionsOf(form).map((section) => [section.id, valuesOf(section, form)]));
         sending = false;
         measure();
+        if (open === null) {
+            openFragment(window.location.hash.replace(/^#/, ''), true);
+        } else {
+            show(open);
+        }
         refresh();
-        markInView();
         showFault();
     };
 
@@ -429,8 +542,8 @@
         }
         sending = false;
         measure();
+        show(open);
         refresh();
-        markInView();
     });
     document.addEventListener('mh:page-read', renew);
     document.addEventListener('mh:release', (event) => {
@@ -490,10 +603,67 @@
     window.addEventListener('pageshow', () => {
         sentAsPage = false;
     });
-    window.addEventListener('scroll', frame, { passive: true });
-    window.addEventListener('resize', () => {
-        measure();
-        frame();
+    window.addEventListener('resize', measure);
+    // A press of a tab, or of a link on the page to a section or an element inside one, opens it in place.
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+        if (!(link instanceof HTMLAnchorElement)) {
+            return;
+        }
+        if (link.hasAttribute('data-mh-record-link') && headOf()?.contains(link)) {
+            event.preventDefault();
+            choose(link, false);
+            return;
+        }
+        const fragment = (link.getAttribute('href') || '').slice(1);
+        if (fragment !== '' && openFragment(fragment, true)) {
+            event.preventDefault();
+            remember(fragment);
+        }
     });
+    // The arrow keys move between the tabs and open the one they reach; Home and End go to the first and the last.
+    document.addEventListener('keydown', (event) => {
+        const tab = event.target instanceof Element ? event.target.closest('a[data-mh-record-link]') : null;
+        const tabs = tabsOf();
+        const at = tab instanceof HTMLAnchorElement ? tabs.indexOf(tab) : -1;
+        if (at < 0) {
+            return;
+        }
+        const next = {
+            ArrowRight: (at + 1) % tabs.length,
+            ArrowLeft: (at - 1 + tabs.length) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) {
+            return;
+        }
+        event.preventDefault();
+        choose(tabs[next], true);
+    });
+    window.addEventListener('hashchange', () => {
+        openFragment(window.location.hash.replace(/^#/, ''), true);
+    });
+    // A field the browser finds at fault as the form is sent may stand on a tab that is not open: the tab of
+    // the first, the one the browser puts the focus on, is opened, so the browser can say what is wrong
+    // there. The browser checks every field in one go, so the later ones of the same go are let be.
+    let checking = false;
+    document.addEventListener('invalid', (event) => {
+        const field = event.target instanceof Element ? event.target : null;
+        if (checking || form === null || field === null || !('form' in field) || field.form !== form) {
+            return;
+        }
+        checking = true;
+        window.setTimeout(() => {
+            checking = false;
+        });
+        const section = sectionHolding(field);
+        if (section !== null && section !== open) {
+            show(section);
+        }
+    }, true);
     start();
 })();

@@ -742,9 +742,9 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $head = InPlace::part($html, 'documentHead');
-        $this->assertStringContainsString('<a href="#documentDetailsSection" data-mh-record-link="documentDetailsSection">Details', $head);
-        $this->assertStringContainsString('<a href="#documentFilesSection" data-mh-record-link="documentFilesSection">Files', $head);
-        $this->assertStringContainsString('<a href="#documentVersions" data-mh-record-link="documentVersions">Versions', $head);
+        $this->assertStringContainsString('<a href="#documentDetailsSection" id="documentDetailsSectionTab" role="tab" aria-controls="documentDetailsSection" aria-selected="true" data-mh-record-link="documentDetailsSection">Details', $head);
+        $this->assertStringContainsString('<a href="#documentFilesSection" id="documentFilesSectionTab" role="tab" aria-controls="documentFilesSection" aria-selected="false" data-mh-record-link="documentFilesSection">Files', $head);
+        $this->assertStringContainsString('<a href="#documentVersions" id="documentVersionsTab" role="tab" aria-controls="documentVersions" aria-selected="false" data-mh-record-link="documentVersions">Versions', $head);
         $this->assertStringNotContainsString('mh-tabs', $html, 'A record\'s page has no tabs.');
         $page->assertSeeInOrder(['id="documentDetailsSection"', 'data-testid="pageBody"', 'id="documentFilesSection"', 'id="documentVersions"', 'The document stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved'], false);
         $versions = InPlace::part($html, ShowDocument::VERSIONS);

@@ -49,7 +49,7 @@ final class BuiltInHoldersTest extends AdminTestCase
     {
         $page = $this->householdPage(['dateOfBirth' => self::on('-34 years'), 'under18' => false]);
 
-        $this->assertStringContainsString('data-testid="summary"', PersonPageAnswers::section($page, PersonSections::BILLING), 'An adult of the household reads its people\'s billing.');
+        $this->assertStringContainsString('data-testid="billedThings"', PersonPageAnswers::section($page, PersonSections::BILLING), 'An adult of the household reads its people\'s billing.');
         $this->assertStringContainsString('<a href="http://localhost/admin/people/'.self::THIRD.'">The Payer</a>', $page, 'An adult of the household opens its payer\'s page.');
     }
 
@@ -74,7 +74,8 @@ final class BuiltInHoldersTest extends AdminTestCase
 
         $billing = PersonPageAnswers::section($page, PersonSections::BILLING);
         $this->assertStringContainsString(NoPermission::WORDS, $billing, 'The server refuses them the billing of the household\'s people.');
-        $this->assertStringNotContainsString('data-testid="summary"', $billing);
+        $this->assertStringNotContainsString('data-testid="billedThings"', $billing);
+        $this->assertStringNotContainsString('data-testid="owed"', $page, 'The Summary leaves out the money lines.');
         $this->assertStringNotContainsString('href="http://localhost/admin/people/'.self::THIRD.'"', $page, 'Nor does it open the payer\'s page to them.');
         $this->assertStringContainsString('The Payer', $page, 'The payer is still named.');
     }

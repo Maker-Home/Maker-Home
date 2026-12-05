@@ -55,7 +55,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $page = $this->tab();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Cubby', '$12.50', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None']);
+        $page->assertSeeInOrder(['data-testid="recordAside"', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None', 'Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Cubby', '$12.50'], false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="nextChargeLine"'));
     }
 
@@ -67,7 +67,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $page = $this->tab();
 
-        $page->assertSeeInOrder(['Next charge', 'Sample Plan dues', 'Includes', 'State $3.00', 'County $0.75', 'Owed now']);
+        $page->assertSeeInOrder(['Owed now', 'Next charge', 'Sample Plan dues', 'Includes', 'State $3.00', 'County $0.75']);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="nextChargeTax"'));
         $this->assertSame(1, substr_count((string) $page->getContent(), 'Includes'), 'One label stands before the taxes.');
 
@@ -80,7 +80,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer();
 
-        $this->tab()->assertSee('<dd data-testid="inCredit">$20.00</dd>', false);
+        $this->tab()->assertSee('<dd data-testid="inCredit"><a href="#billing">$20.00</a></dd>', false);
     }
 
     public function test_the_saved_card_shows_its_hints_and_that_it_runs_out_before_the_next_renewal(): void
@@ -167,7 +167,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
             $this->assertStringContainsString(e($words), $section);
             $this->assertStringNotContainsString('You can&#039;t do that', $section);
-            foreach (['data-testid="summary"', 'data-testid="billedThing"', '$15.00'] as $shown) {
+            foreach (['data-testid="billedThings"', 'data-testid="billedThing"'] as $shown) {
                 $this->assertStringContainsString($shown, $section);
             }
             foreach (self::WITHHELD as $other => $otherWords) {
@@ -222,7 +222,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(['overdue' => M::money(0), 'inCredit' => M::money(0)]);
 
-        $this->tab()->assertSee('<dd data-testid="overdue">None</dd>', false)->assertSee('<dd data-testid="inCredit">None</dd>', false);
+        $this->tab()->assertSee('<dd data-testid="overdue"><a href="#billing">None</a></dd>', false)->assertSee('<dd data-testid="inCredit"><a href="#billing">None</a></dd>', false);
     }
 
     public function test_invoices_and_payments_cut_at_the_page_say_so_and_link_to_their_whole_list(): void
@@ -318,7 +318,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('The account could not be read.', $html);
         $this->assertStringContainsString('data-testid="accountRefused"', $html);
-        $this->assertStringNotContainsString('data-testid="summary"', $html);
+        $this->assertStringContainsString('<dd data-testid="owed">Not shown</dd>', $html, 'The Summary says the money is not shown.');
         foreach (B::payerLists() as $path) {
             $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person; the open cases are read beside the account and not drawn.');
         }
@@ -334,8 +334,8 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $html = (string) $this->tab()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="billByInvoice"'));
-        $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice" data-mh-target="billedList billingSummary"', $html);
-        $this->assertSame(0, preg_match_all('#<form(?![^>]*id="'.SignOut::FORM_ID.'")[^>]*>#', self::after($html, 'data-testid="payerRecurring"')), 'The new cards have no press.');
+        $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice" data-mh-target="billedList personSummary"', $html);
+        $this->assertSame(0, preg_match_all('#<form(?![^>]*id="'.SignOut::FORM_ID.'")[^>]*>#', self::after(PersonPageAnswers::section($html, PersonSections::BILLING), 'data-testid="payerRecurring"')), 'The new cards have no press.');
     }
 
     /**

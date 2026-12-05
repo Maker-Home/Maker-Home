@@ -8,17 +8,19 @@
     the status's tone (`tone`, a case of App\Enums\Tone or its value, as <x-status> takes it). More is the
     kit's dropdown button (<x-dropdown>) and holds the page's acts on the whole record (`actions`, a slot of
     its lines: Delete, <x-confirm-action item>), each drawn disabled with the kit's words where the person
-    may not use it. Under the title stand the links to the page's sections (`sections`, each id => its
-    words), one line that scrolls sideways where it does not fit, never two; `flags` gives a section's id a
-    word drawn beside its link as a red badge, as <x-tabs> draws a tab's, where that section needs
-    attention.
+    may not use it. Under the title stand the page's tabs, one for each of its sections (`sections`, each id
+    => its words, in the order an admin opens them), one line that scrolls sideways where it does not fit,
+    never two; `flags` gives a section's id a word drawn beside its tab as a red badge, as <x-tabs> draws a
+    tab's, where that section needs attention. The line is a tab list (role tablist), each tab a link to its
+    section (role tab, its id the section's id and "Tab", aria-controls naming the section), the first drawn
+    selected.
 
     On a wide screen, from the kit's small breakpoint, the row is the stepping, then "Unsaved changes",
     Discard, More and Save, the title and its status under it. Below it the head is two rows above the
-    links: the stepping (Back as its arrow alone, its word for a screen reader), with More and Save at the
+    tabs: the stepping (Back as its arrow alone, its word for a screen reader), with More and Save at the
     right; then the title on one line, cut short with an ellipsis, and the mark of its status. Discard is
     then "Discard changes" in More, drawn disabled until a field changes, and "Unsaved changes" is heard by
-    a screen reader alone, the dots of the links and Save saying it to the eye. More is drawn where it
+    a screen reader alone, the dots of the tabs and Save saying it to the eye. More is drawn where it
     holds an act at that width: on a narrow screen Discard changes alone is one.
 
     `form` is the id of the page's form, which Save sends (the button's form attribute: Save stands outside
@@ -59,7 +61,7 @@
     `discard`, and Back is its way out. Its button can be pressed from the start, since such a page is often
     right as drawn, and the page still asks before it is left with changes not saved. Its form's answer is
     another address, so the form is sent as a page (data-mh-page). A page of one section is given no
-    `sections`, and draws no links.
+    `sections`, and draws no tabs.
 
     `renews` marks a page whose presses on an attached record name their own parts and not the part that
     holds the form (a document's files): after such a press the head's script takes the record's new version
@@ -70,11 +72,12 @@
     field the renewal compares.
 
     The head is marked data-mh-record-head for its script, and names its form in data-mh-record-form where
-    it has one. With script off Save is drawn to press, Discard is not shown, More opens in place, and each
-    link jumps to its section. public/assets/recordHead.js does the rest: on every such page the link of
-    the section in view is underlined (aria-current) and the head's height kept for the sections' place
-    under it; where the head names a form, Save is disabled until a field changes, Discard shows and
-    Discard changes can be pressed only then, "Unsaved changes" is written into its live region, a link
+    it has one. With script off Save is drawn to press, Discard is not shown, More opens in place, every
+    section stands on the page and each tab jumps to its section. public/assets/recordHead.js does the
+    rest: on every such page one section is shown at a time, the open tab's, its tab marked selected, the
+    open tab kept in the address's fragment, and the head's height kept for the sections' place under it;
+    where the head names a form, Save is disabled until a field changes, Discard shows and
+    Discard changes can be pressed only then, "Unsaved changes" is written into its live region, a tab
     whose section holds a change carries a dot with words for a screen reader, the page asks before it is
     left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
     only where the head draws Discard.
@@ -152,9 +155,9 @@
     </div>
     @if ($sections !== [])
         <nav class="mh-record-head__links" aria-label="Sections of this page" data-testid="sectionLinks">
-            <ul>
+            <ul role="tablist">
                 @foreach ($sections as $sectionId => $words)
-                    <li><a href="#{{ $sectionId }}" data-mh-record-link="{{ $sectionId }}">{{ $words }}@if ((string) ($flags[$sectionId] ?? '') !== '') <x-status tone="danger" class="ms-1" data-testid="sectionFlag">{{ $flags[$sectionId] }}</x-status>@endif<span class="mh-record-head__dot" data-mh-record-dot hidden><span class="visually-hidden">, unsaved changes</span></span></a></li>
+                    <li role="presentation"><a href="#{{ $sectionId }}" id="{{ $sectionId }}Tab" role="tab" aria-controls="{{ $sectionId }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" data-mh-record-link="{{ $sectionId }}">{{ $words }}@if ((string) ($flags[$sectionId] ?? '') !== '') <x-status tone="danger" class="ms-1" data-testid="sectionFlag">{{ $flags[$sectionId] }}</x-status>@endif<span class="mh-record-head__dot" data-mh-record-dot hidden><span class="visually-hidden">, unsaved changes</span></span></a></li>
                 @endforeach
             </ul>
         </nav>

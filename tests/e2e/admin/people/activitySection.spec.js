@@ -44,7 +44,7 @@ test('an admin narrows a sample member\'s activity to payments and goes to the o
     expect(address, 'A sample member has more activity than one page holds.').not.toBeNull();
 
     await openPage(page, address);
-    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Activity' }).click();
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('tab', { name: 'Activity' }).click();
     await expect(page).toHaveURL(new RegExp(`${address}\#activity$`));
     const card = page.getByTestId('activity');
     await expect(card.getByTestId('activityLine')).toHaveCount(50);

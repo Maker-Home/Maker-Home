@@ -31,7 +31,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page).toHaveURL(/\/admin\/noShows\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2FnoShows/);
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
-        await expect(page.getByTestId('sectionLinks').getByRole('link')).toHaveText(['Block', 'History']);
+        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Block', 'History']);
         const approve = page.getByTestId('recordHead').locator('[data-testid="approveBlock"] > summary');
         if (await approve.count() > 0) {
             await approve.click();

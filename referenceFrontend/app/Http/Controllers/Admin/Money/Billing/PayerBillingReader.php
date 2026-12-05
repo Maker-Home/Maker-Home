@@ -48,8 +48,8 @@ use App\Support\Api\ShownRefusal;
  */
 final class PayerBillingReader implements PooledReader
 {
-    /** The parts each press of a row redraws (public/assets/parts.js): what is billed, with the row's refusal, then the summary. */
-    public const string BILLED = 'billedList billingSummary';
+    /** The parts each press of a row redraws (public/assets/parts.js): what is billed, with the row's refusal, then the summary in the person page's At a glance column. */
+    public const string BILLED = 'billedList personSummary';
 
     /** Whether the first round was asked since the page opened. */
     private bool $asked = false;

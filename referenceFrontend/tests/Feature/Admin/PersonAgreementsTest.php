@@ -487,7 +487,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, $kept);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
 
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::AGREEMENTS);
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personAgreements');
         $this->call('POST', self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)], [], ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)])
             ->assertRedirect('http://localhost'.self::PAGE);
         $recorded = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -496,7 +496,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $attached = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('/paperSignatures/new" data-testid="recordPaper"', $card, 'A plain link: the form is a page of its own.');
-        $this->assertStringContainsString('data-testid="downloadScan"', InPlace::part($recorded, ShowPerson::AGREEMENTS));
+        $this->assertStringContainsString('data-testid="downloadScan"', InPlace::part($recorded, 'personAgreements'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The paper signature was recorded with its scan.</div>', $recorded);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The scan was attached.</div>', $attached);
     }

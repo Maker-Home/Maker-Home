@@ -33,7 +33,7 @@ test('a change saved in the details section shows in the history the activity se
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('personForm').getByLabel('Address line 1')).toHaveValue(`1 ${name} Street`);
 
-    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Activity' }).click();
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('tab', { name: 'Activity' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}\#activity$`));
     await page.getByTestId('history').getByRole('link', { name: 'Changes to this person' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/audit\\?aboutPersonId=${person.publicId}$`));
@@ -86,7 +86,7 @@ test('the messages tab shows the person\'s channels under the same head', async 
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
 
     await openPage(page, `/admin/people/${person.publicId}`);
-    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Messages' }).click();
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('tab', { name: 'Messages' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}\#messages$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);

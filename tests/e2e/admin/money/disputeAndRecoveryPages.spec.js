@@ -30,7 +30,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page).toHaveURL(/\/admin\/disputes\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2Fdisputes/);
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
-        await expect(page.getByTestId('sectionLinks').getByRole('link')).toHaveText(['Dispute', 'Notes']);
+        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Dispute', 'Notes']);
         await page.getByTestId('disputeNotes').getByTestId('addNote').click();
         const modal = page.getByTestId('modalDialog');
         await expect(modal.getByRole('heading', { name: /^Add a note to the dispute by / })).toBeVisible();

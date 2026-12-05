@@ -17,7 +17,8 @@ use Tests\TestCase;
  * The head of a record's page in sections (resources/views/components/record-head.blade.php) where the
  * page is no form: marked for its script with no form named, its one main act in Save's place, a word
  * beside a section's link, and the mark of its status in the status's colour; the card's line under its
- * title; and the kit's sample of such a page (/components/record).
+ * title; the head's row as a tab list and the record's aside in its two groups; and the kit's sample of
+ * such a page (/components/record).
  */
 final class KitRecordHeadTest extends TestCase
 {
@@ -150,7 +151,30 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringContainsString('<span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span>', $html);
         $this->assertStringContainsString('mh-record-head__mark--success"', $html);
         $this->assertSame(2, substr_count($html, 'data-mh-record-section'));
+        $this->assertMatchesRegularExpression('#data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="sampleRecordLead".*<div class="mh-record-aside__rest" data-testid="recordAsideRest">.*data-testid="sampleRecordCustomer"#s', $html, 'The sample has an aside with a lead card.');
         $this->assertStringContainsString('<p class="card-subtitle mb-0">Members and nonmembers</p>', $html);
         $this->assertStringContainsString('href="http://localhost/components/record"', (string) $this->get('/components')->assertOk()->getContent());
+    }
+
+    public function test_the_heads_row_is_a_tab_list_of_links_to_the_sections_the_first_selected(): void
+    {
+        $html = (string) $this->blade('<x-record-head title="Spring" :sections="[\'summary\' => \'Summary\', \'claims\' => \'Claims\']" />');
+
+        $this->assertStringContainsString('<ul role="tablist">', $html);
+        $this->assertStringContainsString('<li role="presentation"><a href="#summary" id="summaryTab" role="tab" aria-controls="summary" aria-selected="true" data-mh-record-link="summary">Summary', $html, 'Each tab is a link that jumps to its section with script off, the first selected.');
+        $this->assertStringContainsString('<a href="#claims" id="claimsTab" role="tab" aria-controls="claims" aria-selected="false" data-mh-record-link="claims">Claims', $html);
+        $script = (string) file_get_contents(public_path('assets/recordHead.js'));
+        foreach (["panel.setAttribute('role', 'tabpanel');", "panel.setAttribute('aria-labelledby', tab.id);", 'window.history.replaceState(', 'ArrowRight:', 'Home: 0,', "document.addEventListener('invalid',"] as $line) {
+            $this->assertStringContainsString($line, $script, 'The script shows one panel at a time, keeps the tab in the address, moves by the keys and opens the tab of a field at fault.');
+        }
+    }
+
+    public function test_the_aside_writes_its_lead_cards_and_the_rest_in_two_groups(): void
+    {
+        $html = (string) $this->blade('<x-record-aside><x-slot:lead><p>Status</p></x-slot:lead><p>Customer</p></x-record-aside>');
+        $alone = (string) $this->blade('<x-record-aside><p>Customer</p></x-record-aside>');
+
+        $this->assertMatchesRegularExpression('#^<aside class="mh-record-aside" aria-label="At a glance" data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead"><p>Status</p></div>\s*<div class="mh-record-aside__rest" data-testid="recordAsideRest"><p>Customer</p></div>\s*</aside>#', $html);
+        $this->assertStringNotContainsString('recordAsideLead', $alone, 'No lead group is written without lead cards.');
     }
 }

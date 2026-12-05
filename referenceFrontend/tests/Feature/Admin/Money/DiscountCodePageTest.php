@@ -99,8 +99,8 @@ final class DiscountCodePageTest extends AdminScreenTestCase
 
         $head = InPlace::part($html, 'codeHead');
         $this->assertStringContainsString('data-mh-record-form="'.ShowDiscountCode::FORM_ID.'"', $head);
-        $this->assertStringContainsString('<a href="#codeDetailsSection" data-mh-record-link="codeDetailsSection">Details', $head);
-        $this->assertStringContainsString('<a href="#codeClaims" data-mh-record-link="codeClaims">Claims', $head);
+        $this->assertStringContainsString('<a href="#codeDetailsSection" id="codeDetailsSectionTab" role="tab" aria-controls="codeDetailsSection" aria-selected="true" data-mh-record-link="codeDetailsSection">Details', $head);
+        $this->assertStringContainsString('<a href="#codeClaims" id="codeClaimsTab" role="tab" aria-controls="codeClaims" aria-selected="false" data-mh-record-link="codeClaims">Claims', $head);
         $this->assertNotNull($dom->querySelector('#codeHead [data-testid="save"]'));
         $this->assertNotNull($dom->querySelector('#codeHead [data-testid="discard"]'));
         $this->assertNotNull($dom->querySelector('#codeHead [data-testid="more"] [data-testid="endCode"]'), 'End now is in More.');

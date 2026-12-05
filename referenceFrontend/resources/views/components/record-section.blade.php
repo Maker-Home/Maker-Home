@@ -1,9 +1,11 @@
 {{--
-    One section of a record's page that is its form, which a link of the head leads to (<x-record-head>):
-    its heading, `title`, an h2 with the id `id` and "Title" after it, and its cards under it. The cards of
-    the slot stand in one column and those of `side` in a second beside it on a wide screen, each column
-    stacking on its own so a short card leaves no hole beside a long one; below the kit's large breakpoint
-    the two are one column. Without `side` the slot takes the whole width. Where the section is one card
+    One section of a record's page, the panel of one tab of the head (<x-record-head>), which shows it alone
+    (public/assets/recordHead.js, which hides the others and gives the open one role tabpanel, labelled by
+    its tab; with script off every section stands on the page and the tab jumps to it): its heading,
+    `title`, the tab's words, an h2 with the id `id` and "Title" after it, and its cards under it. The cards
+    of the slot stand in one column and those of `side` in a second beside it on a wide screen, the main
+    column two parts of the width and the side one, each column stacking on its own so a short card leaves
+    no hole beside a long one; below the kit's large breakpoint the two are one column. Without `side` the slot takes the whole width. Where the section is one card
     of its own name, `card` draws that card with the section's heading as the card's, and no second
     heading; `flush` then leaves out the card body's padding, for a list or a table that runs to the card's
     edges, as <x-card flush> does. `testid` names it for the tests. `reviewed` marks a section of fields whose change is saved

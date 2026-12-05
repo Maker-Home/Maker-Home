@@ -32,7 +32,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
 
-        $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['>Access<', 'href="#registrations"', '>Registrations', '>Messages<', 'data-testid="sectionAccess"', 'data-testid="sectionRegistrations"', 'data-testid="sectionMessages"'], false);
+        $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['>Access<', 'href="#registrations"', '>Events', '>Messages<', 'data-testid="sectionAccess"', 'data-testid="sectionRegistrations"', 'data-testid="sectionMessages"'], false);
     }
 
     public function test_the_permission_to_read_blocks_alone_opens_the_section(): void
@@ -118,7 +118,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
 
         $section = PersonPageAnswers::section((string) $this->get(self::PAGE)->assertOk()->getContent(), PersonSections::REGISTRATIONS);
 
-        $this->assertStringContainsString('>Registrations</h2>', $section);
+        $this->assertStringContainsString('>Events</h2>', $section);
         $this->assertStringContainsString('data-testid="noPermission">', $section);
         $this->assertStringContainsString(NoPermission::WORDS, $section);
         $this->assertStringNotContainsString('data-testid="registrations"', $section);

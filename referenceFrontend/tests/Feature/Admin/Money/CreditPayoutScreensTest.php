@@ -140,6 +140,6 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/people/'.A::id('payer'));
 
-        $page->assertSee('<a href="#billing" data-mh-record-link="billing">Billing<', false)->assertSee('data-testid="sectionBilling"', false)->assertDontSee('Their account');
+        $page->assertSee('<a href="#billing" id="billingTab" role="tab" aria-controls="billing" aria-selected="false" data-mh-record-link="billing">Billing<', false)->assertSee('data-testid="sectionBilling"', false)->assertDontSee('Their account');
     }
 }

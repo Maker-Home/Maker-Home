@@ -97,8 +97,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Description', 'Uses in all', 'Uses for each person', 'First day', 'Last day', 'Discount', '$10.00, once across the lines it applies to', 'Applies to', 'Membership dues', 'Who may use it', 'One person', 'Used 3 times of 10.']);
         $html = (string) $page->getContent();
         $head = InPlace::part($html, 'codeHead');
-        $this->assertStringContainsString('<a href="#codeDetailsSection" data-mh-record-link="codeDetailsSection">Details', $head);
-        $this->assertStringContainsString('<a href="#codeClaims" data-mh-record-link="codeClaims">Claims', $head);
+        $this->assertStringContainsString('<a href="#codeDetailsSection" id="codeDetailsSectionTab" role="tab" aria-controls="codeDetailsSection" aria-selected="true" data-mh-record-link="codeDetailsSection">Details', $head);
+        $this->assertStringContainsString('<a href="#codeClaims" id="codeClaimsTab" role="tab" aria-controls="codeClaims" aria-selected="false" data-mh-record-link="codeClaims">Claims', $head);
         $this->assertStringContainsString('data-testid="save"', $head);
         $this->assertStringNotContainsString('mh-tabs', $html, 'A record\'s page has no tabs.');
         $this->assertSame(1, substr_count($html, 'data-testid="listBar"'), 'The page holds one list.');

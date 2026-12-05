@@ -57,7 +57,7 @@ test('a course is made on its new page, it is edited with who can come, and it i
     await page.getByTestId('courseWhoCanCome').getByText('Members only').click();
     await expect(save).toBeEnabled();
     await expect(page.getByTestId('unsavedChanges')).toHaveText('Unsaved changes');
-    await expect(page.getByTestId('sectionLinks').getByRole('link', { name: 'Details, unsaved changes' })).toBeVisible();
+    await expect(page.getByTestId('sectionLinks').getByRole('tab', { name: 'Details, unsaved changes' })).toBeVisible();
     await rows.nth(1).getByText('Not at all').click();
     await page.getByLabel('Materials fee').fill('');
     await page.getByLabel('Seats').fill('8');

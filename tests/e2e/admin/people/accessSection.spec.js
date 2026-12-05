@@ -27,7 +27,7 @@ test('an admin opens Unassign on a sample member\'s access card from their Acces
 
     await openPage(page, `/admin/people?search=${encodeURIComponent(MEMBER)}`);
     await page.getByRole('link', { name: MEMBER }).first().click();
-    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Access' }).click();
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('tab', { name: 'Access' }).click();
     await expect(page).toHaveURL(/\/admin\/people\/[^/#]+#access$/);
 
     const cards = page.getByTestId('accessCards');

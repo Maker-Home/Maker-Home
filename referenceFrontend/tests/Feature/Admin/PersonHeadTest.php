@@ -143,9 +143,15 @@ final class PersonHeadTest extends AdminTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-mh-record-link="'.PersonSections::DETAILS.'">Details.*data-mh-record-link="'.PersonSections::OVERVIEW.'">Overview.*data-mh-record-link="'.PersonSections::BILLING.'">Billing.*data-mh-record-link="'.PersonSections::ACCESS.'">Access.*data-mh-record-link="'.PersonSections::REGISTRATIONS.'">Registrations.*data-mh-record-link="'.PersonSections::MESSAGES.'">Messages.*data-mh-record-link="'.PersonSections::ACTIVITY.'">Activity#s', InPlace::part($html, 'personHead'), 'The head links to the seven sections, Details first.');
-        foreach ([PersonSections::DETAILS, PersonSections::OVERVIEW, PersonSections::BILLING, PersonSections::ACCESS, PersonSections::REGISTRATIONS, PersonSections::MESSAGES, PersonSections::ACTIVITY] as $section) {
-            $this->assertStringContainsString('<a href="#'.$section.'" data-mh-record-link="'.$section.'">', $html, $section.' has its link.');
+        $head = InPlace::part($html, 'personHead');
+        $this->assertStringContainsString('<ul role="tablist">', $head, 'The head\'s row is a tab list.');
+        preg_match_all('#<a href="\#(\w+)" id="\1Tab" role="tab" aria-controls="\1" aria-selected="(true|false)" data-mh-record-link="\1">(\w+)#', $head, $tabs, PREG_SET_ORDER);
+        $this->assertSame([
+            [PersonSections::OVERVIEW, 'true', 'Overview'], [PersonSections::BILLING, 'false', 'Billing'], [PersonSections::ACCESS, 'false', 'Access'],
+            [PersonSections::REGISTRATIONS, 'false', 'Events'], [PersonSections::MESSAGES, 'false', 'Messages'], [PersonSections::DETAILS, 'false', 'Details'],
+            [PersonSections::ACCOUNT, 'false', 'Account'], [PersonSections::ACTIVITY, 'false', 'Activity'],
+        ], array_map(static fn (array $tab): array => [$tab[1], $tab[2], $tab[3]], $tabs), 'Eight tabs, each a link to its section, in the order an admin opens them, Overview open.');
+        foreach (array_column($tabs, 1) as $section) {
             $this->assertNotSame('', PersonPageAnswers::section($html, $section), $section.' stands on the page.');
         }
         foreach (['data-testid="summary"', 'data-testid="accessCards"', 'data-testid="registrations"', 'data-testid="channels"', 'data-testid="activity"'] as $card) {

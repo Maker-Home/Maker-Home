@@ -79,7 +79,7 @@ final class FreeMonthBillingTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/people/'.A::id('payer'))->assertOk();
 
-        $page->assertSeeInOrder(['Next charge', '$0.00 on 15 Feb 2030', $words, '$0.00', 'Free month: Ran the open night.', $shown, 'Owed now']);
+        $page->assertSeeInOrder(['Owed now', 'Next charge', '$0.00 on 15 Feb 2030', $words, '$0.00', 'Free month: Ran the open night.', $shown]);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="nextChargePriceChange"'));
     }
 

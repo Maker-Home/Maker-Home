@@ -204,7 +204,7 @@ final class PeopleTest extends AdminTestCase
         $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
         $refused = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
 
-        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'data-testid="more"', 'Reset second factor', 'data-testid="suspend"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionOverview"', 'data-testid="memberships"'], false);
+        $page->assertSeeInOrder(['<h1 class="page-title">To Suspend</h1>', 'Good', 'data-testid="more"', 'Reset second factor', 'data-testid="suspend"', 'data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="sectionDetails"', 'data-testid="details"'], false);
         $page->assertSee('Suspend To Suspend?')->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/suspension"', false);
         $this->assertDoesNotMatchRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open#', (string) $page->getContent());
         $this->assertMatchesRegularExpression('#id="suspend" data-mh-confirm-action\s+data-testid="suspend"\s+open\s*>#', $refused, 'The box is drawn open, so the field the API named is seen.');

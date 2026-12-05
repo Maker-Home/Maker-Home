@@ -724,7 +724,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<a class="dropdown-item mh-record-head__narrow" href="http://localhost/admin/courses/'.A::id('members').'" data-mh-target="'.ShowCourse::WHOLE.'" data-mh-record-discard-item(="")? hidden(="")? data-testid="discardItem" aria-disabled="true" tabindex="-1">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
         $this->assertGreaterThan(0, $moreAt);
         foreach (['courseDetails' => 'Details', 'coursePrices' => 'Prices and seats', 'courseGives' => 'What it gives', 'courseRoster' => 'Roster and documents', 'coursePay' => 'Instructor pay', 'courseClasses' => 'Classes and instructors'] as $id => $words) {
-            $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);
+            $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" id="'.$id.'Tab" role="tab" aria-controls="'.$id.'" aria-selected="(true|false)" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);
             $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'" aria-labelledby="'.$id.'Title" data-mh-record-section', $html);
         }
         $this->assertStringContainsString('src="/assets/recordHead.js?v=', $html);

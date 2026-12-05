@@ -43,10 +43,46 @@ final class PersonAccessSectionTest extends AdminTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="sectionLinks">.*href="\#overview"[^>]*>Overview.*href="\#billing"[^>]*>Billing <span[^>]*data-testid="sectionFlag"[^>]*>Overdue</span>.*href="\#access"[^>]*>Access.*href="\#registrations"[^>]*>Registrations.*href="\#messages"[^>]*>Messages.*href="\#activity"[^>]*>Activity#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="sectionLinks">.*href="\#overview"[^>]*>Overview.*href="\#billing"[^>]*>Billing <span[^>]*data-testid="sectionFlag"[^>]*>Overdue</span>.*href="\#access"[^>]*>Access.*href="\#registrations"[^>]*>Events.*href="\#messages"[^>]*>Messages.*href="\#details"[^>]*>Details.*href="\#account"[^>]*>Account.*href="\#activity"[^>]*>Activity#s', $html);
         $this->assertStringNotContainsString('data-testid="noPermission"', $html);
         $this->assertStringNotContainsString('data-testid="tabStrip"', $html);
-        $this->assertStringNotContainsString('id="tabStrip"', $html, 'The page has no tabs.');
+        $this->assertStringNotContainsString('id="tabStrip"', $html, 'No tab control stands on the page but the head\'s own row.');
+    }
+
+    public function test_the_summary_of_the_at_a_glance_column_sums_up_the_tabs_each_line_a_link_to_its_tab(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan'], 'balance' => self::balance(2500), 'emailConfirmed' => false]));
+        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard('CardCardCardCardCard02', 'Old fob', ['unassignedAt' => self::at('-9 days')])]));
+        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
+        $this->answerOtherSections(self::OTHER);
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $summary = InPlace::part($html, 'personSummary');
+
+        $this->assertMatchesRegularExpression('#<aside class="mh-record-aside" aria-label="At a glance" data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="glanceContact".*data-testid="summary".*<div class="mh-record-aside__rest" data-testid="recordAsideRest">.*id="identityChecks"#s', $html, 'The contact card and the Summary lead the column, the other cards after them.');
+        $this->assertStringContainsString('data-testid="glanceEmailNotConfirmed">Email not confirmed', $html);
+        $this->assertStringContainsString('data-testid="glancePhone"', $html);
+        $this->assertStringContainsString('data-testid="glancePhotoNone"', $html, 'A person with no photo shows the kit\'s mark.');
+        $this->assertSame(['Standing', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Access cards', 'Certifications', 'Badge'], array_values(array_intersect(['Standing', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Agreements', 'Access cards', 'Certifications', 'Badge'], self::terms($summary))), 'Each line the reads gave, in order; the agreements, which the read did not give, are left out.');
+        $this->assertStringContainsString('data-testid="summaryCertifications"><a href="#access">None</a></dd>', $summary);
+        $this->assertStringContainsString('data-testid="summaryPlan">Sample plan</dd>', $summary);
+        $this->assertStringContainsString('data-testid="summaryAccessCards"><a href="#access">1 current</a></dd>', $summary);
+        $this->assertStringContainsString('data-testid="summaryBadge"><a href="#access">1 phone</a></dd>', $summary);
+        $this->assertMatchesRegularExpression('#data-testid="owed"><a href="\#billing">\$[0-9.]+</a></dd>#', $summary);
+        $this->assertStringContainsString('data-testid="toAccount"', $summary, 'The button to their account stands at its foot.');
+    }
+
+    /**
+     * The terms of a description list, in order.
+     *
+     * @return list<string>
+     */
+    private static function terms(string $html): array
+    {
+        preg_match_all('#<dt>([^<]+)</dt>#', $html, $found);
+
+        return $found[1];
     }
 
     public function test_each_section_the_caller_may_not_open_stands_with_its_heading_and_the_kits_words(): void
@@ -59,13 +95,18 @@ final class PersonAccessSectionTest extends AdminTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#href="\#overview"[^>]*>Overview.*href="\#billing"[^>]*>Billing.*href="\#access"[^>]*>Access.*href="\#messages"[^>]*>Messages#s', $html, 'Every section keeps its link.');
-        foreach ([PersonSections::BILLING => 'Billing', PersonSections::ACCESS => 'Access', PersonSections::REGISTRATIONS => 'Registrations', PersonSections::MESSAGES => 'Messages', PersonSections::ACTIVITY => 'Activity'] as $id => $title) {
+        foreach ([PersonSections::BILLING => 'Billing', PersonSections::ACCESS => 'Access', PersonSections::REGISTRATIONS => 'Events', PersonSections::MESSAGES => 'Messages', PersonSections::ACTIVITY => 'Activity'] as $id => $title) {
             $section = PersonPageAnswers::section($html, $id);
             $this->assertStringContainsString('>'.$title.'</h2>', $section, $title.' keeps its heading.');
             $this->assertStringContainsString('data-testid="noPermission"', $section, $title.' says the caller may not open it.');
             $this->assertStringContainsString(NoPermission::WORDS, $section);
         }
         $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::OVERVIEW));
+        $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::ACCOUNT), 'Account is open to every caller who reads the person.');
+        $summary = InPlace::part($html, 'personSummary');
+        foreach (['data-testid="owed"', 'data-testid="overdue"', 'data-testid="nextCharge"', 'data-testid="toAccount"'] as $money) {
+            $this->assertStringNotContainsString($money, $summary, 'A closed Billing leaves the money lines out of the Summary.');
+        }
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'No section the caller may not open is read.');
     }
 
@@ -192,9 +233,9 @@ final class PersonAccessSectionTest extends AdminTestCase
         $unassigned = (string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent();
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::ACCESS);
-        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent(), PersonAccessReader::CARDS);
+        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent(), 'personAccessCards');
 
-        $card = InPlace::part($unassigned, PersonAccessReader::CARDS);
+        $card = InPlace::part($unassigned, 'personAccessCards');
         $this->assertStringContainsString('Unassigned', $card);
         $this->assertStringNotContainsString('data-testid="unassignAccessCard"', $card, 'An unassigned card is offered no Unassign.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was unassigned.</div>', $unassigned);
@@ -213,7 +254,7 @@ final class PersonAccessSectionTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::ACCESS);
         $html = (string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::BADGE))->assertOk()->getContent();
 
-        $badge = InPlace::part($html, PersonAccessReader::BADGE);
+        $badge = InPlace::part($html, 'personBadge');
         $this->assertStringContainsString('Revoked', $badge);
         $this->assertStringNotContainsString('data-testid="revokeBadge"', $badge, 'A revoked phone is offered no Revoke.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">The badge on Pixel was revoked.</div>', $html);
@@ -284,7 +325,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $page->assertSeeInOrder(['Certifications', 'Grant', 'Laser cutter', 'Valid until', 'Granted by hand', 'Laser refresher: no class scheduled', 'Due for renewal', 'Revoke',
             'Table saw', 'Revoked', 'Reason: Ran it &lt;i&gt;without&lt;/i&gt; the guard.'], false);
         $page->assertSee('data-testid="personCertification0"', false)->assertSee('class="mh-cert"', false);
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications" data-testid="grantCertification"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications personSummary" data-testid="grantCertification"', false);
         $page->assertSee('href="http://localhost/admin/certificationHoldings/HoldingHoldingHolding1/revoke" data-mh-modal', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
     }

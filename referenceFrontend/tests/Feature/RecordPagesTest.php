@@ -38,10 +38,10 @@ use Tests\TestCase;
  *   holds is held to `Steps::backAlone()`, or `OpenedFrom::backAlone()`, which gives it, instead (BACK_ALONE), and a page whose list is its record's
  *   own, as a document's versions, to a `new Steps()` its controller builds itself, naming its previous
  *   and its next (STEPS_BUILT_BY_ITSELF).
- * - E. A record's page has no tabs. It fails a view that writes both `<x-record-head>` or
- *   `<x-record-section>` and a strip of tabs, `<x-tabs>` or an element of the class mh-tabs, includes
- *   followed; an `<x-tabs>` given `parameters`, tabs of one record; and a strip of tabs that holds a link
- *   to a `#` of a page.
+ * - E. A record's page has its tabs in its head alone. The head's own row is its tabs (`<x-record-head>`),
+ *   and no other tab control stands on the page: it fails a view that writes `<x-record-head>` or
+ *   `<x-record-section>` and a tab control, `<x-tabs>` or an element of the class mh-tabs, includes
+ *   followed. It has no list of what is not moved.
  * - F. Enter in a field of a record's form presses Save's twin. The head draws the twin before More
  *   (<x-record-head>), so no button that sends the form may stand before it: in every view that writes
  *   `<x-record-head>` naming a form, not a component's, it fails where what stands before the head, or in
@@ -110,13 +110,6 @@ final class RecordPagesTest extends TestCase
      */
     private const array STEPS_NOT_MOVED = [
     ];
-
-    /**
-     * Rule E: the views that draw tabs on a record's page, in order.
-     *
-     * @var list<string>
-     */
-    private const array TABS_NOT_MOVED = [];
 
     /**
      * The routes that end in a parameter and are no record's page, by path, each with why.
@@ -319,18 +312,17 @@ final class RecordPagesTest extends TestCase
         $this->assertListKept($faults, self::STEPS_NOT_MOVED, 'STEPS_NOT_MOVED', 'Each of these records\' pages does not step through its list');
     }
 
-    public function test_a_records_page_has_no_tabs(): void
+    public function test_a_records_page_has_no_tab_control_but_its_heads_row(): void
     {
         $views = ViewMarkup::views(resource_path('views'));
         $faults = [];
         foreach (array_keys($views) as $path) {
-            $found = $this->tabsFaults($path, $views);
-            if ($found !== []) {
-                $faults[$path] = $found;
+            if ($this->standsBesideATabControl($path, $views)) {
+                $faults[] = $path;
             }
         }
 
-        $this->assertListKept($faults, self::TABS_NOT_MOVED, 'TABS_NOT_MOVED', 'Each of these draws tabs on a record\'s page: make what would be its tabs the page\'s sections');
+        $this->assertSame([], $faults, 'Each of these draws a tab control on a record\'s page: its tabs are the head\'s own row, one for each section.');
     }
 
     public function test_no_button_that_sends_a_records_form_stands_before_saves_twin(): void
@@ -698,20 +690,16 @@ final class RecordPagesTest extends TestCase
     }
 
     /**
-     * What is wrong with a view about tabs: tabs beside a record's head or sections, tabs of one record,
-     * or a tab that jumps within a page.
+     * Whether a view writes a record's head or sections and a tab control, includes followed.
      *
      * @param  string  $path  The view.
      * @param  array<string, string>  $views  Every view, by path, its comments removed.
-     * @return list<string>
      */
-    private function tabsFaults(string $path, array $views): array
+    private function standsBesideATabControl(string $path, array $views): bool
     {
-        $faults = [];
-        $whole = $this->withIncludes($path, $views);
         $record = false;
         $tabs = false;
-        foreach ($whole as $blade) {
+        foreach ($this->withIncludes($path, $views) as $blade) {
             foreach (ViewMarkup::tags($blade) as $tag) {
                 if (! $tag['closing']) {
                     $record = $record || in_array($tag['name'], ['x-record-head', 'x-record-section'], true);
@@ -719,28 +707,8 @@ final class RecordPagesTest extends TestCase
                 }
             }
         }
-        if ($record && $tabs) {
-            $faults[] = 'a strip of tabs beside a record\'s head or sections';
-        }
-        $tags = ViewMarkup::tags($views[$path]);
-        foreach ($tags as $at => $tag) {
-            if ($tag['closing']) {
-                continue;
-            }
-            if ($tag['name'] === 'x-tabs' && ViewMarkup::attribute($tag['attributes'], 'parameters') !== null) {
-                $faults[] = 'tabs given parameters, the pages of one record';
-            }
-            if (in_array('mh-tabs', ViewMarkup::classes($tag['attributes']), true) && ! $tag['selfClosing']) {
-                for ($next = $at + 1; $next < count($tags) && ! ($tags[$next]['closing'] && $tags[$next]['name'] === $tag['name']); $next++) {
-                    $href = ViewMarkup::attribute($tags[$next]['attributes'], 'href');
-                    if ($tags[$next]['name'] === 'a' && $href !== null && str_contains($href['value'], '#')) {
-                        $faults[] = 'a tab that jumps within a page';
-                    }
-                }
-            }
-        }
 
-        return $faults;
+        return $record && $tabs;
     }
 
     /**

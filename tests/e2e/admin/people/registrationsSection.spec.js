@@ -38,13 +38,13 @@ async function personWithOlderRegistrations(page) {
     return null;
 }
 
-test('an admin pages to a sample member\'s older registrations on their Registrations section', async ({ page, request }) => {
+test('an admin pages to a sample member\'s older registrations on their Events tab', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const address = await personWithOlderRegistrations(page);
     expect(address, 'A sample member has more registrations than one page holds.').not.toBeNull();
 
     await openPage(page, address);
-    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('link', { name: 'Registrations' }).click();
+    await page.getByRole('navigation', { name: 'Sections of this page' }).getByRole('tab', { name: 'Events' }).click();
     await expect(page).toHaveURL(new RegExp(`${address}\#registrations$`));
     const card = page.getByTestId('registrations');
     await expect(card.getByTestId('registration')).toHaveCount(10);

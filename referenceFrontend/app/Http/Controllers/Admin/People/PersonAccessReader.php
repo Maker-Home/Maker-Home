@@ -34,11 +34,11 @@ final class PersonAccessReader implements PooledReader
     /** The query's name of the badge's phones' cursor. */
     public const string PHONES_CURSOR = 'phonesCursor';
 
-    /** The part Assign card, Replace and Unassign redraw in place (public/assets/parts.js): the Access cards card. */
-    public const string CARDS = 'personAccessCards';
+    /** The parts Assign card, Replace and Unassign redraw in place (public/assets/parts.js): the Access cards card, and the Summary of the At a glance column, which counts the current cards. */
+    public const string CARDS = 'personAccessCards personSummary';
 
-    /** The part Revoke redraws in place: the Badge card. */
-    public const string BADGE = 'personBadge';
+    /** The parts Revoke redraws in place: the Badge card, and the Summary, which counts the badge's phones. */
+    public const string BADGE = 'personBadge personSummary';
 
     /** How many cards or phones a later page shows: as many as the include gives the first. */
     public const int PAGE = 50;

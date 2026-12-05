@@ -4,10 +4,9 @@
     their billing whole, as the member's own Billing page shows it, in the admin's words. $person and
     $account as read, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read, $freeMonths the free months each membership read has left, by its id, $terms the plan's term of each with any left, and $tags each membership's version tag as read, by its id, which its
-    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary and the saved card stand in the section's side column
-    (admin.money.billing.payerSummary). The summary gives the
-    billing day, the next charge with each of its lines and, under them, the taxes they include by name, what is owed now, what of it is overdue and the
-    credit, and leads to their account. Under it the saved card ($method): the hints the payment company gave, the payment company that keeps it,
+    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The saved card stands in the section's side column
+    (admin.money.billing.payerSummary), and the summary of their money, which leads to their account, in the page's At a glance column
+    (admin.people.summaryCard). The saved card ($method): the hints the payment company gave, the payment company that keeps it,
     when it expires and whether it runs out before the next renewal, or that none is saved. Each thing billed
     to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
