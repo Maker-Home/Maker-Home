@@ -143,6 +143,7 @@ final class ListJoinTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#value="'.A::id('news').'"\s+checked#', (string) $page->getContent());
 
         $this->api->always('GET', self::LISTS, 200, A::list([]));
+        $this->asANewRequest();
         $this->get('/lists/join')->assertOk()->assertSeeText(ShowListJoin::NONE)->assertDontSee('data-testid="listJoinCard"', false);
     }
 

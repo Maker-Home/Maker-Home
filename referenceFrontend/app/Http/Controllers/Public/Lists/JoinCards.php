@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Public\Lists;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\MailingListView;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
+use App\Contracts\PooledReader;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
@@ -21,8 +23,11 @@ use Psr\Log\LoggerInterface;
  * browser's session. The card is drawn where a list is open to the public, or where the last press asked
  * for the email that confirms; otherwise there is no card.
  */
-final readonly class JoinCards
+final class JoinCards implements PooledReader
 {
+    /** @var ?PendingCall<mixed> The lists' call, added to the pool the first time. */
+    private ?PendingCall $listed = null;
+
     /** The most lists read: one page, the largest the API gives. A list is opened to the public one at a time by an admin. */
     private const int MOST = 200;
 
@@ -37,12 +42,32 @@ final readonly class JoinCards
      * @param  AdminFeedback  $feedback  Whether the last press asked for the email.
      */
     public function __construct(
-        private ApiPool $pool,
-        private RefusalsForPeople $refusals,
-        private LoggerInterface $log,
-        private IdempotencyKeys $keys,
-        private AdminFeedback $feedback,
+        private readonly ApiPool $pool,
+        private readonly RefusalsForPeople $refusals,
+        private readonly LoggerInterface $log,
+        private readonly IdempotencyKeys $keys,
+        private readonly AdminFeedback $feedback,
     ) {}
+
+    /**
+     * Ask for the lists open to the public in the request's pool, once, so the page sends the call with
+     * its other reads; {@see self::lists()} asks where the page did not.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        $this->listed();
+    }
+
+    /**
+     * The lists' call, added to the pool the first time.
+     *
+     * @return PendingCall<mixed>
+     */
+    private function listed(): PendingCall
+    {
+        return $this->listed ??= $this->pool->listMailingLists(takesSignUps: true, limit: self::MOST);
+    }
 
     /**
      * The lists open to the public.
@@ -53,7 +78,7 @@ final readonly class JoinCards
     public function lists(): array|string
     {
         try {
-            $answer = $this->pool->listMailingLists(takesSignUps: true, limit: self::MOST)->answer();
+            $answer = $this->listed()->answer();
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The mailing lists open to the public could not be read', ['reason' => $failure->getMessage()]);
 

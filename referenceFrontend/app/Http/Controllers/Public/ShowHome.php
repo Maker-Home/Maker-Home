@@ -68,6 +68,12 @@ final readonly class ShowHome
         if ($this->session->isSignedIn()) {
             return new RedirectResponse($this->urls->route('portal.home'), 303);
         }
+        // The page's reads go out together (codingStandards.md, Pages): the announcements, the lists and the
+        // calendar's categories with the organization in the first round, which the calendar sends when it
+        // needs the organization's zone, and the events with the busy times in the second.
+        $this->announcements->ask();
+        $this->lists->ask();
+        $this->calendar->ask($request->query());
         // The calendar opens an event's panel in the dialog, whose check this page draws where one is asked.
         if (ChallengePages::asked($this->organization->organization())) {
             ChallengePages::allowFor($request, $this->api->readCheckoutState());

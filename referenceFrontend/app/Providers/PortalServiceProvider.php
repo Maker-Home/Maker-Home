@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\PortalMenuPlace;
+use App\Http\Controllers\Public\Lists\JoinCards;
 use App\Services\Announcements\HomeAnnouncements;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Calendar\CalendarPageEvents;
@@ -51,6 +52,7 @@ final class PortalServiceProvider extends ServiceProvider
         $this->app->scoped(CalendarPageEvents::class);
         $this->app->scoped(CalendarFeed::class);
         $this->app->scoped(HomeAnnouncements::class);
+        $this->app->scoped(JoinCards::class);
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
             $menu->add(new PortalMenuEntry('Home', 'portal.home', self::HOME_POSITION));
             $menu->add((new PortalMenuEntry('Profile', 'portal.profile', self::PROFILE_POSITION))->in(PortalMenuPlace::Account));

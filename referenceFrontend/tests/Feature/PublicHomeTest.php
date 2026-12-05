@@ -98,6 +98,7 @@ final class PublicHomeTest extends TestCase
         $response->assertSee('<h1 class="mh-hero__title" id="heroTitle">Sample organization</h1>', false);
         $response->assertSee('Classes and events, and the way in for members.');
         $response->assertSee('data-testid="calendar"', false);
+        $this->assertSame([['readOrganization', 'listAnnouncements', 'listMailingLists', 'listEventCategories'], ['listEvents', 'listAreaBusyTimes']], $this->api->sentTogether, 'The page sends its reads in two rounds: the events and the busy times wait for the organization\'s zone, the rest go together with the organization.');
         $response->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('data-testid="membersCard"', false);
         $response->assertSee('Members take classes at the member price.');
