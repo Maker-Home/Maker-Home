@@ -11,7 +11,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The Feedback button (docs/design.md ADM-19), with the client faked: every page for a signed-in person loads
  * the widget's stub from the frontend's own address with the endpoint, the project, the release and the
- * form's secret, and draws the very small button that opens it; a visitor's page loads neither. The two script
+ * form's secret, and draws the very small button that opens it; a visitor's page loads neither, and while the
+ * organization's setting `feedbackButton` is off no page does. The two script
  * files are served and nothing else of the package. The endpoint passes the widget's request on to the server
  * as the person, the report as it came and each file's bytes, and answers as the widget's protocol says.
  */
@@ -30,6 +31,18 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
         $this->assertStringContainsString('class="btn btn-primary mh-feedback-button" data-feedback', $html);
         $this->assertStringNotContainsString('feedbackWidget', $visitor);
         $this->assertStringNotContainsString('mh-feedback-button', $visitor);
+    }
+
+    public function test_while_the_organizations_setting_is_off_no_page_loads_the_widget(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, ['feedbackButton' => false] + A::organization('UTC'));
+        $this->signInHolding([]);
+        $this->api->answer('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
+
+        $html = (string) $this->get('/admin/feedback/reports')->getContent();
+
+        $this->assertStringNotContainsString('feedbackWidget', $html);
+        $this->assertStringNotContainsString('mh-feedback-button', $html);
     }
 
     public function test_the_two_files_are_served_and_nothing_else_of_the_package(): void

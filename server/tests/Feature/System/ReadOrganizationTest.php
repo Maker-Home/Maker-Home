@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Services\Settings\SettingsStore;
 use App\Support\Access\AccessSettings;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
+use App\Support\Feedback\FeedbackSettings;
 use App\Support\Notifications\AdminMessageSettings;
 use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
@@ -25,7 +26,7 @@ use Tests\Support\StaticSettings;
  * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
  * the public home and the line under it, empty while unset; the reasons to join, null while unset; which of the name, time zone and currency
- * nobody has set; the public calendar feed's address, built from the server's own and never the request's host;
+ * nobody has set; whether the Feedback button is drawn, on from the start; the public calendar feed's address, built from the server's own and never the request's host;
  * the same answer to every caller.
  */
 final class ReadOrganizationTest extends SystemTestCase
@@ -67,6 +68,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'referralsOn' => false,
             'doorUnlockMaxSeconds' => 27000,
             'gravatarEnabled' => true,
+            'feedbackButton' => true,
             'adminMessageSender' => 'The front desk',
             'adminMessageSentAs' => 'admin',
         ], ApiTestCase::withoutTags($answer));
@@ -167,6 +169,14 @@ final class ReadOrganizationTest extends SystemTestCase
         foreach ($declarations as $declaration) {
             DB::transaction(static fn (): bool|Refusal => $store->unset($declaration));
         }
+    }
+
+    public function test_the_feedback_button_is_on_from_the_start_and_reads_off_once_set_off(): void
+    {
+        $this->assertTrue($this->app->make(SettingDeclarations::class)->find(FeedbackSettings::BUTTON)?->default);
+        $this->app->instance(SettingsReader::class, new StaticSettings([...$this->defaults(), FeedbackSettings::BUTTON => false]));
+
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('feedbackButton', false);
     }
 
     public function test_a_fresh_install_starts_neutral(): void

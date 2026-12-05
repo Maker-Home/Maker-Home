@@ -413,7 +413,7 @@ Built: 29 of 29.
 | The report catalogue, board summary first | Launch | Asked | REP-4 | ✓ |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
-| A very small blue Feedback button at the bottom right of every page for a signed-in person: a bug, a feature request or a message, with an optional screenshot or screen recording and the page's errors. Admins read, play and close the reports on a Feedback page, and new ones wait in a queue | Launch | Asked | ADM-19, QUE-3 | ✓ |
+| A very small blue Feedback button at the bottom right of every page for a signed-in person, which a setting turns off or on: a bug, a feature request or a message, with an optional screenshot or screen recording and the page's errors. Admins read, play and close the reports on a Feedback page, and new ones wait in a queue | Launch | Asked | ADM-19, QUE-3 | ✓ |
 | The entrance station: a check-in tablet at the entrance where a person scans a badge or a class pass and signs what the building requires | Launch | Asked | ADM-8, HW-12 | ✓ |
 
 ### Sign-in for other services

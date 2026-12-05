@@ -36,13 +36,14 @@ use Illuminate\Support\ServiceProvider;
  * admins who read and close them.
  *
  * It resolves the path parameter `feedbackReportId`, declares the two purposes of a report's files, registers
- * its holder of references to people for a merge, declares the Feedback queue and the setting of how long a
- * closed report keeps its files, and schedules the daily job that deletes them.
+ * its holder of references to people for a merge, declares the Feedback queue, the setting of whether the
+ * Feedback button is drawn and the setting of how long a closed report keeps its files, and schedules the
+ * daily job that deletes them.
  */
 final class FeedbackServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the part's path parameter with its record's answer, files, holder, queue, setting and job.
+     * Declare the part's path parameter with its record's answer, files, holder, queue, settings and job.
      */
     public function boot(): void
     {
@@ -52,7 +53,9 @@ final class FeedbackServiceProvider extends ServiceProvider
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::video());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(FeedbackReportReferenceHolder::class));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Feedback, 'Feedback', [QueueKey::Feedback->startingRole()], fn (): QueueReader => $this->app->make(FeedbackQueue::class)));
-        $this->app->make(SettingDeclarations::class)->declare(FeedbackSettings::declaration());
+        foreach (FeedbackSettings::declarations() as $declaration) {
+            $this->app->make(SettingDeclarations::class)->declare($declaration);
+        }
         $this->app->make(SettingChecks::class)->add(FeedbackSettings::FILE_KEEP_DAYS, SettingChecks::atLeast(1));
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(DeleteClosedFeedbackFiles::class)->daily();

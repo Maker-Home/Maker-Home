@@ -20,6 +20,7 @@ final class SettingWords
         'eventEarlyCheckInRefused' => 'Refuse check-ins before then',
         'eventInstructorDaysAfterEnd' => 'Days after a class that its instructors can take attendance',
         'eventRecurrenceDaysAhead' => 'Days ahead to make the events of a repeat with no end',
+        'feedbackButton' => 'Show the Feedback button',
         'gravatarEnabled' => 'Look up pictures from Gravatar',
         'legacyHardwarePlainHttpEnabled' => 'Let legacy hardware call over plain HTTP',
         'legacyHardwareServerAddress' => 'Server address for legacy hardware',

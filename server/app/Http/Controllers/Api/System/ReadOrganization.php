@@ -22,6 +22,7 @@ use App\Support\Access\AccessSettings;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
+use App\Support\Feedback\FeedbackSettings;
 use App\Support\Notifications\AdminMessageSettings;
 use App\Support\People\AgeBand;
 use App\Support\Referrals\ReferralSettings;
@@ -43,7 +44,8 @@ use Illuminate\Http\Request;
  * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15); and whether referrals
  * are offered, so a page leaves the referral code and the page of referrals out while they are not (REF-1); and the
  * longest an event keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
- * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and the organization's general sender of an admin's
+ * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and whether the Feedback button is drawn, so a page
+ * leaves it out while it is not (ADM-19); and the organization's general sender of an admin's
  * message to a person, with which sender the form starts on, which the form offers as its choices (ADM-2). All of it but the feed's address and the card readers is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
@@ -73,7 +75,7 @@ final readonly class ReadOrganization
 
     /**
      * The organization, as its settings say, whether public checkout asks this caller a challenge,
-     * whether referrals are offered, the longest a door is kept unlocked, and whether Gravatars are looked up.
+     * whether referrals are offered, the longest a door is kept unlocked, whether Gravatars are looked up, and whether the Feedback button is drawn.
      *
      * @param  Request  $request  The request, which carries who calls.
      */
@@ -103,6 +105,7 @@ final readonly class ReadOrganization
             $this->settings->boolean(ReferralSettings::ON),
             $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS),
             $this->settings->boolean(PersonGravatars::ENABLED_SETTING),
+            $this->settings->boolean(FeedbackSettings::BUTTON),
             $this->settings->text(AdminMessageSettings::SENDER_NAME),
             AdminMessageSentAs::tryFrom($this->settings->text(AdminMessageSettings::SENT_AS)) ?? AdminMessageSentAs::Organization,
             $logo === null ? null : OrganizationLogo::of(...$logo),

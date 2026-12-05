@@ -333,7 +333,7 @@ final class OnboardingCredentialTest extends PortalTestCase
     {
         $this->api->forgetAnswers();
         // Answered first, before the one the sign-in scripts, so that the page's one read of it is this.
-        $this->api->answer('GET', '/api/v1/organization', 200, ['readsAccessCards' => $reads, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization());
+        $this->api->answer('GET', '/api/v1/organization', 200, ['readsAccessCards' => $reads, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization());
         $this->signInAsMember(permissions: $permissions);
         $included = ['agreements' => A::list([]), 'identityChecks' => A::list([]), 'certificationHoldings' => A::list([])];
         if ($cards !== null) {

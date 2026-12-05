@@ -14,11 +14,11 @@ use App\Support\Contract\MayBeLeftOut;
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
  * headline of its public home and the line under it, its reasons to join, what it says of teaching there, where a problem with the system's
- * security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, and the general sender of an admin's message with the choice its form starts on (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22, ADM-2): all of it but the feed's address and the card readers settings, which a frontend
- * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender and its starting choice are
+ * security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, and the general sender of an admin's message with the choice its form starts on (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22, ADM-2, ADM-19): all of it but the feed's address and the card readers settings, which a frontend
+ * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender, its starting choice and the Feedback button are
  * settings read at each read, as whether referrals are offered is, so the organization's version tag does not move with them.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'])]
 final readonly class Organization
 {
     /**
@@ -39,6 +39,7 @@ final readonly class Organization
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
      * @param  int  $doorUnlockMaxSeconds  The longest an event keeps a door unlocked by itself, in seconds, as its setting says, read at each read (EVT-39). A form that keeps a door unlocked offers up to this.
      * @param  bool  $gravatarEnabled  Whether pictures are looked up from Gravatar for people who gave no photo, as its setting says, read at each read (MEM-13): while it is false, no Gravatar is given and a page offers no switch of one.
+     * @param  bool  $feedbackButton  Whether a frontend draws the Feedback button on its pages, as its setting says, read at each read (ADM-19): while it is false, a page draws no Feedback button.
      * @param  string  $adminMessageSender  The words a message an admin sends as the organization names as its sender, the organization's general sender (ADM-2). A form that writes such a message offers it as a choice.
      * @param  AdminMessageSentAs  $adminMessageSentAs  Whom a form that writes an admin's message to a person starts on sending it as (ADM-2).
      * @param  ?OrganizationLogo  $logo  The organization's logo, which a page draws in place of its name with the name as its text alternative, read by its own operation as a file (OPS-9); left out for none, when a page shows the name.
@@ -61,6 +62,7 @@ final readonly class Organization
         #[Derived] public bool $referralsOn,
         #[Derived] public int $doorUnlockMaxSeconds,
         #[Derived] public bool $gravatarEnabled,
+        #[Derived] public bool $feedbackButton,
         #[Derived] public string $adminMessageSender,
         #[Derived] public AdminMessageSentAs $adminMessageSentAs,
         #[MayBeLeftOut] public ?OrganizationLogo $logo = null,

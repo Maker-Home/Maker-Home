@@ -191,7 +191,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_while_a_check_is_asked_the_paying_form_draws_it_with_its_button_disabled_in_the_panel_and_the_press_sends_its_answer(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
         $this->scriptEvent();
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc4a84557cacfa2b1d98dc2f8874f5228"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
