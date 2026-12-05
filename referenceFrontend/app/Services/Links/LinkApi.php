@@ -6,7 +6,6 @@ namespace App\Services\Links;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
-use App\Enums\EnvironmentName;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RecordingApiTransport;
@@ -41,8 +40,6 @@ final readonly class LinkApi
             $transport = $transport->withTokens(new LinkToken($token));
         }
 
-        return new ApiClient($this->container->make(EnvironmentName::class)->servesDevelopmentPages()
-            ? new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class))
-            : $transport);
+        return new ApiClient(new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class)));
     }
 }

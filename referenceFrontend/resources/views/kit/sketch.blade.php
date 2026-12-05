@@ -5,8 +5,8 @@
     account menu, with the badge button before it on the member's home; then the sketch's own page,
     kit/sketches/{sketch}. The visitor's home passes the headline block to the shell's `lead`. The badge
     page is drawn by its own layout, kit/sketches/badge. Every link leads to a page of the kit, and no
-    sample button sends anything; the account menu's theme control is the real one, so a member's sketch is
-    seen in each theme, and a visitor's is light.
+    sample button sends anything; the account menu's Preferences is the real one, whose theme control shows
+    a member's sketch in each theme, and a visitor's is light.
 
     $sketch is the sketch (App\Enums\KitSketch), $home the address of the visitor's home, $memberHome the
     member's and $badgePage the badge page's, $here this page's, $today now in the organization's time

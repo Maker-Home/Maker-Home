@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The site's theme a signed-in person chooses (docs/design.md section 5.4, API-27): the form the account
- * menu's control sends (App\Http\Controllers\Theme\ChooseTheme). A page for nobody signed in is light
+ * The site's theme a signed-in person chooses (docs/design.md section 5.4, API-27): the form the control
+ * of Preferences sends (App\Http\Controllers\Theme\ChooseTheme). A page for nobody signed in is light
  * and offers no control, so the route is for a signed-in person.
  */
 

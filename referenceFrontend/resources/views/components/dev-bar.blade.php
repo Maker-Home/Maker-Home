@@ -1,6 +1,7 @@
 {{--
-    The development bar (docs/design.md D236, R571): drawn by the page shell at the foot of every page on
-    a development site, and on no other. It lists each call to the API the page made, from the one
+    The development bar (docs/design.md D236, R571): drawn by the page shell at the foot of every page for
+    a signed-in person who has it on (App\Services\DevBar\DevBarChoice, a choice of Preferences), on any
+    site. It lists each call to the API the page made, from the one
     recorder (App\Services\Api\RecordingApiTransport), with those of the request that redirected here
     first: the operation, the method and path, the status and a refusal's code, the time taken, and the
     server's id for the call, which its log lines carry. The path shows its own ids and a query its names
@@ -9,11 +10,13 @@
     transfer's. The summary gives the time the page waited beside the sum of the calls' times: a round is
     waited for once.
 
-    Where the call is kept for this browser's session (D275, R665), its line is a link to the page that
+    Where the call is kept for this browser's session (D275, R665), which is only where the frontend runs
+    in development, its line is a link to the page that
     opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole, masked. With
     script off the link opens that page; with script (assets/modal.js) the page is shown in the modal,
     over this one. The link carries the call's id and nothing else. The call's page changes nothing, so the
-    link is marked a page of its own (data-mh-page) and names no part of the page under it.
+    link is marked a page of its own (data-mh-page) and names no part of the page under it. On any other
+    site nothing is kept, and each line is the call's facts with no link.
 
     With script off it is a plain list at the foot of the page. With script (assets/devBar.js, with
     assets/devBar.css) it is a thin strip fixed to the foot of the window, closed until it is opened, that

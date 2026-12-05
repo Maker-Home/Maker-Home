@@ -9,7 +9,7 @@
     (data-bs-theme), and the choice beside it (data-mh-theme). Auto is drawn dark, and the theme's script
     (assets/theme.js), which loads first and is not deferred, sets the browser's own before the page is
     painted and follows it as it changes; it also sends the theme's control in place (<x-theme-choice>),
-    which the account menu holds.
+    which Preferences holds.
     At the end of every page stands one empty sign-out form (SignOut::FORM_ID), outside every other form,
     which a refusal's Sign in again and Sign out send by their `form` attribute (<x-refusal>), so a refusal
     drawn inside a page's form holds no form of its own. A page the portal's service worker keeps to show
@@ -87,8 +87,10 @@
     own page (docs/design.md HW-13): it draws nothing a touch could follow, so the brand is its name with no
     link and the footer with the link to the source is left out.
 
-    On a development site alone, the foot of the page is the development bar (<x-dev-bar>, D236, R571),
-    with its own stylesheet and script; on any other site neither is drawn nor loaded.
+    For a signed-in person who has it on, the foot of the page is the development bar (<x-dev-bar>, D236,
+    R571), with its own stylesheet and script: a choice of Preferences, on from the start on a development
+    site and off on any other (App\Services\DevBar\DevBarChoice, read from its cookie as the theme is).
+    Where it is off, for nobody signed in, and on a kiosk page, neither is drawn nor loaded.
 --}}
 @props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false])
 @php
@@ -117,7 +119,7 @@
         }
     }
     $widgetScripts = request()->attributes->get(\App\Services\Checkout\ChallengePages::ATTRIBUTE) !== null ? ['assets/widgets.js', 'assets/challenge.js'] : [];
-    $devBar = app(\App\Enums\EnvironmentName::class)->servesDevelopmentPages();
+    $devBar = ! $kiosk && app(\App\Services\DevBar\DevBarChoice::class)->shown();
     $devAssets = [];
     if ($devBar) {
         foreach (['assets/devBar.css', 'assets/devBar.js'] as $asset) {

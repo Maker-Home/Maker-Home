@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Enums\EnvironmentName;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RecordingApiTransport;
@@ -19,8 +18,8 @@ use Illuminate\Contracts\Container\Container;
  * over the same transport as every other call, made to call for the hardware
  * ({@see HttpApiTransport::withCallerKey()}), so each call carries the hardware's key beside the
  * frontend's own and never the token of whoever is signed in through the browser. A transport that is not
- * the HTTP one, as a test's fake, is used as it is. On a development site the calls are recorded for the
- * development bar as every call is, and what it keeps of their headers hides the hardware's key.
+ * the HTTP one, as a test's fake, is used as it is. The calls are recorded for the development bar as every
+ * call is, and what a development site keeps of their headers hides the hardware's key.
  *
  * An answer of `noCredential` to a call for the hardware means the server no longer takes the key (it was
  * revoked, or its hardware retired), so the key is forgotten ({@see forgetsOn()}), and the next load of the
@@ -69,14 +68,12 @@ final readonly class HardwareApi
     }
 
     /**
-     * The client over a transport, recorded for the development bar on a development site alone.
+     * The client over a transport, recorded for the development bar as every call is.
      *
      * @param  ApiTransport  $transport  The transport.
      */
     private function recorded(ApiTransport $transport): ApiClient
     {
-        return new ApiClient($this->container->make(EnvironmentName::class)->servesDevelopmentPages()
-            ? new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class))
-            : $transport);
+        return new ApiClient(new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class)));
     }
 }

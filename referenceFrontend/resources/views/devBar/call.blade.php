@@ -9,7 +9,7 @@
     text. Each body has a Copy button, drawn hidden, which public/assets/devBar.js shows and works: with
     script off there is none to press. It is the read-only form of a form's own page (<x-modal-page read-only>),
     so Close takes the place of Cancel and nothing is sent. It passes the system's own name to the layout, so opening a call
-    makes no call of its own that would be kept beside it and push an older one out.
+    makes no call of its own, and what the shell calls is not kept beside it to push an older one out.
 --}}
 @php
     $statusText = \Symfony\Component\HttpFoundation\Response::$statusTexts[$call->status] ?? '';

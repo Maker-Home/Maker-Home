@@ -13,8 +13,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The site's theme a person chooses, Light, Dark or Auto (docs/design.md section 5.4, API-27), with the
- * client faked: the control is drawn in the account menu of a member's page and an admin's with the present
- * choice pressed, and a page for nobody signed in is light with no control, whatever the cookie says; each
+ * client faked: the control is drawn in Preferences with the present choice pressed, the account menu
+ * holds none and offers Preferences, and a page for nobody signed in is light with no control, whatever the cookie says; each
  * choice sets the page's theme and the cookie and sends one merge of the frontend's app data naming the
  * theme alone; the first page after a sign-in takes the person's kept choice over the cookie, and no page
  * after it reads the app data again; nobody's choice is
@@ -67,21 +67,20 @@ final class ThemeTest extends PortalTestCase
         $this->post('/theme', ['theme' => 'light'])->assertRedirect('/');
     }
 
-    public function test_the_control_is_in_the_account_menu_of_a_members_page_with_the_cookies_choice_pressed(): void
+    public function test_the_control_is_in_preferences_with_the_cookies_choice_pressed(): void
     {
         $this->signInAsMember();
-        $this->givenNoLists();
         $this->withSession([ThemeChoice::CHECKED => true]);
 
-        $page = $this->withCookie(ThemeChoice::COOKIE, 'light')->get('/portal/lists');
+        $page = $this->withCookie(ThemeChoice::COOKIE, 'light')->get('/preferences');
 
         self::assertPortalPage($page);
         self::assertShownIn($page, 'light', 'light');
         self::assertPressed($page, 'light');
-        $this->assertMatchesRegularExpression('#data-testid="accountMenu".*data-testid="themeChoice".*data-mh-sign-out#s', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#data-testid="preferencesAppearance".*data-testid="themeChoice"#s', (string) $page->getContent());
     }
 
-    public function test_the_control_is_in_the_account_menu_of_an_admins_page_with_the_cookies_choice_pressed(): void
+    public function test_the_account_menu_of_an_admins_page_holds_no_theme_control_and_offers_preferences(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
@@ -91,8 +90,8 @@ final class ThemeTest extends PortalTestCase
 
         self::assertAdminPage($page);
         self::assertShownIn($page, 'dark', 'auto');
-        self::assertPressed($page, 'auto');
-        $this->assertMatchesRegularExpression('#data-testid="accountMenu".*data-testid="themeChoice"#s', (string) $page->getContent());
+        $page->assertDontSee('data-testid="themeChoice"', false);
+        $this->assertMatchesRegularExpression('#data-testid="accountMenu".*href="http://localhost/preferences" data-mh-modal data-mh-page data-testid="preferencesEntry"#s', (string) $page->getContent());
     }
 
     public function test_each_choice_of_a_person_signed_in_sends_one_merge_naming_the_theme_alone_and_sets_the_cookie(): void
@@ -132,7 +131,6 @@ final class ThemeTest extends PortalTestCase
         $first = $this->withCookie(ThemeChoice::COOKIE, 'dark')->get('/portal/lists');
 
         self::assertShownIn($first, 'light', 'light');
-        self::assertPressed($first, 'light');
         $first->assertCookie(ThemeChoice::COOKIE, 'light');
 
         $this->drawAfresh();
@@ -157,7 +155,6 @@ final class ThemeTest extends PortalTestCase
         $page = $this->get('/portal/lists');
 
         self::assertShownIn($page, 'dark', 'dark');
-        self::assertPressed($page, 'dark');
         $page->assertCookieMissing(ThemeChoice::COOKIE);
     }
 

@@ -10,9 +10,13 @@
 // theme at once, marks that button pressed on every such control of the page, and sends the same form in
 // the background, with the button's word, as the form would with script off: the frontend keeps the choice
 // in its cookie and, for a person signed in, with them. Nothing of the answer is read, so a send that fails
-// leaves the page as chosen, and the next page is drawn as the frontend last kept it. The press is taken
-// before any other script sees it (this file's listener is the first), so the form is not also sent by the
-// browser, nor switched off as a sent form (public/assets/sendOnce.js). It keeps nothing in the browser.
+// leaves the page as chosen, and the next page is drawn as the frontend last kept it. The control stands in
+// Preferences, which is often shown in the modal, its content fetched and inserted after this file ran, so
+// the press is taken on the document for every form of the page, whenever it was drawn. It is taken as it
+// is captured, and this file's listener is the first so registered, before the modal's own
+// (public/assets/modal.js), which would otherwise send the form as a form of its dialog, and it goes no
+// further: the form is not also sent by the browser, nor switched off as a sent form
+// (public/assets/sendOnce.js). It keeps nothing in the browser.
 'use strict';
 
 (() => {
@@ -51,6 +55,7 @@
             return;
         }
         event.preventDefault();
+        event.stopImmediatePropagation();
         root.setAttribute('data-mh-theme', button.value);
         apply();
         for (const each of document.querySelectorAll('[data-mh-theme-form] [data-mh-theme-choice]')) {
@@ -67,5 +72,5 @@
         } catch {
             // The page stays as chosen; the next page is drawn as the frontend last kept it.
         }
-    });
+    }, true);
 })();

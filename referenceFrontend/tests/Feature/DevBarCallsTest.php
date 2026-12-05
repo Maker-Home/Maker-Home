@@ -12,6 +12,8 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\KeptApiCalls;
 use App\Services\Api\RecordingApiTransport;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\Api\ApiCallRecord;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +34,8 @@ use Tests\TestCase;
  * code, a token, a key or a secret are masked, in a body, nested and in a list, and in a query. A body that
  * is not text is not kept, and one over the bound is cut and says so. A call is kept on the frontend's
  * own server, for the session that made it alone, for a short time and up to a number, and signing out
- * drops it. Outside development nothing is kept and the page does not exist.
+ * drops it. Outside development a call's line is recorded, nothing of it is kept and the page does not
+ * exist.
  */
 final class DevBarCallsTest extends TestCase
 {
@@ -57,6 +60,7 @@ final class DevBarCallsTest extends TestCase
         parent::setUp();
         config(['session.kept_api_calls' => sys_get_temp_dir().'/keptApiCalls-'.bin2hex(random_bytes(8))]);
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         foreach (['authorization', 'cookie', 'setCookie', 'integrationKey', 'password', 'code', 'token', 'key', 'secret', 'querySecret'] as $what) {
             $this->secrets[$what] = $what.'Secret'.bin2hex(random_bytes(6));
         }
@@ -208,11 +212,11 @@ final class DevBarCallsTest extends TestCase
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {
             $this->app->make(ApiClient::class)->readOrganization();
 
-            return redirect('/');
+            return redirect('/aPageThatCalls');
         });
 
-        $this->post('/aFormThatRedirects')->assertRedirect('/');
-        $page = (string) $this->get('/')->assertOk()->getContent();
+        $this->post('/aFormThatRedirects')->assertRedirect('/aPageThatCalls');
+        $page = (string) $this->get('/aPageThatCalls')->assertOk()->getContent();
         $start = (int) strpos($page, '<li class="mh-devbar__call');
         $line = substr($page, $start, (int) strpos($page, '</li>', $start) - $start);
         $this->assertStringContainsString('Made before the page that sent you here', $line, 'The first line is the call made before the redirect.');
@@ -273,7 +277,7 @@ final class DevBarCallsTest extends TestCase
         $this->assertSame($home->headers->get(ContentSecurityHeaders::HEADER), $page->headers->get(ContentSecurityHeaders::HEADER));
         $html = (string) $page->getContent();
         $this->assertStringContainsString('<script src="/assets/devBar.js?v=', $html);
-        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\bsrc="\/assets\/)/', $html, 'No inline script, and none from another host.');
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\bsrc="\/(?!\/))/', $html, 'No inline script, and none from another host.');
         $this->assertStringNotContainsString(' style=', $html);
     }
 
@@ -290,7 +294,8 @@ final class DevBarCallsTest extends TestCase
 
         $this->get('/aProductionPage')->assertOk()->assertSee('drawn');
 
-        $this->assertSame([], $this->app->make(ApiCallLog::class)->shown(), 'Nothing is recorded.');
+        $this->assertNotSame([], $this->app->make(ApiCallLog::class)->shown(), 'The call is recorded, for a bar a person may have turned on.');
+        $this->assertSame([null], array_map(static fn (ApiCallRecord $call): ?string => $call->keptId, $this->app->make(ApiCallLog::class)->shown()), 'No line is given an id to open.');
         $this->assertSame([], $this->app->make(ApiCallLog::class)->kept());
         $this->assertSame([], $this->keptFiles(), 'Nothing is kept.');
         $this->assertNull(session(KeptApiCalls::SESSION_KEY));

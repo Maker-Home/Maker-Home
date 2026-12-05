@@ -1,6 +1,7 @@
 {{--
-    The account menu, under the person's round mark in the header: who they are, their own pages, their
-    sign-in and security, and signing out (docs/design.md SEC-2, POR-16). It is the kit's dropdown button
+    The account menu, under the person's round mark in the header: who they are, their own pages,
+    Preferences, their sign-in and security, and signing out, and no control of its own (docs/design.md
+    section 5.4, SEC-2, POR-16). It is the kit's dropdown button
     (<x-dropdown>), whose button is the mark, so it opens with script off; assets/menu.js closes it on
     Escape or a press elsewhere. A class given is added to its button's own, and `open` draws it open.
 
@@ -10,9 +11,11 @@
     then draws their picture from their own address (App\Http\Controllers\Portal\Profile\ShowOwnPhoto),
     with empty alt text since the name stands beside it, and otherwise their initials, or the icon of a
     person where the name gives none. The slot holds the person's own entries, each an
-    <x-menu.entry> (Profile, and the entries the member's menu places here). Sign-in and security is always
-    there, as the one way to those pages, then the site's theme (<x-theme-choice>), and signing out is the
-    form with the forgery token, marked so
+    <x-menu.entry> (Profile, and the entries the member's menu places here). Preferences follows them, the
+    person's own choices about this site (App\Http\Controllers\Preferences\ShowPreferences), a link that
+    opens in the modal (data-mh-modal) and with script off is a page of its own; it names no part of the page
+    under it (data-mh-page), since a choice made there loads that page again. Sign-in and security is
+    always there, as the one way to those pages, and signing out is the form with the forgery token, marked so
     what the portal keeps on the device is forgotten (assets/signOut.js). The offline page draws no
     account menu. `testid` is the menu's test id, another only for a sample on the component page.
 --}}
@@ -48,9 +51,9 @@
         </div>
         <div class="mh-account__entries">
             {{ $slot }}
+            <a class="nav-link" href="{{ route('portal.preferences') }}" data-mh-modal data-mh-page data-testid="preferencesEntry"><span class="nav-link-title">Preferences</span></a>
             <a class="nav-link" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity"><span class="nav-link-title">Sign-in and security</span></a>
         </div>
-        <x-theme-choice />
         <form method="post" action="{{ route('signOut') }}" class="mh-account__out" data-mh-sign-out>
             @csrf
             <x-button icon="logout" class="w-100">Sign out</x-button>

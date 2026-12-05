@@ -8,6 +8,7 @@ use App\Contracts\SignInStore;
 use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\PanelChoices;
 use App\Services\Checkout\CheckoutSessions;
+use App\Services\DevBar\DevBarChoice;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\Theme\ThemeChoice;
 use App\Support\SignIn\TokenGrant;
@@ -139,9 +140,9 @@ final readonly class SessionSignInStore implements SignInStore
      * page left for the next one, and the purchases, checkouts and panel choices this browser kept are forgotten, so
      * nothing of whoever used the browser before passes to the person signing in (SEC-19): a seat a
      * visitor held is never paid by the member who signs in after them; a form kept for a reauthentication names its own person and is offered to
-     * nobody else (App\Services\Admin\Reauthentications). The note that the theme kept for the person was
-     * read is forgotten too, so the person's own is read on the first page they are shown
-     * (App\Services\Theme\ThemeChoice).
+     * nobody else (App\Services\Admin\Reauthentications). The notes that the theme and the development bar
+     * kept for the person were read are forgotten too, so the person's own are read on the first page they
+     * are shown (App\Services\Theme\ThemeChoice, App\Services\DevBar\DevBarChoice).
      *
      * @param  TokenGrant  $grant  The token and its renewal value.
      */
@@ -159,7 +160,7 @@ final readonly class SessionSignInStore implements SignInStore
             }
             $this->session->put($list, []);
         }
-        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED, self::HANDLE_NOT_SIGNED_IN, ThemeChoice::CHECKED, ...self::KEPT_BY_WHOEVER_STARTED]);
+        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED, self::HANDLE_NOT_SIGNED_IN, ThemeChoice::CHECKED, DevBarChoice::CHECKED, ...self::KEPT_BY_WHOEVER_STARTED]);
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
         self::writeNow($this->session);

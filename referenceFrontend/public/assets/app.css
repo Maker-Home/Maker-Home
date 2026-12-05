@@ -1134,38 +1134,60 @@ details[open] > .btn.mh-account__toggle {
 }
 
 /*
- * ---------- The site's theme: the choice (theme-choice.blade.php) ----------
- * "Theme" and its three buttons on one line, the one chosen filled as a chosen entry of a menu is. In the
- * account menu it stands between the person's entries and Sign out. For a visitor it drops down from the
- * header's "Theme", drawn as the account menu's mark is, a pill with a line round it.
+ * ---------- A person's own choices: Preferences (preferences/show.blade.php) ----------
+ * The modal the account menu opens, its choices in groups, each group a heading over its rows, a line
+ * between groups as between a card's sections. A row is one choice (theme-choice.blade.php,
+ * dev-bar-choice.blade.php): its name, with a line under it where it says more, and its buttons on one line,
+ * the one chosen filled as a chosen entry of a menu is. On a phone the buttons go under the name.
  */
-.mh-theme {
+.mh-preferences__group + .mh-preferences__group {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-preferences__heading {
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tblr-secondary);
+}
+
+.mh-preference {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 0.75rem;
-    padding: 0.45rem 0.75rem;
+    padding: 0.45rem 0;
 }
 
-.mh-account .mh-theme {
-    margin-top: 0.35rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--mh-line);
+.mh-preference__name {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.1rem;
 }
 
-.mh-theme__label {
+.mh-preference__label {
+    font-weight: 600;
+}
+
+.mh-preference__hint {
     font-size: 0.875rem;
+    color: var(--tblr-secondary);
 }
 
-.mh-theme__choices {
+.mh-preference__choices {
     display: inline-flex;
     padding: 0.15rem;
     border: 1px solid var(--mh-line);
     border-radius: 999px;
 }
 
-.mh-theme__choice {
+.btn.mh-preference__choice {
     min-height: var(--mh-control-small);
     padding: 0 0.75rem;
     border: 0;
@@ -1174,20 +1196,21 @@ details[open] > .btn.mh-account__toggle {
     color: var(--tblr-body-color);
     font: inherit;
     font-size: 0.875rem;
+    text-decoration: none;
     cursor: pointer;
 }
 
-.mh-theme__choice:hover {
+.btn.mh-preference__choice:hover {
     background: var(--tblr-active-bg);
 }
 
-.mh-theme__choice[aria-pressed="true"] {
+.btn.mh-preference__choice[aria-pressed="true"] {
     background: var(--mh-tint);
     color: var(--tblr-primary);
     font-weight: 600;
 }
 
-.mh-theme__choice:focus-visible {
+.btn.mh-preference__choice:focus-visible {
     outline: 2px solid var(--tblr-primary);
     outline-offset: 1px;
 }

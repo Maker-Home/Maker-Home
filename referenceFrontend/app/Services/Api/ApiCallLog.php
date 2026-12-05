@@ -11,11 +11,12 @@ use App\Support\Api\ApiCallRecord;
 
 /**
  * The calls to the API that one request of the frontend made, for the development bar (docs/design.md
- * D236, R571). It is one for the application and is begun again by each request
- * ({@see CarryApiCalls}), with the calls of the request that redirected to it.
- * Only the recording transport writes here, and only on a development site.
+ * D236, R571). It is one for the application and is begun again by each request that runs in a browser's
+ * session ({@see CarryApiCalls}), with the calls of the request that redirected to it. Only the recording
+ * transport writes here, and only once the log is begun, so a request that is not a browser's, or a
+ * command, records nothing.
  *
- * A request that runs in a browser's session begins it keeping: each call it makes is then given an id
+ * A request on a development site begins it keeping: each call it makes is then given an id
  * that cannot be guessed, and what the bar opens of it ({@see ApiCallDetail}) is held here until the
  * request ends, when {@see CarryApiCalls} keeps it for the session (D275, R665).
  */
@@ -23,6 +24,9 @@ final class ApiCallLog
 {
     /** The length of a kept call's id, in random bytes. */
     private const int ID_BYTES = 16;
+
+    /** Whether a request began the log, so its calls are recorded. */
+    private bool $begun = false;
 
     /** Whether this request keeps what the bar opens of each call. */
     private bool $keeping = false;
@@ -49,10 +53,11 @@ final class ApiCallLog
      *
      * @param  list<ApiCallRecord>  $carried  The calls of the request before.
      * @param  bool  $keeping  Whether the request keeps what the bar opens of each call: true where it
-     *                         runs in a browser's session.
+     *                         runs in a browser's session on a development site.
      */
     public function begin(array $carried, bool $keeping = false): void
     {
+        $this->begun = true;
         $this->carried = $carried;
         $this->made = [];
         $this->rounds = 0;
@@ -61,13 +66,27 @@ final class ApiCallLog
     }
 
     /**
-     * Add one call this request made, with what the bar opens of it where the request keeps that.
+     * Keep nothing more of what the bar opens of this request's calls, as the page that opens a kept call
+     * asks, so its own calls never push an older one out.
+     */
+    public function stopKeeping(): void
+    {
+        $this->keeping = false;
+        $this->details = [];
+    }
+
+    /**
+     * Add one call this request made, with what the bar opens of it where the request keeps that; nothing
+     * where no request began the log.
      *
      * @param  ApiCallRecord  $call  The call.
      * @param  ?ApiCallDetail  $detail  What the bar opens of it; null where it is not made.
      */
     public function record(ApiCallRecord $call, ?ApiCallDetail $detail = null): void
     {
+        if (! $this->begun) {
+            return;
+        }
         if ($this->keeping && $detail !== null) {
             $id = bin2hex(random_bytes(self::ID_BYTES));
             $this->details[$id] = $detail;

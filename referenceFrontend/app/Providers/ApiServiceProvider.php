@@ -7,7 +7,6 @@ namespace App\Providers;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ApiTransport;
-use App\Enums\EnvironmentName;
 use App\Services\Admin\KeptFields;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\CallerAddress;
@@ -26,10 +25,11 @@ use Psr\Clock\ClockInterface;
  * The API as the frontend reaches it: the generated client over {@see HttpApiTransport}, and the
  * frontend's own caller-address function with the front's header from the wiring. The transport is
  * made for the request it serves, so it states that request's address and id, and keeps to that
- * request's deadline and gives a write the whole wait config/frontend.php sets for it. On a development
- * site alone the client reaches the transport through {@see RecordingApiTransport}, which writes each
- * call to the request's {@see ApiCallLog} for the development bar (D236, R571); elsewhere nothing records.
- * What the bar opens of a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds
+ * request's deadline and gives a write the whole wait config/frontend.php sets for it. The client reaches
+ * the transport through {@see RecordingApiTransport}, which writes each call of a request that began the
+ * log to the request's {@see ApiCallLog} for the development bar (D236, R571), which a signed-in person
+ * may have drawn on any site (docs/design.md section 5.4). On a development site alone, what the bar
+ * opens of a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds
  * config/frontend.php sets (D275, R665).
  *
  * The pool of reads sent together ({@see ApiPool}) is one for each request, bound scoped, so every reader
@@ -69,17 +69,15 @@ final class ApiServiceProvider extends ServiceProvider
     }
 
     /**
-     * The transport the client and the pool reach the API through: on a development site, through the
-     * recorder of the development bar.
+     * The transport the client and the pool reach the API through: through the recorder of the
+     * development bar.
      *
      * @param  Application  $app  The application.
      * @param  ApiTransport  $transport  The transport that makes the calls.
      */
     private static function recorded(Application $app, ApiTransport $transport): ApiTransport
     {
-        return $app->make(EnvironmentName::class)->servesDevelopmentPages()
-            ? new RecordingApiTransport($transport, $app->make(ApiCallLog::class))
-            : $transport;
+        return new RecordingApiTransport($transport, $app->make(ApiCallLog::class));
     }
 
     /**

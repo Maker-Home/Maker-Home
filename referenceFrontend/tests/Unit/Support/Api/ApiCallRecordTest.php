@@ -59,6 +59,7 @@ final class ApiCallRecordTest extends TestCase
             ->always('GET', '/api/v1/health', 200, ['etag' => '"r9ab175cb13a173166d69aa370b9b7681"', 'status' => 'ok'])
             ->answer('GET', '/api/v1/eventCategories', 403, ['error' => ['code' => 'addressBlocked', 'message' => 'No.', 'devMessage' => 'None.', 'fields' => new \stdClass]]);
         $log = new ApiCallLog;
+        $log->begin([]);
         $pool = new ApiPool(new RecordingApiTransport($api, $log));
 
         $health = $pool->readHealth();
@@ -104,6 +105,7 @@ final class ApiCallRecordTest extends TestCase
     {
         $api = (new ScriptedApi)->always('GET', '/api/v1/health', 200, ['etag' => '"r9ab175cb13a173166d69aa370b9b7681"', 'status' => 'ok']);
         $log = new ApiCallLog;
+        $log->begin([]);
         $recorder = new RecordingApiTransport($api, $log);
 
         (new ApiClient($recorder))->readHealth();

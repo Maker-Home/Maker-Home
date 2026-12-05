@@ -68,7 +68,6 @@ final class KitMarkupTest extends TestCase
             'components/roster/row.blade.php',
             'components/roster/sheet.blade.php',
             'components/stepping.blade.php',
-            'components/theme-choice.blade.php',
             'components/tour/again.blade.php',
             'components/tour/start.blade.php',
             'devBar/callPart.blade.php',

@@ -13,22 +13,28 @@ use App\Enums\EnvironmentName;
 use App\Http\Middleware\CarryApiCalls;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\RecordingApiTransport;
+use App\Services\DevBar\DevBarChoice;
+use App\Services\SignIn\SessionSignInStore;
 use App\Support\Api\ApiCallRecord;
 use App\Support\FrontendWiring;
+use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The development bar (docs/design.md D236, R571): on a development site every page ends with the list
- * of the calls it made to the API, from the one recorder, with the operation, the call, the status and
- * a refusal's code, the time and the server's id for the call; a form's post that redirects shows its
- * calls on the next page and on no page after. It shows no secret, no body, no header's value and no
- * query value. A call sent with others in one round says so, and the summary gives the time the page
- * waited beside the sum of the calls' times. On a production site nothing is recorded and nothing is
- * drawn.
+ * The development bar (docs/design.md D236, R571, section 5.4): every page of a signed-in person who has
+ * it on ends with the list of the calls it made to the API, from the one recorder, with the operation, the
+ * call, the status and a refusal's code, the time and the server's id for the call; a form's post that
+ * redirects shows its calls on the next page and on no page after. It shows no secret, no body, no
+ * header's value and no query value. A call sent with others in one round says so, and the summary gives
+ * the time the page waited beside the sum of the calls' times. It is on from the start on a development
+ * site and off on a production one, and drawn on either for a person who turned it on, and on neither for
+ * one who turned it off; on a production site its lines open nothing. A page for nobody signed in draws
+ * none, and keeps nothing for the next page.
  */
 final class DevBarTest extends TestCase
 {
@@ -55,20 +61,26 @@ final class DevBarTest extends TestCase
 
             return redirect('/');
         });
+        Route::middleware('web')->get('/aSignedInPage', function (): string {
+            $this->app->make(ApiClient::class)->readOrganization();
+            $this->app->make(ApiClient::class)->listEvents(from: '2030-01-01T00:00:00Z', limit: 5);
+
+            return Blade::render('<x-layouts.page title="A page">A page</x-layouts.page>');
+        });
     }
 
     public function test_a_page_on_a_development_site_ends_with_each_call_it_made_and_no_query_value(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->signIn();
 
-        $html = (string) $this->get('/')->assertOk()->getContent();
+        $html = (string) $this->get('/aSignedInPage')->assertOk()->getContent();
 
         $bar = self::bar($html);
-        // The organization, the categories, the announcements, the lists open to the public, the events and the
-        // times areas are taken by private events, which the calendar's list draws among them (EVT-26).
-        $this->assertCount(6, $this->api->calls);
-        $this->assertSame(6, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
-        $this->assertStringContainsString('6 calls to the member system,', $bar);
+        $made = count($this->api->calls);
+        $this->assertGreaterThanOrEqual(2, $made, 'The page read the organization and the events.');
+        $this->assertSame($made, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
+        $this->assertStringContainsString($made.' calls to the member system,', $bar);
         $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
         $this->assertStringContainsString('GET /api/v1/organization', $bar);
         $this->assertStringContainsString('Response 200', $bar);
@@ -150,13 +162,14 @@ final class DevBarTest extends TestCase
     public function test_the_calls_of_a_form_that_redirects_are_shown_on_the_next_page_alone(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->signIn();
 
         $this->post('/aFormThatRedirects')->assertRedirect('/');
         $this->assertCount(1, (array) session(CarryApiCalls::SESSION_KEY), 'The post keeps its one call for the next page.');
         $before = count($this->api->calls);
-        $next = self::bar((string) $this->get('/')->assertOk()->getContent());
+        $next = self::bar((string) $this->get('/aSignedInPage')->assertOk()->getContent());
         $madeByNext = count($this->api->calls) - $before;
-        $after = self::bar((string) $this->get('/')->assertOk()->getContent());
+        $after = self::bar((string) $this->get('/aSignedInPage')->assertOk()->getContent());
         $madeByAfter = count($this->api->calls) - $before - $madeByNext;
 
         $this->assertSame(1 + $madeByNext, substr_count($next, 'data-testid="devBarCall"'), 'The post\'s call, then the page\'s own.');
@@ -167,21 +180,76 @@ final class DevBarTest extends TestCase
         $this->assertNull(session(CarryApiCalls::SESSION_KEY));
     }
 
-    public function test_a_production_site_records_nothing_and_draws_no_bar(): void
+    public function test_a_production_site_draws_no_bar_from_the_start_nor_keeps_calls_for_the_next_page(): void
     {
-        $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_addresses' => 'http://localhost']));
+        $this->onProduction();
+        $this->signIn();
 
-        $html = (string) $this->get('/')->assertOk()->getContent();
+        $html = (string) $this->get('/aSignedInPage')->assertOk()->getContent();
         $this->post('/aFormThatRedirects')->assertRedirect('/');
 
-        $this->assertCount(7, $this->api->calls, 'The page and the post made their calls: the home\'s six, the busy times among them, and the post\'s one.');
-        $this->assertSame([], $this->app->make(ApiCallLog::class)->shown(), 'Nothing is recorded.');
         $this->assertNull(session(CarryApiCalls::SESSION_KEY), 'Nothing is kept for the next page.');
         $this->assertStringNotContainsString('data-mh-devbar', $html);
         $this->assertStringNotContainsString('devBar.js', $html);
         $this->assertStringNotContainsString('devBar.css', $html);
         $this->assertStringContainsString('data-testid="sourceLink"', $html, 'The page itself was drawn.');
+    }
+
+    public function test_a_production_site_draws_the_bar_for_a_person_who_turned_it_on_and_its_lines_open_nothing(): void
+    {
+        $this->onProduction();
+        $this->signIn();
+        $this->withSession([DevBarChoice::CHECKED => true]);
+
+        $html = (string) $this->withCookie(DevBarChoice::COOKIE, DevBarChoice::ON)->get('/aSignedInPage')->assertOk()->getContent();
+
+        $bar = self::bar($html);
+        $this->assertSame(count($this->api->calls), substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
+        $this->assertStringNotContainsString('href=', $bar, 'Nothing of a call is kept, so no line opens one.');
+        $this->assertStringContainsString('<script src="/assets/devBar.js?v=', $html);
+        $this->assertSame([], $this->app->make(ApiCallLog::class)->kept());
+    }
+
+    public function test_a_development_site_draws_no_bar_for_a_person_who_turned_it_off(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->signIn();
+        $this->withSession([DevBarChoice::CHECKED => true]);
+
+        $html = (string) $this->withCookie(DevBarChoice::COOKIE, DevBarChoice::OFF)->get('/aSignedInPage')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-mh-devbar', $html);
+        $this->assertStringNotContainsString('devBar.js', $html);
+    }
+
+    public function test_a_page_for_nobody_signed_in_draws_no_bar_whatever_the_cookie_says_and_keeps_nothing_for_the_next(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+
+        $html = (string) $this->withCookie(DevBarChoice::COOKIE, DevBarChoice::ON)->get('/')->assertOk()->getContent();
+        $this->post('/aFormThatRedirects')->assertRedirect('/');
+
+        $this->assertStringNotContainsString('data-mh-devbar', $html);
+        $this->assertStringNotContainsString('devBar.css', $html);
+        $this->assertNull(session(CarryApiCalls::SESSION_KEY));
+    }
+
+    /**
+     * Sign a person in, whose read of who is calling the API answers on every page.
+     */
+    private function signIn(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->always('GET', '/api/v1/tokens/current', 200, A::currentToken('PersonId00000000000001', 'SessionId0000000000001'));
+    }
+
+    /**
+     * Run the frontend as a production site.
+     */
+    private function onProduction(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
+        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_addresses' => 'http://localhost']));
     }
 
     /**

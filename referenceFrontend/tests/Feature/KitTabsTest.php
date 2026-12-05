@@ -47,13 +47,12 @@ final class KitTabsTest extends TestCase
         $this->assertStringNotContainsString('data-testid="tabsOverview"', $reading);
     }
 
-    public function test_a_tabbed_page_drawn_with_the_development_bar_marks_its_layout_on_the_body_where_no_script_changes_it(): void
+    public function test_a_tabbed_page_marks_its_layout_on_the_body_where_no_script_changes_it(): void
     {
         $overview = (string) $this->get('/components/tabs')->assertOk()->getContent();
         $reading = (string) $this->get('/components/tabs/reading', InPlace::read(self::TABS))->assertOk()->getContent();
 
         foreach ([$overview, $reading] as $html) {
-            $this->assertStringContainsString('<script src="/assets/devBar.js?v=', $html, 'The page is drawn as a developer\'s machine draws it, with the development bar, whose script adds a class to the body.');
             $this->assertMatchesRegularExpression('#<body class="mh-portal mh-area-member" data-mh-layout="member reading mh-portal">#', $html, 'The server marks the layout on the body, and the tab\'s answer carries the same mark, so the strip is taken in place.');
         }
         $writers = [];

@@ -3,8 +3,8 @@
     header with the brand, the public pages along the top (the home, whose calendar covers classes and
     events, the classes by course, which for a person signed in is their own Classes page, joining, and
     donating), and on the right the way in for a visitor or,
-    for a person signed in, the account menu with their home, their sign-in and security (SEC-2, POR-16)
-    and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
+    for a person signed in, the account menu with their home, Preferences, their sign-in and security
+    (SEC-2, POR-16) and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
     off too.
 
     It reads nothing from the API but the organization's name, which the page shell reads where a page
@@ -19,7 +19,7 @@
 
     `lead`, a slot, is passed on to the shell, which draws it flush under the header at the full width:
     the home pages' headline block (<x-hero>). Sign in, for a visitor, is the header's small button, after
-    Sign in; a person signed in chooses the theme in the account menu, and a visitor's page is light.
+    Sign in; a person signed in chooses the theme in Preferences, and a visitor's page is light.
     `head`, a slot, is passed on to the shell's head: an event's Open Graph tags.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null, 'head' => null])
