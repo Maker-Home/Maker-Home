@@ -37,7 +37,7 @@ final readonly class DiscountCodeAnswers
         $claims = array_map(static fn (array $each): DiscountCodeClaim => DiscountCodeClaim::of($each['claim'], $ids[$each['claim']->id], $each['counts']), $standing);
 
         return DiscountCodeWithClaims::of(
-            DiscountCode::of($code, $this->codes->usesOf([$code])[$code->id], $this->codes->forPersonPublicId($code), $this->codes->proofTypeOf($code)),
+            DiscountCode::of($code, $this->codes->usesOf([$code])[$code->id], $this->codes->forPersonPublicId($code), $this->codes->affiliationTypeOf($code)),
             $claims,
         );
     }

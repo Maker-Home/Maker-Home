@@ -422,8 +422,8 @@ final readonly class Purchases
      * PAY-17, MEM-23): the one rule, "a discount that no longer holds", by which every place that prices or
      * charges a purchase judges its kept lines. The code kept with it no longer holds where its last use went
      * to another order, it ended, its days are past, it is not for this buyer, no line's person holds
-     * the proof it is limited to, or this purchase's claim of it was released: the lines are priced without it.
-     * A line that carries a discount that applied by itself is judged again too, since the proof it rests on
+     * the affiliation it is limited to, or this purchase's claim of it was released: the lines are priced without it.
+     * A line that carries a discount that applied by itself is judged again too, since the affiliation it rests on
      * may have ended or run out: where pricing the lines again today, with the code where it holds, changes
      * them, the new price stands. The lines are the purchase's own and its donation, in their order, by the
      * one price quote.

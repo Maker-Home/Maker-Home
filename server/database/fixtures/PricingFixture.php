@@ -6,15 +6,15 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Models\People\Affiliation;
+use App\Models\People\AffiliationType;
 use App\Models\People\Person;
-use App\Models\People\Proof;
-use App\Models\People\ProofType;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
 use App\Services\Memberships\MembershipDays;
-use App\Services\People\Proofs;
-use App\Services\People\ProofTypes;
+use App\Services\People\Affiliations;
+use App\Services\People\AffiliationTypes;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\TaxTable;
 use App\Support\ActedBy;
@@ -40,61 +40,61 @@ final readonly class PricingFixture
      * @param  DiscountCodes  $codes  The codes.
      * @param  RandomSource  $random  The tail of every key and code.
      * @param  MembershipDays  $days  Today, in the organization's days.
-     * @param  ProofTypes  $proofTypes  The types of proof for a lower price.
-     * @param  Proofs  $proofs  The proofs.
+     * @param  AffiliationTypes  $affiliationTypes  The affiliation types for a lower price.
+     * @param  Affiliations  $affiliations  The affiliations.
      */
     public function __construct(
         private TaxTable $table,
         private DiscountCodes $codes,
         private RandomSource $random,
         private MembershipDays $days,
-        private ProofTypes $proofTypes,
-        private Proofs $proofs,
+        private AffiliationTypes $affiliationTypes,
+        private Affiliations $affiliations,
     ) {}
 
     /**
-     * A type of proof for a lower price, with a name no other test uses.
+     * An affiliation type for a lower price, with a name no other test uses.
      */
-    public function proofType(): ProofType
+    public function affiliationType(): AffiliationType
     {
-        return $this->accepted($this->proofTypes->create('Sample ID '.strtoupper(bin2hex($this->random->bytes(5)))));
+        return $this->accepted($this->affiliationTypes->create('Sample ID '.strtoupper(bin2hex($this->random->bytes(5)))));
     }
 
     /**
-     * A proof of a type recorded for a person, running out on a day, recorded by another person.
+     * An affiliation of a type recorded for a person, running out on a day, recorded by another person.
      *
-     * @param  Person  $holder  Who showed it.
-     * @param  ProofType  $type  Its type.
+     * @param  Person  $holder  Who holds it.
+     * @param  AffiliationType  $type  Its type.
      * @param  Person  $recordedBy  Who records it.
      * @param  ?string  $runsOutOn  The last day it holds, `Y-m-d`; null for a year from today.
      */
-    public function recordProof(Person $holder, ProofType $type, Person $recordedBy, ?string $runsOutOn = null): Proof
+    public function recordAffiliation(Person $holder, AffiliationType $type, Person $recordedBy, ?string $runsOutOn = null): Affiliation
     {
-        return $this->proofs->record($holder, $type, $runsOutOn ?? CarbonImmutable::parse($this->days->today())->addYear()->format('Y-m-d'), ActedBy::person($recordedBy));
+        return $this->affiliations->record($holder, $type, $runsOutOn ?? CarbonImmutable::parse($this->days->today())->addYear()->format('Y-m-d'), ActedBy::person($recordedBy));
     }
 
     /**
-     * A discount limited to the holders of a type of proof, a share off, that applies by itself with no code typed.
+     * A discount limited to an affiliation type, a share off, that applies by itself with no code typed.
      *
-     * @param  ProofType  $type  The type of proof.
+     * @param  AffiliationType  $type  The affiliation type.
      * @param  int  $shareOffMillionths  The share, in millionths.
      * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any.
      */
-    public function proofDiscount(ProofType $type, int $shareOffMillionths = 200000, ?InvoiceLineType $lineType = null): DiscountCode
+    public function affiliationDiscount(AffiliationType $type, int $shareOffMillionths = 200000, ?InvoiceLineType $lineType = null): DiscountCode
     {
-        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'Student price', $lineType, null, $shareOffMillionths, proofType: $type, appliesByItself: true)));
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'Student price', $lineType, null, $shareOffMillionths, affiliationType: $type, appliesByItself: true)));
     }
 
     /**
-     * A code a payer types, a share off, limited to the holders of a type of proof.
+     * A code a payer types, a share off, limited to an affiliation type.
      *
-     * @param  ProofType  $type  The type of proof.
+     * @param  AffiliationType  $type  The affiliation type.
      * @param  int  $shareOffMillionths  The share, in millionths.
      * @param  ?int  $usesAllowed  Its uses in all.
      */
-    public function holdersCode(ProofType $type, int $shareOffMillionths = 250000, ?int $usesAllowed = null): DiscountCode
+    public function holdersCode(AffiliationType $type, int $shareOffMillionths = 250000, ?int $usesAllowed = null): DiscountCode
     {
-        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', null, null, $shareOffMillionths, usesAllowed: $usesAllowed, proofType: $type)));
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', null, null, $shareOffMillionths, usesAllowed: $usesAllowed, affiliationType: $type)));
     }
 
     /**

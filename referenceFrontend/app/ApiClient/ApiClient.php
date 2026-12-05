@@ -917,99 +917,18 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's proofs for a lower price.
+     * List the affiliation types for a lower price.
      *
-     * `GET /api/v1/people/{personId}/proofs`, permission members.proof.view.
+     * `GET /api/v1/affiliationTypes`, permission members.affiliationType.view.
      *
-     * @param  string  $personId  The person's id.
+     * @param  AffiliationTypeState|null  $state  Only the types in this state: offered, or retired. Every type where it is left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonProofs(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProofList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/proofs', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ProofList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Record a proof for a lower price.
-     *
-     * `POST /api/v1/people/{personId}/proofs`, permission members.proof.create.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  RecordProofRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function recordProof(string $personId, RecordProofRequest $body, ?string $idempotencyKey = null): Proof|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/proofs', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Proof::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * End a proof for a lower price early, with a reason.
-     *
-     * `POST /api/v1/people/{personId}/proofs/{proofId}/end`, permission members.proof.end.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $proofId  The proof's id.
-     * @param  EndProofRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function endProof(string $personId, string $proofId, EndProofRequest $body, string $ifMatch): Proof|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/proofs/{proofId}/end', ['{personId}' => rawurlencode((string) $personId), '{proofId}' => rawurlencode((string) $proofId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Proof::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the types of proof for a lower price.
-     *
-     * `GET /api/v1/proofTypes`, permission members.proofType.view.
-     *
-     * @param  ProofTypeState|null  $state  Only the types in this state: offered, or retired. Every type where it is left out.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listProofTypes(?ProofTypeState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProofTypeList|Refusal
+    public function listAffiliationTypes(?AffiliationTypeState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AffiliationTypeList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -1024,98 +943,179 @@ final readonly class ApiClient
         if ($returnTotalSize !== null) {
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
-        $response = $this->transport->send('GET', '/api/v1/proofTypes', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/affiliationTypes', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProofTypeList::fromArray(Decode::asObject($response->object()));
+        return AffiliationTypeList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Name a type of proof for a lower price, such as a student ID.
+     * Name an affiliation type for a lower price, such as student.
      *
-     * `POST /api/v1/proofTypes`, permission members.proofType.create.
+     * `POST /api/v1/affiliationTypes`, permission members.affiliationType.create.
      *
-     * @param  CreateProofTypeRequest  $body  What the operation takes.
+     * @param  CreateAffiliationTypeRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createProofType(CreateProofTypeRequest $body, string $idempotencyKey): ProofType|Refusal
+    public function createAffiliationType(CreateAffiliationTypeRequest $body, string $idempotencyKey): AffiliationType|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', '/api/v1/proofTypes', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/affiliationTypes', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProofType::fromArray(Decode::asObject($response->object()));
+        return AffiliationType::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read a type of proof for a lower price, retired or not.
+     * Read an affiliation type for a lower price, retired or not.
      *
-     * `GET /api/v1/proofTypes/{proofTypeId}`, permission members.proofType.view.
+     * `GET /api/v1/affiliationTypes/{affiliationTypeId}`, permission members.affiliationType.view.
      *
-     * @param  string  $proofTypeId  The proof type's id.
+     * @param  string  $affiliationTypeId  The affiliation type's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readProofType(string $proofTypeId): ProofType|Refusal
+    public function readAffiliationType(string $affiliationTypeId): AffiliationType|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/proofTypes/{proofTypeId}', ['{proofTypeId}' => rawurlencode((string) $proofTypeId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/affiliationTypes/{affiliationTypeId}', ['{affiliationTypeId}' => rawurlencode((string) $affiliationTypeId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProofType::fromArray(Decode::asObject($response->object()));
+        return AffiliationType::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Rename a type of proof for a lower price.
+     * Rename an affiliation type for a lower price.
      *
-     * `PATCH /api/v1/proofTypes/{proofTypeId}`, permission members.proofType.edit.
+     * `PATCH /api/v1/affiliationTypes/{affiliationTypeId}`, permission members.affiliationType.edit.
      *
-     * @param  string  $proofTypeId  The proof type's id.
-     * @param  ChangeProofTypeRequest  $body  What the operation takes.
+     * @param  string  $affiliationTypeId  The affiliation type's id.
+     * @param  ChangeAffiliationTypeRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeProofType(string $proofTypeId, ChangeProofTypeRequest $body, string $ifMatch): ProofType|Refusal
+    public function changeAffiliationType(string $affiliationTypeId, ChangeAffiliationTypeRequest $body, string $ifMatch): AffiliationType|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PATCH', strtr('/api/v1/proofTypes/{proofTypeId}', ['{proofTypeId}' => rawurlencode((string) $proofTypeId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('PATCH', strtr('/api/v1/affiliationTypes/{affiliationTypeId}', ['{affiliationTypeId}' => rawurlencode((string) $affiliationTypeId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProofType::fromArray(Decode::asObject($response->object()));
+        return AffiliationType::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Retire a type of proof for a lower price.
+     * Retire an affiliation type for a lower price.
      *
-     * `DELETE /api/v1/proofTypes/{proofTypeId}`, permission members.proofType.delete.
+     * `DELETE /api/v1/affiliationTypes/{affiliationTypeId}`, permission members.affiliationType.delete.
      *
-     * @param  string  $proofTypeId  The proof type's id.
+     * @param  string  $affiliationTypeId  The affiliation type's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireProofType(string $proofTypeId, string $ifMatch): ProofType|Refusal
+    public function retireAffiliationType(string $affiliationTypeId, string $ifMatch): AffiliationType|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/proofTypes/{proofTypeId}', ['{proofTypeId}' => rawurlencode((string) $proofTypeId)]), [], null, $headers);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/affiliationTypes/{affiliationTypeId}', ['{affiliationTypeId}' => rawurlencode((string) $affiliationTypeId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ProofType::fromArray(Decode::asObject($response->object()));
+        return AffiliationType::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's affiliations for a lower price.
+     *
+     * `GET /api/v1/people/{personId}/affiliations`, permission members.affiliation.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonAffiliations(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AffiliationList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/affiliations', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AffiliationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record an affiliation for a lower price.
+     *
+     * `POST /api/v1/people/{personId}/affiliations`, permission members.affiliation.create.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RecordAffiliationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordAffiliation(string $personId, RecordAffiliationRequest $body, ?string $idempotencyKey = null): Affiliation|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/affiliations', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Affiliation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End an affiliation for a lower price early, with a reason.
+     *
+     * `POST /api/v1/people/{personId}/affiliations/{affiliationId}/end`, permission members.affiliation.end.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $affiliationId  The affiliation's id.
+     * @param  EndAffiliationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endAffiliation(string $personId, string $affiliationId, EndAffiliationRequest $body, string $ifMatch): Affiliation|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/affiliations/{affiliationId}/end', ['{personId}' => rawurlencode((string) $personId), '{affiliationId}' => rawurlencode((string) $affiliationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Affiliation::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -181,9 +181,9 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $ids = $this->levelIds($event);
         $member = $this->member();
         $pricing = $this->app->make(PricingFixture::class);
-        $type = $pricing->proofType();
-        $pricing->proofDiscount($type, 500000);
-        $pricing->recordProof($member, $type, $this->people->withSignIn());
+        $type = $pricing->affiliationType();
+        $pricing->affiliationDiscount($type, 500000);
+        $pricing->recordAffiliation($member, $type, $this->people->withSignIn());
         $this->registerWith($member, $event, null, ['pricingLevelIds' => [$ids['Regular']]])->assertStatus(201);
         $this->work();
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
@@ -199,9 +199,9 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $ids = $this->levelIds($event);
         $member = $this->member();
         $pricing = $this->app->make(PricingFixture::class);
-        $type = $pricing->proofType();
-        $pricing->proofDiscount($type, 500000);
-        $pricing->recordProof($member, $type, $this->people->withSignIn());
+        $type = $pricing->affiliationType();
+        $pricing->affiliationDiscount($type, 500000);
+        $pricing->recordAffiliation($member, $type, $this->people->withSignIn());
         $code = $pricing->shareCode(250000);
         $this->registerWith($member, $event, null, ['pricingLevelIds' => [$ids['Regular']], 'code' => $code->code])->assertStatus(201);
         $this->work();

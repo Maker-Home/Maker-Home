@@ -36,7 +36,7 @@ final readonly class ListDiscountCodes
         $uses = $this->codes->usesOf($page->items);
         $items = [];
         foreach ($page->items as $code) {
-            $items[] = DiscountCode::of($code, $uses[$code->id], $this->codes->forPersonPublicId($code), $this->codes->proofTypeOf($code));
+            $items[] = DiscountCode::of($code, $uses[$code->id], $this->codes->forPersonPublicId($code), $this->codes->affiliationTypeOf($code));
         }
 
         return new DiscountCodeList($items, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);

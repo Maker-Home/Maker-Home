@@ -39,6 +39,6 @@ final readonly class ChangeDiscountCode
             return $code;
         }
 
-        return DiscountCode::of($code, $this->codes->usesOf([$code])[$code->id], $this->codes->forPersonPublicId($code), $this->codes->proofTypeOf($code));
+        return DiscountCode::of($code, $this->codes->usesOf([$code])[$code->id], $this->codes->forPersonPublicId($code), $this->codes->affiliationTypeOf($code));
     }
 }

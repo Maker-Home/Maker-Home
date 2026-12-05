@@ -360,20 +360,20 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->assertTrue(self::dom((string) $page->getContent())->querySelector('form#newCodeForm fieldset')?->hasAttribute('disabled') ?? false);
     }
 
-    public function test_a_new_code_limited_to_holders_offers_the_types_and_sends_the_type_and_applies_by_itself(): void
+    public function test_a_new_code_for_an_affiliation_offers_the_types_and_sends_the_type_and_applies_by_itself(): void
     {
-        $this->signInHolding([...self::TREASURER, 'members.proofType.view']);
-        $this->api->answer('GET', '/api/v1/proofTypes', 200, A::list([['id' => A::id('student'), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => 'Student ID', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
+        $this->signInHolding([...self::TREASURER, 'members.affiliationType.view']);
+        $this->api->answer('GET', '/api/v1/affiliationTypes', 200, A::list([['id' => A::id('student'), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => 'Student', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
 
         $dom = self::dom((string) $this->get('/admin/discountCodes/new')->assertOk()->getContent());
-        $this->assertSame('Student ID', trim((string) $dom->querySelector('select[name="proofTypeId"] option[value="'.A::id('student').'"]')?->textContent));
+        $this->assertSame('Student', trim((string) $dom->querySelector('select[name="affiliationTypeId"] option[value="'.A::id('student').'"]')?->textContent));
         $this->assertNotNull($dom->querySelector('input[name="appliesByItself"][type="checkbox"]'));
         $this->assertSame('appliesByItself:', $dom->querySelector('[data-testid="usesFields"]')?->getAttribute('data-mh-enabled-when'), 'The uses are disabled while it applies by itself.');
 
         $this->api->answer('POST', '/api/v1/discountCodes', 201, B::discountCode('code'));
-        $this->post('/admin/discountCodes', ['code' => 'STUDENT-PRICE', 'words' => 'Student price', 'off' => 'share', 'shareOff' => '20', 'proofTypeId' => A::id('student'), 'appliesByItself' => '1', 'currency' => 'USD']);
+        $this->post('/admin/discountCodes', ['code' => 'STUDENT-PRICE', 'words' => 'Student price', 'off' => 'share', 'shareOff' => '20', 'affiliationTypeId' => A::id('student'), 'appliesByItself' => '1', 'currency' => 'USD']);
         $sent = $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body'];
-        $this->assertSame([A::id('student'), true], [$sent['proofTypeId'] ?? null, $sent['appliesByItself'] ?? null]);
+        $this->assertSame([A::id('student'), true], [$sent['affiliationTypeId'] ?? null, $sent['appliesByItself'] ?? null]);
     }
 
     /**

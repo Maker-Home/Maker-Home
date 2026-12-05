@@ -211,7 +211,7 @@ final class BillingAnswers
             'startsOn' => '2000-01-01',
             'endsOn' => null,
             'endedAt' => null,
-            'proofType' => null,
+            'affiliationType' => null,
             'appliesByItself' => false,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,

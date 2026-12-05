@@ -33,7 +33,7 @@ final readonly class ShowCreateDiscountCode
     public const string FORM_ID = 'newCodeForm';
 
     /**
-     * @param  ApiPool  $pool  The types of proof a code may be limited to.
+     * @param  ApiPool  $pool  The affiliation types a code may be limited to.
      * @param  OrganizationTime  $organization  The currency amounts are typed in.
      * @param  OrganizationDays  $days  Today, the first day offered.
      * @param  AdminAnswers  $pages  The page where the organization's currency cannot be read.
@@ -57,7 +57,7 @@ final readonly class ShowCreateDiscountCode
     public function __invoke(): Response
     {
         // The types are asked first, so they go with the organization's read.
-        $types = HoldersInput::ask($this->pool, $this->access);
+        $types = EligibleAffiliationInput::ask($this->pool, $this->access);
         $currency = $this->organization->currency();
         if ($currency instanceof ShownRefusal) {
             return $this->pages->shownRefusedPage($currency, 'New discount code');
@@ -66,7 +66,7 @@ final readonly class ShowCreateDiscountCode
         return new Response($this->views->make('admin.money.discountCodes.create', [
             'currency' => $currency,
             'today' => $this->days->today(),
-            'proofTypes' => HoldersInput::choices($types),
+            'affiliationTypes' => EligibleAffiliationInput::choices($types),
             'steps' => Steps::backAlone($this->urls->route(DiscountCodeList::ROUTE), ShowDiscountCode::BACK_TO),
             'saveWhyOff' => $this->access->mayCall('createDiscountCode') ? null : NoPermission::WORDS,
         ])->render());

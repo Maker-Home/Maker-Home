@@ -108,6 +108,10 @@ enum PermissionResource: string
 
     case MembersAdminMessage = 'members.adminMessage';
 
+    case MembersAffiliation = 'members.affiliation';
+
+    case MembersAffiliationType = 'members.affiliationType';
+
     case MembersAgreementSignature = 'members.agreementSignature';
 
     case MembersAppData = 'members.appData';
@@ -161,10 +165,6 @@ enum PermissionResource: string
     case MembersPrivatePhoto = 'members.privatePhoto';
 
     case MembersProfileField = 'members.profileField';
-
-    case MembersProof = 'members.proof';
-
-    case MembersProofType = 'members.proofType';
 
     case MembersRecurringItem = 'members.recurringItem';
 
@@ -396,6 +396,8 @@ enum PermissionResource: string
             self::EventsWaitlistPurchase => 'waitlistPurchases',
             self::MembersActivity => 'activity',
             self::MembersAdminMessage => 'people',
+            self::MembersAffiliation => 'affiliations',
+            self::MembersAffiliationType => 'affiliations',
             self::MembersAgreementSignature => 'agreements',
             self::MembersAppData => 'appData',
             self::MembersCourseField => 'people',
@@ -423,8 +425,6 @@ enum PermissionResource: string
             self::MembersPlan => 'memberships',
             self::MembersPrivatePhoto => 'people',
             self::MembersProfileField => 'people',
-            self::MembersProof => 'proofs',
-            self::MembersProofType => 'proofs',
             self::MembersRecurringItem => 'recurringItems',
             self::MembersReferral => 'referrals',
             self::MembersReferralCode => 'referrals',

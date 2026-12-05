@@ -2,7 +2,7 @@
     The member's side of an event's panel, for the person signed in (public/events/panel.blade.php), built
     from the same parts in the same order as the kit's sample of it (kit/registerMember.blade.php): the
     head, "Register", "As" and their name, and the price the server says they pay with "member price"
-    under it, or, where a discount applied by itself, as for the holder of a proof ($side->priceNote), the
+    under it, or, where a discount applied by itself, as for a person with an affiliation ($side->priceNote), the
     quote's total with the discount's words under it and the quote's lines below; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
     - to register: one form, sent once, with who is attending wherever the server names other people the person may register,

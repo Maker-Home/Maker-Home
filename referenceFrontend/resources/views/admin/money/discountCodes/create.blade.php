@@ -7,9 +7,9 @@
     of it and a field's beside the field with what was typed kept and the head marked as holding changes,
     and Create can be pressed from the start. Where the person may not make a code ($saveWhyOff) the fields
     and Create are drawn disabled with the kit's sentence. $currency is the organization's, which an amount
-    is typed in, $today the first day offered, and $proofTypes the types of proof not retired. The code,
+    is typed in, $today the first day offered, and $affiliationTypes the affiliation types not retired. The code,
     what it is, the type of line it applies to, an amount or a percentage off (the fields of the one not
-    chosen hide with script on), whom it applies to (admin.money.discountCodes.holders), and its limits
+    chosen hide with script on), whom it applies to (admin.money.discountCodes.eligibleAffiliations), and its limits
     (admin.money.discountCodes.limits). Create leads to the new code's page.
 --}}
 @use('App\ApiClient\CreateDiscountCodeRequestLineType')
@@ -57,7 +57,7 @@
                     <div data-mh-shown-when="off:share">
                         <x-field :form="$form" :faults="$faults" field="shareOff" label="Percentage" value="" hint="Such as 25 for a quarter off." api-field="shareOffMillionths" autocomplete="off" />
                     </div>
-                    @include('admin.money.discountCodes.holders', ['proofTypeId' => $refused ? (string) old('proofTypeId', '') : '', 'byItself' => $refused && old('appliesByItself') === '1'])
+                    @include('admin.money.discountCodes.eligibleAffiliations', ['affiliationTypeId' => $refused ? (string) old('affiliationTypeId', '') : '', 'byItself' => $refused && old('appliesByItself') === '1'])
                     @include('admin.money.discountCodes.limits', ['usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => $today, 'endsOn' => ''])
                 </x-record-section>
             </fieldset>

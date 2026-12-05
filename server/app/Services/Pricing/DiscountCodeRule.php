@@ -19,14 +19,14 @@ use App\Support\Pricing\Millionths;
 /**
  * The price rule of discounts (docs/design.md PAY-17, MEM-23, INT-10): it takes off, before tax (the plan's
  * decision 15), what one discount gives from each line it applies to: the code the request carries, or a
- * discount that applies by itself to the holders of a proof, whichever takes more off across the request,
+ * discount that applies by itself to people with an affiliation, whichever takes more off across the request,
  * never both, a tie going to the typed code. It is the one place "never both" is decided.
  *
  * The candidates are gathered once for a request: the typed code, if any, and each discount that applies
  * by itself whose days and person allow. A discount applies to a charged line that may be discounted, of
  * its type, or of any type where it names none, and never to a type of {@see self::NEVER_DISCOUNTED}: a
- * donation, or a line that gives money back. A discount limited to the holders of a proof applies only to
- * a line whose person, the one it is for or else the payer, holds a proof of that type on the day
+ * donation, or a line that gives money back. A discount limited to an affiliation applies only to
+ * a line whose person, the one it is for or else the payer, holds an affiliation of that type on the day
  * ({@see DiscountRedemptions::holding()}). A share comes off each such line, rounded half up. An amount
  * comes off once in all, shared across those lines in proportion to their prices by their positions in the
  * request ({@see Allocation}), the units left over going to the largest line first, and between lines of
@@ -35,12 +35,12 @@ use App\Support\Pricing\Millionths;
  * applies to a line a free month covers.
  *
  * A typed code that cannot be used, or that applies to no line of the request, no line's person holding
- * its proof among the causes, denies every line with `codeRefused`: the payer is told the code does not
+ * its affiliation among the causes, denies every line with `codeRefused`: the payer is told the code does not
  * work, and never charged without the discount they asked for. Which limit failed is never said. A typed
  * code that takes less off than a discount that applies by itself is no refusal: the better price is
  * charged, and the code is not claimed. A discount that applies by itself and applies to nothing, or whose
  * amount is in another currency, is simply not a candidate. Its adjustments are named `discountCode` for a
- * typed code and `proofDiscount` for one that applied by itself, each with the discount's words.
+ * typed code and `affiliationDiscount` for one that applied by itself, each with the discount's words.
  */
 final readonly class DiscountCodeRule implements PriceRule
 {
@@ -48,7 +48,7 @@ final readonly class DiscountCodeRule implements PriceRule
     public const string NAME = 'discountCode';
 
     /** The name of the adjustments of a discount that applied by itself. */
-    public const string BY_ITSELF = 'proofDiscount';
+    public const string BY_ITSELF = 'affiliationDiscount';
 
     /**
      * The types of line no code ever applies to: a donation, and a line that gives money back. A code is
@@ -65,7 +65,7 @@ final readonly class DiscountCodeRule implements PriceRule
     private \WeakMap $chosen;
 
     /**
-     * @param  DiscountRedemptions  $redemptions  The judge of a code's limits, and who holds a proof.
+     * @param  DiscountRedemptions  $redemptions  The judge of a code's limits, and who holds an affiliation.
      */
     public function __construct(private DiscountRedemptions $redemptions)
     {

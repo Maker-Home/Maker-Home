@@ -374,45 +374,17 @@ final class ApiPool
     }
 
     /**
-     * List a person's proofs for a lower price.
+     * List the affiliation types for a lower price.
      *
-     * `GET /api/v1/people/{personId}/proofs`, permission members.proof.view.
+     * `GET /api/v1/affiliationTypes`, permission members.affiliationType.view.
      *
-     * @param  string  $personId  The person's id.
+     * @param  AffiliationTypeState|null  $state  Only the types in this state: offered, or retired. Every type where it is left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<ProofList>
+     * @return PendingCall<AffiliationTypeList>
      */
-    public function listPersonProofs(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listPersonProofs', strtr('/api/v1/people/{personId}/proofs', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): ProofList => ProofList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List the types of proof for a lower price.
-     *
-     * `GET /api/v1/proofTypes`, permission members.proofType.view.
-     *
-     * @param  ProofTypeState|null  $state  Only the types in this state: offered, or retired. Every type where it is left out.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<ProofTypeList>
-     */
-    public function listProofTypes(?ProofTypeState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listAffiliationTypes(?AffiliationTypeState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -428,22 +400,50 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listProofTypes', '/api/v1/proofTypes', $query, [],
-            static fn (Response $response): ProofTypeList => ProofTypeList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listAffiliationTypes', '/api/v1/affiliationTypes', $query, [],
+            static fn (Response $response): AffiliationTypeList => AffiliationTypeList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read a type of proof for a lower price, retired or not.
+     * Read an affiliation type for a lower price, retired or not.
      *
-     * `GET /api/v1/proofTypes/{proofTypeId}`, permission members.proofType.view.
+     * `GET /api/v1/affiliationTypes/{affiliationTypeId}`, permission members.affiliationType.view.
      *
-     * @param  string  $proofTypeId  The proof type's id.
-     * @return PendingCall<ProofType>
+     * @param  string  $affiliationTypeId  The affiliation type's id.
+     * @return PendingCall<AffiliationType>
      */
-    public function readProofType(string $proofTypeId): PendingCall
+    public function readAffiliationType(string $affiliationTypeId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readProofType', strtr('/api/v1/proofTypes/{proofTypeId}', ['{proofTypeId}' => rawurlencode((string) $proofTypeId)]), [], [],
-            static fn (Response $response): ProofType => ProofType::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readAffiliationType', strtr('/api/v1/affiliationTypes/{affiliationTypeId}', ['{affiliationTypeId}' => rawurlencode((string) $affiliationTypeId)]), [], [],
+            static fn (Response $response): AffiliationType => AffiliationType::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a person's affiliations for a lower price.
+     *
+     * `GET /api/v1/people/{personId}/affiliations`, permission members.affiliation.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AffiliationList>
+     */
+    public function listPersonAffiliations(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonAffiliations', strtr('/api/v1/people/{personId}/affiliations', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): AffiliationList => AffiliationList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

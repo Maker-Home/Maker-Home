@@ -530,6 +530,30 @@ enum Permission: string
     /** Message a person. */
     case MembersAdminMessageCreate = 'members.adminMessage.create';
 
+    /** Record an affiliation. */
+    case MembersAffiliationCreate = 'members.affiliation.create';
+
+    /** End an affiliation early. */
+    case MembersAffiliationEnd = 'members.affiliation.end';
+
+    /** View affiliations. */
+    case MembersAffiliationMineView = 'members.affiliation.mine.view';
+
+    /** View affiliations. */
+    case MembersAffiliationView = 'members.affiliation.view';
+
+    /** Create affiliation types. */
+    case MembersAffiliationTypeCreate = 'members.affiliationType.create';
+
+    /** Retire affiliation types. */
+    case MembersAffiliationTypeDelete = 'members.affiliationType.delete';
+
+    /** Edit affiliation types. */
+    case MembersAffiliationTypeEdit = 'members.affiliationType.edit';
+
+    /** View affiliation types. */
+    case MembersAffiliationTypeView = 'members.affiliationType.view';
+
     /** Attach the scan of a paper agreement. */
     case MembersAgreementSignatureEdit = 'members.agreementSignature.edit';
 
@@ -784,30 +808,6 @@ enum Permission: string
 
     /** Edit profile fields. */
     case MembersProfileFieldEdit = 'members.profileField.edit';
-
-    /** Record a proof. */
-    case MembersProofCreate = 'members.proof.create';
-
-    /** End a proof early. */
-    case MembersProofEnd = 'members.proof.end';
-
-    /** View proofs. */
-    case MembersProofMineView = 'members.proof.mine.view';
-
-    /** View proofs. */
-    case MembersProofView = 'members.proof.view';
-
-    /** Create proof types. */
-    case MembersProofTypeCreate = 'members.proofType.create';
-
-    /** Retire proof types. */
-    case MembersProofTypeDelete = 'members.proofType.delete';
-
-    /** Edit proof types. */
-    case MembersProofTypeEdit = 'members.proofType.edit';
-
-    /** View proof types. */
-    case MembersProofTypeView = 'members.proofType.view';
 
     /** Assign an item to a person. */
     case MembersRecurringItemCreate = 'members.recurringItem.create';
@@ -1722,6 +1722,7 @@ enum Permission: string
             self::EventsTimeEntryMineStart => [['forEach' => ['meetingId' => 'instructor', 'personId' => 'own']]],
             self::EventsTimeEntryMineView => ['instructor'],
             self::EventsWaitlistPurchaseMineCreate => ['own', 'scopeSubject'],
+            self::MembersAffiliationMineView => ['own'],
             self::MembersAgreementSignatureMineCreate => ['guardian', 'own', 'scopeSubject'],
             self::MembersAgreementSignatureMineView => ['guardian', 'own'],
             self::MembersAppDataMineEdit => ['own'],
@@ -1753,7 +1754,6 @@ enum Permission: string
             self::MembersPersonalTokenMineCreate => ['own'],
             self::MembersPersonalTokenMineDelete => ['own'],
             self::MembersPersonalTokenMineView => ['own'],
-            self::MembersProofMineView => ['own'],
             self::MembersRecurringItemMineEnd => ['own', 'payer'],
             self::MembersRecurringItemMinePreviewTake => ['own', 'payer', 'scopeSubject'],
             self::MembersRecurringItemMineRenew => ['own', 'payer'],

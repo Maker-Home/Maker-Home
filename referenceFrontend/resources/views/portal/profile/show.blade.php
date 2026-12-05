@@ -18,7 +18,7 @@
       signed its two parts, and offers nothing to sign while only a parent or guardian's is left. Each way to
       sign opens its page in the modal and redraws the section once signed.
     - Certifications (portal.profile.certifications, the part #profileCertifications).
-    - Proofs (portal.profile.proofs): the proofs for a lower price the person holds and held.
+    - Affiliations (portal.profile.affiliations): the affiliations for a lower price the person holds and held.
     - Your guardians, where the record names any, each with their name and how to reach them.
     - Your children, where they are a guardian, each linked to the child's page.
     The sentence that says a change was saved, or that an agreement was signed, is the notice. The page loads
@@ -82,8 +82,8 @@
         <x-record-section id="certificationsSection" title="Certifications" card flush testid="certifications">
             @include('portal.profile.certifications', ['own' => true, 'name' => $person->displayName, 'part' => ShowProfile::CERTIFICATIONS])
         </x-record-section>
-        <x-record-section id="proofsSection" title="Proofs" card flush testid="proofs">
-            @include('portal.profile.proofs')
+        <x-record-section id="affiliationsSection" title="Affiliations" card flush testid="affiliations">
+            @include('portal.profile.affiliations')
         </x-record-section>
         @if (isset($sections['guardiansSection']))
             <x-record-section id="guardiansSection" :title="ShowProfile::SECTIONS['guardiansSection']" card flush testid="guardians">

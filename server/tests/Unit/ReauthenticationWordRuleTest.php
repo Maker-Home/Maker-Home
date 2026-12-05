@@ -23,8 +23,6 @@ final class ReauthenticationWordRuleTest extends TestCase
         $this->assertSame(['reauthenticationWord'], $this->rules('<p data-testid="proof-action">', 'referenceFrontend/resources/views/admin/sample.blade.php'));
         $this->assertSame(['reauthenticationWord'], $this->rules("    await page.getByTestId('proofGiven').click();", 'tests/e2e/admin/sample.spec.js'));
         $this->assertSame(['reauthenticationWord'], $this->rules('     * The operation asks a recent proof.', 'server/tests/Feature/Sample.php'));
-        $this->assertSame(['reauthenticationWord'], $this->rules('     * The proof of who you are is asked again.', 'server/app/Services/SignIn/Sample.php'));
-        $this->assertSame([], $this->rules('     * The proof of a type is recorded on the person.', 'server/app/Services/People/Sample.php'));
     }
 
     public function test_a_calls_proof_and_a_made_up_id_are_allowed_and_beside_a_bare_one_it_is_still_found(): void

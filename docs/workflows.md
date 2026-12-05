@@ -330,12 +330,12 @@ The member's own cancel in the portal is built. An admin ending a membership is 
 
 ### W-137 A student or an educator gets the lower price
 **Who:** a person with a student ID or an educator's ID, and whoever checks IDs. **Starts when:** the person shows the document, at the desk, at orientation or at a class.
-1. The person who checks IDs opens the person's page and records the proof: which one, and the day it runs out. Nothing of the document is kept.
-2. From then on the person sees the lower price wherever a discount for that proof applies, with its name: on a class's page as they register, and on their membership's next charge. They type no code.
-3. A set time before the proof runs out the person is told, so that they show the document again. Where they do not, the next term is charged at the plan's price and a class at its own.
+1. The person who checks IDs opens the person's page and records the affiliation: which one, and the day it runs out. Nothing of the document is kept.
+2. From then on the person sees the lower price wherever a discount for that affiliation applies, with its name: on a class's page as they register, and on their membership's next charge. They type no code.
+3. A set time before the affiliation runs out the person is told, so that they show the document again. Where they do not, the next term is charged at the plan's price and a class at its own.
 
 **Ends with:** a lower price given to the people it is meant for, by a record that says until when.
-**Goes wrong:** a proof was recorded by mistake (whoever records one ends it, with a reason; what was already paid stands); a code is typed as well (the one that takes more off applies, and not both).
+**Goes wrong:** an affiliation was recorded by mistake (whoever records one ends it, with a reason; what was already paid stands); a code is typed as well (the one that takes more off applies, and not both).
 **Needs:** MEM-23, PAY-17, EVT-43, MEM-3, NTF-1.
 
 ### W-12 A lapsed member comes back

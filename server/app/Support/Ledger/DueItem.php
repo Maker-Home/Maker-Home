@@ -13,7 +13,7 @@ use App\Support\Pricing\ChargedTaxRate;
  * it is for, its words, its amount at its list price and the term it pays for. A part that bills
  * something answers these, the price quote prices them into {@see PricedLine}s, and only a priced line is
  * ever invoiced. Who pays is the payer the invoice is raised for; a line names the person it is for only
- * where that is someone else, so a discount for the holders of a proof is judged by the right person.
+ * where that is someone else, so a discount for an affiliation is judged by the right person.
  */
 final readonly class DueItem
 {
@@ -46,7 +46,7 @@ final readonly class DueItem
      *                                    (PAY-73). Null for any other line.
      * @param  ?string  $personId  The public id of the person the line is for, where that is not the payer: a
      *                             seat and its materials are for the person registered, whoever pays. A
-     *                             discount limited to the holders of a proof is judged by this person
+     *                             discount limited to an affiliation is judged by this person
      *                             (PAY-17, MEM-23). Null for the payer.
      * @param  bool  $discountable  Whether a discount may come off it: false for a line that is already the
      *                              difference of a discounted price, such as a change of pricing level,

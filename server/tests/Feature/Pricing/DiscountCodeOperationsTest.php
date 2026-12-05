@@ -44,7 +44,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $response = $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => $typed, 'words' => 'A quarter off', 'lineType' => 'membershipTerm', 'shareOffMillionths' => 250000, 'forPersonId' => $member->public_id, 'usesAllowed' => 3, 'usesPerPerson' => 1, 'endsOn' => $this->fixture->day(30)], $as);
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'etag', 'code', 'words', 'lineType', 'amountOff', 'shareOffMillionths', 'forPersonId', 'usesAllowed', 'usesPerPerson', 'uses', 'startsOn', 'endsOn', 'endedAt', 'proofType', 'appliesByItself', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'code', 'words', 'lineType', 'amountOff', 'shareOffMillionths', 'forPersonId', 'usesAllowed', 'usesPerPerson', 'uses', 'startsOn', 'endsOn', 'endedAt', 'affiliationType', 'appliesByItself', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('code', strtoupper($typed))->assertJsonPath('lineType', 'membershipTerm')->assertJsonPath('amountOff', null)
             ->assertJsonPath('shareOffMillionths', 250000)->assertJsonPath('forPersonId', $member->public_id)->assertJsonPath('uses', 0)
             ->assertJsonPath('startsOn', $this->fixture->day(0))->assertJsonPath('endsOn', $this->fixture->day(30));

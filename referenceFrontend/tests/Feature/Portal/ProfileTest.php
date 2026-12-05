@@ -672,7 +672,7 @@ final class ProfileTest extends PortalTestCase
             'GET /api/v1/profileFields limit',
         ], $this->callsMade(), 'The agreements, the certifications and the ID checks come with the record.');
 
-        $this->assertSame([['include' => 'agreements,identityChecks,proofs,certificationHoldings']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'query'));
+        $this->assertSame([['include' => 'agreements,identityChecks,affiliations,certificationHoldings']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'query'));
         foreach (['agreements', 'identityChecks', 'certificationHoldings'] as $list) {
             $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/'.$list), "The {$list} come with the record.");
         }
@@ -681,21 +681,21 @@ final class ProfileTest extends PortalTestCase
     public function test_the_profile_says_each_held_until_when_and_each_ended_one_and_nothing_of_who_or_why(): void
     {
         $held = static fn (string $id, string $runsOutOn, bool $holds, ?string $endedAt): array => [
-            'id' => A::id($id), 'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"', 'personId' => A::id('signedIn'), 'proofType' => ['id' => A::id('student'), 'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"', 'name' => 'Student ID'],
+            'id' => A::id($id), 'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"', 'personId' => A::id('signedIn'), 'affiliationType' => ['id' => A::id('student'), 'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"', 'name' => 'Student'],
             'runsOutOn' => $runsOutOn, 'holds' => $holds, 'recordedAt' => A::MOMENT, 'endedAt' => $endedAt,
         ];
-        $this->signInReadEveryTime(['included' => ['proofs' => A::list([$held('held', '2099-06-14', true, null), $held('ended', '2099-03-01', false, '2030-01-15T12:00:00Z')])], 'includable' => ['proofs'], 'includeWaiting' => []]);
+        $this->signInReadEveryTime(['included' => ['affiliations' => A::list([$held('held', '2099-06-14', true, null), $held('ended', '2099-03-01', false, '2030-01-15T12:00:00Z')])], 'includable' => ['affiliations'], 'includeWaiting' => []]);
 
         $page = $this->get('/portal/profile')->assertOk();
 
-        $page->assertSee('Student ID, until 14 Jun 2099')->assertSee('Student ID, ended 15 Jan 2030')->assertDontSee('Recorded by');
+        $page->assertSee('Student, until 14 Jun 2099')->assertSee('Student, ended 15 Jan 2030')->assertDontSee('Recorded by');
     }
 
     public function test_the_profile_says_when_none_is_held(): void
     {
-        $this->signInReadEveryTime(['included' => ['proofs' => A::list([])], 'includable' => ['proofs'], 'includeWaiting' => []]);
+        $this->signInReadEveryTime(['included' => ['affiliations' => A::list([])], 'includable' => ['affiliations'], 'includeWaiting' => []]);
 
-        $this->get('/portal/profile')->assertOk()->assertSee('You hold no proofs.');
+        $this->get('/portal/profile')->assertOk()->assertSee('You hold no affiliations.');
     }
 
     /**

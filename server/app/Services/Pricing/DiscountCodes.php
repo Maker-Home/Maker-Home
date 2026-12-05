@@ -7,8 +7,8 @@ namespace App\Services\Pricing;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\AffiliationType;
 use App\Models\People\Person;
-use App\Models\People\ProofType;
 use App\Models\Pricing\DiscountCode;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -38,8 +38,8 @@ use Psr\Clock\ClockInterface;
  * A code is made under a named lock on its kept form, taken for the transaction before the check that it
  * is new, so of two requests that make one code at once the second waits and is answered that the code is
  * taken, never an error. The person a code is for is a person who stands: one merged into another is not
- * on file (MEM-14). A code limited to the holders of a type of proof names a type not retired when the
- * type is set, and one that applies by itself, with no code typed, is limited to holders and has no number
+ * on file (MEM-14). A code limited to an affiliation type names a type not retired when the
+ * type is set, and one that applies by itself, with no code typed, is limited to an affiliation and has no number
  * of uses (MEM-23).
  */
 final readonly class DiscountCodes
@@ -100,8 +100,8 @@ final readonly class DiscountCodes
             return new Refusal(RefusalCode::CurrencyRefused, 'This is not in the currency the organization charges in.', "The amount is in {$code->amountOff->currency}, and the organization charges in {$currency}.", ['amountOff' => "In {$currency}."]);
         }
         $refusal = self::daysRefusal($code->startsOn ?? $this->days->today(), $code->endsOn)
-            ?? self::retiredRefusal($code->proofType)
-            ?? self::byItselfRefusal($code->appliesByItself, $code->proofType?->id, $code->usesAllowed, $code->usesPerPerson);
+            ?? self::retiredRefusal($code->affiliationType)
+            ?? self::byItselfRefusal($code->appliesByItself, $code->affiliationType?->id, $code->usesAllowed, $code->usesPerPerson);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -127,7 +127,7 @@ final readonly class DiscountCodes
                 'uses_per_person' => $code->usesPerPerson,
                 'starts_on' => $code->startsOn ?? $this->days->today(),
                 'ends_on' => $code->endsOn,
-                'proof_type_id' => $code->proofType?->id,
+                'affiliation_type_id' => $code->affiliationType?->id,
                 'applies_by_itself' => $code->appliesByItself,
             ]);
             $record->save();
@@ -160,15 +160,15 @@ final readonly class DiscountCodes
                     $stored->setAttribute($column, $change->{$limit});
                 }
             }
-            if ($change->sets('proofTypeId')) {
-                $stored->proof_type_id = $change->proofType?->id;
+            if ($change->sets('affiliationTypeId')) {
+                $stored->affiliation_type_id = $change->affiliationType?->id;
             }
             if ($change->appliesByItself !== null) {
                 $stored->applies_by_itself = $change->appliesByItself;
             }
             $refusal = self::daysRefusal($stored->starts_on, $stored->ends_on)
-                ?? ($stored->isDirty('proof_type_id') ? self::retiredRefusal($change->proofType) : null)
-                ?? self::byItselfRefusal($stored->applies_by_itself, $stored->proof_type_id, $stored->uses_allowed, $stored->uses_per_person);
+                ?? ($stored->isDirty('affiliation_type_id') ? self::retiredRefusal($change->affiliationType) : null)
+                ?? self::byItselfRefusal($stored->applies_by_itself, $stored->affiliation_type_id, $stored->uses_allowed, $stored->uses_per_person);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -259,42 +259,42 @@ final readonly class DiscountCodes
     }
 
     /**
-     * The type of proof whose holders alone a code applies to; null for anyone.
+     * The affiliation type a code is limited to; null for anyone.
      *
      * @param  DiscountCode  $code  The code.
      */
-    public function proofTypeOf(DiscountCode $code): ?ProofType
+    public function affiliationTypeOf(DiscountCode $code): ?AffiliationType
     {
-        return $code->proof_type_id === null ? null : ProofType::query()->whereKey($code->proof_type_id)->first();
+        return $code->affiliation_type_id === null ? null : AffiliationType::query()->whereKey($code->affiliation_type_id)->first();
     }
 
     /**
-     * The refusal of a retired type of proof, offered to no new discount, as a type unknown is refused.
+     * The refusal of a retired affiliation type, offered to no new discount, as a type unknown is refused.
      *
-     * @param  ?ProofType  $type  The type; null for none.
+     * @param  ?AffiliationType  $type  The type; null for none.
      */
-    private static function retiredRefusal(?ProofType $type): ?Refusal
+    private static function retiredRefusal(?AffiliationType $type): ?Refusal
     {
         return $type?->retired_at === null ? null
-            : new Refusal(RefusalCode::UnknownReference, 'Choose a proof type from the list.', 'The proof type is retired, and is offered to no new discount.', ['proofTypeId' => 'Choose a proof type from the list.']);
+            : new Refusal(RefusalCode::UnknownReference, 'Choose an affiliation type from the list.', 'The affiliation type is retired, and is offered to no new discount.', ['affiliationTypeId' => 'Choose an affiliation type from the list.']);
     }
 
     /**
-     * The refusal of a code that applies by itself without what that asks: a type of proof whose holders
+     * The refusal of a code that applies by itself without what that asks: an affiliation type whose holders
      * alone it applies to, and no number of uses, since nothing is typed and nothing is claimed.
      *
      * @param  bool  $byItself  Whether it applies by itself.
-     * @param  ?int  $proofTypeKey  The type of proof's row key; null for none.
+     * @param  ?int  $affiliationTypeKey  The affiliation type's row key; null for none.
      * @param  ?int  $usesAllowed  Its uses in all; null for no limit.
      * @param  ?int  $usesPerPerson  Its uses for one person; null for no limit.
      */
-    private static function byItselfRefusal(bool $byItself, ?int $proofTypeKey, ?int $usesAllowed, ?int $usesPerPerson): ?Refusal
+    private static function byItselfRefusal(bool $byItself, ?int $affiliationTypeKey, ?int $usesAllowed, ?int $usesPerPerson): ?Refusal
     {
         if (! $byItself) {
             return null;
         }
-        if ($proofTypeKey === null) {
-            return StandardRefusals::malformed(['appliesByItself' => 'A discount that applies by itself is limited to the holders of a proof.']);
+        if ($affiliationTypeKey === null) {
+            return StandardRefusals::malformed(['appliesByItself' => 'A discount that applies by itself is limited to an affiliation.']);
         }
 
         return $usesAllowed === null && $usesPerPerson === null ? null : StandardRefusals::malformed(['appliesByItself' => 'A discount that applies by itself has no number of uses.']);

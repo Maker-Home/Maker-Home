@@ -133,7 +133,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->assertStringContainsString('<h2 class="card-title" id="identityChecksTitle">ID check</h2>', $card);
         $this->assertStringContainsString('Not checked.', $card);
         $this->assertStringContainsString('href="http://localhost'.self::FORM.'" data-mh-modal id="checkIdentityOpen" data-mh-target="'.ShowPerson::IDENTITY.'" data-testid="checkIdentity">Check ID</a>', $card);
-        $this->assertSame(['include' => 'agreements,identityChecks,proofs,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The checks are read with the person, in the one call.');
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The checks are read with the person, in the one call.');
     }
 
     public function test_one_check_that_accepted_the_legal_name_names_its_type_day_and_checker(): void

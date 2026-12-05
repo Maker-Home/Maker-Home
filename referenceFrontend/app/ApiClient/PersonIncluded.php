@@ -18,7 +18,7 @@ final readonly class PersonIncluded
         public ?MessageRecordList $messages,
         public ?PersonAgreementList $agreements,
         public ?IdentityCheckList $identityChecks,
-        public ?ProofList $proofs,
+        public ?AffiliationList $affiliations,
         public ?AccessCardList $accessCards,
         public ?CertificationHoldingList $certificationHoldings,
         public ?SignatureRequestList $signatureRequests,
@@ -43,7 +43,7 @@ final readonly class PersonIncluded
             messages: ($data['messages'] ?? null) === null ? null : MessageRecordList::fromArray(Decode::asObject($data['messages'] ?? null)),
             agreements: ($data['agreements'] ?? null) === null ? null : PersonAgreementList::fromArray(Decode::asObject($data['agreements'] ?? null)),
             identityChecks: ($data['identityChecks'] ?? null) === null ? null : IdentityCheckList::fromArray(Decode::asObject($data['identityChecks'] ?? null)),
-            proofs: ($data['proofs'] ?? null) === null ? null : ProofList::fromArray(Decode::asObject($data['proofs'] ?? null)),
+            affiliations: ($data['affiliations'] ?? null) === null ? null : AffiliationList::fromArray(Decode::asObject($data['affiliations'] ?? null)),
             accessCards: ($data['accessCards'] ?? null) === null ? null : AccessCardList::fromArray(Decode::asObject($data['accessCards'] ?? null)),
             certificationHoldings: ($data['certificationHoldings'] ?? null) === null ? null : CertificationHoldingList::fromArray(Decode::asObject($data['certificationHoldings'] ?? null)),
             signatureRequests: ($data['signatureRequests'] ?? null) === null ? null : SignatureRequestList::fromArray(Decode::asObject($data['signatureRequests'] ?? null)),
@@ -67,7 +67,7 @@ final readonly class PersonIncluded
         $fields['messages'] = $this->messages === null ? null : $this->messages->toArray();
         $fields['agreements'] = $this->agreements === null ? null : $this->agreements->toArray();
         $fields['identityChecks'] = $this->identityChecks === null ? null : $this->identityChecks->toArray();
-        $fields['proofs'] = $this->proofs === null ? null : $this->proofs->toArray();
+        $fields['affiliations'] = $this->affiliations === null ? null : $this->affiliations->toArray();
         $fields['accessCards'] = $this->accessCards === null ? null : $this->accessCards->toArray();
         $fields['certificationHoldings'] = $this->certificationHoldings === null ? null : $this->certificationHoldings->toArray();
         $fields['signatureRequests'] = $this->signatureRequests === null ? null : $this->signatureRequests->toArray();

@@ -209,7 +209,7 @@ final readonly class PurchasePrices
     /**
      * Price a purchase again where a discount on its kept lines no longer holds today, and keep that price,
      * inside the caller's transaction, which pays or completes it ({@see Purchases::withoutDeadCode()}): a
-     * code that no longer holds is taken off, and a discount that applied by itself whose proof ended or ran
+     * code that no longer holds is taken off, and a discount that applied by itself whose affiliation ended or ran
      * out comes off the lines, so the total the caller was shown is held to it after. The code's row is read
      * under the lock a claim takes, so a use another order claims at that moment is counted. A purchase
      * whose discounts all hold is left as it is.

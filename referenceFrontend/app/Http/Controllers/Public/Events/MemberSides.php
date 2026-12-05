@@ -408,7 +408,7 @@ final readonly class MemberSides
             // Neither the code nor the donation is drawn, so neither is kept: a press never sends a choice the person was not shown.
             $this->choices->forget($event->id);
         }
-        // A discount that applies by itself, as for the holder of a proof, is named where no code is kept, and the
+        // A discount that applies by itself, as for a person with an affiliation, is named where no code is kept, and the
         // lines under the price say what it took off (PAY-17, MEM-23).
         $byItself = is_array($quoted) && ($choices === null || $choices['code'] === null) ? self::byItself($quoted['quote']) : null;
         $lines = ($choices !== null && ($choices['code'] !== null || $choices['donation'] !== null)) || $byItself !== null ? ($quoted['quote'] ?? null) : null;
@@ -421,7 +421,7 @@ final readonly class MemberSides
     }
 
     /**
-     * The words of the discount that applied by itself to a quote with no code typed, as a holder of a proof
+     * The words of the discount that applied by itself to a quote with no code typed, as a person with an affiliation
      * is given: its first line's first discount; null where nothing came off.
      *
      * @param  ?PricingQuoteWithCredit  $quote  The quote; null for none.

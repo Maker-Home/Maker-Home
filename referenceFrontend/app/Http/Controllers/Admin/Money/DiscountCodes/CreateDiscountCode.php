@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/discountCodes`: create a discount code (docs/design.md PAY-17, createDiscountCode). What it
  * takes off is an amount, typed in whole units of the currency, or a share, typed as a percentage; a field
- * that cannot be sent sends nothing, and the form says which. It may be limited to the holders of a
- * type of proof, and apply to them by itself (MEM-23). The Create of the new code's page
+ * that cannot be sent sends nothing, and the form says which. It may be limited to an affiliation
+ * type, and apply to it by itself (MEM-23). The Create of the new code's page
  * ({@see ShowCreateDiscountCode}), sent as a page: on to the code's page; a refusal, a code taken already
  * among them, goes back to the new code's page in the API's words, with what was typed.
  */
@@ -85,8 +85,8 @@ final readonly class CreateDiscountCode
             $limits->usesPerPerson,
             $limits->startsOn ?? Omitted::Field,
             $limits->endsOn,
-            HoldersInput::proofTypeId($request) ?? Omitted::Field,
-            HoldersInput::byItself($request) ? true : Omitted::Field,
+            EligibleAffiliationInput::affiliationTypeId($request) ?? Omitted::Field,
+            EligibleAffiliationInput::byItself($request) ? true : Omitted::Field,
         ));
         if ($created instanceof Refusal) {
             return $this->outcome->refused($request, $created, 'createDiscountCode', ShowCreateDiscountCode::FORM, $backTo);

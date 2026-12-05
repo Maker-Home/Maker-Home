@@ -22,8 +22,8 @@ enum PersonInclude: string implements RecordIncludeName
     /** The identity checks recorded for the person, newest first, fifty to a page, as listIdentityChecks lists them. */
     case IdentityChecks = 'identityChecks';
 
-    /** The person's proofs for a lower price, ended ones included, newest first, fifty to a page, as listPersonProofs lists them. */
-    case Proofs = 'proofs';
+    /** The person's affiliations for a lower price, ended ones included, newest first, fifty to a page, as listPersonAffiliations lists them. */
+    case Affiliations = 'affiliations';
 
     /** The person's access cards, newest first, unassigned ones included, fifty to a page, as listAccessCards lists them. */
     case AccessCards = 'accessCards';

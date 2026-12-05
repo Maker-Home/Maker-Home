@@ -34,8 +34,8 @@ final readonly class DiscountCodeWithClaims
      * @param  string  $startsOn  The first day it may be used, in the organization's time zone.
      * @param  ?string  $endsOn  The last day it may be used; null for no end.
      * @param  ?\DateTimeInterface  $endedAt  When it was ended at once, after which it is never usable; null for a code not ended.
-     * @param  ?Reference  $proofType  The type of proof whose holders alone it applies to, by id and name; null for anyone.
-     * @param  bool  $appliesByItself  Whether it applies to those holders with no code typed.
+     * @param  ?Reference  $affiliationType  The affiliation type it is limited to, by id and name; null for anyone.
+     * @param  bool  $appliesByItself  Whether it applies to people with that affiliation with no code typed.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  list<DiscountCodeClaim>  $claims  Its claims not released, the newest first, at most 200.
@@ -54,7 +54,7 @@ final readonly class DiscountCodeWithClaims
         #[Format(StringFormat::Date)] public string $startsOn,
         #[Format(StringFormat::Date)] public ?string $endsOn,
         public ?\DateTimeInterface $endedAt,
-        #[References('proofType')] public ?Reference $proofType,
+        #[References('affiliationType')] public ?Reference $affiliationType,
         public bool $appliesByItself,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
@@ -71,7 +71,7 @@ final readonly class DiscountCodeWithClaims
     {
         return new self(
             $code->id, $code->code, $code->words, $code->lineType, $code->amountOff, $code->shareOffMillionths, $code->forPersonId,
-            $code->usesAllowed, $code->usesPerPerson, $code->uses, $code->startsOn, $code->endsOn, $code->endedAt, $code->proofType, $code->appliesByItself, $code->createdAt,
+            $code->usesAllowed, $code->usesPerPerson, $code->uses, $code->startsOn, $code->endsOn, $code->endedAt, $code->affiliationType, $code->appliesByItself, $code->createdAt,
             $code->updatedAt, $claims,
         );
     }

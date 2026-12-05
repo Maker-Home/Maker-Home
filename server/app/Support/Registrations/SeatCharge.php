@@ -75,7 +75,7 @@ final readonly class SeatCharge
      * @param  string  $title  The event's title, as a line's words give it.
      * @param  Money  $nothing  Nothing, in the currency the seat is billed in, for a seat with no price.
      * @param  ?string  $personId  The public id of the person the seat is for, whoever pays, by whom a
-     *                             discount for the holders of a proof is judged; null for the payer.
+     *                             discount for an affiliation is judged; null for the payer.
      * @return list<DueItem>
      */
     public function items(string $forId, string $title, Money $nothing, ?string $personId): array

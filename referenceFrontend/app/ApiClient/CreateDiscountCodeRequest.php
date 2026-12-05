@@ -21,8 +21,8 @@ final readonly class CreateDiscountCodeRequest
      * @param  int|null|Omitted  $usesPerPerson  How many uses one person has; left out or null for no limit.
      * @param  string|Omitted  $startsOn  The first day it may be used, in the organization's time zone; left out for today.
      * @param  string|null|Omitted  $endsOn  The last day it may be used, in the organization's time zone, on or after the first; left out or null for no end.
-     * @param  string|null|Omitted  $proofTypeId  The id of the type of proof whose holders alone it applies to, such as a student ID: a line is discounted only where the person it is for holds a proof of that type on the day it is priced. Left out or null for anyone. A retired type is refused as unknownReference.
-     * @param  bool|Omitted  $appliesByItself  Whether it applies to those holders with no code typed, beside any code typed: where both could apply, the one that takes more off applies, never both. Only with proofTypeId, and never with usesAllowed or usesPerPerson. Left out for false.
+     * @param  string|null|Omitted  $affiliationTypeId  The id of the affiliation type it is limited to, such as student: a line is discounted only where the person it is for holds an affiliation of that type on the day it is priced. Left out or null for anyone. A retired type is refused as unknownReference.
+     * @param  bool|Omitted  $appliesByItself  Whether it applies to people with that affiliation with no code typed, beside any code typed: where both could apply, the one that takes more off applies, never both. Only with affiliationTypeId, and never with usesAllowed or usesPerPerson. Left out for false.
      */
     public function __construct(
         public string $code,
@@ -35,7 +35,7 @@ final readonly class CreateDiscountCodeRequest
         public int|null|Omitted $usesPerPerson = Omitted::Field,
         public string|Omitted $startsOn = Omitted::Field,
         public string|null|Omitted $endsOn = Omitted::Field,
-        public string|null|Omitted $proofTypeId = Omitted::Field,
+        public string|null|Omitted $affiliationTypeId = Omitted::Field,
         public bool|Omitted $appliesByItself = Omitted::Field,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class CreateDiscountCodeRequest
             usesPerPerson: array_key_exists('usesPerPerson', $data) ? (($data['usesPerPerson']) === null ? null : Decode::asInt($data['usesPerPerson'])) : Omitted::Field,
             startsOn: array_key_exists('startsOn', $data) ? (Decode::asString($data['startsOn'])) : Omitted::Field,
             endsOn: array_key_exists('endsOn', $data) ? (($data['endsOn']) === null ? null : Decode::asString($data['endsOn'])) : Omitted::Field,
-            proofTypeId: array_key_exists('proofTypeId', $data) ? (($data['proofTypeId']) === null ? null : Decode::asString($data['proofTypeId'])) : Omitted::Field,
+            affiliationTypeId: array_key_exists('affiliationTypeId', $data) ? (($data['affiliationTypeId']) === null ? null : Decode::asString($data['affiliationTypeId'])) : Omitted::Field,
             appliesByItself: array_key_exists('appliesByItself', $data) ? (Decode::asBool($data['appliesByItself'])) : Omitted::Field,
         );
     }
@@ -98,8 +98,8 @@ final readonly class CreateDiscountCodeRequest
         if ($this->endsOn !== Omitted::Field) {
             $fields['endsOn'] = $this->endsOn;
         }
-        if ($this->proofTypeId !== Omitted::Field) {
-            $fields['proofTypeId'] = $this->proofTypeId;
+        if ($this->affiliationTypeId !== Omitted::Field) {
+            $fields['affiliationTypeId'] = $this->affiliationTypeId;
         }
         if ($this->appliesByItself !== Omitted::Field) {
             $fields['appliesByItself'] = $this->appliesByItself;
