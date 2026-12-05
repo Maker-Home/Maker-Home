@@ -22,7 +22,7 @@ use Tests\Support\ItemAnswers as I;
  * only the person, the account with its three includes and the neighbors where the page was opened from the
  * list among them, together; then a membership billed that the person's read does not carry, once the
  * account is given; then the plan of a membership with free months left. Opened with nothing more in its
- * address, the page makes eight calls. The page is held for a caller who holds every permission, for one who
+ * address, the page makes nine calls. The page is held for a caller who holds every permission, for one who
  * lacks each section's permissions in turn, whose section's reads are left out of every round, for a person
  * refused, after whom nothing is read, and for an account refused, after which nothing that waits on it is
  * read. Each test names every call the page makes, in order, and each round sent together, so a change that
@@ -40,7 +40,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const string INCLUDES = 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
 
     /** The rounds of the Overview's reads of a person whose record says there is something on every card. */
-    private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh'];
+    private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh', 'listPersonRequirements'];
 
     /** Billing's reads that need only the person: the account with its includes, and the open cases. */
     private const array BILLING = ['readAccount', 'listPersonRecoveryCases'];
@@ -83,6 +83,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/certifications/'.A::id('guide'),
             'GET /api/v1/roles limit',
             'GET '.self::PERSON.'/importRefreshes/'.self::RUN,
+            'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
             'GET '.self::PERSON.'/recoveryCases limit,standing',
             'GET /api/v1/registrationBlocks personId',
@@ -103,7 +104,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->assertSame('paymentMethods,invoices,payments', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
     }
 
-    public function test_opened_alone_the_page_makes_eight_calls(): void
+    public function test_opened_alone_the_page_makes_nine_calls(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->answerOtherSections(self::OTHER);
@@ -117,11 +118,12 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/organization',
             'GET '.self::PERSON.' include',
             'GET /api/v1/profileFields limit',
+            'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
             'GET '.self::PERSON.'/recoveryCases limit,standing',
             'GET /api/v1/registrationBlocks personId',
             'GET '.self::PERSON.'/activity limit,returnTotalSize',
-        ], $this->made(), 'Who is calling, the organization, the person, the fields, the account, the open cases, the blocks and the activity.');
+        ], $this->made(), 'Who is calling, the organization, the person, the fields, what entering requires, the account, the open cases, the blocks and the activity.');
     }
 
     /**
@@ -245,7 +247,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->get(self::PAGE.'?signInsCursor=two&tokensCursor=two')->assertOk();
 
         $this->assertSame([], [...$this->api->callsTo('GET', self::PERSON.'/signInSessions'), ...$this->api->callsTo('GET', self::PERSON.'/personalTokens'), ...$this->api->callsTo('GET', self::PERSON.'/recurringItems')]);
-        $this->assertSame('readAccount', $this->api->sentTogether[1][0], 'No private photo is on record, so none is read.');
+        $this->assertSame(['listPersonRequirements', 'readAccount'], array_slice($this->api->sentTogether[1], 0, 2), 'No private photo is on record, so none is read.');
     }
 
     public function test_the_access_section_leaves_out_the_card_the_persons_read_does_not_offer(): void

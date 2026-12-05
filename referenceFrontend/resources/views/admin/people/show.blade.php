@@ -38,7 +38,9 @@
     may not open stands with its heading and the kit's sentence for a part the person lacks the permission
     for, and none of its reads was made; it still draws, empty, each part a press of the page names, so every
     press redraws in place.
-    - Overview, open by default: the memberships, the agreements and the recurring items, one under another.
+    - Overview, open by default: the Getting started card while a membership, the agreements, a sign-in or the
+      orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements and
+      the recurring items, one under another.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
       (admin.money.billing.payer), with the saved card in the side column (admin.money.billing.payerSummary).
     - Access: the Certifications and Access cards cards, with the Badge card and the Scans card, the way to
@@ -180,6 +182,7 @@
         @endif
 
         <x-record-section :id="PersonSections::OVERVIEW" title="Overview" testid="sectionOverview">
+            @include('admin.people.gettingStartedCard')
             @include('admin.people.membershipsCard')
             @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'shown' => $agreementsShown, 'zone' => $zone])
             @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id])

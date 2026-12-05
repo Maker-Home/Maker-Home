@@ -12,6 +12,7 @@ use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -143,10 +144,11 @@ final class PeopleTest extends AdminTestCase
         $this->assertTrue($form->hasAttribute('data-mh-page'), 'Its answer is another address, so it is sent as a page.');
         $this->assertNotNull($form->querySelector('[data-testid="sectionDetails"]'), 'The person\'s Details section.');
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html));
-        $names = array_map(static fn (Element $field): string => (string) $field->getAttribute('name'), iterator_to_array($form->querySelectorAll('input:not([type="hidden"]), select, textarea')));
-        $this->assertSame(['legalName', 'displayName', 'dateOfBirth', 'email', 'phone', 'postalAddress[lines][0]', 'postalAddress[lines][1]', 'postalAddress[city]', 'postalAddress[region]', 'postalAddress[postalCode]', 'postalAddress[country]', 'emergencyContact[name]', 'emergencyContact[phone]', 'emergencyContact[relationship]'], $names, 'What the form sends, and no picture, no private photo and no field of the organization\'s own.');
+        $names = array_values(array_filter(array_map(static fn (Element $field): string => (string) $field->getAttribute('name'), iterator_to_array($form->querySelectorAll('input:not([type="hidden"]), select, textarea'))), static fn (string $name): bool => $name !== ''));
+        $this->assertSame(['legalName', 'displayName', 'dateOfBirth', 'email', 'phone', 'postalAddress[lines][0]', 'postalAddress[lines][1]', 'postalAddress[city]', 'postalAddress[region]', 'postalAddress[postalCode]', 'postalAddress[country]', 'emergencyContact[name]', 'emergencyContact[phone]', 'emergencyContact[relationship]', 'photo'], $names, 'What the form sends, the photo beside it, and no private photo and no field of the organization\'s own.');
+        $this->assertSame('guardianPersonId', $form->querySelector('[data-mh-guardian-id]')?->getAttribute('name'), 'The guardian is sent with it.');
         $this->assertTrue($document->getElementById('create-legalName')?->hasAttribute('required'), 'The legal name is asked.');
-        foreach (['name="_method"', 'name="etag"', 'type="file"', 'type="password"', 'data-testid="photoGroup"', 'data-testid="privatePhotoGroup"', 'data-testid="personDates"'] as $absent) {
+        foreach (['name="_method"', 'name="etag"', 'type="password"', 'data-testid="privatePhotoGroup"', 'data-testid="personDates"', 'data-testid="newPersonLine">They get no sign-in. One can be given from their page.</p>\n        @'] as $absent) {
             $this->assertStringNotContainsString($absent, $html);
         }
         $this->assertNull($form->querySelector('form'), 'No form inside its form.');
@@ -188,10 +190,55 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('value="+15555550123"', $again, 'What was typed is put back.');
         $this->assertStringContainsString('data-mh-record-changed', $again, 'The head starts with its changes not saved.');
         $created->assertStatus(303)->assertRedirect('http://localhost/admin/people/'.self::OTHER);
-        $this->assertSame('The person was added.', session(AdminFeedback::DONE));
+        $this->assertSame('Created. Sample Person is on the roll.', session(AdminFeedback::DONE), 'Create leads to the person\'s page, which says they are on the roll.');
         $calls = $this->api->callsTo('POST', self::PEOPLE);
         $this->assertCount(2, $calls);
         $this->assertSame([str_repeat('ab', 16), str_repeat('cd', 16)], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'Each press sends its form\'s key.');
+    }
+
+    public function test_new_person_stands_in_headed_groups_each_field_as_wide_as_what_goes_in_it_with_the_guardian_drawn_for_script_off(): void
+    {
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonCreate, PermissionKey::MembersPersonEdit, PermissionKey::MembersGuardianCreate);
+
+        $page = $this->get('/admin/people/new')->assertOk();
+        $html = (string) $page->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+
+        $page->assertSeeInOrder(['data-testid="details"', 'Who they are', 'data-testid="contact"', 'How to reach them', 'data-testid="emergencyContact"', 'Emergency contact', 'data-testid="guardianGroup"', 'Guardian', 'data-testid="photoGroup"', 'data-testid="whatHappensNext"', 'What happens next'], false);
+        $widths = ['create-legalName' => 'long', 'create-displayName' => 'long', 'create-dateOfBirth' => 'short', 'create-email' => 'long', 'create-phone' => 'medium', 'create-postalAddress-lines-0' => 'long', 'create-postalAddress-city' => 'medium', 'create-postalAddress-region' => 'short', 'create-postalAddress-postalCode' => 'short', 'create-postalAddress-country' => 'short', 'create-emergencyContact-name' => 'medium', 'create-emergencyContact-phone' => 'medium', 'create-emergencyContact-relationship' => 'medium'];
+        foreach ($widths as $id => $width) {
+            $this->assertStringContainsString('mh-field--'.$width, (string) $document->getElementById($id)?->parentElement?->getAttribute('class'), $id.' is '.$width.'.');
+        }
+        foreach (['create-postalAddress-city', 'create-emergencyContact-name', 'create-email'] as $id) {
+            $this->assertStringContainsString('mh-field-row', (string) $document->getElementById($id)?->parentElement?->parentElement?->getAttribute('class'), $id.' shares a row with the fields that belong with it.');
+        }
+        $guardian = $document->querySelector('[data-testid="guardianGroup"]');
+        $this->assertNotNull($guardian);
+        $this->assertTrue($guardian->hasAttribute('data-mh-minor-only'), 'The script shows it only for a person under 18.');
+        $this->assertFalse($guardian->hasAttribute('hidden'), 'With script off it stands.');
+        $this->assertSame('For a person under 18. An existing person; for a new guardian, add them first, then come back.', trim((string) preg_replace('/\s+/', ' ', (string) $guardian->querySelector('[data-testid="guardianLine"]')?->textContent)));
+        $this->assertSame('http://localhost/admin/people/new/guardian', $guardian->querySelector('[data-testid="findGuardian"]')?->getAttribute('href'), 'Find a person opens the search of the roll.');
+        $this->assertSame(1, preg_match('#<script src="/assets/newPerson\.js\?v=\d+" defer></script>#', $html));
+        $this->assertSame("Create opens the person's page. From there: assign a membership, record agreements, register them for a class.", trim((string) $document->querySelector('[data-testid="whatHappensNextOpens"]')?->textContent));
+        $this->assertSame('They get no sign-in. One can be given from their page.', trim((string) $document->querySelector('[data-testid="newPersonLine"]')?->textContent));
+    }
+
+    public function test_the_photo_chosen_and_the_guardian_named_are_sent_after_the_person_is_made(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate, PermissionKey::MembersPersonEdit, PermissionKey::MembersGuardianCreate);
+        $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER, ['displayName' => 'Young Sample']), 'possibleDuplicates' => []]);
+        $this->api->answer('PUT', self::PEOPLE.'/'.self::OTHER.'/photo', 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/guardians', 204);
+
+        $this->from('/admin/people/new')->post('/admin/people', ['legalName' => 'Young Sample', 'dateOfBirth' => self::on('-12 years'), 'guardianPersonId' => self::ME, 'idempotencyKey' => str_repeat('ef', 16),
+            'photo' => UploadedFile::fake()->createWithContent('photo.png', "\x89PNG\r\n\x1a\nportrait")])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/people/'.self::OTHER);
+
+        $made = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
+        $this->assertSame(['POST '.self::PEOPLE, 'PUT '.self::PEOPLE.'/'.self::OTHER.'/photo', 'POST '.self::PEOPLE.'/'.self::OTHER.'/guardians'], $made, 'The person is made, then the photo is set, then the guardian is added.');
+        $this->assertSame(self::PERSON_TAG, $this->api->callsTo('PUT', self::PEOPLE.'/'.self::OTHER.'/photo')[0]['headers']['If-Match'] ?? null, 'The photo is sent with the tag the new record carries.');
+        $this->assertSame(['guardianPersonId' => self::ME], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/guardians')[0]['body']);
+        $this->assertSame('Created. Young Sample is on the roll.', session(AdminFeedback::DONE));
     }
 
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void

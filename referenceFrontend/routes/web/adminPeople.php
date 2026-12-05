@@ -2,7 +2,7 @@
 
 /*
  * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14, AGE-8): the list, a new
- * person, a person's page and its forms, and merging two records. From the page also: the link that
+ * person, with the search of the roll for its guardian, a person's page and its forms, and merging two records. From the page also: the link that
  * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
  * (MEM-21), a chat account tied and untied by hand (SLK-2), a message an admin writes to the person (ADM-2), an access card assigned, replaced and unassigned, and a phone's badge revoked
  * (ACC-6, ACC-18), the events the person registered for (EVT-7), the person's activity in time order (ADM-2),
@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\People\ChangeSignInAddress;
 use App\Http\Controllers\Admin\People\CreatePerson;
 use App\Http\Controllers\Admin\People\FindGuardian;
 use App\Http\Controllers\Admin\People\FindMerge;
+use App\Http\Controllers\Admin\People\FindNewGuardian;
 use App\Http\Controllers\Admin\People\ListPeople;
 use App\Http\Controllers\Admin\People\MergePeople;
 use App\Http\Controllers\Admin\People\RefreshFromImport;
@@ -43,6 +44,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.people.')->group(function (): void {
     Route::get('/', ListPeople::class)->name('index');
     Route::get('/new', ShowCreatePerson::class)->name('create');
+    Route::get('/new/guardian', FindNewGuardian::class)->name('create.guardian');
     Route::post('/', CreatePerson::class)->name('store');
     Route::get('/{personId}', ShowPerson::class)->name('show');
     Route::patch('/{personId}', ChangePerson::class)->name('change');

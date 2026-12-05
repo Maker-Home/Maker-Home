@@ -51,6 +51,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/organization',
             'GET /api/v1/people/'.self::OTHER,
+            'GET /api/v1/people/'.self::OTHER.'/requirements',
             'GET /api/v1/people/'.self::OTHER.'/account',
             'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
             'GET /api/v1/registrationBlocks',

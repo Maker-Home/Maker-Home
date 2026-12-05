@@ -838,7 +838,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $card = InPlace::part((string) $after->getContent(), 'personCertifications');
         $this->assertStringContainsString('Laser cutter', $card);
-        $this->assertStringContainsString('data-mh-target="personCertifications personSummary" data-testid="revokeCertification"', $card, 'Revoke names the card too.');
+        $this->assertStringContainsString('data-mh-target="personCertifications personSummary personGettingStarted" data-testid="revokeCertification"', $card, 'Revoke names the card too.');
         $after->assertSee('data-mh-notice data-testid="done">Laser cutter was granted to Ada Member.</div>', false);
 
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);

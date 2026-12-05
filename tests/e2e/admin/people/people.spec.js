@@ -1,6 +1,6 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
 // the list, changing their name and phone in the Details section of their page, which is its form, saved by the head's Save, making a new
-// person on its own page, the person's Details section empty, with Create in the head, adding a guardian found on Add guardian, and merging two lookalikes
+// person on its own page, the person's Details section empty, with Create in the head and the Guardian group shown for a person under 18, adding a guardian found on Add guardian, and merging two lookalikes
 // found on Merge records; and on a phone, the list's rows stacked and its filters drawn in the bar. Suspending asks a reauthentication each time, in the dialog over the page;
 // suspension.spec.js gives it.
 
@@ -39,6 +39,24 @@ test('a person is found on the roll and their details are changed', async ({ pag
     await expect(page.getByTestId('personForm').locator('input[name="phone"]')).toHaveValue('+15555550142');
 });
 
+test('on a new person the Guardian group stands only while the date of birth makes them under 18', async ({ page, request }) => {
+    await signInAsAdmin(page, request, AS_ADMIN);
+
+    await openPage(page, '/admin/people/new');
+    const guardian = page.getByTestId('guardianGroup');
+    await expect(guardian).toBeHidden();
+    const birth = page.getByTestId('personForm').locator('input[name="dateOfBirth"]');
+    const young = new Date();
+    young.setFullYear(young.getFullYear() - 12);
+    await birth.fill(young.toISOString().slice(0, 10));
+    await expect(guardian).toBeVisible();
+    await expect(guardian.getByTestId('guardianLine')).toHaveText('For a person under 18. An existing person; for a new guardian, add them first, then come back.');
+    const adult = new Date();
+    adult.setFullYear(adult.getFullYear() - 30);
+    await birth.fill(adult.toISOString().slice(0, 10));
+    await expect(guardian).toBeHidden();
+});
+
 test('a new person is made on its page, and a refused address is marked on its field there', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Newcomer');
@@ -64,7 +82,7 @@ test('a new person is made on its page, and a refused address is marked on its f
 
     await again.getByLabel('Email', { exact: true }).fill(`${name.toLowerCase()}@example.org`);
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The person was added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`Created. ${name} is on the roll.`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 });
 

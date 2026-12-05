@@ -6,17 +6,20 @@
     (admin.people.detailsSection), so the head draws no links. The form is sent as a page, its refusal drawn at
     the top of it and a field's beside the field with what was typed kept, and Create can be pressed from the
     start. Where the person may not make a person ($saveWhyOff, the kit's sentence) the fields and Create are
-    drawn disabled with it. A new person gets no sign-in: one can be given from their page.
+    drawn disabled with it. The section is one column of headed groups beside the Photo card and What happens
+    next, which says a new person gets no sign-in. Create leads to the new person's page. The page loads
+    public/assets/camera.js for the photo field and public/assets/newPerson.js for the Guardian group.
 --}}
 @use('App\Http\Controllers\Admin\People\CreatePerson')
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 <x-layouts.admin title="New person">
     <x-slot:scripts>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        <script src="/assets/newPerson.js?v={{ (int) filemtime(public_path('assets/newPerson.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head title="New person" :steps="$steps" :form="ShowPerson::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="personHead" :changed="$faults->form === CreatePerson::FORM" />
     <div class="mh-record">
-        <p class="text-secondary mh-record__line" data-testid="newPersonLine">They get no sign-in. One can be given from their page.</p>
         @include('admin.people.detailsSection', ['person' => null])
     </div>
 </x-layouts.admin>

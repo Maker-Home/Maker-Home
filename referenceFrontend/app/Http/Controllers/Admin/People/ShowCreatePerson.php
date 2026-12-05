@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\ApiClient\ApiClient;
+use App\ApiClient\Person;
+use App\ApiClient\Reference;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Kit\NoPermission;
@@ -21,7 +25,11 @@ use Illuminate\Http\Request;
  * the permission to make a person its fields and Create are drawn disabled with the kit's sentence
  * ({@see NoPermission}); the API still decides when the form is sent. The form carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a second
- * press makes no second person (API-4).
+ * press makes no second person (API-4). Beside the form, the Photo card, drawn disabled without the
+ * permission to set a photo, and in the form the Guardian group, whose Find a person is drawn disabled
+ * without the permission to add a guardian. Where the address names a guardian (the person picked on Find a
+ * person with script off, {@see FindNewGuardian}), or the form drawn again after a refusal held one, the person is read for their name and stands in the group;
+ * one the read refuses is left out.
  */
 final readonly class ShowCreatePerson
 {
@@ -30,8 +38,9 @@ final readonly class ShowCreatePerson
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  CurrentPerson  $access  Whether the person may call `createPerson`.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
+     * @param  ApiClient  $api  The guardian the address names.
      */
-    public function __construct(private Factory $views, private IdempotencyKeys $keys, private CurrentPerson $access, private UrlGenerator $urls) {}
+    public function __construct(private Factory $views, private IdempotencyKeys $keys, private CurrentPerson $access, private UrlGenerator $urls, private ApiClient $api) {}
 
     /**
      * The page.
@@ -40,9 +49,18 @@ final readonly class ShowCreatePerson
      */
     public function __invoke(Request $request): View
     {
+        $saveWhyOff = $this->access->mayCall('createPerson') ? null : NoPermission::WORDS;
+        // The guardian the address names, or the one the form held when it was refused and drawn again.
+        $kept = $request->old(CreatePerson::GUARDIAN_FIELD);
+        $guardianId = FormInput::query($request, CreatePerson::GUARDIAN_FIELD) ?? (is_string($kept) && $kept !== '' ? $kept : null);
+        $guardian = $guardianId === null ? null : $this->api->readPerson($guardianId);
+
         return $this->views->make('admin.people.create', [
             'steps' => Steps::backAlone($this->urls->route(PeopleList::ROUTE), 'People'),
-            'saveWhyOff' => $this->access->mayCall('createPerson') ? null : NoPermission::WORDS,
+            'saveWhyOff' => $saveWhyOff,
+            'photoWhyOff' => $saveWhyOff ?? ($this->access->mayCall('setPersonPhoto') ? null : NoPermission::WORDS),
+            'guardianWhyOff' => $saveWhyOff ?? ($this->access->mayCall('addGuardian') ? null : NoPermission::WORDS),
+            'guardian' => $guardian instanceof Person ? new Reference($guardian->id, $guardian->etag, $guardian->displayName) : null,
             'idempotencyKey' => $this->keys->forForm($request, CreatePerson::FORM),
         ]);
     }

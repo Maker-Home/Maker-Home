@@ -29,6 +29,23 @@
         </section>
     </div>
 
+    <div class="col-12">
+        <section class="card" aria-labelledby="fieldWidthsTitle" data-testid="fieldWidths">
+            <div class="card-header"><h2 class="card-title" id="fieldWidthsTitle">Field widths and a row of fields</h2></div>
+            <div class="card-body">
+                <x-field field="widthShort" id="sampleWidthShort" label="Short: a date" type="date" width="short" />
+                <x-field field="widthMedium" id="sampleWidthMedium" label="Medium: a phone" type="tel" width="medium" />
+                <x-field field="widthLong" id="sampleWidthLong" label="Long: an email address" type="email" width="long" hint="The hint wraps under the field at the form's width." />
+                <x-field field="widthFull" id="sampleWidthFull" label="Full: a sentence" />
+                <x-field-row testid="sampleFieldRow">
+                    <x-field field="rowCity" id="sampleRowCity" label="City" width="medium" />
+                    <x-field field="rowRegion" id="sampleRowRegion" label="State or region" width="short" />
+                    <x-field field="rowPostalCode" id="sampleRowPostalCode" label="Postal code" width="short" />
+                </x-field-row>
+            </div>
+        </section>
+    </div>
+
     <div class="col-12 col-lg-6">
         <section class="card" aria-labelledby="formTitle" data-testid="form">
             <div class="card-header"><h2 class="card-title" id="formTitle">Form fields</h2></div>

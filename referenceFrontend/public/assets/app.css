@@ -1845,6 +1845,81 @@ a.mh-icon-tile--badge:hover {
     background: var(--tblr-bg-surface);
 }
 
+/* ---------- A field as wide as what goes in it (<x-field width>), and a row of fields that belong together (<x-field-row>) ---------- */
+
+/*
+ * The field widths (App\Enums\FieldWidth): short for a date, a postal code or a count; medium for a phone,
+ * a city or a name; long for an email address or a line of an address. The width is the control's, so the
+ * hint and the error wrap under it at the form's width. A row of fields that belong together, a city with
+ * its state and postal code, stands them side by side with the kit's gap, each as wide as its control and
+ * narrower where the row is short of room. Below the small breakpoint every field takes the whole width and
+ * the row stacks.
+ */
+:root {
+    --mh-field-short: 9rem;
+    --mh-field-medium: 14rem;
+    --mh-field-long: 22rem;
+}
+
+.mh-field--short > .form-control,
+.mh-field--short > .form-select,
+.mh-field--short > .input-group {
+    max-width: var(--mh-field-short);
+}
+
+.mh-field--medium > .form-control,
+.mh-field--medium > .form-select,
+.mh-field--medium > .input-group {
+    max-width: var(--mh-field-medium);
+}
+
+.mh-field--long > .form-control,
+.mh-field--long > .form-select,
+.mh-field--long > .input-group {
+    max-width: var(--mh-field-long);
+}
+
+.mh-field-row {
+    display: flex;
+    column-gap: 1rem;
+    align-items: flex-start;
+}
+
+.mh-field-row > * {
+    flex: 1 1 var(--mh-field-long);
+    min-width: 0;
+}
+
+.mh-field-row > .mh-field--short {
+    flex: 0 1 var(--mh-field-short);
+}
+
+.mh-field-row > .mh-field--medium {
+    flex: 0 1 var(--mh-field-medium);
+}
+
+.mh-field-row > .mh-field--long {
+    flex: 0 1 var(--mh-field-long);
+}
+
+@media (width < 36rem) {
+    .mh-field--short > .form-control,
+    .mh-field--short > .form-select,
+    .mh-field--short > .input-group,
+    .mh-field--medium > .form-control,
+    .mh-field--medium > .form-select,
+    .mh-field--medium > .input-group,
+    .mh-field--long > .form-control,
+    .mh-field--long > .form-select,
+    .mh-field--long > .input-group {
+        max-width: none;
+    }
+
+    .mh-field-row {
+        display: block;
+    }
+}
+
 /* ---------- A question with a few answers, as plain choices ---------- */
 
 .mh-choices {

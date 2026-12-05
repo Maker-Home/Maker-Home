@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\CertificationState;
+use App\ApiClient\Course;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\GivenRole;
 use App\ApiClient\ImportRun;
@@ -13,8 +15,12 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\PersonRequirementList;
 use App\ApiClient\RecurringItemList;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
+use App\ApiClient\Registration;
+use App\ApiClient\RegistrationState;
 use App\ApiClient\SignInSessionList;
 use App\Contracts\PooledReader;
 use App\Services\Admin\AskedPowers;
@@ -85,6 +91,12 @@ final class PersonOverviewReader implements PooledReader
     /** @var ?PendingCall<ImportRun> The run a refresh started; null where it was not asked. */
     private ?PendingCall $refreshRun = null;
 
+    /** @var ?PendingCall<PersonRequirementList> What entering requires, read as the onboarding tool reads it; null where it was not asked. */
+    private ?PendingCall $entering = null;
+
+    /** @var array<string, PendingCall<Course>> The course of each coming registration, by the course's id. */
+    private array $comingCourses = [];
+
     /**
      * @param  PersonPageRecord  $record  The person, read in the page's first round.
      * @param  CurrentPerson  $access  What the caller may do.
@@ -120,7 +132,8 @@ final class PersonOverviewReader implements PooledReader
         $this->tokensCursor = FormInput::query($request, PersonSignIns::TOKENS_CURSOR);
         $this->refreshRunId = FormInput::query($request, ShowPerson::REFRESH_RUN);
         $this->asked = false;
-        $this->memberships = $this->photo = $this->privatePhoto = $this->refreshRun = null;
+        $this->memberships = $this->photo = $this->privatePhoto = $this->refreshRun = $this->entering = null;
+        $this->comingCourses = [];
         $this->photoShown = $this->privatePhotoShown = false;
         $this->askedSignIns = null;
         $this->askedPowers = null;
@@ -161,6 +174,73 @@ final class PersonOverviewReader implements PooledReader
         if ($this->refreshRunId !== null && $this->access->mayCall('readPersonImportRefresh')) {
             $this->refreshRun = $this->pool->readPersonImportRefresh($person->id, $this->refreshRunId);
         }
+        if ($person->included?->certificationHoldings !== null && $this->access->mayCall('listPersonRequirements')) {
+            $this->entering = $this->pool->listPersonRequirements($person->id);
+            if ($this->access->mayCall('readCourse')) {
+                foreach (self::coming($person) as $registration) {
+                    $courseId = $registration->course?->id;
+                    if ($courseId !== null && ! isset($this->comingCourses[$courseId])) {
+                        $this->comingCourses[$courseId] = $this->pool->readCourse($courseId);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Where the person stands with the orientation, the certifications entering requires, for the Getting
+     * started card (ADM-2, MEM-22): `completed` where they hold each of them, current or due for renewal;
+     * `registered` where a coming registration of theirs is for a class of a course that grants one, with
+     * the class and when it starts; `none` otherwise. Null where the line is left out: what entering requires
+     * was not read or was refused, the person's certifications were not given, or entering requires none.
+     *
+     * @return ?array{state: 'completed'|'registered'|'none', event: ?string, startsAt: ?\DateTimeImmutable}
+     */
+    public function orientation(): ?array
+    {
+        $this->ask();
+        $person = $this->record->person();
+        $entering = $this->entering?->answer();
+        if (! $person instanceof Person || ! $entering instanceof PersonRequirementList || $entering->certifications === [] || $person->included?->certificationHoldings === null) {
+            return null;
+        }
+        $held = [];
+        foreach ($person->included->certificationHoldings->items as $holding) {
+            $state = $holding->state instanceof CertificationState ? $holding->state : CertificationState::tryFrom($holding->state);
+            if ($state === CertificationState::Current || $state === CertificationState::DueForRenewal) {
+                $held[$holding->certification->id] = true;
+            }
+        }
+        $required = array_map(static fn (Reference $certification): string => $certification->id, $entering->certifications);
+        if (array_diff($required, array_keys($held)) === []) {
+            return ['state' => 'completed', 'event' => null, 'startsAt' => null];
+        }
+        foreach (array_reverse(self::coming($person)) as $registration) {
+            $asked = $registration->course === null ? null : ($this->comingCourses[$registration->course->id] ?? null);
+            $course = $asked?->answer();
+            $grants = $course instanceof Course ? array_map(static fn (Reference $certification): string => $certification->id, $course->grantedCertifications) : [];
+            if (array_intersect($grants, $required) !== []) {
+                return ['state' => 'registered', 'event' => $registration->event->name, 'startsAt' => $registration->eventStartsAt];
+            }
+        }
+
+        return ['state' => 'none', 'event' => null, 'startsAt' => null];
+    }
+
+    /**
+     * The person's registrations, as their read included them, that are not canceled and whose class is still
+     * to start, for a class of a course; the newest made first.
+     *
+     * @param  Person  $person  The person.
+     * @return list<Registration>
+     */
+    private static function coming(Person $person): array
+    {
+        $now = new \DateTimeImmutable;
+
+        return array_values(array_filter($person->included?->eventRegistrations->items ?? [], static fn (Registration $registration): bool => $registration->course !== null
+            && $registration->eventStartsAt !== null && $registration->eventStartsAt > $now
+            && ($registration->state instanceof RegistrationState ? $registration->state : RegistrationState::tryFrom($registration->state)) !== RegistrationState::Canceled));
     }
 
     /**
@@ -186,7 +266,7 @@ final class PersonOverviewReader implements PooledReader
      * What the Overview's cards draw from these reads, by the names its view takes: each read's answer, or
      * its refusal fit to show; null where the card is not drawn.
      *
-     * @return array{memberships: MembershipList|ShownRefusal|null, recurringItems: RecurringItemList|ShownRefusal|null, personPhoto: string|false|ShownRefusal|null, privatePhoto: string|false|ShownRefusal|null, signIns: ?array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}, powers: ?list<array{title: string, given: ?GivenRole, powers: string, lastUsedAt: ?\DateTimeImmutable}>, refreshRun: ImportRun|ShownRefusal|null}
+     * @return array{memberships: MembershipList|ShownRefusal|null, recurringItems: RecurringItemList|ShownRefusal|null, personPhoto: string|false|ShownRefusal|null, privatePhoto: string|false|ShownRefusal|null, signIns: ?array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}, powers: ?list<array{title: string, given: ?GivenRole, powers: string, lastUsedAt: ?\DateTimeImmutable}>, refreshRun: ImportRun|ShownRefusal|null, orientation: ?array{state: 'completed'|'registered'|'none', event: ?string, startsAt: ?\DateTimeImmutable}}
      */
     public function shown(): array
     {
@@ -200,6 +280,7 @@ final class PersonOverviewReader implements PooledReader
             'signIns' => $this->askedSignIns === null ? null : $this->signIns->drawn($this->record, $this->askedSignIns, $this->access->id()),
             'powers' => $this->askedPowers === null ? null : $this->powers->drawn($this->askedPowers),
             'refreshRun' => $this->part($this->refreshRun, 'readPersonImportRefresh'),
+            'orientation' => $this->orientation(),
         ];
     }
 

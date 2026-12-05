@@ -30,10 +30,15 @@
     stands beside a line's input in one input group: a unit as <span class="input-group-text">minutes</span>,
     or a button.
 
+    `width` is a case of App\Enums\FieldWidth or its value, how wide the control is drawn: as wide as what
+    goes in it, short, medium or long, or the form's whole width, the default (docs/codingStandards.md,
+    Pages). Its hint and its error wrap under it. Below the kit's small breakpoint every width is the whole.
+
         <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />
 --}}
-@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'hideLabel' => false])
+@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full])
 @php
+    $widthClass = ($width instanceof \App\Enums\FieldWidth ? $width : \App\Enums\FieldWidth::from($width))->className();
     $fieldType = $type instanceof \App\Enums\FieldType ? $type : \App\Enums\FieldType::from($type);
     $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
     $name ??= preg_replace('/\.([^.]+)/', '[$1]', $field);
@@ -57,7 +62,7 @@
         .($fault !== null ? ' aria-invalid="true"' : '').($describedBy !== '' ? ' aria-describedby="'.e($describedBy).'"' : '');
     $grouped = isset($prefix) || isset($suffix);
 @endphp
-<div @class(['mb-3' => ! $fieldType->ticked()])>
+<div @class(['mb-3' => ! $fieldType->ticked(), $widthClass => $widthClass !== null])>
     @if ($fieldType->ticked())
         <label @class(['form-check', 'form-switch' => $fieldType === \App\Enums\FieldType::Switch]) for="{{ $inputId }}">
             <input type="checkbox" class="{{ $look('form-check-input') }}" id="{{ $inputId }}" name="{{ $name }}" value="{{ $sent }}" @checked($ticked) {{ $rest }}{!! $states !!}>

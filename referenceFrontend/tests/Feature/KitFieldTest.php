@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\FieldType;
+use App\Enums\FieldWidth;
 use App\Enums\PictureField;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\FormFaults;
@@ -179,5 +180,24 @@ final class KitFieldTest extends TestCase
         $this->assertMatchesRegularExpression('#<select [^>]*\sdisabled aria-describedby="details-plan-hint">#', $html);
         $this->assertStringContainsString('<div class="form-hint" id="details-plan-hint">'.NoPermission::WORDS.'</div>', $html);
         $this->assertStringNotContainsString('Pick one.', $html);
+    }
+
+    public function test_a_width_is_written_as_the_fields_class_and_full_writes_none(): void
+    {
+        $short = (string) $this->blade('<x-field form="details" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" />', ['faults' => new FormFaults]);
+        $long = (string) $this->blade('<x-field form="details" :faults="$faults" field="email" label="Email" :width="$width" />', ['faults' => new FormFaults, 'width' => FieldWidth::Long]);
+        $full = (string) $this->blade('<x-field form="details" :faults="$faults" field="note" label="Note" />', ['faults' => new FormFaults]);
+
+        $this->assertStringContainsString('<div class="mb-3 mh-field--short">', $short);
+        $this->assertStringContainsString('<div class="mb-3 mh-field--long">', $long);
+        $this->assertStringContainsString('<div class="mb-3">', $full);
+        $this->assertStringNotContainsString('mh-field--', $full);
+    }
+
+    public function test_a_row_of_fields_writes_its_wrapper_around_them(): void
+    {
+        $html = (string) $this->blade('<x-field-row testid="cityRow"><x-field form="details" :faults="$faults" field="postalAddress.city" label="City" width="medium" /><x-field form="details" :faults="$faults" field="postalAddress.region" label="State or region" width="short" /></x-field-row>', ['faults' => new FormFaults]);
+
+        $this->assertMatchesRegularExpression('#<div class="mh-field-row" data-testid="cityRow">\s*<div class="mb-3 mh-field--medium">.*<div class="mb-3 mh-field--short">.*</div>\s*</div>#s', $html);
     }
 }

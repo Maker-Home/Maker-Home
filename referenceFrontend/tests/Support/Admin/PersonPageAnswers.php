@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Support\Admin;
 
+use Tests\Support\RequirementAnswers;
+
 /**
  * The reads an admin's page of a person makes for its sections beyond the Overview, each answered with
  * nothing to show, for a test of one section or card of the page: the page reads every section the caller
  * may open (App\Support\Admin\PersonSections), and a test scripts what its own section shows and gives the
  * rest these, each where nothing else is scripted for it. Billing's account is answered with nothing
- * billed and its five lists empty; Access, Registrations and Activity with empty lists. The Overview's
+ * billed and its five lists empty; Access, Registrations and Activity with empty lists; and what entering
+ * requires, nothing, which the Getting started card's orientation line reads. The Overview's
  * items are among them, since Billing reads the same list, and its sign-ins and tokens. A test that holds which reads are made scripts
  * them itself.
  */
@@ -42,6 +45,7 @@ final class PersonPageAnswers
             [$person.'/noShows', 200, $empty],
             ['/api/v1/registrationBlocks', 200, $empty],
             [$person.'/activity', 200, [...$empty, 'offeredTypes' => [], 'waitingOnReauthentication' => []]],
+            [$person.'/requirements', 200, RequirementAnswers::list($personId, [], [])],
         ];
     }
 

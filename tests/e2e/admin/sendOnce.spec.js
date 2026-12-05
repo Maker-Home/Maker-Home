@@ -66,7 +66,7 @@ test('a new person pressed twice is sent once and made once', async ({ page, req
     await pressTwice(form, page.getByTestId('recordHead').getByTestId('save'));
     hold.release();
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The person was added.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(`Created. ${name} is on the roll.`);
     expect(hold.sent()).toBe(1);
     await openPage(page, '/admin/people');
     await page.getByLabel('Name or email').fill(name);

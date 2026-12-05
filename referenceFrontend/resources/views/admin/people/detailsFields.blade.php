@@ -1,6 +1,9 @@
 {{--
     A person's contact details as form fields, named as the people operations name them, for the form
-    $form: the email address, the phone, the postal address and the emergency contact. $person is the
+    $form, in two cards of the person's Details (ADM-2): How to reach them, a row of the email address and
+    the phone, the address's lines, a row of the city, the state or region and the postal code, and the
+    country; and Emergency contact, one row of the contact's name, phone and relationship. Each field is as
+    wide as what goes in it (docs/codingStandards.md, Pages). $person is the
     record they start from, or null for a new person. The address takes two lines, and a third where the
     record holds one. With $imported true the email address and the phone, which the import source is in
     charge of, are drawn disabled and marked Imported, so the form does not send them (MIG-25). With $drawn
@@ -44,30 +47,34 @@
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][phone]" value="{{ $contact?->phone ?? '' }}">
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][relationship]" value="{{ $relationship }}">
 @endif
-<x-field :form="$form" :faults="$faults" field="email" :label="$signsIn ? 'Email for messages' : 'Email'" type="email" :value="$emailValue" :hint="$emailHint" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
-@if (($confirmation ?? false) && $emailValue !== '' && $person?->emailConfirmed !== null)
-    <div class="mb-3" data-testid="emailState">
-        @if ($person->emailConfirmed)
-            <x-status tone="success" data-testid="emailConfirmed">Email confirmed</x-status>
-        @else
-            <x-status tone="warning" data-testid="emailNotConfirmed">Email not confirmed</x-status>
-        @endif
-    </div>
-@endif
-<x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" :value="$person?->phone ?? ''" :hint="$isImported ? 'Imported' : null" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
-<fieldset class="mb-3">
-    <legend class="form-label">Address</legend>
+<x-card title="How to reach them" id="contactTitle" testid="contact" :level="3">
+    <x-field-row>
+        <x-field :form="$form" :faults="$faults" field="email" :label="$signsIn ? 'Email for messages' : 'Email'" type="email" width="long" :value="$emailValue" :hint="$emailHint" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
+        <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" width="medium" :value="$person?->phone ?? ''" :hint="$isImported ? 'Imported' : null" :no-permission="$noPermission" autocomplete="off" :disabled="$isImported" />
+    </x-field-row>
+    @if (($confirmation ?? false) && $emailValue !== '' && $person?->emailConfirmed !== null)
+        <div class="mb-3" data-testid="emailState">
+            @if ($person->emailConfirmed)
+                <x-status tone="success" data-testid="emailConfirmed">Email confirmed</x-status>
+            @else
+                <x-status tone="warning" data-testid="emailNotConfirmed">Email not confirmed</x-status>
+            @endif
+        </div>
+    @endif
     @for ($line = 0; $line < $lines; $line++)
-        <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" :value="$address->lines[$line] ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" width="long" :value="$address->lines[$line] ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
     @endfor
-    <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" :value="$address?->city ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="State or region" :value="$address?->region ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" :value="$address?->postalCode ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" :value="$address?->country ?? ''" hint="Two letters, such as US." :no-permission="$noPermission" autocomplete="off" />
-</fieldset>
-<fieldset class="mb-3">
-    <legend class="form-label">Emergency contact</legend>
-    <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Name" :value="$contact?->name ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Phone" type="tel" :value="$contact?->phone ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Relationship" :value="$relationship" :hint="null" :no-permission="$noPermission" autocomplete="off" />
-</fieldset>
+    <x-field-row>
+        <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" width="medium" :value="$address?->city ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="State or region" width="short" :value="$address?->region ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" width="short" :value="$address?->postalCode ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    </x-field-row>
+    <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" width="short" :value="$address?->country ?? ''" hint="Two letters, such as US." :no-permission="$noPermission" autocomplete="off" />
+</x-card>
+<x-card title="Emergency contact" id="emergencyContactTitle" testid="emergencyContact" :level="3">
+    <x-field-row>
+        <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Name" width="medium" :value="$contact?->name ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Phone" type="tel" width="medium" :value="$contact?->phone ?? ''" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Relationship" width="medium" :value="$relationship" :hint="null" :no-permission="$noPermission" autocomplete="off" />
+    </x-field-row>
+</x-card>

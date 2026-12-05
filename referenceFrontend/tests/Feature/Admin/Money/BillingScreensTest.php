@@ -13,6 +13,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\RequirementAnswers;
 
 /**
  * The admin's billing (docs/design.md PAY-6, PAY-33, MIG-27, R636, ADM-1), with the client faked: the
@@ -234,6 +235,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rfd0ef6c61dc1ca24f9f70087c68828a4"', ...M::account(), 'things' => $things]);
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership($holds));
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/requirements', 200, RequirementAnswers::list(A::id('payer'), [], []));
         foreach (B::payerLists() as $list) {
             $this->api->fallback('GET', $list, 200, A::list([]));
         }

@@ -4,7 +4,9 @@
     labelled with the field's name. $form is the form's name on its page, $field the field as the form's
     refusal names it, $name the input's name, $definition the field (listProfileFields) and $value the value
     on record, typed as the API answered it, or null. Optional: $noPermission (drawn disabled with the
-    value and not sent, the kit's one sentence as its hint: docs/codingStandards.md, Pages).
+    value and not sent, the kit's one sentence as its hint: docs/codingStandards.md, Pages); $sized (a number,
+    a date and a yes or no drawn short, as wide as what goes in them, on the admin's Details of a person;
+    every other at the form's width).
 
     Text is a text input of at most 1000 characters (PersonInput::PROFILE_FIELD_MAX_LENGTH); Number a number input; Date a date input; each
     emptied to clear it. Yes or no is a select of No answer, Yes and No; Single choice a select of No
@@ -65,7 +67,7 @@
         };
     @endphp
     <div data-testid="profileFieldInput">
-        <x-field :field="$field" :name="$valueName" :id="$inputId" :label="$definition->name" :value="$chosen" :error="$fault" :no-permission="$noPermission" :options="$options"
+        <x-field :field="$field" :name="$valueName" :id="$inputId" :label="$definition->name" :value="$chosen" :width="($sized ?? false) && in_array($fieldType, [ProfileFieldType::Number, ProfileFieldType::Date, ProfileFieldType::Boolean], true) ? 'short' : 'full'" :error="$fault" :no-permission="$noPermission" :options="$options"
                  :type="$choiceField ? 'select' : match ($fieldType) { ProfileFieldType::Number => 'number', ProfileFieldType::Date => 'date', default => 'text' }"
                  :autocomplete="$choiceField ? null : 'off'" :step="$fieldType === ProfileFieldType::Number ? 'any' : null"
                  :maxlength="$fieldType === ProfileFieldType::Text ? \App\Http\Controllers\Admin\People\PersonInput::PROFILE_FIELD_MAX_LENGTH : null" />

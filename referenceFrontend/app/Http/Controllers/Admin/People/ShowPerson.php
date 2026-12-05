@@ -132,10 +132,10 @@ final readonly class ShowPerson
 
     /**
      * The paged parts of the page, which each of its pagers and each link that narrows a list redraws
-     * together, so the address describes the screen: the memberships, the sign-ins and tokens, the access
+     * together, so the address describes the screen: the Getting started card with the memberships, the sign-ins and tokens, the access
      * cards, the badge's phones, the registrations, the no-shows, the messages and the activity.
      */
-    public const string PAGED = 'membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory messagesList personActivity';
+    public const string PAGED = 'personGettingStarted membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory messagesList personActivity';
 
     /**
      * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
@@ -147,10 +147,10 @@ final readonly class ShowPerson
      * that redraws the head redraws the refusals under it too, so a refusal never outlives the next press;
      * and each such press goes back to the page with the list it was opened from (ChangeCourse::listOf()),
      * so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
-     * memberships and the Summary of the At a glance column, with their refusal under the head, and the
+     * memberships, the Getting started card and the Summary of the At a glance column, with their refusal under the head, and the
      * activity, which records the change.
      */
-    public const string STANDING = 'personHead personActs personSummary membershipsList personDetails personActivity';
+    public const string STANDING = 'personHead personActs personSummary personGettingStarted membershipsList personDetails personActivity';
 
     /**
      * Reset second factor: the head, the Sign-in card's line, and the Sign-ins and tokens card, since a
@@ -176,15 +176,15 @@ final readonly class ShowPerson
     /** What recording or ending an affiliation for a lower price redraws: the Affiliations card (MEM-23). */
     public const string AFFILIATIONS = 'affiliations';
 
-    /** Attach the scan: the Agreements card, and the Summary, which counts the agreements not signed. Record a paper signature is a page of its own, which leads back to the person's page. */
-    public const string AGREEMENTS = 'personAgreements personSummary';
+    /** Attach the scan: the Agreements card, and the Summary and the Getting started card, which count the agreements not signed. Record a paper signature is a page of its own, which leads back to the person's page. */
+    public const string AGREEMENTS = 'personAgreements personSummary personGettingStarted';
 
     /**
      * Add sign-in email and Change email: the Sign-in card, and the Sign-ins and tokens card, since
-     * a change ends the person's other sign-ins; the contact card of the At a glance column; and the form, whose tag it moves, its email being the
+     * a change ends the person's other sign-ins; the contact card of the At a glance column; the Getting started card's sign-in line; and the form, whose tag it moves, its email being the
      * address for messages beside the one they sign in with.
      */
-    public const string SIGN_IN = 'personSignIn personSignIns personGlance personDetails';
+    public const string SIGN_IN = 'personSignIn personSignIns personGlance personGettingStarted personDetails';
 
     /** End, Revoke and Sign out everywhere: the Sign-ins and tokens card. */
     public const string SIGN_INS = 'personSignIns';
