@@ -44,7 +44,8 @@ final class AdminMessageTest extends AdminTestCase
 
         $page->assertSee('href="http://localhost'.self::PAGE.'/adminMessages/new" data-mh-modal data-mh-target="'.PersonMessagesReader::MESSAGES.'" data-testid="messagePerson"', false);
         $form->assertSee('data-mh-modal-body', false)->assertSee('maxlength="4000"', false)->assertSee('>Send</button>', false)->assertSee('name="'.IdempotencyKeys::FIELD.'"', false);
-        $form->assertSeeInOrder(['Your name', 'Account Holder', 'The admins'], false);
+        $form->assertSeeInOrder(['Send as', 'Account Holder', 'The admins'], false);
+        $form->assertDontSee('Your name');
         $form->assertSee('value="organization" required checked', false)->assertDontSee('value="admin" required checked', false);
         $this->assertSame([['text' => 'See you Saturday.', 'sentAs' => 'admin']], array_column($this->api->callsTo('POST', self::PERSON.'/adminMessages'), 'body'));
         $this->assertSame('key-one', $this->api->callsTo('POST', self::PERSON.'/adminMessages')[0]['headers']['Idempotency-Key'] ?? null);

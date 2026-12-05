@@ -3,10 +3,17 @@
     person's photo, at the size the kit draws a person's photo on a form, where the page read it
     ($personPhoto, a data: address), and otherwise the kit's mark for a person; their email address, marked
     "Email not confirmed" where the read says it is not; and their phone. A value the read did not give, or
-    that the person has none of, is left out. It is the part personGlance, which Save and a change of the
-    sign-in email redraw (ShowPerson::DETAILS, ShowPerson::SIGN_IN).
+    that the person has none of, is left out. Its head holds Message, which opens the form that writes to the
+    person (App\Http\Controllers\Admin\People\ShowSendAdminMessage) in a modal, as the Messages card's does,
+    and redraws that card; it is drawn disabled for a caller who may not send it (sendAdminMessage). It is the
+    part personGlance, which Save and a change of the sign-in email redraw (ShowPerson::DETAILS,
+    ShowPerson::SIGN_IN).
 --}}
+@php
+    $kept = \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request());
+@endphp
 <x-card title="Contact" id="glanceContactTitle" part="personGlance" testid="glanceContact" :level="2">
+    <x-slot:actions><x-button small :href="route('admin.people.adminMessages.create', ['personId' => $person->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::MESSAGES" operation="sendAdminMessage" testid="glanceMessage">Message</x-button></x-slot:actions>
     <div class="d-flex align-items-center gap-3">
         @if (is_string($personPhoto ?? null))
             <img class="mh-form-photo" src="{{ $personPhoto }}" alt="{{ $person->displayName }}'s photo" data-testid="glancePhoto">
