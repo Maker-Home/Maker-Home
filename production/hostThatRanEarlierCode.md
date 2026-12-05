@@ -16,3 +16,9 @@ Some changes came with no conversion of rows in the earlier form. A host install
 - The change emptied every kept idempotency answer (OPS-11). A write of money whose answer was lost as the door stopped must not be sent again until someone has read whether it went through: sent again, it would be carried out a second time.
 - After the update, open each plugin's page, its settings and its webhook deliveries, and read what `mh plugins waiting` lists, before relying on them.
 - A backup is restored by the version of the code that made it (OPS-35). Keep that version to hand for as long as a backup made before the update is kept.
+
+## The one environment file (OPS-21)
+
+- Before the update, join the six files of `/etc/makerhome` into the one file, in the template's order: `sudo sh -c 'cd /etc/makerhome && cat server.env search.env frontend.env web.env database.env tunnel.env > makerhome.env && chown root:makerhome makerhome.env && chmod 0640 makerhome.env'`. A name in two of them, such as `MH_ENVIRONMENT`, takes its last value. `TYPESENSE_API_KEY` is read no more: the engine is given `MH_SEARCH_KEY`, the same value.
+- Add `COMPOSE_ENV_FILES=/etc/makerhome/makerhome.env` to the service account's profile, beside `COMPOSE_FILE` (install step 1), and check it with `sudo -iu makerhome printenv COMPOSE_ENV_FILES`. The `mh update` that brings the change runs as the earlier code, which names no environment file, and its compose commands are refused without it.
+- Keep the six files until the update has ended: the earlier code knows a production host by `server.env`. Then remove them.

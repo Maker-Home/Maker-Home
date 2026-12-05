@@ -389,7 +389,7 @@ final readonly class UpdateCommand
             if ($this->compose(['up', '-d', '--build', ...$scale]) !== 0) {
                 return $this->failedAfterPull($this->compose(['stop', ...self::WRITERS]) === 0
                     ? 'The migrations applied, and the services could not all be brought up again; those that started were stopped again.'
-                    : 'The migrations applied, the services could not all be brought up again, and those that started could not be stopped again: stop them (docker compose -f compose.yml -f production/compose.yml stop '.implode(' ', self::WRITERS).') before mh update is run again, which would otherwise close this update as abandoned.', $left);
+                    : 'The migrations applied, the services could not all be brought up again, and those that started could not be stopped again: stop them (docker compose -f compose.yml -f production/compose.yml --env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' stop '.implode(' ', self::WRITERS).') before mh update is run again, which would otherwise close this update as abandoned.', $left);
             }
             if ($connector) {
                 $this->terminal->line('Starting the tunnel\'s connector again.');

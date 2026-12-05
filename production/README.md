@@ -10,7 +10,7 @@ Before the first real install, also work through [firstInstallChecks.md](firstIn
 | `phpEntrypoint.sh` | The entrypoint of every PHP service: prepares Laravel's storage, then runs the service as the account that owns the checkout |
 | `opcache.ini` | PHP's code cache in the server's and the frontend's PHP-FPM, which never looks for a changed file |
 | `site.conf.template` | The web server's site file: the two host names, HTTPS with the host's certificates, the connector's listeners |
-| `environment/*.env.template` | One template for each block of the host's environment, with no secret in it |
+| `environment/makerhome.env.template` | The template of the host's one environment file, a section for each service that reads it, with no secret in it |
 | `.gitignore` | Keeps `updateHistory`, the record `mh update` writes, and its lock out of git |
 | [`goingBack.md`](goingBack.md) | Going back to the version an update left |
 | [`lostServer.md`](lostServer.md) | Making a new host from the backups when the old one is gone |
@@ -24,20 +24,20 @@ Before the first real install, also work through [firstInstallChecks.md](firstIn
 | Where | What |
 |---|---|
 | `/srv/makerhome` | The checkout, owned by the service account `makerhome`, which runs every container and every `mh` command |
-| `/etc/makerhome/*.env` | The environment, one file per block: `server.env`, `frontend.env`, `database.env`, `web.env`, `tunnel.env`, `search.env`. Folder `0750`, files `0640`, owned by root with the service account's group |
+| `/etc/makerhome/makerhome.env` | The environment, one file, from which `production/compose.yml` hands each service only its own variables, named one by one (OPS-21). Folder `0750`, file `0640`, owned by root with the service account's group |
 | `/etc/makerhome/certificates` | `server.crt` and `server.key` for the server's host name, `frontend.crt` and `frontend.key` for the frontend's |
 | `/var/lib/makerhome/backups` | The mount point of the backup drive: another disk or a network drive, not the server's own disk (OPS-34) |
 | Docker's volumes | The database, the server's storage, the stored files (`files`), the frontend's storage, the connector's sockets and the search engine's copy (`searchData`), in the project `makerhome-production` |
 | `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and who ran it |
 | `production/updateHistory.lock` | The lock an `mh update` holds while it runs |
 
-Every `docker compose` command is run in `/srv/makerhome` as the service account, and names both files:
+Every `docker compose` command is run in `/srv/makerhome` as the service account, and names both files and the environment file:
 
 ```
-docker compose -f compose.yml -f production/compose.yml <command>
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env <command>
 ```
 
-Without them Compose merges the development file, with its development keys and ports. `mh` names both files itself on a host that has `/etc/makerhome/server.env`, and runs there only as the service account.
+Without the files Compose merges the development file, with its development keys and ports. Without the environment file every command is refused, since `MH_SEARCH_KEY` is then unset. `mh` names all three itself on a host that has `/etc/makerhome/makerhome.env`, and runs there only as the service account. On a host that still keeps the environment in six files, `server.env` and the rest, and not in the one file, `mh` refuses and prints the command that joins them into it.
 
 Each system admin has a login of their own on the host, with their own key, and a sudo rule to run commands as the service account and as root (OPS-31). They work as the service account with `sudo -iu makerhome`, and `mh` records each write as `<admin> as makerhome`.
 
@@ -59,11 +59,11 @@ sudo useradd --create-home --shell /bin/bash makerhome
 sudo usermod --append --groups docker,systemd-journal makerhome
 sudo install -d -o makerhome -g makerhome /srv/makerhome
 sudo -iu makerhome git clone <the repository's address> /srv/makerhome
-sudo -u makerhome -H sh -c 'cd && for f in .bash_profile .bash_login .profile; do [ -e "$f" ] && break; done; echo "export COMPOSE_FILE=compose.yml:production/compose.yml" >> "$f"'
-sudo -iu makerhome printenv COMPOSE_FILE
+sudo -u makerhome -H sh -c 'cd && for f in .bash_profile .bash_login .profile; do [ -e "$f" ] && break; done; echo "export COMPOSE_FILE=compose.yml:production/compose.yml COMPOSE_ENV_FILES=/etc/makerhome/makerhome.env" >> "$f"'
+sudo -iu makerhome printenv COMPOSE_FILE COMPOSE_ENV_FILES
 ```
 
-The `systemd-journal` group lets the account read the services' logs in the host's journal. The fifth line puts `COMPOSE_FILE` in the profile the account's login shell reads first, so a bare `docker compose` names both files. The last line must print `compose.yml:production/compose.yml`. A shell opened without `-i` does not read the profile, so the commands here still name both files.
+The `systemd-journal` group lets the account read the services' logs in the host's journal. The fifth line puts `COMPOSE_FILE` and `COMPOSE_ENV_FILES` in the profile the account's login shell reads first, so a bare `docker compose` names both files and the environment file. The last line must print `compose.yml:production/compose.yml`, then `/etc/makerhome/makerhome.env`. A shell opened without `-i` does not read the profile, so the commands here still name all three.
 
 The service account gets no password and no key. The `docker` group is as good as root, so it is reached only through sudo.
 
@@ -84,22 +84,20 @@ The marker goes on the mounted drive. With the drive missing there is no marker,
 
 ```
 sudo install -d -m 0750 -o root -g makerhome /etc/makerhome /etc/makerhome/certificates
-for block in server frontend database web tunnel search; do
-    sudo install -m 0640 -o root -g makerhome /srv/makerhome/production/environment/$block.env.template /etc/makerhome/$block.env
-done
+sudo install -m 0640 -o root -g makerhome /srv/makerhome/production/environment/makerhome.env.template /etc/makerhome/makerhome.env
 ```
 
-Fill in each empty value with `sudoedit /etc/makerhome/<block>.env`. Each template says what its values are. The secrets:
+Fill in each empty value with `sudoedit /etc/makerhome/makerhome.env`. The template says what each value is, under the services that read it. The secrets:
 
 | Value | Made with |
 |---|---|
-| `MH_ENCRYPTION_KEY` in `server.env`, and `MH_BACKUP_KEY`, a different one | `printf '1:%s\n' "$(openssl rand -hex 32)"`. Send a sealed copy of each off the premises before anything is stored under it (OPS-30) |
-| `MH_DB_PASSWORD` in `server.env`, and `POSTGRES_PASSWORD` in `database.env`, a different one | `openssl rand -hex 24` |
-| `MH_SESSION_STORE_KEY` in `frontend.env` | `openssl rand -hex 32` |
-| `TUNNEL_TOKEN` in `tunnel.env` | The tunnel's page in the front's account |
-| `TYPESENSE_API_KEY` in `search.env`, and `MH_SEARCH_KEY` in `server.env`, the same value | `openssl rand -hex 32`, once, written in both files |
+| `MH_ENCRYPTION_KEY`, and `MH_BACKUP_KEY`, a different one | `printf '1:%s\n' "$(openssl rand -hex 32)"`. Send a sealed copy of each off the premises before anything is stored under it (OPS-30) |
+| `MH_DB_PASSWORD`, and `POSTGRES_PASSWORD`, a different one | `openssl rand -hex 24` |
+| `MH_SESSION_STORE_KEY` | `openssl rand -hex 32` |
+| `TUNNEL_TOKEN` | The tunnel's page in the front's account |
+| `MH_SEARCH_KEY`, which the search engine is given as `TYPESENSE_API_KEY` | `openssl rand -hex 32` |
 
-Leave `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` in `frontend.env` empty until step 8. Set `MH_FRONTEND_ADDRESSES` there to `https://<the frontend's host name>`, with more names separated by commas where the frontend has more than one.
+Leave `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` empty until step 8. Set `MH_FRONTEND_ADDRESSES` to `https://<the frontend's host name>`, with more names separated by commas where the frontend has more than one.
 
 Copy the certificates and their keys into `/etc/makerhome/certificates` under the four names above, owned by root, mode `0640`.
 
@@ -109,16 +107,16 @@ As the service account (`sudo -iu makerhome`, then `cd /srv/makerhome`):
 
 ```
 mkdir -p server/vendor referenceFrontend/vendor
-docker compose -f compose.yml -f production/compose.yml build mh-server mh-composer
-docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
-docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/server mh-composer composer run-script pre-autoload-dump
-docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts
-docker compose -f compose.yml -f production/compose.yml up -d mh-db mh-server mh-frontend
-docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" mh-server php server/artisan package:discover
-docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" mh-server php server/artisan route:cache
-docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" mh-server php server/artisan view:cache
-docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" mh-frontend php artisan route:cache
-docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" mh-frontend php artisan view:cache
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env build mh-server mh-composer
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer run-script pre-autoload-dump
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d mh-db mh-server mh-frontend
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan package:discover
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan route:cache
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan view:cache
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-frontend php artisan route:cache
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-frontend php artisan view:cache
 ```
 
 The Composer tool writes only the two `vendor/` folders, which must exist before it first runs.
@@ -131,10 +129,10 @@ The configuration is never cached: once cached, Laravel's `env()` answers null, 
 
 ### 5. The server's database account
 
-Make the account the server connects as: it may create databases and is not a superuser. Type `MH_DB_PASSWORD` from `server.env` at the prompt:
+Make the account the server connects as: it may create databases and is not a superuser. Type `MH_DB_PASSWORD` from the environment file at the prompt:
 
 ```
-docker compose -f compose.yml -f production/compose.yml exec mh-db psql -U postgres
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec mh-db psql -U postgres
 postgres=# CREATE ROLE makerhome LOGIN CREATEDB NOSUPERUSER;
 postgres=# \password makerhome
 postgres=# \q
@@ -144,7 +142,7 @@ postgres=# \q
 
 ```
 ./mh db create makerhome
-./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db psql -U postgres -d makerhome -v ON_ERROR_STOP=1 --single-transaction
+./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec -T mh-db psql -U postgres -d makerhome -v ON_ERROR_STOP=1 --single-transaction
 ./mh db status
 ```
 
@@ -153,8 +151,8 @@ postgres=# \q
 ### 7. Every service
 
 ```
-docker compose -f compose.yml -f production/compose.yml up -d
-docker compose -f compose.yml -f production/compose.yml ps
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env ps
 ```
 
 This starts everything but the tunnel's connector, which waits for step 10.
@@ -166,10 +164,10 @@ This starts everything but the tunnel's connector, which waits for step 10.
 ./mh client add --for=<the new admin's person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key --own-sign-in-pages
 ```
 
-The first prints the person's id and a one-time link (OPS-31). Printed before any frontend is registered, that link opens the server's own sign-in pages. The second prints the client's id, its secret and the frontend's key, once (API-13, API-17). Keep the key as you keep the server's secrets: it can try passwords. Put the three in `frontend.env` as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then:
+The first prints the person's id and a one-time link (OPS-31). Printed before any frontend is registered, that link opens the server's own sign-in pages. The second prints the client's id, its secret and the frontend's key, once (API-13, API-17). Keep the key as you keep the server's secrets: it can try passwords. Put the three in the environment file as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then:
 
 ```
-docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-frontend
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --force-recreate mh-frontend
 ```
 
 Now that the frontend is registered and up, run the first command again for the same admin. It prints a new link that opens on the website. Nothing is reset while they have no second factor, and the first link goes on working:
@@ -183,7 +181,7 @@ Now that the frontend is registered and up, run the first command again for the 
 From the building's network, where both host names lead to this host, the new admin opens the second link, chooses a password on the website and is signed in; the home asks them to set up an authenticator app or a passkey there (W-113, W-107, W-109). Opened from the first link instead, it is the server's sign-in pages, where they set a password and an authenticator app, and Done on the recovery codes sends them to the frontend's home, `https://<the frontend's host name>/`, where they sign in. So the server's pages are reached only where no frontend is registered: a later admin's link, and a restored admin's, open on the website. Signed in, they switch to the admin pages, whose home lists what is still to be set (OPS-9). Set:
 
 - the front's address header, the header the tunnel puts a person's address in (SEC-54);
-- `frontSchemeHeader`, where the tunnel states the scheme in a header other than `X-Forwarded-Proto`; the frontend reads its own, `MH_FRONT_SCHEME_HEADER` in `frontend.env` (SEC-18);
+- `frontSchemeHeader`, where the tunnel states the scheme in a header other than `X-Forwarded-Proto`; the frontend reads its own, `MH_FRONT_SCHEME_HEADER` in the environment file (SEC-18);
 - the folder backup destination, on, with the folder `/var/lib/makerhome/backups` (OPS-34);
 - the local disk storage plugin, on, with the folder `/var/lib/makerhome/files` (SEC-17);
 - `alertTransport` and `alertPlace`, a message transport and a channel the system admins read. Until both are set no error alerts anybody (LOG-5);
@@ -197,7 +195,7 @@ From the building's network, where both host names lead to this host, the new ad
 In the front's account, send the server's host name to `unix:/run/mhTunnel/server.sock` and the frontend's to `unix:/run/mhTunnel/frontend.sock` (OPS-28), and have the front itself turn every request over plain HTTP to both names into a redirect to HTTPS (SEC-18): it is required. Then start the connector:
 
 ```
-docker compose -f compose.yml -f production/compose.yml --profile tunnel up -d mh-tunnel
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env --profile tunnel up -d mh-tunnel
 ```
 
 Only a command that names its profile starts it, so once stopped it stays stopped through every later `up -d`. It logs at level `fatal` only, since lower levels write a request's whole address, secrets included (LOG-3).
@@ -221,7 +219,7 @@ On a service that is not this host, ask `https://<the server's host name>/api/v1
 The search engine started in step 7. Check it, then build its copy of the records:
 
 ```
-docker compose -f compose.yml -f production/compose.yml ps mh-search
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env ps mh-search
 ./mh search rebuild
 ./mh search status
 ```
@@ -231,15 +229,15 @@ docker compose -f compose.yml -f production/compose.yml ps mh-search
 ## Running
 
 - Every service restarts `unless-stopped`, and Docker starts at boot, so everything comes back after a power cut (OPS-23).
-- Take the system off the internet with `docker compose -f compose.yml -f production/compose.yml stop mh-tunnel`. The building's network still reaches it. Step 10's command puts it back.
+- Take the system off the internet with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env stop mh-tunnel`. The building's network still reaches it. Step 10's command puts it back.
 - Logs go to the host's journal, tagged `makerhome/<container>`: `journalctl -t makerhome/makerhome-production-mh-server-1`. The level is in the line, not in the journal's priority, so search the line or use the log screen (LOG-7).
 - The server's PHP answers ten requests at once, its ten workers started and kept ready, and the frontend's five (`dev/phpFpmServer.conf`, `dev/phpFpmRequestTemp.conf`). At PHP's limit of 128 MB a request, the server's ten can take 1.3 GB and the frontend's five 640 MB; the folders that hold requests' bodies in memory, sized from these numbers, can take 1.3 GB more when full.
 - The long worker's PHP may take 1 GB, since one import run reads a whole account's documents; the other workers keep a request's 128 MB.
 - Change a number of PHP workers only with the folders' sizes in the compose files. The server and the frontend each also keep PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
-- A file changed by hand in the checkout is not seen until the server and the frontend restart: `docker compose -f compose.yml -f production/compose.yml restart mh-server mh-frontend`. A changed route or view needs its cache built again before that restart, with the commands of install step 4.
-- Four workers run, and one `mh-long-worker` for long jobs such as imports. Change the number with `docker compose -f compose.yml -f production/compose.yml up -d --scale mh-worker=<number>`. Any later `up -d` without `--scale` brings back four, so add the same `--scale` to it. `mh update` keeps the number of workers, and brings `mh-long-worker` back to one.
-- After renewing a certificate: `docker compose -f compose.yml -f production/compose.yml exec mh-web nginx -s reload`.
-- After making the server or the frontend again by hand, restart the web server last: `docker compose -f compose.yml -f production/compose.yml restart mh-web`.
+- A file changed by hand in the checkout is not seen until the server and the frontend restart: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env restart mh-server mh-frontend`. A changed route or view needs its cache built again before that restart, with the commands of install step 4.
+- Four workers run, and one `mh-long-worker` for long jobs such as imports. Change the number with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --scale mh-worker=<number>`. Any later `up -d` without `--scale` brings back four, so add the same `--scale` to it. `mh update` keeps the number of workers, and brings `mh-long-worker` back to one.
+- After renewing a certificate: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec mh-web nginx -s reload`.
+- After making the server or the frontend again by hand, restart the web server last: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env restart mh-web`.
 - Where another system still bills through the same payment company account, add the webhook address a payment plugin's page shows beside the existing one, never in its place (INT-9, MIG-18).
 
 ### Legacy hardware over plain HTTP

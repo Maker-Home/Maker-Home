@@ -1,10 +1,10 @@
 # The production file, merged on top of compose.yml in place of the development file
 # (docs/design.md OPS-19). It is named on every command, after compose.yml:
 #
-#     docker compose -f compose.yml -f production/compose.yml <command>
+#     docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env <command>
 #
-# run from the checkout's root by the service account that owns the checkout. mh names both files itself
-# on a host that has the production environment folder, /etc/makerhome (App\Console\Front\Workplace).
+# run from the checkout's root by the service account that owns the checkout. mh names both files and the
+# environment file itself on a host that has the environment file (App\Console\Front\Workplace).
 # Every path here is read from the checkout's root, the folder of the first file. The written install,
 # from nothing to the first system admin signed in, is production/README.md.
 #
@@ -23,9 +23,17 @@
 # - The server's services (mh-server, mh-scheduler, the copies of mh-worker and of mh-long-worker)
 #   share one storage volume, so the token signing pair and the package manifest are one copy for all of
 #   them; they run as one account, so nothing needs a folder of its own.
-# - Secrets come from the host's environment folder, /etc/makerhome, which holds one file for each block
-#   (production/environment/ holds the templates, with no value in them). No secret is in this file or in
-#   any other committed file (OPS-26, SEC-4).
+# - Secrets come from the host's one environment file, /etc/makerhome/makerhome.env, whose template,
+#   production/environment/makerhome.env.template, holds no value (OPS-21). Compose reads it for
+#   interpolation alone, and no service takes it whole: each service's environment names its own
+#   variables one by one with no value, the form under which Compose fills a variable from the file and
+#   leaves it out of the container altogether where the file does not set it (a line commented out), so
+#   an optional one is unset and never empty, as Compose's reference for environment says. So the
+#   frontend is never given the database's password or the master key, and the tunnel's connector only
+#   its token. One variable is interpolated, ${MH_SEARCH_KEY?...} in the search engine's block, so a
+#   command run without the file is refused before it can make a service again with no environment. A
+#   variable the shell that runs Compose holds outweighs the file, so that shell holds none of them. No
+#   secret is in this file or in any other committed file (OPS-26, SEC-4).
 # - The database publishes no port; its superuser is postgres, with its password from the host, and the
 #   server connects as an account of its own that is not a superuser.
 # - The web server publishes HTTPS, with the real host names and certificates from the host, and plain
@@ -77,7 +85,7 @@ x-backups: &backups
 
 services:
     # The web server: the same nginx, with production's site file, which the image fills in at start from
-    # the host names in web.env (its templates folder), and the real certificates.
+    # the two host names (its templates folder), and the real certificates.
     # Depends on: mh-server and mh-frontend.
     # Trips a newcomer: HTTPS is published, on every address of the host, for the building's own
     # network (readers call the server straight, SEC-60); people outside come through the tunnel's
@@ -87,13 +95,14 @@ services:
     # as http://mh-web: never publish it. A renewed certificate is read after docker compose exec mh-web
     # nginx -s reload.
     mh-web:
-        env_file: /etc/makerhome/web.env
         networks:
             - frontend
             - server
         environment:
             # Only the host's own variables are filled into the site file, never nginx's $-variables.
             NGINX_ENVSUBST_FILTER: "^MH_"
+            MH_SERVER_HOST:
+            MH_FRONTEND_HOST:
         volumes:
             - ./production/site.conf.template:/etc/nginx/templates/default.conf.template:ro
             - /etc/makerhome/certificates:/etc/nginx/certificates:ro
@@ -118,7 +127,25 @@ services:
     mh-server:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php-fpm"]
-        env_file: /etc/makerhome/server.env
+        # The server's variables, handed alike to the scheduler and both workers by this anchor.
+        environment: &serverEnvironment
+            MH_ENVIRONMENT:
+            MH_LOG_WRITE:
+            MH_LOG_LEVEL:
+            MH_ASK_REAUTHENTICATION:
+            MH_SERVER_URL:
+            MH_DB_HOSTNAME:
+            MH_DB_PORT:
+            MH_DB:
+            MH_DB_USERNAME:
+            MH_DB_PASSWORD:
+            MH_ENCRYPTION_KEY:
+            MH_ENCRYPTION_KEY_PREVIOUS:
+            MH_BACKUP_KEY:
+            MH_BACKUP_KEY_PREVIOUS:
+            MH_SEARCH_HOSTNAME:
+            MH_SEARCH_PORT:
+            MH_SEARCH_KEY:
         networks:
             - server
             - search
@@ -143,12 +170,26 @@ services:
 
     # The reference frontend under PHP-FPM: its own folder and the entrypoint, nothing of the server's.
     # Depends on: nothing at start; it calls the API through mh-web.
-    # Trips a newcomer: frontend.env holds its key, its client id and secret, which mh client add prints
-    # once; until they are there its pages refuse to work.
+    # Trips a newcomer: its key, its client id and secret are MH_FRONTEND_KEY, MH_CLIENT_ID and
+    # MH_CLIENT_SECRET in the host's environment file, which mh client add prints once; until they are
+    # there its pages refuse to work. It is given nothing of the server's.
     mh-frontend:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php-fpm"]
-        env_file: /etc/makerhome/frontend.env
+        environment:
+            MH_ENVIRONMENT:
+            MH_LOG_WRITE:
+            MH_LOG_LEVEL:
+            MH_ASK_REAUTHENTICATION:
+            MH_API_URL:
+            MH_FRONTEND_KEY:
+            MH_CLIENT_ID:
+            MH_CLIENT_SECRET:
+            MH_SESSION_STORE_KEY:
+            MH_SOURCE_URL:
+            MH_FRONT_ADDRESS_HEADER:
+            MH_FRONT_SCHEME_HEADER:
+            MH_FRONTEND_ADDRESSES:
         networks:
             - frontend
         working_dir: /srv/makerhome/referenceFrontend
@@ -181,7 +222,7 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]
         stop_grace_period: 75s
-        env_file: /etc/makerhome/server.env
+        environment: *serverEnvironment
         networks:
             - server
             - search
@@ -209,7 +250,7 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=100", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
         stop_grace_period: 90s
-        env_file: /etc/makerhome/server.env
+        environment: *serverEnvironment
         networks:
             - server
             - search
@@ -234,7 +275,7 @@ services:
     mh-long-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "-d", "memory_limit=1G", "/srv/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=900", "--sleep=3", "--queue=long"]
-        env_file: /etc/makerhome/server.env
+        environment: *serverEnvironment
         networks:
             - server
         working_dir: /srv/makerhome
@@ -244,32 +285,36 @@ services:
         logging: *journal
 
     # The search engine, as in compose.yml, no port published, on the search network alone. Its key is
-    # TYPESENSE_API_KEY in search.env, which no other service reads; the server's services hold the same
-    # value as MH_SEARCH_KEY in server.env (production/README.md).
+    # MH_SEARCH_KEY of the host's environment file, written there once, given to it under its own name,
+    # TYPESENSE_API_KEY; the server's services are given the same value as MH_SEARCH_KEY. Compose refuses
+    # every command where the file does not set it, so no command run without the file goes through.
     # Trips a newcomer: its volume is not backed up. An engine that will not start on its old data after
     # an update has its volume removed, and the server rebuilds its copy from the records.
     mh-search:
-        env_file: /etc/makerhome/search.env
+        environment:
+            TYPESENSE_API_KEY: "${MH_SEARCH_KEY?MH_SEARCH_KEY is not set: name the environment file, --env-file /etc/makerhome/makerhome.env (production/README.md)}"
         logging: *journal
 
     # PostgreSQL 17, its data in the named volume, no port published. The superuser is postgres, its
-    # password from database.env, read only when the data folder is first made.
+    # password POSTGRES_PASSWORD of the host's environment file, read only when the data folder is first
+    # made.
     # Trips a newcomer: the server's own account is made by hand at install, as a login that may create
     # databases (mh db create, the restore test's scratch database) and is not a superuser; the superuser
     # installs the disk probe (mh db disk-probe).
     mh-db:
-        env_file: /etc/makerhome/database.env
         networks:
             - server
         environment:
             POSTGRES_USER: postgres
             POSTGRES_DB: postgres
+            POSTGRES_PASSWORD:
         logging: *journal
 
     # The tunnel's connector, under its profile as in development, so nothing but a command that names it
     # starts it: docker compose ... --profile tunnel up -d mh-tunnel. Stopping it (docker compose ... stop
     # mh-tunnel) takes the system off the internet, and it stays off through every later up -d, an update
-    # and going back included. Its credential is TUNNEL_TOKEN in tunnel.env.
+    # and going back included. Its credential is TUNNEL_TOKEN of the host's environment file, and it is
+    # given nothing else: the development file's environment is replaced whole.
     # Trips a newcomer: it logs at level fatal, so the journal holds only what stops it (a credential
     # refused, a token that cannot be read). At error and below it writes a line for each request the
     # web server did not answer, with the request's whole address in dest=, query string included, and
@@ -278,8 +323,8 @@ services:
     # by the monitor outside (production/README.md, step 12), not in this log.
     mh-tunnel:
         command: ["tunnel", "--no-autoupdate", "--loglevel", "fatal", "--transport-loglevel", "fatal", "run"]
-        environment: !reset {}
-        env_file: /etc/makerhome/tunnel.env
+        environment: !override
+            TUNNEL_TOKEN:
         logging: *journal
 
     # Composer, for mh update and the install only, never left running: docker compose ... run --rm

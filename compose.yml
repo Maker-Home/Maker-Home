@@ -258,8 +258,8 @@ services:
     # mh update restarts it. Its root file system is read only and it holds no capability, so code that
     # ran in it could write only its data volume and its small /tmp. It runs as the image's own account,
     # root, since the image names no other and a new volume belongs to root.
-    # Production: the same image, its key from the host's search.env, and the server's copy of it from
-    # server.env.
+    # Production: the same image, its key, MH_SEARCH_KEY of the host's one environment file, given to
+    # it as TYPESENSE_API_KEY and to the server's services as MH_SEARCH_KEY.
     mh-search:
         image: typesense/typesense:30.2
         command: ["--data-dir", "/data"]

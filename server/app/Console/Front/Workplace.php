@@ -23,10 +23,11 @@ namespace App\Console\Front;
  * (`MH_ENVIRONMENT` is local or testing, which the frontend's test bootstrap asks for too), and
  * otherwise in mh-frontend, which mounts the frontend's folder alone at the same place.
  *
- * On a production host, the one that has the production environment folder (production/README.md),
+ * On a production host, the one that has the production environment file (production/README.md),
  * every `docker compose` the front runs names the shared file and the production file itself
  * ({@see PRODUCTION_COMPOSE_FILES}), so the development file, which Docker Compose would otherwise merge
- * by itself, never reaches production. There Composer is not in the services' image, so it runs in the
+ * by itself, never reaches production, and names the environment file, from which the production file
+ * hands each service its own variables. There Composer is not in the services' image, so it runs in the
  * one-shot tool service mh-composer. And there mh runs only as the account that owns the checkout, the
  * service account every container runs as ({@see accountRefusal()}): a command handed to a container as
  * root, or as nobody the front could name, would write files the services cannot read, the token
@@ -49,8 +50,14 @@ final readonly class Workplace
     /** The compose files a production host names, from the checkout's root, in the order they merge. */
     public const array PRODUCTION_COMPOSE_FILES = ['compose.yml', 'production/compose.yml'];
 
-    /** The file whose presence makes a host a production one: the server's environment block. */
-    public const string PRODUCTION_ENVIRONMENT_FILE = '/etc/makerhome/server.env';
+    /** The file whose presence makes a host a production one: the host's one environment file. */
+    public const string PRODUCTION_ENVIRONMENT_FILE = '/etc/makerhome/makerhome.env';
+
+    /**
+     * The first of the six files a production host kept its environment in before the one file, which
+     * mh refuses to run beside while the one file is missing.
+     */
+    public const string EARLIER_ENVIRONMENT_FILE = '/etc/makerhome/server.env';
 
     /** Production's one-shot Composer service, as production/compose.yml names it. */
     public const string COMPOSER_SERVICE = 'mh-composer';
@@ -64,8 +71,8 @@ final readonly class Workplace
      * @param  string  $root  The checkout's root on this machine.
      * @param  bool  $productionHost  Whether this host runs production's containers, under the production
      *                                compose file.
-     * @param  string  $environmentFile  The server's environment block on a production host, which says
-     *                                   which environment the host is.
+     * @param  string  $environmentFile  The host's environment file on a production host, read for which
+     *                                   environment the host is.
      */
     public function __construct(
         private HostFacts $host,
@@ -76,8 +83,8 @@ final readonly class Workplace
     ) {}
 
     /**
-     * The environment a production host's own environment file names, `MH_ENVIRONMENT` in the server's
-     * block, read here on the host, so it is known while no container runs, as a failed update can leave
+     * The environment a production host's own environment file names, `MH_ENVIRONMENT` in the section
+     * both apps read, read here on the host, so it is known while no container runs, as a failed update can leave
      * them. The last assignment counts, as it does for the containers.
      *
      * @return ?string Null when the file cannot be read or names none, which is production.
@@ -94,7 +101,8 @@ final readonly class Workplace
 
     /**
      * `docker compose` with the files this host runs under, then the words given: on a production host
-     * the shared file and the production file by name, elsewhere Docker Compose's own choice.
+     * the shared file and the production file by name, and the environment file, elsewhere Docker
+     * Compose's own choice.
      *
      * @param  list<string>  $words  The compose command and its arguments.
      * @return list<string>
@@ -106,6 +114,7 @@ final readonly class Workplace
             foreach (self::PRODUCTION_COMPOSE_FILES as $file) {
                 array_push($command, '-f', $file);
             }
+            array_push($command, '--env-file', self::PRODUCTION_ENVIRONMENT_FILE);
         }
 
         return [...$command, ...$words];

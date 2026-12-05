@@ -24,7 +24,7 @@ final class UpdateCommandTest extends TestCase
     private const string REACHED = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
     /** The production compose files, as a production host names them. */
-    private const string COMPOSE = 'docker compose -f compose.yml -f production/compose.yml';
+    private const string COMPOSE = 'docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env';
 
     /** The id of the person an update is made for. */
     private const string PERSON = '0PersonIdForTheUpdate1';
@@ -557,7 +557,7 @@ final class UpdateCommandTest extends TestCase
         mkdir($this->checkout.'/referenceFrontend', 0700, true);
         mkdir($this->checkout.'/production', 0700, true);
         touch($this->checkout.'/server/composer.json');
-        file_put_contents($this->checkout.'/server.env', "MH_ENVIRONMENT=production\n");
+        file_put_contents($this->checkout.'/makerhome.env', "MH_ENVIRONMENT=production\n");
     }
 
     /**
@@ -622,7 +622,7 @@ final class UpdateCommandTest extends TestCase
      */
     private function update(ProcessRunner $processes, FixedHostFacts $host, ?MemoryTerminal $terminal = null, bool $productionHost = false, ?string $environmentFile = null): UpdateCommand
     {
-        $workplace = new Workplace($host, $processes, $this->checkout, $productionHost, $environmentFile ?? $this->checkout.'/server.env');
+        $workplace = new Workplace($host, $processes, $this->checkout, $productionHost, $environmentFile ?? $this->checkout.'/makerhome.env');
 
         return new UpdateCommand($workplace, $processes, ($terminal ?? new MemoryTerminal)->terminal, new MockClock('2030-06-01 12:30:00', 'UTC'));
     }

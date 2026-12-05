@@ -24,14 +24,20 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use App\Support\CarbonClock;
 
+// A production host is known by its one environment file (App\Console\Front\Workplace, which cannot be
+// loaded yet). A host that still keeps the six files of before, and not the one, is refused until it has it.
+if (! is_file('/etc/makerhome/makerhome.env') && is_file('/etc/makerhome/server.env')) {
+    fwrite(STDERR, "mh: this host keeps its environment in six files and not in /etc/makerhome/makerhome.env; make the one file (step 3 of production/README.md) by joining the six in the template's order: sudo sh -c 'cd /etc/makerhome && cat server.env search.env frontend.env web.env database.env tunnel.env > makerhome.env && chown root:makerhome makerhome.env && chmod 0640 makerhome.env'\n");
+    exit(1);
+}
+
 $autoloader = __DIR__.'/server/vendor/autoload.php';
 if (! is_file($autoloader)) {
-    // A production host is known by its environment file (App\Console\Front\Workplace, which cannot be
-    // loaded yet). There the development file must never be merged, so the development command is not named.
-    fwrite(STDERR, is_file('/etc/makerhome/server.env')
+    // There the development file must never be merged, so the development command is not named.
+    fwrite(STDERR, is_file('/etc/makerhome/makerhome.env')
         ? "mh: server/vendor/ is missing. On this production host it is installed by the Composer tool, as step 4 of production/README.md says:\n"
             ."mkdir -p server/vendor referenceFrontend/vendor\n"
-            ."docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts\n"
+            ."docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts\n"
         : "mh: server/vendor/ is missing. Start the containers (docker compose up -d), which install it.\n");
     exit(1);
 }

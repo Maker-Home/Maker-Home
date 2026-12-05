@@ -17,8 +17,9 @@ use Symfony\Component\Process\Process;
 use Tests\Unit\Search\TypesenseLiveEngineTest;
 
 /**
- * What can be known of production's files without a host (production/): no secret is committed, each
- * block of the environment carries every variable development's does, every service is set up as the
+ * What can be known of production's files without a host (production/): no secret is committed, the one
+ * environment file carries every variable development gives each app, each service is handed the
+ * variables of its own sections of that file and nothing else, every service is set up as the
  * production file says, and the site file fills in only the host names. Both site files take plain HTTP from
  * legacy hardware on a listener of their own for the server's three calls alone (SEC-68). The frontend's numbers of time
  * are held here to the site files and to the server's own limit, since this test reads every file of the
@@ -42,19 +43,59 @@ final class ProductionFilesTest extends TestCase
     /** The services that keep and open stored files, which all see the files volume at one path. */
     private const array FILES_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
 
-    public function test_no_template_of_the_environment_holds_a_secret(): void
+    public function test_the_one_template_of_the_environment_holds_no_secret(): void
     {
-        $templates = glob(self::root().'/production/environment/*.env.template') ?: [];
-        $this->assertCount(6, $templates);
-        foreach ($templates as $template) {
-            foreach (self::assignments((string) file_get_contents($template)) as $variable => $value) {
-                foreach (self::SECRET_ENDINGS as $ending) {
-                    if (str_ends_with($variable, $ending)) {
-                        $this->assertSame('', $value, basename($template).' gives '.$variable.' a value.');
-                    }
+        $this->assertSame([self::root().'/production/environment/makerhome.env.template'], glob(self::root().'/production/environment/*') ?: [], 'One template, for the one file.');
+        foreach (self::assignments(self::template()) as $variable => $value) {
+            foreach (self::SECRET_ENDINGS as $ending) {
+                if (str_ends_with($variable, $ending)) {
+                    $this->assertSame('', $value, 'The template gives '.$variable.' a value.');
                 }
             }
         }
+    }
+
+    public function test_each_service_is_handed_the_variables_of_its_own_sections_of_the_one_environment_file_and_nothing_else(): void
+    {
+        $compose = self::production();
+        $sections = self::templateSections();
+        $services = self::services($compose);
+
+        $this->assertStringNotContainsString('env_file', $compose, 'No service takes a file whole.');
+        $this->assertStringContainsString('--env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' <command>', $compose, 'The file says how it is run, with the one environment file.');
+        $this->assertStringContainsString('for '.Workplace::PRODUCTION_ENVIRONMENT_FILE.'.', self::template(), 'The template names the file it is copied to.');
+        $seen = [];
+        foreach ($sections as $title => $section) {
+            $this->assertNotSame([], $section['services'], "The section {$title} names the services that read it.");
+            foreach ($section['variables'] as $variable) {
+                $this->assertArrayNotHasKey($variable, $seen, "{$variable} is written once, in one section.");
+                $seen[$variable] = true;
+            }
+        }
+        foreach ($services as $service => $text) {
+            $own = [];
+            foreach ($sections as $section) {
+                if (in_array($service, $section['services'], true)) {
+                    $own = [...$own, ...$section['variables']];
+                }
+            }
+            $handed = self::handedVariables($compose, $text);
+            foreach ($handed as $variable) {
+                $this->assertArrayHasKey($variable, $seen, "{$service} is handed {$variable}, which the template does not have.");
+            }
+            $this->assertSame(self::sorted($own), $handed, "{$service} is handed the variables of its own sections, each by name, and nothing else.");
+        }
+        $server = $sections["The server's services (mh-server, mh-scheduler, mh-worker, mh-long-worker)"]['variables'] ?? [];
+        $this->assertContains('MH_ENCRYPTION_KEY', $server);
+        $frontend = self::handedVariables($compose, $services['mh-frontend']);
+        foreach (['MH_ENCRYPTION_KEY', 'MH_ENCRYPTION_KEY_PREVIOUS', 'MH_BACKUP_KEY', 'MH_DB_PASSWORD', 'MH_SEARCH_KEY', 'POSTGRES_PASSWORD', 'TUNNEL_TOKEN'] as $secret) {
+            $this->assertNotContains($secret, $frontend, "The frontend is never handed {$secret}.");
+        }
+        $this->assertSame([], array_values(array_intersect($frontend, $server)), 'The frontend is handed nothing of the server\'s own section.');
+        $this->assertSame(['TUNNEL_TOKEN'], self::handedVariables($compose, $services['mh-tunnel']));
+        $this->assertStringContainsString("        environment: !override\n", $services['mh-tunnel'], 'The connector keeps nothing of the shared file\'s environment.');
+        $this->assertSame(1, preg_match('/^            TYPESENSE_API_KEY: "\$\{MH_SEARCH_KEY\?[^}]+\}"$/m', $services['mh-search']), 'The engine is given the one key under its own name, and a command run without the file is refused.');
+        $this->assertSame(1, preg_match_all('/^[^#\n]*\$\{/m', $compose), 'Only the engine\'s key is filled in by Compose: every other variable is named with no value.');
     }
 
     public function test_the_servers_and_the_frontends_blocks_carry_every_variable_development_gives_them(): void
@@ -65,10 +106,9 @@ final class ProductionFilesTest extends TestCase
             $this->fail('compose.override.yml has no server block or no frontend block.');
         }
 
-        $this->assertSame(self::names($serverBlock[1]), self::templateNames('server'));
-        $this->assertSame(self::names($frontendBlock[1]), self::templateNames('frontend'));
-        $this->assertSame('production', self::assignments(self::template('server'))['MH_ENVIRONMENT']);
-        $this->assertSame('production', self::assignments(self::template('frontend'))['MH_ENVIRONMENT']);
+        $this->assertSame(self::names($serverBlock[1]), self::templateNames('mh-server'));
+        $this->assertSame(self::names($frontendBlock[1]), self::templateNames('mh-frontend'));
+        $this->assertSame('production', self::assignments(self::template())['MH_ENVIRONMENT']);
     }
 
     public function test_every_service_is_set_up_for_a_real_host(): void
@@ -85,29 +125,22 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame(['- "443:443"', '- "80:8080"'], array_map(trim(...), array_values(array_filter(explode("\n", $ports[1]), static fn (string $line): bool => trim($line) !== ''))), 'HTTPS, and the host\'s port 80 to the listener of legacy hardware alone: never the container\'s own port 80, which carries the whole API.');
         foreach ($services as $service => $text) {
             $this->assertStringContainsString('logging: *journal', $text, "{$service} logs to the host's journal.");
-            if (preg_match_all('#env_file: (\S+)#', $text, $files) > 0) {
-                foreach ($files[1] as $file) {
-                    $this->assertStringStartsWith('/etc/makerhome/', $file, "{$service} takes its environment from the host.");
-                }
-            }
         }
         foreach (self::PHP_SERVICES as $service) {
             $this->assertStringContainsString('entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]', $services[$service], $service);
         }
         foreach (self::SERVER_SERVICES as $service) {
-            $this->assertStringContainsString('env_file: /etc/makerhome/server.env', $services[$service], $service);
+            $this->assertContains('MH_ENCRYPTION_KEY', self::handedVariables($compose, $services[$service]), $service);
             $this->assertStringContainsString('- serverStorage:/var/lib/makerhome/storage', $services[$service], $service);
             $this->assertStringContainsString('- .:/srv/makerhome:ro', $services[$service], "{$service} cannot write into the checkout.");
         }
-        $this->assertStringContainsString('env_file: /etc/makerhome/frontend.env', $services['mh-frontend']);
-        $this->assertStringNotContainsString('server.env', $services['mh-frontend'], 'The frontend gets nothing of the server\'s.');
+        $this->assertContains('MH_FRONTEND_KEY', self::handedVariables($compose, $services['mh-frontend']));
         $this->assertStringContainsString('"schedule:work"', $services['mh-scheduler']);
         $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
         $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');
         $this->assertStringContainsString('target: composer', $services[Workplace::COMPOSER_SERVICE]);
         $this->assertStringContainsString('FROM base AS composer', (string) file_get_contents(self::root().'/dev/Dockerfile'));
-        $this->assertStringContainsString(Workplace::PRODUCTION_ENVIRONMENT_FILE, $services['mh-server'], 'mh knows a production host by the file the server reads.');
-        $this->assertStringNotContainsString('env_file', $services[Workplace::COMPOSER_SERVICE], 'No package installed by the tool runs beside a secret.');
+        $this->assertSame([], self::handedVariables($compose, $services[Workplace::COMPOSER_SERVICE]), 'No package installed by the tool runs beside a secret.');
         $this->assertStringContainsString('profiles: ["tunnel"]', (string) self::services(self::shared())['mh-tunnel']);
         $this->assertStringNotContainsString('profiles:', $services['mh-tunnel'], 'The connector stays under its profile, so only a command naming it starts it.');
     }
@@ -295,15 +328,12 @@ final class ProductionFilesTest extends TestCase
             $this->assertSame(['server', 'search'], self::networks($production[$service]), "{$service} reaches the engine in production.");
         }
         $this->assertSame([], self::networks($override['mh-frontend']), 'The frontend is on the default network alone in development.');
-        $this->assertStringContainsString('env_file: /etc/makerhome/search.env', $production['mh-search'], 'Its key is from the host alone.');
+        $this->assertSame(['MH_SEARCH_KEY'], self::handedVariables($files['production/compose.yml'], $production['mh-search']), 'Its key is from the host alone, and nothing else.');
         $this->assertStringContainsString('logging: *journal', $production['mh-search']);
-        foreach (self::SERVER_SERVICES as $service) {
-            $this->assertStringNotContainsString('search.env', $production[$service], 'No server service reads the engine\'s own file.');
-        }
-        $this->assertSame(['TYPESENSE_API_KEY' => ''], self::assignments(self::template('search')), 'The key, and nothing else, is in the template, with no value.');
-        $server = self::assignments(self::template('server'));
-        $this->assertSame(['mh-search', '8108', ''], [$server['MH_SEARCH_HOSTNAME'] ?? null, $server['MH_SEARCH_PORT'] ?? null, $server['MH_SEARCH_KEY'] ?? null], 'The server reaches the engine by its host and port, and its key is left empty.');
-        foreach ([...$files, 'server.env.template' => self::template('server'), 'search.env.template' => self::template('search')] as $name => $text) {
+        $server = self::assignments(self::template());
+        $this->assertSame(['mh-search', '8108', ''], [$server['MH_SEARCH_HOSTNAME'] ?? null, $server['MH_SEARCH_PORT'] ?? null, $server['MH_SEARCH_KEY'] ?? null], 'The server reaches the engine by its host and port, and the one key is left empty.');
+        $this->assertArrayNotHasKey('TYPESENSE_API_KEY', $server, 'The key is written once, under the server\'s name for it.');
+        foreach ([...$files, 'makerhome.env.template' => self::template()] as $name => $text) {
             $this->assertStringNotContainsString('MH_OWN_SERVICES', $text, "{$name}: the engine is named by the search variables alone.");
         }
         if (preg_match('/^    MH_SEARCH_HOSTNAME: mh-search\n    MH_SEARCH_PORT: "8108"\n    MH_SEARCH_KEY: (\S+)$/m', $files['compose.override.yml'], $serverKey) !== 1) {
@@ -439,8 +469,8 @@ final class ProductionFilesTest extends TestCase
             $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
         }
 
-        $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.profile'), 'With .profile alone, the line goes there.');
-        $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.bash_profile'), 'Where .bash_profile is made, bash reads it first, and the line goes there.');
+        $this->assertSame('export COMPOSE_FILE=compose.yml:production/compose.yml COMPOSE_ENV_FILES='.Workplace::PRODUCTION_ENVIRONMENT_FILE."\n", file_get_contents($home.'/.profile'), 'With .profile alone, the line goes there.');
+        $this->assertSame('export COMPOSE_FILE=compose.yml:production/compose.yml COMPOSE_ENV_FILES='.Workplace::PRODUCTION_ENVIRONMENT_FILE."\n", file_get_contents($home.'/.bash_profile'), 'Where .bash_profile is made, bash reads it first, and the line goes there.');
     }
 
     public function test_the_lost_server_and_going_back_put_the_stored_files_back_once_the_server_alone_runs_on_the_restored_database_and_code(): void
@@ -506,7 +536,7 @@ final class ProductionFilesTest extends TestCase
         preg_match_all('/\$\{([A-Z_]+)\}/', $site, $filled);
 
         $this->assertSame(['MH_FRONTEND_HOST', 'MH_SERVER_HOST'], array_values(array_unique(self::sorted($filled[1]))));
-        $this->assertSame(['MH_FRONTEND_HOST', 'MH_SERVER_HOST'], self::templateNames('web'));
+        $this->assertSame(['MH_FRONTEND_HOST', 'MH_SERVER_HOST'], self::templateNames('mh-web'));
         if (preg_match("/^log_format makerHome '([^']*)';$/m", $site, $format) !== 1) {
             $this->fail('The site file has no log format.');
         }
@@ -594,12 +624,15 @@ final class ProductionFilesTest extends TestCase
         $this->assertContains('/'.basename(UpdateCommand::LOCK_FILE), $ignored);
         $this->assertSame('production', dirname(UpdateCommand::HISTORY_FILE));
         $this->assertSame('production', dirname(UpdateCommand::LOCK_FILE));
-        $this->assertStringContainsString("is_file('".Workplace::PRODUCTION_ENVIRONMENT_FILE."')", (string) file_get_contents(self::root().'/mh'), 'mh knows a production host by the same file before it can load the front.');
+        $mh = (string) file_get_contents(self::root().'/mh');
+        $this->assertStringContainsString("is_file('".Workplace::PRODUCTION_ENVIRONMENT_FILE."')", $mh, 'mh knows a production host by the same file before it can load the front.');
+        $this->assertStringContainsString("if (! is_file('".Workplace::PRODUCTION_ENVIRONMENT_FILE."') && is_file('".Workplace::EARLIER_ENVIRONMENT_FILE."')) {", $mh, 'A host that keeps the six files of before and not the one is refused.');
     }
 
-    public function test_the_command_that_makes_every_server_service_again_names_each_service_that_takes_the_servers_environment(): void
+    public function test_the_command_that_makes_every_server_service_again_names_each_service_handed_the_master_key(): void
     {
-        $taking = array_keys(array_filter(self::services(self::production()), static fn (string $service): bool => str_contains($service, 'env_file: /etc/makerhome/server.env')));
+        $compose = self::production();
+        $taking = array_keys(array_filter(self::services($compose), static fn (string $service): bool => in_array('MH_ENCRYPTION_KEY', self::handedVariables($compose, $service), true)));
         $readme = (string) file_get_contents(self::root().'/production/replacingTheMasterKey.md');
         if (preg_match('/^# Replacing the master key\n(.*?)(?=^## |\z)/ms', $readme, $section) !== 1
             || preg_match('/^2\. .*?`(docker compose [^`]*--force-recreate[^`]*)`/m', $section[1], $command) !== 1) {
@@ -608,7 +641,7 @@ final class ProductionFilesTest extends TestCase
         preg_match_all('/(?<=\s)(mh-[a-z-]+)/', $command[1], $named);
 
         $this->assertNotSame([], $taking);
-        $this->assertSame(self::sorted($taking), self::sorted($named[1]), 'Step 2 makes again every service that takes server.env, and no other, so none still encrypts under the old key.');
+        $this->assertSame(self::sorted($taking), self::sorted($named[1]), 'Step 2 makes again every service handed the master key, and no other, so none still encrypts under the old key.');
     }
 
     public function test_production_alone_stops_the_code_cache_of_the_server_and_the_frontend_looking_for_changed_files(): void
@@ -640,7 +673,7 @@ final class ProductionFilesTest extends TestCase
 
     public function test_the_install_and_going_back_build_both_apps_routes_and_views_and_development_builds_none(): void
     {
-        $compose = 'docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" ';
+        $compose = 'docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" ';
         $builds = [
             $compose.'mh-server php server/artisan route:cache',
             $compose.'mh-server php server/artisan view:cache',
@@ -763,24 +796,83 @@ final class ProductionFilesTest extends TestCase
     }
 
     /**
-     * One template of the environment's text.
-     *
-     * @param  string  $block  Its block: server, frontend, database, web, tunnel or search.
+     * The template of the host's one environment file.
      */
-    private static function template(string $block): string
+    private static function template(): string
     {
-        return (string) file_get_contents(self::root().'/production/environment/'.$block.'.env.template');
+        return (string) file_get_contents(self::root().'/production/environment/makerhome.env.template');
     }
 
     /**
-     * The variables one template names, in order of name.
+     * The template's sections, each headed `### <title> (<the services that read it>)`, with the services
+     * it names and the variables under it, those commented out (`#NAME=`) among them.
      *
-     * @param  string  $block  Its block.
+     * @return array<string, array{services: list<string>, variables: list<string>}>
+     */
+    private static function templateSections(): array
+    {
+        $services = [];
+        $variables = [];
+        $title = null;
+        foreach (explode("\n", self::template()) as $line) {
+            if (str_starts_with($line, '### ')) {
+                $title = substr($line, 4);
+                preg_match('/\(([^)]*)\)$/', $title, $named);
+                preg_match_all('/mh-[a-z-]+/', $named[1] ?? '', $found);
+                $services[$title] = $found[0];
+                $variables[$title] = [];
+            } elseif ($title !== null && preg_match('/^#?([A-Z][A-Z0-9_]*)=/', $line, $variable) === 1) {
+                $variables[$title][] = $variable[1];
+            }
+        }
+        $sections = [];
+        foreach ($services as $heading => $named) {
+            $sections[$heading] = ['services' => $named, 'variables' => $variables[$heading]];
+        }
+
+        return $sections;
+    }
+
+    /**
+     * The variables the template sets for one service, those commented out left out, in order of name.
+     *
+     * @param  string  $service  The service, as the sections' headings name it.
      * @return list<string>
      */
-    private static function templateNames(string $block): array
+    private static function templateNames(string $service): array
     {
-        return self::sorted(array_keys(self::assignments(self::template($block))));
+        $assigned = self::assignments(self::template());
+        $names = [];
+        foreach (self::templateSections() as $section) {
+            if (in_array($service, $section['services'], true)) {
+                $names = [...$names, ...array_filter($section['variables'], static fn (string $variable): bool => array_key_exists($variable, $assigned))];
+            }
+        }
+
+        return self::sorted($names);
+    }
+
+    /**
+     * The variables of the host's environment file one service of the production file is handed: each it
+     * names with no value, and each its values fill in, its environment block followed where it is an
+     * alias of another service's, in order of name.
+     *
+     * @param  string  $compose  The production file.
+     * @param  string  $service  The service's lines.
+     * @return list<string>
+     */
+    private static function handedVariables(string $compose, string $service): array
+    {
+        if (preg_match('/^        environment: \*(\w+)$/m', $service, $alias) === 1) {
+            preg_match('/^        environment: &'.$alias[1].'\n((?:            .*\n)+)/m', $compose, $block);
+        } else {
+            preg_match('/^        environment:(?: !override| &\w+)?\n((?:            .*\n)+)/m', $service, $block);
+        }
+        $lines = $block[1] ?? '';
+        preg_match_all('/^            ([A-Z][A-Z0-9_]*):$/m', $lines, $named);
+        preg_match_all('/\$\{([A-Z][A-Z0-9_]*)/', $lines, $filled);
+
+        return self::sorted(array_values(array_unique([...$named[1], ...$filled[1]])));
     }
 
     /**

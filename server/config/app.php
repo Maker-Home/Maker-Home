@@ -17,7 +17,7 @@
  * 1. mh config generate-key prints a new key with the next version. Keep a sealed copy of it where the
  *    sealed copy of the old one is kept, off the premises (OPS-30), before it is used.
  * 2. In the environment every server process shares (the server, the workers and the scheduler; on a
- *    production host /etc/makerhome/server.env), put the new key in MH_ENCRYPTION_KEY and move the old
+ *    production host /etc/makerhome/makerhome.env), put the new key in MH_ENCRYPTION_KEY and move the old
  *    one into MH_ENCRYPTION_KEY_PREVIOUS (comma-separated after any already there). Then make every one
  *    of those processes again, so that each reads the changed environment: docker compose up -d
  *    --force-recreate for the server's services. A restart is not enough, since a container keeps the

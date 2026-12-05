@@ -1,4 +1,4 @@
-# The web server's site file in production. nginx's image fills it in at start from web.env
+# The web server's site file in production. nginx's image fills it in at start from its environment
 # (MH_SERVER_HOST and MH_FRONTEND_HOST, the two real host names, D138) and writes it as its default site;
 # only variables beginning MH_ are filled in, so nginx's own $-variables are left as they are.
 #

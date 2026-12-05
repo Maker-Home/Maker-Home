@@ -28,7 +28,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * is how a restored database's probe is repaired, and how an earlier probe that an upgrade stops at is
  * replaced.
  *
- *     mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db \
+ *     mh db disk-probe | docker compose -f compose.yml -f production/compose.yml \
+ *         --env-file /etc/makerhome/makerhome.env exec -T mh-db \
  *         psql -U postgres -d makerhome -v ON_ERROR_STOP=1 --single-transaction
  */
 #[Signature('mh:db:disk-probe')]

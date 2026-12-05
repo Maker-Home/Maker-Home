@@ -102,17 +102,17 @@ final class WorkplaceTest extends TestCase
         $workplace->usesContainer();
     }
 
-    public function test_a_production_host_names_the_shared_and_the_production_compose_files_on_every_command(): void
+    public function test_a_production_host_names_the_shared_and_the_production_compose_files_and_the_environment_file_on_every_command(): void
     {
         $processes = new RecordingProcessRunner;
         $workplace = new Workplace(new FixedHostFacts([], '1000:1000'), $processes, '/checkout', true);
         $workplace->artisan(['mh:db:status']);
 
         $this->assertSame(
-            ['docker compose -f compose.yml -f production/compose.yml exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:status'],
+            ['docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:status'],
             $processes->commandLines(),
         );
-        $this->assertSame(['docker', 'compose', '-f', 'compose.yml', '-f', 'production/compose.yml', 'up', '-d'], $workplace->compose(['up', '-d']));
+        $this->assertSame(['docker', 'compose', '-f', 'compose.yml', '-f', 'production/compose.yml', '--env-file', Workplace::PRODUCTION_ENVIRONMENT_FILE, 'up', '-d'], $workplace->compose(['up', '-d']));
         $this->assertSame(['docker', 'compose', 'up', '-d'], (new Workplace(new FixedHostFacts, $processes, '/checkout'))->compose(['up', '-d']));
         foreach (Workplace::PRODUCTION_COMPOSE_FILES as $file) {
             $this->assertFileExists(dirname(__DIR__, 5).'/'.$file);
@@ -127,7 +127,7 @@ final class WorkplaceTest extends TestCase
         $this->assertSame(3, $production->composer(['install', '--no-dev'], 'referenceFrontend'));
         (new Workplace(new FixedHostFacts(['pdo_pgsql']), $processes, '/checkout'))->composer(['install'], 'server');
         $this->assertSame([
-            'docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev',
+            'docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev',
             'composer install',
         ], $processes->commandLines());
         $this->assertSame('/checkout', $processes->runs()[0]['workingDirectory']);
