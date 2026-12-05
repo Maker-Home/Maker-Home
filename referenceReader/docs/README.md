@@ -1,6 +1,6 @@
 # The hardware's manuals
 
-The vendor manual for each piece of hardware the reader drives, with where it came from and its version. [`benchChecklist.md`](benchChecklist.md), beside them, is the list to work through with a reader in front of you. [`screens`](screens/README.md) has a picture of what the reader's screen shows for every scene of the stand-in server and every card a presenter scans.
+The vendor manual for each piece of hardware the reader drives, with where it came from and its version. Beside them: [`wiegand.md`](wiegand.md), the wiring of a card reader; [`panel.md`](panel.md), how long the e-paper panel takes to draw; [`bench.md`](bench.md), the stand-in server, its scenes and cards; and [`benchChecklist.md`](benchChecklist.md), the list to work through with a reader in front of you. [`screens`](screens/README.md) has a picture of what the reader's screen shows for every scene of the stand-in server and every card a presenter scans.
 
 | File | What it is | Version | Source |
 |---|---|---|---|
