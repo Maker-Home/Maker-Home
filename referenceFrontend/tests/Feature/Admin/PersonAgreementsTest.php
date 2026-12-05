@@ -348,6 +348,18 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON));
     }
 
+    public function test_a_paper_recorded_without_a_scan_is_kept_and_no_scan_is_sent(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
+
+        $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)])
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The paper signature was recorded.');
+
+        $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/paperSignatures'));
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan'), 'The scan is optional (AGR-7): none chosen, none sent.');
+    }
+
     public function test_a_minors_paper_sends_both_parts_and_puts_the_scan_on_each_signature(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
@@ -389,12 +401,10 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame(['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 2, 'signedOn' => self::on('-1 day'), 'nameAsSigned' => 'Sample Child'], $calls[1]['body'], 'The guardian\'s part left empty.');
     }
 
-    public function test_a_form_without_a_scan_or_a_version_is_sent_back_and_records_nothing(): void
+    public function test_a_form_without_a_version_is_sent_back_and_records_nothing(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView);
 
-        $this->post(self::PAGE.'/paperSignatures', self::typed())->assertRedirect('http://localhost'.self::FORM)
-            ->assertSessionHas('admin.refusal.fields.scan', 'Choose the scan of the paper.');
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'versionNumber' => 'two', 'scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)])
             ->assertRedirect('http://localhost'.self::FORM)->assertSessionHas('admin.refusal.fields.versionNumber', 'Give the number of the version on the paper.')
             ->assertSessionHas('_old_input.nameAsSigned', 'Paper Signer');

@@ -51,6 +51,9 @@ final readonly class RecordPaperSignature
     /** The field of the scan. */
     public const string FILE_FIELD = 'scan';
 
+    /** The reader's sentence where no scan was chosen, which marks the form sent without one. */
+    private const string NO_SCAN = 'No scan was chosen.';
+
     /** The fields typed, which come back after a refusal. */
     private const array TYPED = ['documentId', 'versionNumber', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
 
@@ -81,9 +84,11 @@ final readonly class RecordPaperSignature
         $backTo = $this->urls->route('admin.people.paperSignatures.create', ['personId' => $personId, ...$fromList]);
         $file = $request->files->get(self::FILE_FIELD);
         $request->files->remove(self::FILE_FIELD);
-        $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
+        // The scan is optional (AGR-7): no file chosen is no fault, a file that did not arrive is.
+        $scan = $this->uploads->read($file, self::NO_SCAN);
+        $withScan = $scan->fault !== self::NO_SCAN;
         $version = FormInput::wholeNumber($request, 'versionNumber', 'Some of what you entered is not right.');
-        if ($scan->fault !== null || ! is_int($version)) {
+        if (($withScan && $scan->fault !== null) || ! is_int($version)) {
             return $this->back($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', array_filter([
                 'versionNumber' => is_int($version) ? null : 'Give the number of the version on the paper.',
                 self::FILE_FIELD => $scan->fault,
@@ -105,6 +110,9 @@ final readonly class RecordPaperSignature
             return $this->outcome->refused($request, $signatures, 'recordPaperSignature', self::FORM, $backTo);
         }
         $person = $this->urls->route('admin.people.show', ['personId' => $personId, ...$fromList]);
+        if (! $withScan) {
+            return $this->outcome->done($request, $person, 'The paper signature was recorded.');
+        }
         foreach ($signatures->items as $signature) {
             $kept = $this->api->setSignatureScan($signature->id, $scan->bytes, $signature->etag);
             if ($kept instanceof Refusal) {

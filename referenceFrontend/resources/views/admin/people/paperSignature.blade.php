@@ -14,8 +14,9 @@
     press records no second signature. The version is typed, since the paper may carry an earlier one; the
     hint names each agreement's current version. Where the person's agreements take a parent or guardian's
     part ($minor, from their `signers`) the paper has two parts, the member's signature and a parent or
-    guardian's (admin.shared.paperParts), either of which may be left empty; otherwise the one name. The scan
-    is sent as a file, and put on each signature recorded.
+    guardian's (admin.shared.paperParts), either of which may be left empty; otherwise the one name. A scan
+    may be sent as a file, and is then put on each signature recorded; the record is the signature, so none is
+    required (AGR-7).
 --}}
 @use('App\Http\Controllers\Admin\People\RecordPaperSignature')
 @use('App\Http\Controllers\Admin\People\ShowRecordPaperSignature')
@@ -57,8 +58,8 @@
                     @else
                         <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" required hint="As it is written on the paper." autocomplete="off" />
                     @endif
-                    <x-field :form="$form" :faults="$faults" :field="RecordPaperSignature::FILE_FIELD" label="Scan" type="file" required accept="application/pdf,image/jpeg,image/png"
-                             hint="A PDF, JPEG or PNG of the signed paper. It cannot be replaced later." />
+                    <x-field :form="$form" :faults="$faults" :field="RecordPaperSignature::FILE_FIELD" label="Scan" type="file" accept="application/pdf,image/jpeg,image/png"
+                             hint="Optional. A PDF, JPEG or PNG of the signed paper. It cannot be replaced later." />
                 </x-record-section>
             </fieldset>
         </form>
