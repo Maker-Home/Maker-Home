@@ -3,7 +3,7 @@
     kit's one photo field (<x-photo-field>, with public/assets/camera.js, which the page loads), whose picture
     is sent after the person is made as the person's page sends it (setPersonPhoto, App\Http\Controllers\Admin\People\CreatePerson),
     drawn disabled with the kit's sentence where the caller may not set it ($photoWhyOff); and What happens
-    next, the two lines on what Create leads to.
+    next, one line on what Create leads to.
 --}}
 @use('App\Http\Controllers\Admin\People\CreatePerson')
 @use('App\Http\Controllers\Admin\People\PersonPhotoInput')
@@ -18,6 +18,5 @@
     </fieldset>
 </x-card>
 <x-card title="What happens next" id="whatHappensNextTitle" testid="whatHappensNext" :level="3">
-    <p data-testid="whatHappensNextOpens">{{ CreatePerson::NEXT_OPENS }}</p>
-    <p class="mb-0" data-testid="newPersonLine">{{ CreatePerson::NEXT_SIGN_IN }}</p>
+    <p class="mb-0" data-testid="whatHappensNextOpens">{{ CreatePerson::NEXT_OPENS }}</p>
 </x-card>

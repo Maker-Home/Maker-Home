@@ -219,8 +219,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame('For a person under 18. An existing person; for a new guardian, add them first, then come back.', trim((string) preg_replace('/\s+/', ' ', (string) $guardian->querySelector('[data-testid="guardianLine"]')?->textContent)));
         $this->assertSame('http://localhost/admin/people/new/guardian', $guardian->querySelector('[data-testid="findGuardian"]')?->getAttribute('href'), 'Find a person opens the search of the roll.');
         $this->assertSame(1, preg_match('#<script src="/assets/newPerson\.js\?v=\d+" defer></script>#', $html));
-        $this->assertSame("Create opens the person's page. From there: assign a membership, record agreements, register them for a class.", trim((string) $document->querySelector('[data-testid="whatHappensNextOpens"]')?->textContent));
-        $this->assertSame('They get no sign-in. One can be given from their page.', trim((string) $document->querySelector('[data-testid="newPersonLine"]')?->textContent));
+        $this->assertSame('Assign a membership and the orientation on the next screen, after Create.', trim((string) $document->querySelector('[data-testid="whatHappensNextOpens"]')?->textContent));
     }
 
     public function test_the_photo_chosen_and_the_guardian_named_are_sent_after_the_person_is_made(): void

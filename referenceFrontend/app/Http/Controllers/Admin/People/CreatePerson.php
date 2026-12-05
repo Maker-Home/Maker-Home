@@ -58,11 +58,8 @@ final readonly class CreatePerson
     /** The hint under the date of birth. */
     public const string BIRTH_HINT = 'Under 18, name their guardian below.';
 
-    /** What happens next, the first line beside the form. */
-    public const string NEXT_OPENS = "Create opens the person's page. From there: assign a membership, record agreements, register them for a class.";
-
-    /** What happens next, the second line. */
-    public const string NEXT_SIGN_IN = 'They get no sign-in. One can be given from their page.';
+    /** What happens next, the one line beside the form. */
+    public const string NEXT_OPENS = 'Assign a membership and the orientation on the next screen, after Create.';
 
     /**
      * @param  ApiClient  $api  The API.
