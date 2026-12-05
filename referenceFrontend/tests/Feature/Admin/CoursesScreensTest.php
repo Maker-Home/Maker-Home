@@ -14,6 +14,7 @@ use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Kit\NoPermission;
+use App\Support\Kit\Pills;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
@@ -46,7 +47,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     private const string MARK = 'events.courseInstructor.edit';
 
     /** What the course's page reads for its form beside the course, for a person who may not see the certifications, the places, the tax table or the items. */
-    private const array FORM_READS = ['GET /api/v1/eventCategories', 'GET /api/v1/rosterTypes', 'GET /api/v1/profileFields', 'GET /api/v1/documents'];
+    private const array FORM_READS = ['GET /api/v1/rosterTypes', 'GET /api/v1/profileFields', 'GET /api/v1/documents'];
 
     /** The header the modal's script sends. */
     private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
@@ -173,6 +174,21 @@ final class CoursesScreensTest extends AdminScreenTestCase
     }
 
     /**
+     * One line of pills of the page, from its fieldset's opening to its close.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $testid  The line's test id.
+     */
+    private static function line(string $html, string $testid): string
+    {
+        $at = strpos($html, 'data-testid="'.$testid.'"');
+        self::assertIsInt($at, 'The page draws '.$testid.'.');
+        $start = (int) strrpos(substr($html, 0, $at), '<fieldset');
+
+        return substr($html, $start, (int) strpos($html, '</fieldset>', $at) - $start);
+    }
+
+    /**
      * A course's path at the API.
      *
      * @param  string  $word  The word its id is made from.
@@ -218,7 +234,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['What it gives', 'Classes and instructors', 'Instructors']);
+        $page->assertSeeInOrder(['Access overrides', 'Classes and instructors', 'Instructors']);
         $page->assertSeeInOrder(['Avery Example', 'data-testid="instructorActive">Active</span>', 'data-testid="markNotActive">Mark not active', 'data-testid="removeInstructor"', 'Blake Example', 'data-testid="instructorNotActive">Not active</span>', 'data-testid="markActive">Mark active'], false);
         $page->assertSee('<a href="http://localhost/admin/people/'.A::id('avery').'">Avery Example</a>', false);
         $page->assertSee('data-testid="addInstructor">Add an instructor</a>', false);
@@ -603,7 +619,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="courseForm" id="courseHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $head, 'Create stands where Save stands, to press.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'No More.');
         $this->assertStringNotContainsString('data-testid="discard"', $head, 'No Discard: Back is the way out.');
-        $this->assertSame(['courseDetails', 'coursePrices', 'courseGives', 'courseRoster'], self::sectionLinks($head), 'The course\'s first four sections, the fourth Roster alone.');
+        $this->assertSame(['courseDetails', 'coursePrices', 'courseAccess', 'courseRoster'], self::sectionLinks($head), 'The course\'s first four sections, the fourth Roster alone.');
         $this->assertStringContainsString('action="http://localhost/admin/courses" enctype="multipart/form-data"', $html);
         $this->assertMatchesRegularExpression('#data-mh-file-not-arrived="[^"]+"\s+data-mh-page\s+data-testid="courseForm"#', $html, 'Its answer is another address, so it is sent as a page.');
         $this->assertStringNotContainsString('name="_method"', $html);
@@ -723,7 +739,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="retireCourse"', $more, 'Delete is in More.');
         $this->assertMatchesRegularExpression('#<a class="dropdown-item mh-record-head__narrow" href="http://localhost/admin/courses/'.A::id('members').'" data-mh-target="'.ShowCourse::WHOLE.'" data-mh-record-discard-item(="")? hidden(="")? data-testid="discardItem" aria-disabled="true" tabindex="-1">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
         $this->assertGreaterThan(0, $moreAt);
-        foreach (['courseDetails' => 'Details', 'coursePrices' => 'Prices and seats', 'courseGives' => 'What it gives', 'courseRoster' => 'Roster and documents', 'coursePay' => 'Instructor pay', 'courseClasses' => 'Classes and instructors'] as $id => $words) {
+        foreach (['courseDetails' => 'Details', 'coursePrices' => 'Prices and seats', 'courseAccess' => 'Access overrides', 'courseRoster' => 'Roster and documents', 'coursePay' => 'Instructor pay', 'courseClasses' => 'Classes and instructors'] as $id => $words) {
             $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" id="'.$id.'Tab" role="tab" aria-controls="'.$id.'" aria-selected="(true|false)" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);
             $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'" aria-labelledby="'.$id.'Title" data-mh-record-section', $html);
         }
@@ -772,7 +788,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="place"', $alone);
     }
 
-    public function test_the_course_page_ticks_what_it_grants_and_requires_and_links_what_it_refreshes(): void
+    public function test_the_course_page_draws_what_it_grants_and_requires_as_pills_and_links_what_it_refreshes(): void
     {
         $this->signInHolding([self::VIEW, 'certifications.certification.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
@@ -780,77 +796,130 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'refreshedCertifications' => [['id' => A::id('engraver'), 'etag' => '"rf0c8ed556047309a13f4cd0623b4cbe6"', 'name' => 'Engraver']],
             'requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r21d9735606301833a353826007535430"', 'name' => 'Shop safety']],
         ]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('shop', 'Shop safety')]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('name="grantedCertificationIds[]" value="'.A::id('laser').'" checked', $html);
-        $this->assertStringContainsString('name="requiredCertificationIds[]" value="'.A::id('shop').'" checked', $html);
-        $this->assertStringContainsString('<a href="http://localhost/admin/certifications/'.A::id('engraver').'">Engraver</a>', $html);
-        $this->assertLessThan(strpos($html, 'data-testid="refreshes"'), strpos($html, 'data-testid="courseGrants"'), 'What it refreshes is read under what it grants.');
+        $grants = self::line($html, 'courseGrants');
+        $this->assertStringContainsString('<input type="hidden" name="grantedCertificationIds[]" value="'.A::id('laser').'"', $grants);
+        $this->assertStringContainsString('data-mh-pill-name>Laser cutter</span>', $grants);
+        $this->assertStringContainsString('<input type="hidden" name="requiredCertificationIds[]" value="'.A::id('shop').'"', self::line($html, 'courseRequires'));
+        $this->assertStringContainsString('<a href="http://localhost/admin/certifications/'.A::id('engraver').'">Engraver</a>', $grants, 'What it refreshes is read under what it grants.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'The lines read no list when the page opens.');
     }
 
-    public function test_the_edit_form_ticks_what_the_course_grants_and_requires_and_sends_a_group_only_where_its_ticks_changed(): void
+    public function test_the_about_card_draws_its_four_lines_in_order_each_none_until_something_is_added(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view', 'certifications.certification.edit', 'documents.document.view']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+
+        $about = self::between($html, 'data-testid="description"', 'data-testid="courseDates"');
+        $at = 0;
+        foreach ([
+            'courseCategories' => ['Categories', '+ Add a category', '/admin/picks/categories'],
+            'courseRequires' => ['Prerequisites', '+ Add a prerequisite', '/admin/picks/certifications'],
+            'courseGrants' => ['Grants certifications', '+ Add a certification', '/admin/picks/certifications'],
+            'courseAgreements' => ['Agreements required', '+ Add an agreement', '/admin/picks/agreements'],
+        ] as $testid => [$label, $add, $search]) {
+            $found = strpos($about, 'data-testid="'.$testid.'"');
+            $this->assertIsInt($found, $testid.' stands in About it.');
+            $this->assertGreaterThan($at, $found, $testid.' stands after the line before it.');
+            $at = $found;
+            $line = self::line($html, $testid);
+            $this->assertStringContainsString('<legend class="form-label">'.$label.'</legend>', $line);
+            $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', $line, 'An empty line reads None.');
+            $this->assertStringContainsString('data-mh-pills-search="http://localhost'.$search.'"', $line);
+            $this->assertStringContainsString('formnovalidate data-mh-pills-add aria-expanded="false"', $line);
+            $this->assertStringContainsString('>'.$add.'</button>', $line);
+        }
+        $this->assertStringContainsString('Certifications a person must hold to register.', self::line($html, 'courseRequires'));
+        $this->assertStringContainsString('Completing a class of it grants these.', self::line($html, 'courseGrants'));
+        $this->assertStringContainsString('src="/assets/pillsField.js?v=', $html);
+        $side = self::between($html, 'data-testid="pictureCard"', 'id="coursePrices"');
+        $this->assertLessThan((int) strpos($side, 'data-testid="attend"'), (int) strpos($side, 'data-testid="coursePictureFields"'), 'Picture stands above Who can attend.');
+    }
+
+    public function test_the_edit_form_sends_a_line_of_certifications_only_where_its_pills_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter']]]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('shop', 'Shop safety'), self::certification('gone', 'Old saw', ['retiredAt' => A::MOMENT])]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('name="grantedCertificationIds[]" value="'.A::id('laser').'" checked', $html);
-        $this->assertStringContainsString('name="requiredCertificationIds[]" value="'.A::id('shop').'"', $html);
-        $this->assertStringNotContainsString('Old saw', $html, 'A deleted certification is not offered.');
-        $this->assertStringContainsString('Completing a class of it grants these.', $html);
-        $this->assertStringContainsString('A person must hold these to register.', $html);
-        $this->assertLessThan(strpos($html, 'data-testid="courseGrants"'), strpos($html, 'data-testid="courseWhoCanCome"'), 'They stand under who can attend.');
+        $this->assertStringContainsString('name="drawn[grantedCertificationIds]" value="'.A::id('laser').'"', $html);
+        $this->assertStringContainsString('name="drawn[requiredCertificationIds]" value=""', $html);
+        $this->assertStringContainsString('data-mh-pill-remove aria-label="Remove Laser cutter"', self::line($html, 'courseGrants'));
+        $this->assertStringContainsString('value="remove grantedCertificationIds '.A::id('laser').'"', self::line($html, 'courseGrants'), 'With script off the remove mark is a button of the form.');
 
         $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $edited = self::edited([]);
         $edited['drawn'] = [...$edited['drawn'], 'grantedCertificationIds' => A::id('laser'), 'requiredCertificationIds' => ''];
-        $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'grantedCertificationIds' => [A::id('laser')], 'requiredCertificationIds' => [A::id('shop')]]);
-        $this->assertSame([['requiredCertificationIds' => [A::id('shop')]]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+        $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'grantedCertificationIds' => [A::id('laser')], 'requiredCertificationIds' => [A::id('shop')], Pills::NAMES => ['grantedCertificationIds' => [A::id('laser') => 'Laser cutter'], 'requiredCertificationIds' => [A::id('shop') => 'Shop safety']]]);
+        $this->assertSame([['requiredCertificationIds' => [A::id('shop')]]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'The ids are sent as before, and the pills\' names are not.');
     }
 
-    public function test_an_admin_who_may_see_no_certification_is_drawn_both_groups_disabled_with_no_box(): void
+    public function test_with_script_off_a_remove_mark_draws_the_form_again_without_its_pill_and_an_add_comes_back_through_the_search_page(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r21d9735606301833a353826007535430"', 'name' => 'Shop safety']]]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+        $page = 'http://localhost/admin/courses/'.A::id('members');
+        $typed = [...self::edited(['name' => 'Typed name']), 'requiredCertificationIds' => [A::id('shop')], Pills::SHAPES => ['requiredCertificationIds' => json_encode(Pills::plainShape('requiredCertificationIds'))], Pills::NAMES => ['requiredCertificationIds' => [A::id('shop') => 'Shop safety']]];
+
+        $this->from($page)->patch($page, [...$typed, Pills::FIELD => 'remove requiredCertificationIds '.A::id('shop')])->assertRedirect($page);
+        $removed = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
+        $this->assertStringNotContainsString('Shop safety', self::line($removed, 'courseRequires'), 'The pill is gone.');
+        $this->assertStringContainsString('value="Typed name"', $removed, 'What was typed is kept.');
+
+        $this->from($page)->patch($page, [...$typed, Pills::FIELD => 'add requiredCertificationIds certifications'])->assertRedirect('/admin/picks/certifications?for=requiredCertificationIds');
+        $search = $this->get('/admin/picks/certifications?for=requiredCertificationIds')->assertOk();
+        $search->assertSee('Back to the form');
+        $link = 'http://localhost/admin/picks/add?id='.A::id('laser').'&amp;name=Laser%20cutter';
+        $search->assertSee($link, false);
+        $this->get('/admin/picks/add?id='.A::id('laser').'&name=Laser%20cutter')->assertRedirect($page);
+        $added = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
+        $line = self::line($added, 'courseRequires');
+        $this->assertStringContainsString('<input type="hidden" name="requiredCertificationIds[]" value="'.A::id('shop').'"', $line);
+        $this->assertStringContainsString('<input type="hidden" name="requiredCertificationIds[]" value="'.A::id('laser').'"', $line);
+        $this->assertStringContainsString('data-mh-pill-name>Laser cutter</span>', $line);
+        $this->assertStringContainsString('value="Typed name"', $added, 'What was typed is kept across the search page.');
+        $this->assertSame([], $this->api->callsTo('PATCH', $this->coursePath('members')), 'Nothing is saved before Save.');
+    }
+
+    public function test_an_admin_who_may_see_no_certification_is_drawn_both_lines_with_no_pill_and_the_add_control_disabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter']]]));
 
-        $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
 
         foreach (['courseGrants', 'courseRequires'] as $testid) {
-            $start = (int) strpos($html, 'data-testid="'.$testid.'"');
-            $this->assertGreaterThan(0, $start, $testid.' is drawn.');
-            $group = substr($html, $start, (int) strpos($html, '</fieldset>', $start) - $start);
-            $this->assertStringStartsWith('data-testid="'.$testid.'" disabled', $group);
-            $this->assertStringContainsString(NoPermission::WORDS, $group);
-            $this->assertStringNotContainsString('type="checkbox"', $group);
+            $line = self::line($html, $testid);
+            $this->assertStringContainsString(NoPermission::WORDS, $line);
+            $this->assertMatchesRegularExpression('#formnovalidate data-mh-pills-add aria-expanded="false" aria-controls="[^"]+" disabled#', $line, 'The add control is drawn disabled.');
+            $this->assertStringNotContainsString('data-mh-pill=', $line);
         }
         $this->assertStringNotContainsString('Laser cutter', $html);
         $this->assertStringNotContainsString('name="drawn[grantedCertificationIds]"', $html);
         $this->assertStringNotContainsString('name="drawn[requiredCertificationIds]"', $html);
     }
 
-    public function test_an_admin_who_may_not_manage_certifications_has_what_a_course_grants_disabled_and_a_refusal_is_shown_at_its_group(): void
+    public function test_an_admin_who_may_not_manage_certifications_has_what_a_course_grants_drawn_without_controls_and_a_refusal_is_shown_at_its_line(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('shop', 'Shop safety')]));
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser cutter']]]));
         $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
 
         $this->from('/admin/courses/'.A::id('members'))->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'requiredCertificationIds' => [A::id('shop')], 'drawn' => [...self::edited([])['drawn'], 'requiredCertificationIds' => '']]);
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
 
-        $grants = (int) strpos($html, 'data-testid="courseGrants"');
-        $this->assertGreaterThan(0, $grants);
-        $group = substr($html, $grants, (int) strpos($html, '</fieldset>', $grants) - $grants);
-        $this->assertStringStartsWith('data-testid="courseGrants" disabled', $group);
-        $this->assertStringContainsString(NoPermission::WORDS, $group);
-        $this->assertStringContainsString('name="grantedCertificationIds[]"', $group);
+        $grants = self::line($html, 'courseGrants');
+        $this->assertStringContainsString(NoPermission::WORDS, $grants);
+        $this->assertStringContainsString('<input type="hidden" name="grantedCertificationIds[]" value="'.A::id('laser').'" disabled>', $grants, 'Its pill sends nothing.');
+        $this->assertStringNotContainsString('data-mh-pill-remove', $grants);
         $this->assertStringNotContainsString('name="drawn[grantedCertificationIds]"', $html);
-        $start = (int) strpos($html, 'data-testid="courseRequires"');
-        $this->assertStringContainsString('A course does not require a certification it grants.', substr($html, $start, (int) strpos($html, '</fieldset>', $start) - $start));
+        $this->assertStringContainsString('A course does not require a certification it grants.', self::line($html, 'courseRequires'));
     }
 
     public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_whether_agreements_are_required(): void
@@ -863,10 +932,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'name="agreementsAsked"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(8, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope, whether agreements are required and whether the materials fee is kept.');
-        foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
+        $this->assertSame(8, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope, whether the place\'s agreements are asked and whether the materials fee is kept.');
+        foreach (['Audience', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
+        $this->assertStringContainsString('<span>Everyone</span>', $section);
         $this->assertStringContainsString('name="whoCanCome[audience]" value="members" checked', $section);
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="withGuardian" checked', $section);
         $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines][1][fromAge]" value="13">', $section);
@@ -874,10 +944,10 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $withoutTax = (string) preg_replace('#<div data-testid="courseTaxClassFields">.*?data-testid="courseTaxClassesNote">[^<]*</div>\s*</div>#s', '', $html, -1, $cut);
         $this->assertSame(1, $cut, 'The tax class fields, the only dropdowns, are cut out.');
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
-        $this->assertStringContainsString('name="categoryIds[]" value="'.A::id('sewing').'" checked', $html);
-        $this->assertMatchesRegularExpression('#name="categoryIds\[\]" value="'.A::id('woodwork').'"\s*>#', $html, 'A category the course does not name is offered unticked.');
+        $this->assertStringContainsString('<input type="hidden" name="categoryIds[]" value="'.A::id('sewing').'"', self::line($html, 'courseCategories'));
+        $this->assertStringNotContainsString('Woodworking', $html, 'A category the course does not name is not drawn.');
         $this->assertStringContainsString('name="agreementsAsked" value="1" checked', $html);
-        $this->assertMatchesRegularExpression('#Agreements required</legend>.*?name="agreementsAsked".*?<div class="form-hint">Each class asks the agreements of the place it is held in, and none online\. The doors there ask them either way\.</div>#s', $html);
+        $this->assertMatchesRegularExpression('#The place&\#039;s agreements</legend>.*?name="agreementsAsked".*?<div class="form-hint">Each class asks the agreements of the place it is held in, and none online\. The doors there ask them either way\.</div>#s', $html);
         $this->assertStringNotContainsString('/ageLines', $html, 'No save of its own for the age lines.');
     }
 
@@ -976,11 +1046,10 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'GET /api/v1/organization',
             'GET /api/v1/courses/membersxxxxxxxxxxxxxxx include',
             'GET /api/v1/courses/membersxxxxxxxxxxxxxxx/instructors limit,returnTotalSize',
-            'GET /api/v1/eventCategories limit',
             'GET /api/v1/rosterTypes',
             'GET /api/v1/profileFields limit',
             'GET /api/v1/documents limit',
-        ], $this->callsMade(), 'The page opens with eight calls: the coming classes come with the course.');
+        ], $this->callsMade(), 'The page opens with seven calls: the coming classes come with the course, and its lines of pills read nothing.');
         $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-testid="scheduleClass">Schedule a class</a>', false);
         $this->assertSame('events', $this->api->callsTo('GET', $this->coursePath('members'))[0]['query']['include'] ?? null, 'The coming classes come with the course.');
         $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/events'), ...$this->api->callsTo('GET', $this->coursePath('members').'/events')], 'No list of classes is read.');

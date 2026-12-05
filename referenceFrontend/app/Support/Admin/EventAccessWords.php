@@ -35,7 +35,25 @@ final readonly class EventAccessWords
     public const string COURSE_KEEPS = 'Classes already scheduled keep the access they have.';
 
     /** What a list says under it where it draws a retired place still set. */
-    public const string RETIRED_HINT = 'Untick a retired place to save.';
+    public const string RETIRED_HINT = 'Remove a retired place to save.';
+
+    /** The label of the one line of the places a registration also unlocks. */
+    public const string LINE = 'During a class, also unlock an area or tool';
+
+    /** What the line's add control says. */
+    public const string ADD = '+ Add';
+
+    /** The hint under the minutes around each meeting. */
+    public const string WINDOW_HINT = 'Around each meeting, for everyone registered.';
+
+    /** What a place on the line says it is: an area. */
+    public const string AREA = 'Area';
+
+    /** What a place on the line says it is: a tool. */
+    public const string TOOL = 'Tool';
+
+    /** The heading over what each chosen place does beyond opening. */
+    public const string EACH_PLACE = 'For each place';
 
     /** What follows the name of a retired place still set. */
     public const string RETIRED_MARK = '(retired)';

@@ -1,7 +1,7 @@
 {{--
     Who can come (docs/design.md R570, AGE-4): one section, drawn alike on a course's form and on a general
     event's form, and read only on a class, whose course it belongs to. Its rows are of one type and one
-    look, each a question with plain choices: first who it is for, members and nonmembers or members only;
+    look, each a question with plain choices: first its Audience, everyone or members only;
     then one row for each age band, on their own, with a guardian, or not at all. It is sent with the rest
     of the form as `whoCanCome` (App\Support\Admin\Events\WhoCanComeForm).
 
@@ -37,7 +37,7 @@
     <legend class="form-label">Who can attend</legend>
     @if ($readOnly)
         <dl class="row mb-0">
-            <dt class="col-6">Members and nonmembers</dt>
+            <dt class="col-6">Audience</dt>
             <dd class="col-6" data-testid="{{ $testid }}-audience">{{ WhoCanComeForm::AUDIENCES[$audience] ?? $audience }}</dd>
             @foreach ($bands as $band)
                 <dt class="col-6">{{ CourseWords::band($band['fromAge'], $band['untilAge']) }}</dt>
@@ -51,7 +51,7 @@
         @if ($group !== null)
             <input type="hidden" name="{{ WhoCanComeForm::DRAWN }}" value="{{ WhoCanComeForm::drawnFrom($group) }}">
         @endif
-        <x-choices :name="$field.'[audience]'" :id="$form.'-whoCanCome-audience'" label="Members and nonmembers" :choices="WhoCanComeForm::AUDIENCES" :value="$audience" class="mb-3" data-testid="{{ $testid }}-audience" />
+        <x-choices :name="$field.'[audience]'" :id="$form.'-whoCanCome-audience'" label="Audience" :choices="WhoCanComeForm::AUDIENCES" :value="$audience" class="mb-3" data-testid="{{ $testid }}-audience" />
         @if ($fault('audience') !== null)
             <div class="invalid-feedback d-block mb-3">{{ $fault('audience') }}</div>
         @endif

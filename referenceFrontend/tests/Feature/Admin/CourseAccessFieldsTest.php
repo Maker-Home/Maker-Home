@@ -39,7 +39,9 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="15"', $html);
         $this->assertStringContainsString('name="access[endsAfterMinutes]" value="15"', $html);
         $this->assertMatchesRegularExpression('#name="access\[instructorFirstAtOutsideDoors\]" value="1" checked#', $html);
-        $this->assertDoesNotMatchRegularExpression('#name="access\[areaIds\]\[\]" value="[^"]+" checked#', $html, 'No door is ticked.');
+        $this->assertMatchesRegularExpression('#data-testid="eventAccessPlaces"\s*>\s*<legend class="form-label">'.EventAccessWords::LINE.'</legend>.*?data-mh-pills-none\s*>None</p>#s', $html, 'No place is set: the line reads None.');
+        $this->assertStringContainsString('data-mh-pills-search="http://localhost/admin/picks/places"', $html);
+        $this->assertStringContainsString('data-mh-pills-shown="accessPlaces" data-testid="eventAccessWindow"', $html, 'The minutes follow the line.');
         $this->assertStringNotContainsString('name="access[drawn]"', $html, 'A new course carries nothing drawn.');
 
         $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 20),
@@ -60,8 +62,11 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html);
-        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1" checked#', $html);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>.*?<span class="mh-chosen__type">Area</span>\s*<span class="mh-chosen__name" data-mh-pill-name>Wood shop</span>#s', $html, 'The area is a pill that says it is an area.');
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1"\s*>.*?<span class="mh-chosen__type">Tool</span>\s*<span class="mh-chosen__name" data-mh-pill-name>Laser cutter</span>#s', $html, 'The tool is a pill that says it is a tool.');
+        $this->assertStringContainsString('<label class="form-label required" for="course-access-startsBeforeMinutes">From, minutes before</label>', $html);
+        $this->assertStringContainsString('<label class="form-label required" for="course-access-endsAfterMinutes">Until, minutes after</label>', $html);
+        $this->assertStringContainsString('data-testid="eventAccessWindowHint">'.EventAccessWords::WINDOW_HINT.'</p>', $html);
         $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="10"', $html);
         $this->assertStringContainsString('name="access[endsAfterMinutes]" value="0"', $html);
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn), 'The form carries what it drew.');
@@ -89,8 +94,9 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[unlock\]\[on\]" value="1" checked#', $html);
         $this->assertStringContainsString('Keep switched on', $html);
+        $this->assertStringContainsString('<input type="hidden" name="access[tools]['.A::id('laser').'][line]" value="1">', $html, 'The tool\'s own line says its ticks were drawn.');
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
-        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'currency' => 'USD', 'drawn' => [], 'access' => ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'areaIds' => [], 'tools' => [A::id('laser') => ['on' => '1', 'unlock' => ['on' => '1', 'hours' => '2', 'minutes' => '0']]], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '0']])->assertRedirect();
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'currency' => 'USD', 'drawn' => [], 'access' => ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'areaIds' => [], 'tools' => [A::id('laser') => ['on' => '1', 'line' => '1', 'unlock' => ['on' => '1', 'hours' => '2', 'minutes' => '0']]], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '0']])->assertRedirect();
 
         $body = $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE)[0]['body'];
         $this->assertIsArray($body);
@@ -129,30 +135,30 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'));
-        $this->assertMatchesRegularExpression('#data-testid="eventAccessAreas" disabled>#', $html);
-        $this->assertMatchesRegularExpression('#data-testid="eventAccessTools" disabled>#', $html);
-        $this->assertGreaterThanOrEqual(2, substr_count($html, '<div class="form-hint">'.NoPermission::WORDS.'</div>'));
-        $this->assertStringContainsString('<input type="hidden" name="access[areaIds][]" value="'.A::id('shop').'">', $html);
+        $this->assertMatchesRegularExpression('#formnovalidate data-mh-pills-add aria-expanded="false" aria-controls="course-accessPlaces-panel" disabled aria-describedby="course-accessPlaces-addWhyOff" data-testid="eventAccessPlacesAdd">#', $html, 'The add control is drawn disabled.');
+        $this->assertStringContainsString('<div class="form-hint" id="course-accessPlaces-addWhyOff">'.NoPermission::WORDS.'</div>', $html);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>#', $html, 'The place set is kept, and may be removed.');
     }
 
-    public function test_a_door_not_set_starts_at_the_window_around_the_courses_length_and_a_new_course_at_the_limit(): void
+    public function test_a_door_not_kept_unlocked_starts_at_the_window_around_the_courses_length_or_at_the_limit(): void
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
-        $access = ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
-        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access, 'lengthSeconds' => 5400]));
+        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access, 'lengthSeconds' => 5400]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
 
         $edit = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
+        $this->assertStringContainsString('data-mh-pill-of="accessPlaces:'.A::id('shop').'" data-testid="eventAccessArea"', $edit, 'The door\'s own line follows its pill.');
         $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="1"', $edit);
         $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="40"', $edit, 'Ten minutes before and an hour and a half.');
         $this->assertStringContainsString('From 10 minutes before each meeting. Up to 8 hours. Anyone can walk in, unrecorded.', $edit);
 
-        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $new = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+        $unknown = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="8"', $new, 'With no length known a door starts at the limit.');
-        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="0"', $new);
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="8"', $unknown, 'With no length known a door starts at the limit.');
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="0"', $unknown);
     }
 
     public function test_a_course_whose_unlock_is_left_as_drawn_sends_no_access_and_one_changed_sends_it_whole(): void
@@ -185,7 +191,6 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
     }

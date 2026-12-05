@@ -38,12 +38,14 @@ use Illuminate\Http\Response;
  * ({@see CourseInput::toChange()}). Its head stays in view as the page scrolls (<x-record-head>): the way
  * back to the list and stepping through it ({@see Stepping}), the course's name, Delete
  * (`retireCourse`, behind a box that asks first, not drawn for a retired course), Save, and the links to
- * its six sections. The fields are those the Edit form held: its name, description, categories and
- * picture ({@see CoursePictureInput}); who can come, what a person must hold to register and whether
- * agreements are required; its pricing levels, the time for changing one, the materials fee kept, the
- * tax classes of its lines ({@see CourseTaxClasses}), its duration and seats; what it grants and the
- * doors and tools a class's registrations open ({@see EventAccessChoices}); its roster type, scope and
- * the fields its instructors can edit; the documents it carries ({@see CarriedDocuments}, CNT-7) and the
+ * its six sections. The fields are those the Edit form held: its name and description, its categories,
+ * its prerequisites, what it grants and the agreements it carries, each a line of pills drawn from the
+ * course's own read, which adds through a search by name, and its picture ({@see CoursePictureInput});
+ * who can come and whether its classes ask the place's agreements; its pricing levels, the time for
+ * changing one, the materials fee kept, the tax classes of its lines ({@see CourseTaxClasses}), its
+ * duration and seats; the areas and tools a class's registrations also unlock ({@see EventAccessChoices});
+ * its roster type, scope and the fields its instructors can edit; its other documents
+ * ({@see CarriedDocuments::withoutAgreements()}, CNT-7) and the
  * Store items it lists ({@see ListedItemsChoice}, EVT-45); and how its instructors are paid
  * ({@see InstructorPayGroup}, INS-3) where readCourse gives the arrangement. Its prices are typed in the
  * organization's currency, and the form carries the course's version tag as this view read it
@@ -84,7 +86,7 @@ final readonly class ShowCourse
      * @param  CourseDirectorySyncCard  $channel  The Synced course directory card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to, and the list.
-     * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
+     * @param  EventChoices  $choices  The roster types to choose among.
      * @param  AdminFeedback  $feedback  What the page says of a new course's picture or tax class refused, and whether the other changes were saved before a later call was refused.
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -137,8 +139,6 @@ final readonly class ShowCourse
         $instructorsCursor = FormInput::query($request, CourseInstructorCard::CURSOR);
         $askedInstructors = $this->instructors->ask($courseId, $instructorsCursor);
         $askedChannel = $this->channel->ask($courseId);
-        $askedCategories = $this->pool->listEventCategories(limit: EventChoices::MOST);
-        $askedCertifications = $this->access->mayCall('listCertifications') ? $this->pool->listCertifications(limit: EventChoices::MOST) : null;
         $askedRosterTypes = $this->pool->listRosterTypes();
         $askedFields = $this->editableFields->ask();
         $askedAreas = $this->accessChoices->askAreas($this->pool);
@@ -165,8 +165,6 @@ final readonly class ShowCourse
             'offersLink' => $this->access->mayCall('listTeachingOffers') ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id, ...ClassDemandTabs::openQuery()]) : null,
             'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
             'currency' => $this->organization->organization()->currency ?? '',
-            'categories' => $this->choices->categoriesOf($askedCategories->answer()),
-            'certifications' => $askedCertifications === null ? null : $this->choices->certifications($askedCertifications),
             'mayGrant' => $this->access->mayCall('changeCertification'),
             'rosterTypes' => $this->choices->rosterTypes($askedRosterTypes),
             'mayManage' => $this->access->mayCall('changeCourse'),
@@ -174,8 +172,8 @@ final readonly class ShowCourse
             'accessChoices' => $this->accessChoices->aroundAnswered($course->access, $course->lengthSeconds, $askedAreas?->answer(), $askedTools?->answer()),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
-            'documentRows' => $this->documents->rows($course->documents, $request, $askedDocuments),
-            'documentsCarried' => CarriedDocuments::carried($course->documents),
+            'documentRows' => CarriedDocuments::withoutAgreements($this->documents->rows($course->documents, $request, $askedDocuments), $course->documents),
+            'documentsCarried' => CarriedDocuments::carriedApart($course->documents),
             'itemRows' => $this->items->rowsAnswered($course->itemIds, $request, $askedItems?->answer()),
             'itemsListed' => ListedItemsChoice::listed($course->itemIds),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,

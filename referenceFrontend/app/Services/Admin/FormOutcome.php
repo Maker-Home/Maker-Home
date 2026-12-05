@@ -10,6 +10,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
+use App\Support\Kit\Pills;
 use App\Support\Kit\Repeater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,11 @@ final readonly class FormOutcome
     /**
      * A press of Add or Remove under a list of rows, sent with script off (App\Support\Kit\Repeater):
      * nothing is saved, and the browser goes back to the form, drawn with what was typed and one row more
-     * or one row less. The form's controller asks this first.
+     * or one row less. A press of a pill's remove mark or of a line's add control, sent with script off
+     * (App\Support\Kit\Pills), saves nothing either: the remove mark draws the form again without its
+     * pill, and the add control keeps what was typed and opens the line's search page, which leads back to
+     * the form with the thing picked added (App\Http\Controllers\Admin\Picks\AddPick). The form's
+     * controller asks this first.
      *
      * @param  Request  $request  The form's request.
      * @param  string  $form  The form's name on its page.
@@ -80,6 +85,10 @@ final readonly class FormOutcome
      */
     public function rowsChanged(Request $request, string $form, string $backTo): ?RedirectResponse
     {
+        $pill = Pills::pressed($request->input(Pills::FIELD));
+        if ($pill !== null) {
+            return $this->pillPressed($request, $form, $backTo, $pill);
+        }
         $pressed = $request->input(Repeater::FIELD);
         // Read nothing more of a form that pressed no list's button: its files are the save's to take.
         if (! is_string($pressed)) {
@@ -92,6 +101,74 @@ final readonly class FormOutcome
         $request->replace($input);
 
         return $this->shownAgain($request, $form, $backTo);
+    }
+
+    /**
+     * A press of a line of pills with script off ({@see rowsChanged()}).
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The form's own page.
+     * @param  array{act: 'add'|'remove', line: string, of: string}  $pill  What was pressed.
+     */
+    private function pillPressed(Request $request, string $form, string $backTo, array $pill): RedirectResponse
+    {
+        $input = $request->except(['_token', Pills::FIELD]);
+        if ($pill['act'] === 'remove') {
+            $request->replace(Pills::removed($input, $pill['line'], $pill['of']));
+
+            return $this->shownAgain($request, $form, $backTo);
+        }
+        $request->session()->flash('_old_input', $input);
+        $request->session()->flash(Pills::BACK, ['page' => $backTo, 'form' => $form, 'line' => $pill['line']]);
+        $this->feedback->sentBack($form);
+
+        return new RedirectResponse(Pills::SEARCHES[$pill['of']].'?'.http_build_query([Pills::FOR => $pill['line']]), 303);
+    }
+
+    /**
+     * The form a line's search page leads back to, where the page was opened with script off by that
+     * line's add control ({@see pillPressed()}): its address, kept with the form's typing for one more page
+     * while the person searches. Null where the page was opened otherwise, as the line's panel reads it.
+     *
+     * @param  Request  $request  The search page's request.
+     * @param  ?string  $line  The line the page names it was opened for; null for none.
+     */
+    public function pillSearchBack(Request $request, ?string $line): ?string
+    {
+        $back = $request->session()->get(Pills::BACK);
+        if ($line === null || ! is_array($back) || ! is_string($back['page'] ?? null) || ! is_string($back['form'] ?? null) || ($back['line'] ?? null) !== $line) {
+            return null;
+        }
+        $typed = $request->session()->get('_old_input');
+        $request->session()->flash('_old_input', is_array($typed) ? $typed : []);
+        $request->session()->flash(Pills::BACK, $back);
+        $this->feedback->sentBack($back['form']);
+
+        return $back['page'];
+    }
+
+    /**
+     * A thing picked on a line's search page with script off: back to the form the line's add control was
+     * pressed on, drawn with what was typed there and the thing added to the line (Pills::added()). With
+     * no such form kept, to the admin's home.
+     *
+     * @param  Request  $request  The pick's request.
+     * @param  string  $id  The thing's id.
+     * @param  string  $words  The thing's name.
+     * @param  string  $type  The thing's type; '' where its set has one.
+     */
+    public function pillPicked(Request $request, string $id, string $words, string $type): RedirectResponse
+    {
+        $back = $request->session()->get(Pills::BACK);
+        if (! is_array($back) || ! is_string($back['page'] ?? null) || ! is_string($back['form'] ?? null) || ! is_string($back['line'] ?? null)) {
+            return new RedirectResponse('/admin', 303);
+        }
+        $typed = $request->session()->get('_old_input');
+        $request->session()->flash('_old_input', Pills::added(is_array($typed) ? $typed : [], $back['line'], $id, $words, $type));
+        $this->feedback->sentBack($back['form']);
+
+        return new RedirectResponse($back['page'], 303);
     }
 
     /**

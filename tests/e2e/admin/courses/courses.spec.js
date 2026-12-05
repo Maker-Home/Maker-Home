@@ -33,7 +33,7 @@ test('a course is made on its new page, it is edited with who can come, and it i
     await page.getByLabel('A member\'s price').fill('0');
     await page.getByLabel('Materials fee').fill('12.50');
     await page.getByLabel('Duration of a meeting, in minutes').fill('120');
-    await page.getByLabel('Seats').fill('6');
+    await page.getByLabel('Seats', { exact: true }).fill('6');
     await page.getByTestId('save').click();
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The course was created.');
@@ -60,26 +60,26 @@ test('a course is made on its new page, it is edited with who can come, and it i
     await expect(page.getByTestId('sectionLinks').getByRole('tab', { name: 'Details, unsaved changes' })).toBeVisible();
     await rows.nth(1).getByText('Not at all').click();
     await page.getByLabel('Materials fee').fill('');
-    await page.getByLabel('Seats').fill('8');
+    await page.getByLabel('Seats', { exact: true }).fill('8');
     await checkAccessibility(page);
     await save.click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
     await expect(page.getByLabel('Materials fee')).toHaveValue('');
-    await expect(page.getByLabel('Seats')).toHaveValue('8');
+    await expect(page.getByLabel('Seats', { exact: true })).toHaveValue('8');
     await expect(page.getByTestId('courseWhoCanCome').getByRole('radio', { name: 'Members only' })).toBeChecked();
     await expect(save).toBeDisabled();
 
-    await page.getByLabel('Seats').fill('9');
+    await page.getByLabel('Seats', { exact: true }).fill('9');
     await page.getByTestId('discard').click();
-    await expect(page.getByLabel('Seats')).toHaveValue('8');
+    await expect(page.getByLabel('Seats', { exact: true })).toHaveValue('8');
     await expect(save).toBeDisabled();
 
     await page.setViewportSize({ width: 390, height: 800 });
     await expect(page.getByTestId('discard')).toBeHidden();
-    await page.getByLabel('Seats').fill('7');
+    await page.getByLabel('Seats', { exact: true }).fill('7');
     await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('discardItem').click();
-    await expect(page.getByLabel('Seats')).toHaveValue('8');
+    await expect(page.getByLabel('Seats', { exact: true })).toHaveValue('8');
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.getByTestId('more').locator(':scope > summary').click();

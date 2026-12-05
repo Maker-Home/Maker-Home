@@ -1,40 +1,47 @@
 {{--
     A course's fields for the form 'course', named as the course operations name them, but the length,
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
-    name, text and categories; its rules, who can come (<x-who-can-come>) and whether agreements are required, which every class
-    of it follows; and its pricing levels (admin.shared.pricingLevels), duration and seats, which every class of it takes. $course is the course they
-    start from, or null for a new one; $currency is the organization's currency, which every price is typed
-    in and which the form carries; $categories the categories the API lists, or a ShownRefusal. With a
-    course, the form also carries what each field was drawn with, so that only what is chosen otherwise is
-    sent: its pricing levels are carried as one text, and sent whole where they were typed otherwise. A price left empty is not set: it is never sent as zero, which is free. Under who can come stand
-    its certifications, ticked as the categories are, over those the admin may see ($certifications, a
-    ShownRefusal, or null for an admin who may see none): what completing a class of it grants, and what a
-    person must hold to register. A refusal is shown at its group. A group the admin may not change is
-    drawn with the kit's sentence and never sent: Grants with its boxes disabled where $mayGrant is false (the admin may not call changeCertification),
-    and each group with its heading and no box where the admin may see no certification. Roster is a
-    choice among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new
-    course starts on the standard roster, and a course keeps its own type chosen, a key no longer
-    declared listed by itself and marked "(not installed)". It is drawn disabled with the kit's sentence,
-    and never sent, for an admin who may not manage courses ($mayManage false). Under it, its roster scope
-    and the fields its instructors can edit (admin/courses/rosterScopeFields.blade.php, from $editableFields). After
-    the pricing levels, the tax class of the seat and of the materials fee of every class of it
-    (admin/courses/taxClassFields.blade.php, from $taxChoices). Last, what a class's
-    registrations open, the usual arrangement every class of it takes when it is made (R392): the one
+    name, text, categories and certifications; its rules, who can come (<x-who-can-come>) and whether its
+    classes ask the agreements of the place they are held in, which every class of it follows; and its
+    pricing levels (admin.shared.pricingLevels), duration and seats, which every class of it takes. $course
+    is the course they start from, or null for a new one; $currency is the organization's currency, which
+    every price is typed in and which the form carries. With a course, the form also carries what each
+    field was drawn with, so that only what is chosen otherwise is sent: its pricing levels are carried as
+    one text, and sent whole where they were typed otherwise. A price left empty is not set: it is never
+    sent as zero, which is free.
+
+    Under the description stand four lines of pills (<x-pills-field>), each "None" until something is
+    added and each adding through a search by name (admin.picks.*): Categories; Prerequisites, the
+    certifications a person must hold to register; Grants certifications, what completing a class of it
+    grants, with what it refreshes under it, which each certification sets on its own page and is read
+    here, both drawn with no pills, the add control disabled and the kit's sentence, and never sent, for an
+    admin who may not list the certifications; and, on a course that exists, Agreements required, the agreements it carries (CNT-7), sent with
+    its other documents (admin.documents.carriedFields), which a new course's form cannot send. A line's
+    add control is drawn disabled with the kit's sentence where the admin may not make its search's list
+    call. Grants is drawn with no add control and no remove marks, and with the kit's sentence, where the
+    admin may not call changeCertification ($mayGrant false), and is never sent then. Roster is a choice
+    among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new course
+    starts on the standard roster, and a course keeps its own type chosen, a key no longer declared listed
+    by itself and marked "(not installed)". It is drawn disabled with the kit's sentence, and never sent,
+    for an admin who may not manage courses ($mayManage false). Under it, its roster scope and the fields
+    its instructors can edit (admin/courses/rosterScopeFields.blade.php, from $editableFields). After the
+    pricing levels, the tax class of the seat and of the materials fee of every class of it
+    (admin/courses/taxClassFields.blade.php, from $taxChoices). Last, Access overrides, what a class's
+    registrations also unlock, the usual arrangement every class of it takes when it is made (R392): the one
     partial admin/shared/eventAccessFields.blade.php, offered from $accessChoices, which a new course draws
     as it starts and a course draws as the server answered it, with what it drew so a save sends it only
-    where it differs, and under them that classes already scheduled keep their access. Where the server gives no access of the course, the fieldset says the kit's sentence
-    and sends nothing.
+    where it differs, and under it that classes already scheduled keep their access. Where the server
+    gives no access of the course, the fieldset says the kit's sentence and sends nothing.
 
     `$only` draws one part of them, where the course's page lays them out in its sections
-    (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the
-    categories), `attend` (who can come, what a person must hold to register, and whether agreements are
-    required), `grants`, `roster` (the roster type, its scope and the fields its instructors can edit),
-    `prices` (the pricing levels to the seats) and `access`. Unset or null, it draws them all, in the
-    order above, as the new course's form does. A list of choices stands in columns on the course's page
-    (.mh-options).
+    (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
+    lines), `attend` (who can come, and whether its classes ask the place's agreements), `roster` (the
+    roster type, its scope and the fields its instructors can edit), `prices` (the pricing levels to the
+    seats) and `access`. Unset or null, it draws them all, in the order above.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Events\RosterTypeWords')
+@inject('fieldsPerson', 'App\Services\Admin\CurrentPerson')
 @php
     $form = 'course';
     $only ??= null;
@@ -52,29 +59,16 @@
         CourseInput::ROSTER_TYPE => $course->rosterType,
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named);
-    $certificationGroups = [
-        CourseInput::GRANTED => ['Grants', 'Completing a class of it grants these.', $course?->grantedCertifications ?? [], 'courseGrants', $certifications !== null && $mayGrant],
-        CourseInput::REQUIRED => ['Required before registering', 'A person must hold these to register.', $course?->requiredCertifications ?? [], 'courseRequires', $certifications !== null],
-    ];
-    if ($drawn !== null) {
-        foreach ($certificationGroups as $field => [, , $named, , $sent]) {
-            if ($sent) {
-                $drawn[$field] = implode(' ', $certificationIds($named));
-            }
-        }
+    $seesCertifications = $fieldsPerson->mayCall('listCertifications');
+    if ($drawn !== null && $seesCertifications) {
+        $drawn[CourseInput::REQUIRED] = implode(' ', $certificationIds($course->requiredCertifications));
+        $drawn += $mayGrant ? [CourseInput::GRANTED => implode(' ', $certificationIds($course->grantedCertifications))] : [];
     }
     $refused = $faults->form === $form;
-    $ticked = $refused ? array_values(array_filter((array) old(CourseInput::CATEGORIES, []), 'is_string')) : ($course === null ? [] : array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories));
-    $offered = [];
-    foreach ($categories instanceof \App\Support\Api\ShownRefusal ? [] : $categories as $category) {
-        $offered[$category->id] = $category->name;
-    }
-    foreach ($course?->categories ?? [] as $category) {
-        $offered[$category->id] ??= $category->name;
-    }
+    $named = static fn (array $things): array => array_map(static fn (object $thing): array => ['id' => $thing->id, 'name' => $thing->name ?? $thing->title], $things);
+    $listWhyOff = static fn (string $operation): ?string => $fieldsPerson->mayCall($operation) ? null : \App\Support\Kit\NoPermission::WORDS;
     $keepsFee = $refused && is_string(old(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE)) ? old(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) : ($course !== null && $course->keepsMaterialsFee ? '1' : '0');
     $agreements = $refused && is_string(old(CourseInput::AGREEMENTS)) ? old(CourseInput::AGREEMENTS) : ($course === null || $course->agreementsAsked ? '1' : '0');
-    $categoryFault = $faults->fieldFor($form, CourseInput::CATEGORIES);
     $rosterChoices = [];
     foreach ($rosterTypes instanceof \App\Support\Api\ShownRefusal ? [] : $rosterTypes as $rosterType) {
         $rosterChoices[$rosterType->key] = $rosterType->name;
@@ -94,68 +88,39 @@
 @endif
 <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$course?->name ?? ''" required autocomplete="off" />
 <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course?->description ?? ''" hint="What every class of it is about, as plain text. Say here what a person needs before they attend." />
-<fieldset class="mb-3" data-testid="courseCategories">
-    <legend class="form-label">Categories</legend>
-    @if ($offered !== [])
-        <div class="mh-options">
-            @foreach ($offered as $categoryId => $categoryName)
-                <label class="form-check">
-                    <input @class(['form-check-input', 'is-invalid' => $categoryFault !== null]) type="checkbox" name="{{ CourseInput::CATEGORIES }}[]" value="{{ $categoryId }}" @checked(in_array($categoryId, $ticked, true))>
-                    <span class="form-check-label">{{ $categoryName }}</span>
-                </label>
-            @endforeach
-        </div>
-    @else
-        <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories creates one first.</p>
+<x-pills-field :form="$form" :faults="$faults" :field="CourseInput::CATEGORIES" :name="CourseInput::CATEGORIES" label="Categories" :chosen="$named($course?->categories ?? [])"
+               :search="route('admin.picks.categories')" add-label="+ Add a category" hint="Every class of it is listed under these on the calendar. Up to eight."
+               :add-why-off="$listWhyOff('listEventCategories')" testid="courseCategories" />
+<x-pills-field :form="$form" :faults="$faults" :field="CourseInput::REQUIRED" :name="CourseInput::REQUIRED" label="Prerequisites" :chosen="$named($course?->requiredCertifications ?? [])"
+               :search="route('admin.picks.certifications')" add-label="+ Add a prerequisite" hint="Certifications a person must hold to register."
+               :unseen="! $seesCertifications" testid="courseRequires" />
+<x-pills-field :form="$form" :faults="$faults" :field="CourseInput::GRANTED" :name="CourseInput::GRANTED" label="Grants certifications" :chosen="$named($course?->grantedCertifications ?? [])"
+               :search="route('admin.picks.certifications')" add-label="+ Add a certification" hint="Completing a class of it grants these."
+               :no-permission="! $mayGrant" :unseen="! $seesCertifications" testid="courseGrants">
+    @if ($course !== null)
+        <p class="mb-0 mt-2" data-testid="refreshes">
+            <span class="fw-medium">Refreshes:</span>
+            @if ($course->refreshedCertifications === [])
+                None.
+            @else
+                @foreach ($course->refreshedCertifications as $certification)
+                    <a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id]) }}">{{ $certification->name }}</a>@if (! $loop->last), @endif
+                @endforeach
+            @endif
+        </p>
+        <div class="form-hint">Each certification sets the course that refreshes it, on its own page.</div>
     @endif
-    @if ($categoryFault !== null)
-        <div class="invalid-feedback d-block">{{ $categoryFault }}</div>
-    @endif
-    <div class="form-hint">Every class of it is listed under these on the calendar. Up to eight.</div>
-    @if ($categories instanceof \App\Support\Api\ShownRefusal)
-        <x-refusal :refusal="$categories" />
-    @endif
-</fieldset>
+</x-pills-field>
+@if ($course !== null)
+    <x-pills-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Documents\CarriedDocuments::FIELD" :name="\App\Http\Controllers\Admin\Documents\CarriedDocuments::FIELD" label="Agreements required"
+                   :chosen="$named(array_values(array_filter($course->documents, static fn (\App\ApiClient\DocumentSummary $document): bool => $document->mustBeSigned)))"
+                   :search="route('admin.picks.agreements')" add-label="+ Add an agreement" hint="Signed at check-in, in this order."
+                   :add-why-off="$listWhyOff('listDocuments')" testid="courseAgreements" />
+@endif
 @endif
 @if ($shows('attend'))
 <x-who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
 @endif
-@foreach ($certificationGroups as $field => [$legend, $hint, $named, $testid, $sent])
-    @continue(! $shows($field === CourseInput::GRANTED ? 'grants' : 'attend'))
-    @php
-        $offeredCertifications = [];
-        foreach ($certifications instanceof \App\Support\Api\ShownRefusal || $certifications === null ? [] : $certifications as $certification) {
-            $offeredCertifications[$certification->id] = $certification->name;
-        }
-        foreach ($named as $certification) {
-            $offeredCertifications[$certification->id] ??= $certification->name;
-        }
-        $tickedCertifications = $refused ? array_values(array_filter((array) old($field, []), 'is_string')) : $certificationIds($named);
-        $certificationFault = $faults->fieldFor($form, $field);
-    @endphp
-    <fieldset class="mb-3" data-testid="{{ $testid }}" @disabled(! $sent)>
-        <legend class="form-label">{{ $legend }}</legend>
-        @if ($certifications !== null && $offeredCertifications !== [])
-            <div class="mh-options">
-                @foreach ($offeredCertifications as $certificationId => $certificationName)
-                    <label class="form-check">
-                        <input @class(['form-check-input', 'is-invalid' => $certificationFault !== null]) type="checkbox" name="{{ $field }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $tickedCertifications, true))>
-                        <span class="form-check-label">{{ $certificationName }}</span>
-                    </label>
-                @endforeach
-            </div>
-        @elseif ($certifications !== null)
-            <p class="text-secondary mb-1">No certification is set up yet.</p>
-        @endif
-        @if ($certificationFault !== null)
-            <div class="invalid-feedback d-block">{{ $certificationFault }}</div>
-        @endif
-        <div class="form-hint">{{ $sent ? $hint : \App\Support\Kit\NoPermission::WORDS }}</div>
-        @if ($certifications instanceof \App\Support\Api\ShownRefusal)
-            <x-refusal :refusal="$certifications" />
-        @endif
-    </fieldset>
-@endforeach
 @if ($shows('roster'))
 <div class="mb-3" data-testid="courseRosterType">
     <x-choices :name="CourseInput::ROSTER_TYPE" :id="$form.'-rosterType'" label="Roster" :value="$rosterChosen" :choices="$rosterChoices" :disabled="! $mayManage || $rosterChoices === []" />
@@ -171,7 +136,7 @@
 @endif
 @if ($shows('attend'))
 <div class="mb-3">
-    <x-choices :name="CourseInput::AGREEMENTS" :id="$form.'-agreementsAsked'" label="Agreements required" :value="$agreements" :choices="['1' => 'Yes', '0' => 'No']" />
+    <x-choices :name="CourseInput::AGREEMENTS" :id="$form.'-agreementsAsked'" label="The place's agreements" :value="$agreements" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">Each class asks the agreements of the place it is held in, and none online. The doors there ask them either way.</div>
 </div>
 @endif

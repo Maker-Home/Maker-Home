@@ -13,7 +13,8 @@
     Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
     beside it where it is so (on a narrow screen a mark in the status's colour), then "Unsaved changes", Discard, More and Save, and under them the links to
-    the six sections. More holds Delete (retireCourse), behind a box that asks first, drawn disabled for a
+    the six sections, in the order Details, Prices and seats, Access overrides, Roster and documents,
+    Instructor pay, and Classes and instructors. More holds Delete (retireCourse), behind a box that asks first, drawn disabled for a
     person who may not call it, which a retired course does not draw; on a narrow screen it holds Discard
     changes too.
     $saveWhyOff is the kit's sentence where the person may change nothing of the course: the head then
@@ -26,13 +27,15 @@
     of the fields the Edit form held, drawn by admin/courses/fields.blade.php one part at a time ($only),
     with the course's version tag ($etag) and, above them, the refusal of the form where it is not the
     picture's alone and the line that the other changes were saved ($othersSaved):
-    1. Details: About it (name, description, categories, picture, and when it was created, last updated
-       and deleted) beside Who can attend (who can come, required before registering, agreements).
-    2. Prices and seats, the whole width: its pricing levels, the time for changing one, the materials
-       fee kept, the tax classes of its lines ($taxChoices), its duration and its seats.
-    3. What it gives, the whole width: Grants (what completing a class of it grants, and what it
-       refreshes, which each certification sets on its own page and is read here) and Access, the doors
-       and tools its classes' registrations open ($accessChoices).
+    1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
+       certifications with what it refreshes, which each certification sets on its own page and is read
+       here, and Agreements required, then when it was created, last updated and deleted) beside Picture
+       and Who can attend (its Audience, the age bands, and whether its classes ask the place's agreements).
+    2. Prices and seats, the whole width: its pricing levels, each with its Seats at this level, the time
+       for changing one, the materials fee kept, the tax classes of its lines ($taxChoices), its duration
+       and its seats.
+    3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
+       of pills, with the minutes around each meeting once one is added ($accessChoices).
     4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can
        edit, $editableFields) beside Documents and store items (admin.documents.carriedFields from
        $documentRows and $documentsCarried, admin.store.listedFields from $itemRows, $itemsListed and
@@ -64,7 +67,8 @@
     card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
     The card's button's save and a row's Stop syncing redraw the card (CourseDirectorySyncCard::PART). The
     page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents and the
-    items ticked, formFits.js and camera.js.
+    items ticked, pillsField.js, which adds to and removes from its lines of pills, formFits.js and
+    camera.js.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\Enums\Tone')
@@ -89,12 +93,12 @@
     $sections = $new ? [
         'courseDetails' => 'Details',
         'coursePrices' => 'Prices and seats',
-        'courseGives' => 'What it gives',
+        'courseAccess' => 'Access overrides',
         'courseRoster' => 'Roster',
     ] : [
         'courseDetails' => 'Details',
         'coursePrices' => 'Prices and seats',
-        'courseGives' => 'What it gives',
+        'courseAccess' => 'Access overrides',
         'courseRoster' => 'Roster and documents',
         'coursePay' => 'Instructor pay',
         'courseClasses' => 'Classes and instructors',
@@ -108,6 +112,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     @if ($new)
@@ -178,7 +183,6 @@
                 <x-record-section id="courseDetails" title="Details" testid="sectionDetails">
                     <x-card title="About it" id="aboutTitle" testid="description" :level="3">
                         @include('admin.courses.fields', ['only' => 'about'])
-                        @include('admin.courses.pictureFields', ['form' => 'course', 'pictureAddress' => $pictureAddress])
                         @unless ($new)
                         <dl class="row mb-0 mt-3 text-secondary" data-testid="courseDates">
                             <dt class="col-5">Created</dt><dd class="col-7"><x-moment :at="$course->createdAt" /></dd>
@@ -190,6 +194,9 @@
                         @endunless
                     </x-card>
                     <x-slot:side>
+                        <x-card title="Picture" id="pictureTitle" testid="pictureCard" :level="3">
+                            @include('admin.courses.pictureFields', ['form' => 'course', 'pictureAddress' => $pictureAddress])
+                        </x-card>
                         <x-card title="Who can attend" id="attendTitle" testid="attend" :level="3">
                             @include('admin.courses.fields', ['only' => 'attend'])
                         </x-card>
@@ -198,24 +205,8 @@
                 <x-record-section id="coursePrices" title="Prices and seats" card testid="defaults">
                     @include('admin.courses.fields', ['only' => 'prices'])
                 </x-record-section>
-                <x-record-section id="courseGives" title="What it gives" testid="certifications">
-                    <x-card title="Grants" id="grantsTitle" testid="grantsCard" :level="3">
-                        @include('admin.courses.fields', ['only' => 'grants'])
-                        @unless ($new)
-                        <p class="mb-0" data-testid="refreshes">
-                            <span class="fw-medium">Refreshes:</span>
-                            @if ($course->refreshedCertifications === [])
-                                None.
-                            @else
-                                @foreach ($course->refreshedCertifications as $certification)
-                                    <a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id]) }}">{{ $certification->name }}</a>@if (! $loop->last), @endif
-                                @endforeach
-                            @endif
-                        </p>
-                        @endunless
-                        <div class="form-hint">Each certification sets the course that refreshes it, on its own page.</div>
-                    </x-card>
-                    <x-card title="Access" id="accessTitle" testid="accessCard" :level="3">
+                <x-record-section id="courseAccess" title="Access overrides" testid="sectionAccess">
+                    <x-card title="Access overrides" id="accessTitle" testid="accessCard" :level="3">
                         @include('admin.courses.fields', ['only' => 'access'])
                     </x-card>
                 </x-record-section>

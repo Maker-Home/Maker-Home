@@ -1,40 +1,39 @@
 {{--
-    What a registration lets its holder into (EVT-34), the one set of fields of an event's page
-    (admin/events/show.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
-    group App\Support\Admin\Events\EventAccessFields::GROUP, which reads them. $accessForm is the form's name
-    on its page, as its refusal names it; $accessPrefix what comes before the group's fields in the
-    operation's body ('access.' for an event and a course), so a refusal's field is drawn at its
-    place; $access what is set now as the server answered it, or null for a new course; $accessChoices
-    what App\Http\Controllers\Admin\Events\EventAccessChoices offers; $accessDrawn whether the form carries
-    what it drew, so a change sends the group only where it differs; $accessNote, where given, a
-    line the form says under the fields (the course's: classes already scheduled keep their access).
+    What a registration also unlocks (EVT-34), the one set of fields of an event's page
+    (admin/events/show.blade.php) and of the course's Access overrides (admin/courses/fields.blade.php),
+    all under the group App\Support\Admin\Events\EventAccessFields::GROUP, which reads them. $accessForm is
+    the form's name on its page, as its refusal names it; $accessPrefix what comes before the group's
+    fields in the operation's body ('access.' for an event and a course), so a refusal's field is drawn at
+    its place; $access what is set now as the server answered it, or null for a new course;
+    $accessChoices what App\Http\Controllers\Admin\Events\EventAccessChoices offers; $accessDrawn whether
+    the form carries what it drew, so a change sends the group only where it differs; $accessNote, where
+    given, a line the form says under the fields (the course's: classes already scheduled keep their
+    access).
 
-    Doors: a tick for each area, stepped in as the Areas tree is, each place kept together with the areas
-    inside it where the list stands in columns (.mh-options). Tools: a tick for each tool, and beside
-    each ticked one a tick "Waits for an instructor", ticked to start with for a tool not set yet; with
-    script on it is shown only while its tool is ticked (public/assets/formFits.js), and a tool kept switched
-    on for anyone (EVT-39), a tick "Keep switched on" and "for" hours and minutes, carried and refused as a
-    door's unlock is. Under each list the
-    server's limit. A list the admin may not see is drawn disabled with the kit's sentence, and the places
-    it already names are carried as they are, so they are sent unchanged. A retired place still set is
-    drawn ticked with "(retired)" after its name, and its list says to untick it to save. Then the window,
-    in whole minutes from 0 to 120, each field carrying the seconds it was drawn from, so one left as drawn
-    sends those seconds exactly; and whether outside doors wait for an instructor.
+    One line of pills (<x-pills-field>), "During a class, also unlock an area or tool": the areas and the
+    tools set, each pill saying which it is, "None" until one is added, and "+ Add", which searches the
+    areas and the tools together by name (admin.picks.places). An area's pill sends it among the areas, a
+    tool's among the tools; a tool added waits for an instructor to start with. A retired place still set
+    has "(retired)" after its name, and the line says to remove it to save. The add control is drawn
+    disabled with the kit's sentence for an admin who may not see the areas and the tools.
 
-    Under each door, a door kept unlocked by itself (EVT-39): a tick "Keep unlocked", "for" hours and
-    minutes, and the hint that says from when, up to the limit readOrganization answers
-    ($accessChoices['unlockLimit']), and that anyone can walk in, unrecorded; with script on it is shown
-    only while its door is ticked. A door set is drawn ticked with its time; one not set unticked, with the
-    time it starts at ($accessChoices['unlockStart']). Each pair carries the seconds it was drawn from, as
-    the window does. Where the doors' list is drawn disabled, each door's unlock is drawn disabled with it
-    and carried as it is. A refusal at a door's unlock is drawn under its line. After a refused save
-    every field is drawn as it was sent, and a refusal that names a place is drawn at that place in the
-    server's words; where the form goes on carrying the tag it was sent with
-    (App\Support\Admin\RecordTags::keptFromSending()), what the group was drawn with is the one sent too.
+    Under the line, shown only while it holds a place (with script; with script off always), the window,
+    "From, minutes before" and "Until, minutes after", side by side, in whole minutes from 0 to 120, with
+    the hint that it is around each meeting, for everyone registered, each field carrying the seconds it
+    was drawn from, so one left as drawn sends those seconds exactly; whether outside doors wait for an
+    instructor; and, for each place set when the form was drawn, what it does beyond opening: a door kept
+    unlocked by itself (EVT-39, admin/shared/eventAccessUnlock.blade.php), and a tool's "Waits for an
+    instructor" and "Keep switched on", "for" hours and minutes, carried and refused as a door's unlock
+    is. Each such line follows its pill: with script it is hidden, and sends nothing, once its pill is
+    removed. After a refused save every field is drawn as it was sent, and a refusal that names a place is
+    drawn under the line in the server's words, with the place's name; where the form goes on carrying the
+    tag it was sent with (App\Support\Admin\RecordTags::keptFromSending()), what the group was drawn with
+    is the one sent too.
 --}}
 @use('App\Support\Admin\EventAccessWords')
 @use('App\Support\Admin\Events\EventAccessFields as F')
 @use('App\Support\Kit\NoPermission')
+@use('App\Support\Kit\Pills')
 @php
     $group = F::GROUP;
     $set = F::ofAnswer($access);
@@ -50,8 +49,9 @@
         }
     }
     $oldTools = $old !== null && is_array($old[F::TOOLS] ?? null) ? $old[F::TOOLS] : null;
-    $toolOn = static fn (string $id): bool => $oldTools !== null ? (($oldTools[$id]['on'] ?? null) === '1') : array_key_exists($id, $setTools);
-    $toolWaits = static fn (string $id): bool => $oldTools !== null && ($oldTools[$id]['on'] ?? null) === '1' ? (($oldTools[$id]['instructorFirst'] ?? null) === '1') : ($setTools[$id] ?? true);
+    $toolWaits = static fn (string $id): bool => $oldTools !== null && ($oldTools[$id]['on'] ?? null) === '1'
+        ? (array_key_exists(F::LINE, $oldTools[$id]) ? ($oldTools[$id]['instructorFirst'] ?? null) === '1' : true)
+        : ($setTools[$id] ?? true);
     $minutes = static fn (string $field, int $seconds): string => $old !== null && is_string($old[$field] ?? null) ? $old[$field] : (string) intdiv($seconds, F::MINUTE);
     $outside = $old !== null ? (($old[F::OUTSIDE] ?? null) === '1') : $set['instructorFirstAtOutsideDoors'];
     $setUnlocks = [];
@@ -126,109 +126,84 @@
     $areas = $accessChoices['areas'];
     $tools = $accessChoices['tools'];
     $id = static fn (string $name): string => $accessForm.'-access-'.$name;
+    $line = 'accessPlaces';
+    $retiredOf = [];
+    foreach ([...(is_array($areas) ? $areas : []), ...(is_array($tools) ? $tools : [])] as $listed) {
+        $retiredOf[$listed['id']] = $listed['retired'];
+    }
+    $chosen = [];
+    foreach ($access?->areas ?? [] as $area) {
+        $chosen[] = ['id' => $area->id, 'name' => $area->name.(($retiredOf[$area->id] ?? false) ? ' '.EventAccessWords::RETIRED_MARK : ''), 'type' => EventAccessWords::AREA];
+    }
+    foreach ($access?->tools ?? [] as $toolLine) {
+        $chosen[] = ['id' => $toolLine->tool->id, 'name' => $toolLine->tool->name.(($retiredOf[$toolLine->tool->id] ?? false) ? ' '.EventAccessWords::RETIRED_MARK : ''), 'type' => EventAccessWords::TOOL];
+    }
+    // The places as the form stands: as they were sent after a refused save, otherwise as they are set.
+    $places = $chosen;
+    if ($refusedHere && is_string(old(Pills::SHAPES.'.'.$line))) {
+        $sentNames = old(Pills::NAMES.'.'.$line);
+        $sentTypes = old(Pills::TYPES.'.'.$line);
+        $places = [];
+        foreach (is_array($sentNames) ? $sentNames : [] as $sentId => $sentWords) {
+            $places[] = ['id' => (string) $sentId, 'name' => (string) $sentWords, 'type' => is_array($sentTypes) && is_string($sentTypes[$sentId] ?? null) ? $sentTypes[$sentId] : EventAccessWords::AREA];
+        }
+    }
+    $nameOf = array_column($places, 'name', 'id');
+    $lineWords = array_values(array_filter($listFaults));
+    foreach ($placeFaults as $faultsOfList) {
+        foreach ($faultsOfList as $placeId => $words) {
+            $lineWords[] = ($nameOf[$placeId] ?? $placeId).': '.$words;
+        }
+    }
+    $retiredShown = array_filter($places, static fn (array $place): bool => $retiredOf[$place['id']] ?? false) !== [];
+    $shapes = [
+        EventAccessWords::AREA => [[$group.'['.F::AREAS.'][]', Pills::ID]],
+        EventAccessWords::TOOL => [[$group.'['.F::TOOLS.']['.Pills::ID.'][on]', '1']],
+    ];
 @endphp
-<fieldset class="mb-3" data-testid="eventAccessFields">
-    <legend class="form-label">Access</legend>
-    <p class="form-hint mt-0">{{ EventAccessWords::NOTHING_OPENS }}</p>
+<div data-testid="eventAccessFields">
     <input type="hidden" name="{{ $group }}[{{ F::SENT }}]" value="1">
     @if ($accessDrawn)
         <input type="hidden" name="{{ $group }}[{{ F::DRAWN }}]" value="{{ $old !== null && is_string($old[F::DRAWN] ?? null) && \App\Support\Admin\RecordTags::keptFromSending(request(), $accessForm) ? $old[F::DRAWN] : F::signature($set) }}">
     @endif
-
-    <fieldset class="mb-3" data-testid="eventAccessAreas" @disabled(! is_array($areas))>
-        <legend class="form-label">Doors</legend>
-        @if (is_array($areas))
-            @if ($areas !== [])
-                @php
-                    $areaGroups = [];
-                    foreach ($areas as $area) {
-                        if ($area['depth'] === 0 || $areaGroups === []) {
-                            $areaGroups[] = [];
-                        }
-                        $areaGroups[array_key_last($areaGroups)][] = $area;
-                    }
-                @endphp
-                <div class="mh-options">
-                    @foreach ($areaGroups as $areaGroup)
-                        <div class="mh-options__item">
-                            @foreach ($areaGroup as $area)
-                                <label @class(['form-check', 'mh-inside-'.min($area['depth'], 3) => $area['depth'] > 0])>
-                                    <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::AREAS][$area['id']])]) type="checkbox" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $area['id'] }}" @checked(in_array($area['id'], $tickedAreas, true)) data-testid="eventAccessArea">
-                                    <span class="form-check-label">{{ $area['name'] }}@if ($area['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
-                                </label>
-                                @if (isset($placeFaults[F::AREAS][$area['id']]))
-                                    <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::AREAS][$area['id']] }}</div>
-                                @endif
-                                @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $area['id'], 'unlockDepth' => $area['depth'] + 1, 'unlockShownWhen' => $group.'['.F::AREAS.'][]:'.$area['id']])
-                            @endforeach
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-secondary mb-1">No area is set up yet.</p>
-            @endif
-        @else
-            @foreach ($access?->areas ?? [] as $area)
-                <p class="mb-1" data-testid="eventAccessKeptArea">{{ $area->name }}</p>
-                @if (array_key_exists($area->id, $setUnlocks))
-                    @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $area->id, 'unlockDepth' => 1, 'unlockShownWhen' => null])
-                @endif
+    <x-pills-field :form="$accessForm" :faults="$faults" :field="$accessPrefix.'places'" :name="$line" :label="EventAccessWords::LINE" :chosen="$chosen" :shapes="$shapes"
+                   :search="route('admin.picks.places')" :add-label="EventAccessWords::ADD" :add-why-off="is_array($areas) && is_array($tools) ? null : NoPermission::WORDS"
+                   :error="$lineWords === [] ? null : implode(' ', $lineWords)" :hint="$retiredShown ? EventAccessWords::RETIRED_HINT : null" testid="eventAccessPlaces" />
+    <div data-mh-pills-shown="{{ $line }}" data-testid="eventAccessWindow">
+        <x-field-row testid="eventAccessMinutes">
+            @foreach ([F::BEFORE => ['From, minutes before', 'startsBeforeSeconds', $set['startsBeforeSeconds']], F::AFTER => ['Until, minutes after', 'endsAfterSeconds', $set['endsAfterSeconds']]] as $field => [$label, $sent, $seconds])
+                <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$id($field)" :label="$label" type="number" width="short" min="0" :max="F::MOST_MINUTES" step="1" inputmode="numeric"
+                         :value="$minutes($field, $seconds)" required :aria-describedby="$id('windowHint')" :error="$faults->fieldFor($accessForm, $accessPrefix.$sent)" />
             @endforeach
-        @endif
-        @if ($listFaults[F::AREAS] !== null)
-            <div class="invalid-feedback d-block">{{ $listFaults[F::AREAS] }}</div>
-        @endif
-        @if ($unlockListFault !== null)
-            <div class="invalid-feedback d-block" data-testid="eventAccessUnlockFault">{{ $unlockListFault }}</div>
-        @endif
-        @if (is_array($areas) && in_array(true, array_column($areas, 'retired'), true))
-            <div class="form-hint" data-testid="eventAccessRetiredHint">{{ EventAccessWords::RETIRED_HINT }}</div>
-        @endif
-        <div class="form-hint">{{ is_array($areas) ? EventAccessWords::MOST : NoPermission::WORDS }}</div>
-        @if ($areas instanceof \App\Support\Api\ShownRefusal)
-            <x-refusal :refusal="$areas" />
-        @endif
-    </fieldset>
-    @if (! is_array($areas))
-        @foreach ($set['areaIds'] as $keptArea)
-            <input type="hidden" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $keptArea }}">
+        </x-field-row>
+        @foreach ([F::BEFORE => $set['startsBeforeSeconds'], F::AFTER => $set['endsAfterSeconds']] as $field => $seconds)
+            <input type="hidden" name="{{ $group }}[{{ F::DRAWN_SECONDS }}][{{ $field }}]" value="{{ $seconds }}">
         @endforeach
-        @foreach ($set['unlockAreas'] as $keptUnlock)
-            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][on]" value="1">
-            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][hours]" value="{{ intdiv($keptUnlock['unlockSeconds'], F::HOUR) }}">
-            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][minutes]" value="{{ intdiv($keptUnlock['unlockSeconds'] % F::HOUR, F::MINUTE) }}">
-            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][{{ F::UNLOCK_DRAWN }}]" value="{{ $keptUnlock['unlockSeconds'] }}">
-        @endforeach
-    @endif
-
-    <fieldset class="mb-3" data-testid="eventAccessTools" @disabled(! is_array($tools))>
-        <legend class="form-label">Tools</legend>
-        @if (is_array($tools))
-            @if ($tools !== [])
-                <div class="mh-options">
-                    @foreach ($tools as $tool)
+        <p class="form-hint mt-n2" id="{{ $id('windowHint') }}" data-testid="eventAccessWindowHint">{{ EventAccessWords::WINDOW_HINT }}</p>
+        <div class="mb-3">
+            <x-field :field="$group.'.'.F::OUTSIDE" :name="$group.'['.F::OUTSIDE.']'" :id="$id('outside')" label="Outside doors wait for an instructor" type="checkbox" :checked="$outside"
+                     :hint="EventAccessWords::WAITS_HINT" testid="eventAccessOutside" />
+        </div>
+        @if ($places !== [])
+            <fieldset class="mb-3" data-testid="eventAccessEachPlace">
+                <legend class="form-label">{{ EventAccessWords::EACH_PLACE }}</legend>
+                @foreach ($places as $place)
+                    @if ($place['type'] === EventAccessWords::TOOL)
                         @php
-                            $toolName = $group.'['.F::TOOLS.']['.$tool['id'].']';
+                            $toolName = $group.'['.F::TOOLS.']['.$place['id'].']';
+                            $oldToolUnlock = $oldTools !== null && is_array($oldTools[$place['id']][F::UNLOCK] ?? null) ? $oldTools[$place['id']][F::UNLOCK] : null;
+                            $toolUnlockSeconds = $setToolUnlocks[$place['id']] ?? $accessChoices['unlockStart'];
+                            $toolUnlockOn = $oldTools !== null ? (($oldToolUnlock['on'] ?? null) === '1') : isset($setToolUnlocks[$place['id']]);
+                            $toolUnlockFault = $toolFaults[$place['id']] ?? null;
                         @endphp
-                        <div class="mb-1" data-testid="eventAccessTool">
-                            <label class="form-check mb-0">
-                                <input @class(['form-check-input', 'is-invalid' => isset($placeFaults[F::TOOLS][$tool['id']])]) type="checkbox" name="{{ $toolName }}[on]" value="1" @checked($toolOn($tool['id']))>
-                                <span class="form-check-label">{{ $tool['name'] }}@if ($tool['retired']) {{ EventAccessWords::RETIRED_MARK }}@endif</span>
-                            </label>
-                            @if (isset($placeFaults[F::TOOLS][$tool['id']]))
-                                <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::TOOLS][$tool['id']] }}</div>
-                            @endif
-                            <label class="form-check mh-inside-1 mb-0" data-mh-shown-when="{{ $toolName }}[on]:1">
-                                <input class="form-check-input" type="checkbox" name="{{ $toolName }}[instructorFirst]" value="1" @checked($toolWaits($tool['id'])) aria-describedby="{{ $id('waitsHint') }}" data-testid="eventAccessToolWaits">
+                        <div class="mb-2" data-mh-pill-of="{{ $line }}:{{ $place['id'] }}" data-testid="eventAccessTool">
+                            <div class="fw-medium">{{ $place['name'] }}</div>
+                            <input type="hidden" name="{{ $toolName }}[{{ F::LINE }}]" value="1">
+                            <label class="form-check mh-inside-1 mb-0">
+                                <input class="form-check-input" type="checkbox" name="{{ $toolName }}[instructorFirst]" value="1" @checked($toolWaits($place['id'])) aria-describedby="{{ $id('waitsHint') }}" data-testid="eventAccessToolWaits">
                                 <span class="form-check-label">Waits for an instructor</span>
                             </label>
-                            @php
-                                $oldToolUnlock = $oldTools !== null && is_array($oldTools[$tool['id']][F::UNLOCK] ?? null) ? $oldTools[$tool['id']][F::UNLOCK] : null;
-                                $toolUnlockSeconds = $setToolUnlocks[$tool['id']] ?? $accessChoices['unlockStart'];
-                                $toolUnlockOn = $oldTools !== null ? (($oldToolUnlock['on'] ?? null) === '1') : isset($setToolUnlocks[$tool['id']]);
-                                $toolUnlockFault = $toolFaults[$tool['id']] ?? null;
-                            @endphp
-                            <div class="mh-inside-1 d-flex flex-wrap align-items-center gap-2" data-mh-shown-when="{{ $toolName }}[on]:1" data-testid="eventAccessToolUnlock">
+                            <div class="mh-inside-1 d-flex flex-wrap align-items-center gap-2" data-testid="eventAccessToolUnlock">
                                 <label class="form-check mb-0">
                                     <input class="form-check-input" type="checkbox" name="{{ $toolName }}[{{ F::UNLOCK }}][on]" value="1" @checked($toolUnlockOn) aria-describedby="{{ $id('toolUnlockHint') }}" data-testid="eventAccessToolUnlockOn">
                                     <span class="form-check-label">{{ EventAccessWords::KEEP_ON }}</span>
@@ -246,57 +221,22 @@
                                 <div class="invalid-feedback d-block mh-inside-1" data-testid="eventAccessToolUnlockFault">{{ $toolUnlockFault }}</div>
                             @endif
                         </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-secondary mb-1">No tool is set up yet.</p>
-            @endif
-        @else
-            @foreach ($access?->tools ?? [] as $line)
-                <p class="mb-1" data-testid="eventAccessKeptTool">{{ $line->tool->name }}</p>
-            @endforeach
+                    @else
+                        <div data-mh-pill-of="{{ $line }}:{{ $place['id'] }}" data-testid="eventAccessArea">
+                            <div class="fw-medium">{{ $place['name'] }}</div>
+                            @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $place['id'], 'unlockDepth' => 1, 'unlockShownWhen' => null])
+                        </div>
+                    @endif
+                @endforeach
+                @if ($unlockListFault !== null)
+                    <div class="invalid-feedback d-block" data-testid="eventAccessUnlockFault">{{ $unlockListFault }}</div>
+                @endif
+                <div class="form-hint" id="{{ $id('waitsHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
+                <div class="form-hint" id="{{ $id('toolUnlockHint') }}">{{ EventAccessWords::TOOL_UNLOCK_HINT }}</div>
+            </fieldset>
         @endif
-        @if ($listFaults[F::TOOLS] !== null)
-            <div class="invalid-feedback d-block">{{ $listFaults[F::TOOLS] }}</div>
-        @endif
-        @if (is_array($tools) && in_array(true, array_column($tools, 'retired'), true))
-            <div class="form-hint" data-testid="eventAccessRetiredHint">{{ EventAccessWords::RETIRED_HINT }}</div>
-        @endif
-        <div class="form-hint">{{ is_array($tools) ? EventAccessWords::MOST : NoPermission::WORDS }}</div>
-        @if (is_array($tools))
-            <div class="form-hint" id="{{ $id('waitsHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
-            <div class="form-hint" id="{{ $id('toolUnlockHint') }}">{{ EventAccessWords::TOOL_UNLOCK_HINT }}</div>
-        @endif
-        @if ($tools instanceof \App\Support\Api\ShownRefusal)
-            <x-refusal :refusal="$tools" />
-        @endif
-    </fieldset>
-    @if (! is_array($tools))
-        @foreach ($set['tools'] as $keptTool)
-            <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][on]" value="1">
-            @if ($keptTool['instructorFirst'])
-                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][instructorFirst]" value="1">
-            @endif
-            @if ($keptTool['unlockSeconds'] !== null)
-                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][on]" value="1">
-                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][hours]" value="{{ intdiv($keptTool['unlockSeconds'], F::HOUR) }}">
-                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][minutes]" value="{{ intdiv($keptTool['unlockSeconds'] % F::HOUR, F::MINUTE) }}">
-                <input type="hidden" name="{{ $group }}[{{ F::TOOLS }}][{{ $keptTool['toolId'] }}][{{ F::UNLOCK }}][{{ F::UNLOCK_DRAWN }}]" value="{{ $keptTool['unlockSeconds'] }}">
-            @endif
-        @endforeach
-    @endif
-
-    @foreach ([F::BEFORE => ['Minutes before', 'startsBeforeSeconds', $set['startsBeforeSeconds'], 'Before each meeting starts, from 0 to 120.'], F::AFTER => ['Minutes after', 'endsAfterSeconds', $set['endsAfterSeconds'], 'After each meeting ends, from 0 to 120.']] as $field => [$label, $sent, $seconds, $hint])
-        <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$id($field)" :label="$label" type="number" width="short" min="0" :max="F::MOST_MINUTES" step="1" inputmode="numeric"
-                 :value="$minutes($field, $seconds)" required :hint="$hint" :error="$faults->fieldFor($accessForm, $accessPrefix.$sent)" />
-        <input type="hidden" name="{{ $group }}[{{ F::DRAWN_SECONDS }}][{{ $field }}]" value="{{ $seconds }}">
-    @endforeach
-
-    <div class="mt-3">
-        <x-field :field="$group.'.'.F::OUTSIDE" :name="$group.'['.F::OUTSIDE.']'" :id="$id('outside')" label="Outside doors wait for an instructor" type="checkbox" :checked="$outside"
-                 :hint="EventAccessWords::WAITS_HINT" testid="eventAccessOutside" />
     </div>
     @if (($accessNote ?? null) !== null)
         <p class="form-hint mb-0" data-testid="eventAccessNote">{{ $accessNote }}</p>
     @endif
-</fieldset>
+</div>

@@ -122,7 +122,7 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     await rows.last().getByLabel('Level name').fill('VIP');
     await rows.last().getByLabel('A member\'s price').fill('4000');
     await rows.last().getByLabel('A nonmember\'s price').fill('5500');
-    await rows.last().getByLabel('Most registrations').fill('1');
+    await rows.last().getByLabel('Seats at this level').fill('1');
     // Seats are limited by the event's own number or by its levels' numbers, never both (EVT-43).
     await modal.getByLabel('Seats', { exact: true }).fill('');
     await modal.getByLabel('Change of option, hours before the class').fill('1');

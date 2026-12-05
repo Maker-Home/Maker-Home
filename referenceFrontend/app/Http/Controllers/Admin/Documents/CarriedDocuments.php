@@ -126,6 +126,53 @@ final readonly class CarriedDocuments
     }
 
     /**
+     * A course's rows without its agreements, which its page draws as the line Agreements required (a line
+     * of pills that sends the same field, docs/design.md EVT-1): the documents that must be signed are left
+     * out of the group, and where one was, the others ticked are numbered again, 1, 2, …, in their order. The agreements,
+     * sent with no position, follow the documents numbered in the order their pills stand ({@see ordered()}).
+     *
+     * @param  list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal  $rows  The rows ({@see rows()}).
+     * @param  list<DocumentSummary>  $carried  The documents the course carries, whose agreements the course's read names as such.
+     * @return list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal
+     */
+    public static function withoutAgreements(array|ShownRefusal $rows, array $carried): array|ShownRefusal
+    {
+        $agreements = array_map(static fn (DocumentSummary $document): string => $document->id, array_filter($carried, static fn (DocumentSummary $document): bool => $document->mustBeSigned));
+
+        if ($rows instanceof ShownRefusal) {
+            return $rows;
+        }
+        $kept = array_values(array_filter($rows, static fn (array $row): bool => ! $row['mustBeSigned'] && ! in_array($row['id'], $agreements, true)));
+        if (count($kept) === count($rows)) {
+            return $kept;
+        }
+        $place = 0;
+        foreach ($kept as $at => $row) {
+            if ($row['chosen']) {
+                $place++;
+                $kept[$at]['position'] = (string) $place;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * The text the group carries of the documents a course carries, where its agreements stand apart
+     * ({@see withoutAgreements()}): the others in their order, then the agreements in theirs, which is the
+     * order such a form sends them in when nothing of them changed.
+     *
+     * @param  list<DocumentSummary>  $carried  The documents the course carries, in its order.
+     */
+    public static function carriedApart(array $carried): string
+    {
+        $others = array_values(array_filter($carried, static fn (DocumentSummary $document): bool => ! $document->mustBeSigned));
+        $agreements = array_values(array_filter($carried, static fn (DocumentSummary $document): bool => $document->mustBeSigned));
+
+        return self::carried([...$others, ...$agreements]);
+    }
+
+    /**
      * The documents to send with the record's change: those ticked, ordered as {@see sent()} says, where the
      * group was drawn and they are other than it was drawn with, in which or in their order; null where the
      * group was not drawn, as where the list could not be read, or nothing of it changed.

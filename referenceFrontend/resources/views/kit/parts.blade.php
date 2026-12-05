@@ -63,6 +63,8 @@
                     </div>
                     <x-button variant="primary" type="button">Save</x-button>
                 </form>
+                <x-pills-field field="sampleCategoryIds" name="sampleCategoryIds" label="Categories" hint="A set chosen from many: a line of pills, each added through a search by name." :chosen="[['id' => 'sampleWoodworking', 'name' => 'Woodworking'], ['id' => 'sampleSewing', 'name' => 'Sewing']]" :search="route('admin.picks.categories')" add-label="+ Add a category" testid="samplePills" />
+                <x-pills-field field="samplePlaces" name="samplePlaces" label="Places" :chosen="[]" :search="route('admin.picks.places')" add-label="+ Add" testid="sampleEmptyPills" />
             </div>
         </section>
     </div>

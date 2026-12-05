@@ -2,7 +2,7 @@
     One pricing level on a course's or a general event's form (admin.shared.pricingLevels, drawn by
     <x-repeater>): its id, hidden, where it keeps a level the record has; its name, asked only where there are
     several; a line of description; its member's price, its nonmember's price and its materials fee, each in
-    $currency; and its number, the most registrations of it at one event. $place is the row's place, or
+    $currency; and its Seats at this level, the most registrations of it at one event, empty for no limit. $place is the row's place, or
     App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values, as typed; a fault the
     refusal names on one of its fields is drawn beside it. $nonmemberWhy, where given, says under the
     nonmember's price when it is not sent, as for an event for members. $taxChoices, where given on the
@@ -23,7 +23,7 @@
 <x-field :form="$form" :faults="$faults" :field="$levelField.'.memberPrice'" :name="$levelName.'[memberPrice]'" label="A member's price" width="short" :value="$row['memberPrice']" :api-field="$levelField.'.memberPrice'" autocomplete="off" :readonly="$currency === ''" />
 <x-field :form="$form" :faults="$faults" :field="$levelField.'.nonmemberPrice'" :name="$levelName.'[nonmemberPrice]'" label="A nonmember's price" width="short" :value="$row['nonmemberPrice']" :hint="$nonmemberWhy" autocomplete="off" :readonly="$currency === ''" />
 <x-field :form="$form" :faults="$faults" :field="$levelField.'.materialsFee'" :name="$levelName.'[materialsFee]'" label="Materials fee" width="short" :value="$row['materialsFee']" hint="Empty is none." autocomplete="off" :readonly="$currency === ''" />
-<x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Most registrations" type="number" width="short" :value="$row['limit']" hint="Empty is no number of its own." />
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Seats at this level" type="number" width="short" :value="$row['limit']" placeholder="No limit" />
 @if (($taxChoices ?? null) !== null)
     <div data-testid="levelTaxClasses">
         @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])

@@ -74,7 +74,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->put($this->coursePage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
     }
 
-    public function test_the_courses_edit_draws_its_documents_ticked_in_order_and_the_rest_by_title_leaving_out_deleted_ones(): void
+    public function test_the_courses_edit_draws_its_agreements_as_pills_and_its_other_documents_ticked_in_order_and_the_rest_by_title_leaving_out_deleted_ones(): void
     {
         $this->signInHolding(self::COURSES);
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
@@ -91,12 +91,18 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $group = substr($html, (int) strpos($html, 'data-testid="carriedDocumentsField"'));
         $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
         $this->assertStringContainsString('<legend class="form-label">Documents</legend>', $group);
-        $this->assertStringContainsString('such as handouts or an agreement. They are shown in this order, up to 20. Those marked Must be signed are signed at check-in, in this order.', $group);
+        $this->assertStringContainsString('such as handouts. They are shown in this order, up to 20 with its agreements. Its agreements are under Agreements required, on Details.', $group);
         $this->assertStringNotContainsString('Gone sheet', $group);
-        $this->assertSame(2, substr_count($group, 'checked'));
-        $this->assertMatchesRegularExpression('#value="'.A::id('rules').'" checked>.*value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>.*value="'.A::id('beta').'"\s*>#s', $group);
-        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
-        $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').' '.A::id('handout').'"', $group);
+        $this->assertStringNotContainsString('Zebra rules', $group, 'An agreement stands on its own line.');
+        $this->assertStringNotContainsString('Beta notes', $group);
+        $this->assertSame(1, substr_count($group, 'checked'));
+        $this->assertMatchesRegularExpression('#value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>#s', $group);
+        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('handout').'\]" value="1".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
+        $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('handout').' '.A::id('rules').'"', $group, 'What it carries, the agreements after the others, as the form sends them unchanged.');
+        $agreements = substr($html, (int) strpos($html, 'data-testid="courseAgreements"'));
+        $agreements = substr($agreements, 0, (int) strpos($agreements, '</fieldset>'));
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="documentIds\[\]" value="'.A::id('rules').'"\s*>.*data-mh-pill-name>Zebra rules</span>#s', $agreements, 'The agreement it carries is a pill of Agreements required, sent with its documents.');
+        $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'data-testid="courseAgreements"'), 'Its pill is sent before the other documents, which are numbered.');
         $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="courseDocumentsTitle"'), 'Documents stand in the card Documents and store items.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
         $this->assertStringContainsString('action="'.url($this->coursePage()).'"', $html);

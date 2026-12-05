@@ -6405,3 +6405,105 @@ dialog.mh-badge-dialog::backdrop {
 body.mh-devbar-on .mh-up {
     bottom: calc(var(--mh-devbar-strip, 2.25rem) + 2.5rem);
 }
+
+/*
+ * A set chosen from many, as one line of pills (<x-pills-field>): each chosen thing a pill in the kit's
+ * status look, in the primary tint, with its remove mark; the add control under them, and the search
+ * that opens under it (public/assets/pillsField.js), its results a list the keys move through.
+ */
+/* The kit's legend floats; what stands under it starts on a line of its own. */
+.mh-chosen > :not(legend) {
+    clear: both;
+}
+
+.mh-chosen__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-chosen__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+    padding: 0.2rem 0.3rem 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: var(--mh-tint);
+    color: var(--tblr-primary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.mh-chosen__name {
+    overflow-wrap: anywhere;
+}
+
+.mh-chosen__type {
+    color: var(--tblr-secondary);
+    font-weight: 400;
+}
+
+.mh-chosen__type::after {
+    content: ":";
+}
+
+.btn.mh-chosen__remove {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.btn.mh-chosen__remove:hover,
+.btn.mh-chosen__remove:focus-visible {
+    background: color-mix(in oklab, var(--tblr-primary) 18%, transparent);
+}
+
+.mh-chosen__panel {
+    max-width: 28rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface);
+}
+
+.mh-chosen__results {
+    max-height: 16rem;
+    margin: 0.4rem 0;
+    overflow-y: auto;
+}
+
+.mh-chosen__results ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-chosen__results [role="option"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--tblr-border-radius);
+    cursor: pointer;
+}
+
+.mh-chosen__results [role="option"][aria-selected="true"],
+.mh-chosen__results [role="option"]:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-chosen__results [role="option"] a {
+    color: inherit;
+    text-decoration: none;
+}

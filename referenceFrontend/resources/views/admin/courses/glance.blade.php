@@ -7,9 +7,8 @@
     classes are coming, each where the read gives it. The Summary: Coming classes, how many, where the page
     read them; Instructors, how many, in the warning tone at one or none as the list of courses marks it;
     Demand, how many people want it, where the read gives it; each a link to the Classes and instructors tab;
-    Grants, a link to the What it gives tab, and Requires, a link to the Details tab, the certifications by
-    name or "Nothing", each where the caller may list the certifications ($certifications), as the fields
-    show them; Seats, of each class, or "No limit", and Price, the lowest, each a link to the Prices
+    Grants and Requires, each a link to the Details tab, the certifications by name or "Nothing", each
+    where the caller may list the certifications, as the fields show them; Seats, of each class, or "No limit", and Price, the lowest, each a link to the Prices
     and seats tab; and Documents, how many it carries, a link to the Roster and documents tab. Each card is a
     part of the page (courseGlance, courseGlanceSummary); Save, Discard and Delete redraw them with the body
     they stand in (ShowCourse::WHOLE), and a press on an instructor by name (ShowCourse::INSTRUCTORS).
@@ -18,12 +17,14 @@
 @use('App\Support\Admin\Events\EventWords')
 @inject('glanceTime', 'App\Services\Admin\OrganizationTime')
 @inject('glanceClock', 'Psr\Clock\ClockInterface')
+@inject('glancePerson', 'App\Services\Admin\CurrentPerson')
 @php
     $zone = $glanceTime->zone();
     $coming = is_array($classes) ? count($classes) : null;
     $names = static fn (array $references): string => $references === [] ? 'Nothing' : implode(', ', array_map(static fn (object $reference): string => $reference->name, $references));
     $price = EventWords::lowestPrice($course->pricingLevels);
     $documentCount = count($course->documents);
+    $seesCertifications = $glancePerson->mayCall('listCertifications');
     $under = array_filter([
         $course->lastClass?->startsAt !== null ? 'Last class '.EventWords::glanceDay($course->lastClass->startsAt, $zone, $glanceClock->now()) : null,
         $coming !== null ? $coming.' coming' : null,
@@ -56,8 +57,8 @@
                 @if ($course->demand !== null)
                     <dt>Demand</dt><dd data-testid="glanceDemand"><a href="#courseClasses">{{ $course->demand->total === 0 ? 'Nobody waiting' : $course->demand->total.' waiting' }}</a></dd>
                 @endif
-                @if ($certifications !== null)
-                    <dt>Grants</dt><dd data-testid="glanceGrants"><a href="#courseGives">{{ $names($course->grantedCertifications) }}</a></dd>
+                @if ($seesCertifications)
+                    <dt>Grants</dt><dd data-testid="glanceGrants"><a href="#courseDetails">{{ $names($course->grantedCertifications) }}</a></dd>
                     <dt>Requires</dt><dd data-testid="glanceRequires"><a href="#courseDetails">{{ $names($course->requiredCertifications) }}</a></dd>
                 @endif
                 <dt>Seats</dt><dd data-testid="glanceSeats"><a href="#coursePrices">{{ $course->seats === null ? 'No limit' : $course->seats.' a class' }}</a></dd>

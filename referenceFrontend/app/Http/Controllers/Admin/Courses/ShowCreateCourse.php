@@ -24,9 +24,10 @@ use Illuminate\Http\Request;
  * head and sections, with Back alone to the list, Create where Save stands, and no More and no Discard;
  * its form is sent as a page, and Create leads to the new course's page. Without the permission to make a
  * course its fields and Create are drawn disabled with the kit's sentence ({@see NoPermission}). Its
- * fields are its name, text, categories, who it is for, whether agreements are required and the usual
- * arrangements of a class and its roster type, the categories from listEventCategories and the roster types
- * from listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
+ * fields are its name, text, categories and certifications, each a line of pills that adds through a
+ * search by name and reads nothing when the page opens, who it is for, whether its classes ask the place's
+ * agreements, the usual arrangements of a class and its roster type, the roster types from
+ * listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
  * answers it. The API still decides whether the person may make one when the form is sent. The form carries
  * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
  * known, so a second press makes no second course (API-4). After its prices, the tax class of the seat and
@@ -40,7 +41,7 @@ final readonly class ShowCreateCourse
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency.
-     * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
+     * @param  EventChoices  $choices  The roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may call `changeCertification`, whose permission the server asks of what the course grants, and may change or make the course, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
@@ -69,8 +70,6 @@ final readonly class ShowCreateCourse
     {
         // Who is calling, alone; then everything the form offers, together with the organization.
         $this->access->token();
-        $categories = $this->pool->listEventCategories(limit: EventChoices::MOST);
-        $certifications = $this->access->mayCall('listCertifications') ? $this->pool->listCertifications(limit: EventChoices::MOST) : null;
         $rosterTypes = $this->pool->listRosterTypes();
         $fields = $this->editableFields->ask();
         $areas = $this->accessChoices->askAreas($this->pool);
@@ -86,8 +85,6 @@ final readonly class ShowCreateCourse
             'othersSaved' => null,
             'idempotencyKey' => $this->keys->forForm($request, CreateCourse::FORM),
             'currency' => $this->organization->organization()->currency ?? '',
-            'categories' => $this->choices->categoriesOf($categories->answer()),
-            'certifications' => $certifications === null ? null : $this->choices->certifications($certifications),
             'mayGrant' => $this->access->mayCall('changeCertification'),
             'rosterTypes' => $this->choices->rosterTypes($rosterTypes),
             'mayManage' => $this->access->mayCall('createCourse'),

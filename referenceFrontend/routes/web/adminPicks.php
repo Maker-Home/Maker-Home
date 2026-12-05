@@ -1,0 +1,27 @@
+<?php
+
+/*
+ * The search pages a line of pills adds from (<x-pills-field>, docs/codingStandards.md, Pages): the
+ * certifications, the event categories, the agreements, and the areas and tools together, each listing up
+ * to 20 by name, which the line's panel reads with script and which is a page of its own with script off;
+ * and the result of one with script off, which leads back to the form with the thing added. The addresses
+ * are App\Support\Kit\Pills::SEARCHES.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\Picks\AddPick;
+use App\Http\Controllers\Admin\Picks\SearchAgreements;
+use App\Http\Controllers\Admin\Picks\SearchCategories;
+use App\Http\Controllers\Admin\Picks\SearchCertifications;
+use App\Http\Controllers\Admin\Picks\SearchPlaces;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin/picks')->middleware(RequireSignIn::ALIAS)->name('admin.picks.')->group(function (): void {
+    Route::get('/certifications', SearchCertifications::class)->name('certifications');
+    Route::get('/categories', SearchCategories::class)->name('categories');
+    Route::get('/agreements', SearchAgreements::class)->name('agreements');
+    Route::get('/places', SearchPlaces::class)->name('places');
+    Route::get('/add', AddPick::class)->name('add');
+});

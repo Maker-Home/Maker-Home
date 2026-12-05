@@ -11,6 +11,7 @@ use App\Support\Admin\EventAccessWords;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
+use App\Support\Kit\Pills;
 use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -50,7 +51,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     /** The API's path of the event's access record. */
     private const string LOG = '/api/v1/events/'.self::EVENT.'/accessRecords';
 
-    public function test_the_section_access_draws_the_doors_the_tools_and_the_window_as_fields_with_the_line_that_nothing_named_opens_nothing(): void
+    public function test_the_section_access_draws_the_places_as_one_line_of_pills_and_the_window(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPage(['access' => self::access()]);
@@ -61,7 +62,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-testid="eventEditAccess"', $section);
         $this->assertStringContainsString('Main building', $section);
         $this->assertStringContainsString('Laser cutter', $section);
-        $this->assertStringContainsString(EventAccessWords::NOTHING_OPENS, $section);
+        $this->assertStringContainsString('<legend class="form-label">'.EventAccessWords::LINE.'</legend>', $section);
+        $this->assertStringContainsString('src="/assets/pillsField.js?v=', $html);
         $this->assertStringContainsString('data-mh-shown-when="registration:here"', $section, 'Its fields stand while people register here.');
         $this->assertStringContainsString('href="#eventAccessSection"', $html, 'The head links to it.');
     }
@@ -75,7 +77,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
 
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $section);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>#', $section);
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[instructorFirst\]" value="1" checked#', $section, 'The laser cutter waits for an instructor.');
         $this->assertDoesNotMatchRegularExpression('#name="access\[tools\]\['.A::id('saw').'\]\[instructorFirst\]" value="1" checked#', $section, 'The table saw opens on the pass alone.');
         $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="30"', $section);
@@ -128,13 +130,13 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="pricesAndSeats"', 'data-mh-shown-when="registration:here" data-testid="eventEditAccess"', '<legend class="form-label">Access</legend>', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['data-testid="pricesAndSeats"', 'data-mh-shown-when="registration:here" data-testid="eventEditAccess"', '<legend class="form-label">'.EventAccessWords::LINE.'</legend>', 'data-testid="listingChoices"'], false);
         $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
         $this->assertFalse($group->hasAttribute('disabled'));
         $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'An event of no run asks no range.');
         $this->assertStringContainsString('name="access[drawn]" value="'.A::id('building').' '.A::id('shop').'|'.A::id('laser').':1:- '.A::id('saw').':0:-|1800|60|0|'.A::id('shop').':9000"', $html);
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('building').'" checked#', $html);
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s+data-testid#', $html);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('building').'"\s*>#', $html);
+        $this->assertStringNotContainsString('value="'.A::id('classroom').'"', $html, 'A place not set is not drawn: it is added through the search.');
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[instructorFirst\]" value="1" checked#', $html);
         $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="30"', $html);
         $shop = self::unlockOf($html, A::id('shop'));
@@ -194,6 +196,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form['advisedBy'] = 'The accountant';
         $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'][] = A::id('classroom');
+        $form[Pills::NAMES]['accessPlaces'][A::id('classroom')] = 'Classroom';
+        $form[Pills::TYPES]['accessPlaces'][A::id('classroom')] = EventAccessWords::AREA;
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
@@ -201,8 +205,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>'], false);
-        $this->assertMatchesRegularExpression('#class="form-check-input is-invalid" type="checkbox" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html, 'The access is drawn as it was typed, the door at fault marked.');
-        $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'data-testid="eventAccessPlaceFault">'.$words.'</div>'], false);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s*>#', $html, 'The access is drawn as it was typed.');
+        $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'Classroom: '.$words.'</div>'], false);
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html);
     }
 
@@ -220,6 +224,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form['advisedBy'] = 'The accountant';
         $form['title'] = 'Open evening for everyone';
         $form['access']['areaIds'] = [A::id('building')];
+        unset($form[Pills::NAMES]['accessPlaces'][A::id('shop')], $form[Pills::TYPES]['accessPlaces'][A::id('shop')]);
         $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
@@ -229,7 +234,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', 'value="Open evening for everyone"', $words], false);
         $page->assertSee(EventWords::PICTURE_AGAIN);
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s+data-testid#', $html, 'The door unticked is still unticked.');
+        $this->assertStringNotContainsString('name="access[areaIds][]" value="'.A::id('shop').'"', $html, 'The door removed is still removed.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The tag is the event\'s as it now stands.');
 
         $before = count($this->changes());
@@ -274,6 +279,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form['advisedBy'] = 'The accountant';
         $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'] = [A::id('building')];
+        unset($form[Pills::NAMES]['accessPlaces'][A::id('shop')], $form[Pills::TYPES]['accessPlaces'][A::id('shop')]);
         $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
@@ -284,7 +290,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSeeInOrder([self::CHANGED_SINCE, 'data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED_STALE.'</div>'], false);
         $this->assertStringNotContainsString('Bring gloves.', $html, 'What was typed against the old version is not drawn.');
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>#', $html);
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_TWO).'"', $html, 'The form carries the tag of the event as it now stands.');
     }
 
@@ -299,6 +305,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'][] = A::id('classroom');
+        $form[Pills::NAMES]['accessPlaces'][A::id('classroom')] = 'Classroom';
+        $form[Pills::TYPES]['accessPlaces'][A::id('classroom')] = EventAccessWords::AREA;
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
@@ -309,8 +317,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('data-testid="othersSaved"', $html);
         $this->assertStringContainsString('Bring gloves.</textarea>', $html, 'The note typed is kept.');
         $this->assertStringContainsString('name="etag" value="'.e(self::EVENT_TAG).'"', $html, 'The tag is the one the form was sent with.');
-        $this->assertMatchesRegularExpression('#class="form-check-input is-invalid" type="checkbox" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html);
-        $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'data-testid="eventAccessPlaceFault">'.$words.'</div>', 'data-testid="eventAccessUnlock"'], false);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s*>#', $html);
+        $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'Classroom: '.$words.'</div>', 'data-testid="eventAccessUnlock"'], false);
     }
 
     public function test_after_a_refusal_the_frontend_made_the_form_goes_back_with_the_tag_and_the_access_it_was_first_drawn_with(): void
@@ -423,10 +431,9 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertFalse(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'));
-        $this->assertTrue(self::element($html, 'fieldset[data-testid="eventAccessAreas"]')->hasAttribute('disabled'));
-        $this->assertTrue(self::element($html, 'fieldset[data-testid="eventAccessTools"]')->hasAttribute('disabled'));
-        $this->assertSame(2, substr_count($html, '<div class="form-hint">'.NoPermission::WORDS.'</div>'));
-        $this->assertStringContainsString('<input type="hidden" name="access[areaIds][]" value="'.A::id('shop').'">', $html);
+        $this->assertTrue(self::element($html, 'button[data-testid="eventAccessPlacesAdd"]')->hasAttribute('disabled'), 'The add control is drawn disabled.');
+        $this->assertSame(1, substr_count($html, '-accessPlaces-addWhyOff">'.NoPermission::WORDS.'</div>'));
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>#', $html);
         $form = self::fieldsOf($html, 'eventFactsForm');
         $form['note'] = 'Bring gloves.';
 

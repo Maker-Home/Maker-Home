@@ -30,7 +30,7 @@ final readonly class WhoCanComeForm
 
     /** What the first row offers, by the value sent. */
     public const array AUDIENCES = [
-        'everyone' => 'Members and nonmembers',
+        'everyone' => 'Everyone',
         'members' => 'Members only',
     ];
 

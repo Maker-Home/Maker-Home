@@ -86,6 +86,9 @@ final readonly class EventAccessFields
     /** The field of a door's unlock that carries the seconds its hours and minutes were drawn from. */
     public const string UNLOCK_DRAWN = 'drawnSeconds';
 
+    /** The hidden field of a tool's own line, drawn under the places chosen, which says its ticks were drawn: without it, as for a tool just added, the tool waits for an instructor. */
+    public const string LINE = 'line';
+
     /** The least a door is kept unlocked: the server's bound of a minute. */
     public const int LEAST_UNLOCK_SECONDS = 60;
 
@@ -132,7 +135,10 @@ final readonly class EventAccessFields
                 if (($unlock['on'] ?? null) === '1' && $seconds === null) {
                     $faults[$prefix.'tools.'.count($tools).'.unlockSeconds'] = self::NOT_HOURS;
                 }
-                $tools[] = ['toolId' => (string) $toolId, 'instructorFirst' => ($line['instructorFirst'] ?? null) === '1', 'unlockSeconds' => $seconds];
+                // A tool added on the form has no line of its own yet, and waits for an instructor to start
+                // with; one drawn with its line says so by its tick.
+                $waits = array_key_exists(self::LINE, $line) ? ($line['instructorFirst'] ?? null) === '1' : ! array_key_exists('instructorFirst', $line) || $line['instructorFirst'] === '1';
+                $tools[] = ['toolId' => (string) $toolId, 'instructorFirst' => $waits, 'unlockSeconds' => $seconds];
             }
         }
         $before = self::seconds($group, self::BEFORE);

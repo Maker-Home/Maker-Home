@@ -1,6 +1,6 @@
 // What a class's pass opens, and who came in (docs/design.md EVT-34, EVT-37), on a phone: an admin opens
-// the sample class at the bench (server/database/fixtures/ClassPassBenchFixture.php), sets a tool in the
-// Access group of the class's Edit, which closes into the Access card redrawn in place; the sample pass is then
+// the sample class at the bench (server/database/fixtures/ClassPassBenchFixture.php), adds a tool to the
+// line of places its registrations also unlock, through the line's search; the sample pass is then
 // scanned at the bench reader, as the reader sends it, and the class's Access log shows that scan, after
 // the admin confirms it is them. The doors set are put back as the fixture made them, so the stage is
 // left as it was found.
@@ -42,19 +42,25 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     // The page is its form: the section Access holds the fields, saved by the head's Save.
     const form = page.getByTestId('eventFactsForm');
     await expect(form).toBeVisible();
-    await expect(form.getByLabel(READER_AREA)).toBeChecked();
-    const tool = form.getByTestId('eventAccessTool').first();
-    const toolName = (await tool.locator('.form-check-label').first().innerText()).trim();
-    await tool.getByRole('checkbox', { name: toolName }).check();
-    // A tool first ticked waits for an instructor; this one opens on the pass alone.
+    const places = form.getByTestId('eventAccessPlaces');
+    await expect(places.getByTestId('pill').filter({ hasText: READER_AREA })).toBeVisible();
+    // A tool is added through the line's search, a pill with no page load.
+    await places.getByTestId('eventAccessPlacesAdd').click();
+    const option = places.locator('[data-mh-pick][data-type="Tool"]').first();
+    await expect(option).toBeVisible();
+    const toolName = (await option.getAttribute('data-name')) || '';
+    await option.click();
+    await expect(places.getByTestId('pill').filter({ hasText: toolName })).toBeVisible();
+    await page.getByTestId('recordHead').getByTestId('save').click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The event was changed.' })).toBeVisible();
+    // A tool first added waits for an instructor; this one opens on the pass alone.
+    const tool = form.getByTestId('eventAccessTool').filter({ hasText: toolName });
     await expect(tool.getByTestId('eventAccessToolWaits')).toBeChecked();
     await tool.getByTestId('eventAccessToolWaits').uncheck();
     await page.getByTestId('recordHead').getByTestId('save').click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'The event was changed.' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${eventPath}$`));
-    await expect(form.getByRole('checkbox', { name: toolName })).toBeChecked();
-    await expect(form.getByTestId('eventAccessTool').first().getByTestId('eventAccessToolWaits')).not.toBeChecked();
+    await expect(form.getByTestId('eventAccessTool').filter({ hasText: toolName }).getByTestId('eventAccessToolWaits')).not.toBeChecked();
     await checkNoSidewaysScroll(page);
 
     // The bench reader scans the pass, as the reader sends a scan.
@@ -81,7 +87,7 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     // The tool is taken off again, so the class is as the fixture made it.
     await openPage(page, eventPath);
     const again = page.getByTestId('eventFactsForm');
-    await again.getByRole('checkbox', { name: toolName }).uncheck();
+    await again.getByTestId('eventAccessPlaces').getByRole('button', { name: `Remove ${toolName}` }).click();
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(again.getByRole('checkbox', { name: toolName })).not.toBeChecked();
+    await expect(again.getByTestId('eventAccessPlaces').getByTestId('pill').filter({ hasText: toolName })).toHaveCount(0);
 });
